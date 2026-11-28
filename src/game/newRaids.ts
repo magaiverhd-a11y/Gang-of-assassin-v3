@@ -90,7 +90,7 @@ const M1_STAGE: StageDef = withUndergroundPassage(
           { type: 'cap_brute', x: 1680, y: 805, facing: -1, patrolRadius: 140 },
           { type: 'mycelium_spitter', x: 2060, y: 495, facing: -1, patrolRadius: 65 },
           { type: 'cap_brute', x: 2740, y: FLOOR, facing: -1, patrolRadius: 140 },
-          { type: 'boss_goblin_behemoth', x: 3820, y: FLOOR, facing: -1, patrolRadius: 230, customName: 'Mycelial Hulk', customHp: 19 },
+          { type: 'boss_goblin_behemoth', x: 3820, y: FLOOR, facing: -1, patrolRadius: 230, customName: 'Mycelial Hulk', customHp: 15, isBigBoss: false },
         ],
         0,
         m,
@@ -187,7 +187,7 @@ const M2_STAGE: StageDef = withUndergroundPassage(
           { type: 'cap_brute', x: 2220, y: FLOOR, facing: -1, patrolRadius: 140 },
           { type: 'spore_hopper', x: 2740, y: 575, facing: -1, patrolRadius: 90 },
           { type: 'cap_brute', x: 2860, y: FLOOR, facing: -1, patrolRadius: 120 },
-          { type: 'boss_goblin_shaman', x: 3860, y: 650, facing: -1, patrolRadius: 230, customName: 'Spore Matriarch', customHp: 22 },
+          { type: 'boss_goblin_shaman', x: 3860, y: 650, facing: -1, patrolRadius: 230, customName: 'Spore Matriarch', customHp: 18, isBigBoss: false },
         ],
         1,
         m,
@@ -277,7 +277,7 @@ const M3_STAGE: StageDef = withUndergroundPassage(
           { type: 'spore_hopper', x: 1900, y: FLOOR, facing: -1, patrolRadius: 120 },
           { type: 'cap_brute', x: 2340, y: FLOOR, facing: 1, patrolRadius: 145 },
           { type: 'mycelium_spitter', x: 2770, y: 585, facing: -1, patrolRadius: 60 },
-          { type: 'boss_bone_reaver', x: 3800, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Blight Stalker', customHp: 25 },
+          { type: 'boss_bone_reaver', x: 3800, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Blight Stalker', customHp: 22, isBigBoss: false },
         ],
         1,
         m,
@@ -362,7 +362,7 @@ const M4_STAGE: StageDef = withUndergroundPassage(
           { type: 'cap_brute', x: 2260, y: FLOOR, facing: -1, patrolRadius: 130 },
           { type: 'spore_hopper', x: 2480, y: 585, facing: -1, patrolRadius: 95 },
           { type: 'mycelium_spitter', x: 2840, y: 730, facing: -1, patrolRadius: 65 },
-          { type: 'boss_executioner', x: 3920, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Amanita Guard Captain', customHp: 28 },
+          { type: 'boss_executioner', x: 3920, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Amanita Guard Captain', customHp: 25, isBigBoss: false },
         ],
         2,
         m,
@@ -432,6 +432,8 @@ const M5_STAGE: StageDef = {
           y: FLOOR,
           facing: -1,
           patrolRadius: 400,
+          customName: 'Sporelord Amanita · Mycelium Sovereign',
+          customHp: 29,
           isBigBoss: true,
         },
       ],
@@ -628,7 +630,7 @@ const SF5_STAGE: StageDef = {
   hidingSpots: [],
   createEnemies: (m = 1, f = 0) =>
     buildEnemies(
-      [{ type: 'boss_sand_pharaoh', x: 1240, y: FLOOR, facing: -1, patrolRadius: 420, isBigBoss: true }],
+      [{ type: 'boss_sand_pharaoh', x: 1240, y: FLOOR, facing: -1, patrolRadius: 420, customName: 'Pharaoh-Khan Sethra · Dune Sovereign', customHp: 29, isBigBoss: true }],
       0,
       m,
       f
@@ -642,7 +644,7 @@ export const SAND_RAID_ROOMS: StageDef[] = [
     { type: 'sun_acolyte', x: 2060, y: 620, facing: -1, patrolRadius: 140 },
     { type: 'scarab_swarmer', x: 2420, y: FLOOR, facing: -1, patrolRadius: 140 },
     { type: 'dune_stalker', x: 2820, y: FLOOR, facing: -1, patrolRadius: 120 },
-    { type: 'boss_goblin_chief', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Dune Raider Chief', customHp: 20 },
+    { type: 'boss_goblin_chief', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Dune Raider Chief', customHp: 15, isBigBoss: false },
   ]),
   buildSandRoom(1, 2, 'Room 2/4 · Stepped Ziggurat', 'Mirage Blade-Lord', 'Enter Room 3 · Wind-Bridge Chasm', 'pyramid', [
     { type: 'scarab_swarmer', x: 620, y: FLOOR, facing: -1, patrolRadius: 130 },
@@ -650,21 +652,21 @@ export const SAND_RAID_ROOMS: StageDef[] = [
     { type: 'dune_stalker', x: 2060, y: FLOOR, facing: -1, patrolRadius: 135 },
     { type: 'sun_acolyte', x: 2480, y: 560, facing: -1, patrolRadius: 150 },
     { type: 'scarab_swarmer', x: 2840, y: FLOOR, facing: -1, patrolRadius: 120 },
-    { type: 'boss_vampire_duelist', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Mirage Blade-Lord', customHp: 23 },
+    { type: 'boss_vampire_duelist', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Mirage Blade-Lord', customHp: 18, isBigBoss: false },
   ]),
   buildSandRoom(2, 3, 'Room 3/4 · Wind-Bridge Chasm', 'Sandstone Titan', 'Enter Room 4 · Obelisk Sanctum', 'windbridge', [
     { type: 'sun_acolyte', x: 1080, y: 460, facing: -1, patrolRadius: 150 },
     { type: 'dune_stalker', x: 1960, y: FLOOR, facing: -1, patrolRadius: 130 },
     { type: 'scarab_swarmer', x: 2380, y: FLOOR, facing: -1, patrolRadius: 145 },
     { type: 'sun_acolyte', x: 2660, y: 520, facing: -1, patrolRadius: 155 },
-    { type: 'boss_colossus', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Sandstone Titan', customHp: 26 },
+    { type: 'boss_colossus', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Sandstone Titan', customHp: 22, isBigBoss: false },
   ]),
   buildSandRoom(3, 4, 'Room 4/4 · Obelisk Sanctum', 'Royal Vizier Khem', 'Enter Solar Throne of Sethra (Big Boss)', 'sanctum', [
     { type: 'dune_stalker', x: 940, y: FLOOR, facing: -1, patrolRadius: 130 },
     { type: 'sun_acolyte', x: 1920, y: 610, facing: -1, patrolRadius: 150 },
     { type: 'scarab_swarmer', x: 2420, y: FLOOR, facing: -1, patrolRadius: 140 },
     { type: 'dune_stalker', x: 2800, y: FLOOR, facing: -1, patrolRadius: 130 },
-    { type: 'boss_infernal_knight', x: 3880, y: FLOOR, facing: -1, patrolRadius: 250, customName: 'Royal Vizier Khem', customHp: 29 },
+    { type: 'boss_infernal_knight', x: 3880, y: FLOOR, facing: -1, patrolRadius: 250, customName: 'Royal Vizier Khem', customHp: 25, isBigBoss: false },
   ]),
   SF5_STAGE,
 ];
@@ -852,7 +854,7 @@ const AL5_STAGE: StageDef = {
   hidingSpots: [],
   createEnemies: (m = 1, f = 0) =>
     buildEnemies(
-      [{ type: 'boss_alien_archon', x: 1220, y: 640, facing: -1, patrolRadius: 420, isBigBoss: true }],
+      [{ type: 'boss_alien_archon', x: 1220, y: 640, facing: -1, patrolRadius: 420, customName: 'Void Archon Xel\'Vora · Star Harvester', customHp: 29, isBigBoss: true }],
       0,
       m,
       f
@@ -866,28 +868,28 @@ export const ALIEN_RAID_ROOMS: StageDef[] = [
     { type: 'mech_turret', x: 2080, y: FLOOR, facing: -1, patrolRadius: 110 },
     { type: 'plasma_drone', x: 2560, y: 520, facing: -1, patrolRadius: 170 },
     { type: 'void_stalker', x: 2840, y: FLOOR, facing: -1, patrolRadius: 120 },
-    { type: 'boss_cinder_warden', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Cyber-Enforcer Unit', customHp: 21 },
+    { type: 'boss_cinder_warden', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Cyber-Enforcer Unit', customHp: 15, isBigBoss: false },
   ]),
   buildAlienRoom(1, 2, 'Room 2/4 · Plasma Reactor Shaft', 'Void Probe-Alpha', 'Enter Room 3 · Zero-G Airlock', 'reactor', [
     { type: 'plasma_drone', x: 760, y: 520, facing: -1, patrolRadius: 180 },
     { type: 'mech_turret', x: 1960, y: FLOOR, facing: -1, patrolRadius: 110 },
     { type: 'void_stalker', x: 2440, y: FLOOR, facing: -1, patrolRadius: 130 },
     { type: 'plasma_drone', x: 2660, y: 490, facing: -1, patrolRadius: 185 },
-    { type: 'boss_malakor', x: 3860, y: 640, facing: -1, patrolRadius: 240, customName: 'Void Probe-Alpha', customHp: 24 },
+    { type: 'boss_malakor', x: 3860, y: 640, facing: -1, patrolRadius: 240, customName: 'Void Probe-Alpha', customHp: 18, isBigBoss: false },
   ]),
   buildAlienRoom(2, 3, 'Room 3/4 · Zero-G Airlock', 'Star-Golem MK-IX', 'Enter Room 4 · Command Deck', 'airlock', [
     { type: 'plasma_drone', x: 1080, y: 510, facing: -1, patrolRadius: 185 },
     { type: 'void_stalker', x: 2020, y: FLOOR, facing: -1, patrolRadius: 135 },
     { type: 'mech_turret', x: 2480, y: FLOOR, facing: -1, patrolRadius: 105 },
     { type: 'plasma_drone', x: 2820, y: 530, facing: -1, patrolRadius: 175 },
-    { type: 'boss_slag_titan', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Star-Golem MK-IX', customHp: 27 },
+    { type: 'boss_slag_titan', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Star-Golem MK-IX', customHp: 22, isBigBoss: false },
   ]),
   buildAlienRoom(3, 4, 'Room 4/4 · Command Deck', 'Archon Praetorian', 'Enter Singularity Bridge (Big Boss)', 'bridge', [
     { type: 'mech_turret', x: 960, y: FLOOR, facing: -1, patrolRadius: 110 },
     { type: 'plasma_drone', x: 1320, y: 520, facing: -1, patrolRadius: 180 },
     { type: 'void_stalker', x: 2120, y: FLOOR, facing: -1, patrolRadius: 140 },
     { type: 'mech_turret', x: 2680, y: FLOOR, facing: -1, patrolRadius: 110 },
-    { type: 'boss_pyre_matriarch', x: 3880, y: 640, facing: -1, patrolRadius: 240, customName: 'Archon Praetorian', customHp: 30 },
+    { type: 'boss_pyre_matriarch', x: 3880, y: 640, facing: -1, patrolRadius: 240, customName: 'Archon Praetorian', customHp: 25, isBigBoss: false },
   ]),
   AL5_STAGE,
 ];
@@ -1074,7 +1076,7 @@ const DC5_STAGE: StageDef = {
   hidingSpots: [],
   createEnemies: (m = 1, f = 0) =>
     buildEnemies(
-      [{ type: 'boss_dragon_crane', x: 1240, y: 645, facing: -1, patrolRadius: 440, isBigBoss: true }],
+      [{ type: 'boss_dragon_crane', x: 1240, y: 645, facing: -1, patrolRadius: 440, customName: 'Longhe · Celestial Crane-Wyrm', customHp: 29, isBigBoss: true }],
       0,
       m,
       f
@@ -1087,28 +1089,28 @@ export const DRAGON_CRANE_RAID_ROOMS: StageDef[] = [
     { type: 'jade_sentinel', x: 1020, y: 540, facing: -1, patrolRadius: 165 },
     { type: 'crane_disciple', x: 2080, y: FLOOR, facing: -1, patrolRadius: 135 },
     { type: 'cloud_wyrmling', x: 2560, y: 500, facing: -1, patrolRadius: 185 },
-    { type: 'boss_vampire_duelist', x: 3880, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Crane Blade-Master', customHp: 21 },
+    { type: 'boss_vampire_duelist', x: 3880, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Crane Blade-Master', customHp: 15, isBigBoss: false },
   ]),
   buildDragonCraneRoom(1, 2, 'Room 2/4 · Misty Pagoda Spire', 'Storm-Wing Matron', 'Enter Room 3 · Cloud-Bridge Ridge', 'pagoda', [
     { type: 'jade_sentinel', x: 740, y: 500, facing: -1, patrolRadius: 160 },
     { type: 'crane_disciple', x: 1880, y: FLOOR, facing: -1, patrolRadius: 135 },
     { type: 'cloud_wyrmling', x: 2340, y: 510, facing: -1, patrolRadius: 185 },
     { type: 'jade_sentinel', x: 2740, y: 520, facing: -1, patrolRadius: 165 },
-    { type: 'boss_banshee', x: 3880, y: 645, facing: -1, patrolRadius: 240, customName: 'Storm-Wing Matron', customHp: 24 },
+    { type: 'boss_banshee', x: 3880, y: 645, facing: -1, patrolRadius: 240, customName: 'Storm-Wing Matron', customHp: 18, isBigBoss: false },
   ]),
   buildDragonCraneRoom(2, 3, 'Room 3/4 · Cloud-Bridge Ridge', 'Jade Stone-Dragon', 'Enter Room 4 · Dragon-Crane Crest', 'clouds', [
     { type: 'cloud_wyrmling', x: 1100, y: 490, facing: -1, patrolRadius: 190 },
     { type: 'crane_disciple', x: 2040, y: FLOOR, facing: -1, patrolRadius: 135 },
     { type: 'jade_sentinel', x: 2520, y: 520, facing: -1, patrolRadius: 170 },
     { type: 'cloud_wyrmling', x: 2820, y: 510, facing: -1, patrolRadius: 185 },
-    { type: 'boss_gargoyle_king', x: 3880, y: 645, facing: -1, patrolRadius: 240, customName: 'Jade Stone-Dragon', customHp: 27 },
+    { type: 'boss_gargoyle_king', x: 3880, y: 645, facing: -1, patrolRadius: 240, customName: 'Jade Stone-Dragon', customHp: 22, isBigBoss: false },
   ]),
   buildDragonCraneRoom(3, 4, 'Room 4/4 · Dragon-Crane Crest', 'Grandmaster Shen', 'Enter Summit of the Dragon Crane (Big Boss)', 'crest', [
     { type: 'crane_disciple', x: 960, y: FLOOR, facing: -1, patrolRadius: 140 },
     { type: 'cloud_wyrmling', x: 1360, y: 500, facing: -1, patrolRadius: 185 },
     { type: 'jade_sentinel', x: 2140, y: 520, facing: -1, patrolRadius: 170 },
     { type: 'crane_disciple', x: 2680, y: FLOOR, facing: -1, patrolRadius: 140 },
-    { type: 'boss_bone_reaver', x: 3900, y: FLOOR, facing: -1, patrolRadius: 250, customName: 'Grandmaster Shen', customHp: 30 },
+    { type: 'boss_bone_reaver', x: 3900, y: FLOOR, facing: -1, patrolRadius: 250, customName: 'Grandmaster Shen', customHp: 25, isBigBoss: false },
   ]),
   DC5_STAGE,
 ];
@@ -1307,7 +1309,7 @@ const DM5_STAGE: StageDef = {
   hidingSpots: [],
   createEnemies: (m = 1, f = 0) =>
     buildEnemies(
-      [{ type: 'boss_dwarf_king', x: 1260, y: FLOOR, facing: -1, patrolRadius: 430, isBigBoss: true }],
+      [{ type: 'boss_dwarf_king', x: 1260, y: FLOOR, facing: -1, patrolRadius: 430, customName: 'Thane Borin · The Gilded Hollow', customHp: 29, isBigBoss: true }],
       0,
       m,
       f
@@ -1320,28 +1322,28 @@ export const DWARVEN_MINES_RAID_ROOMS: StageDef[] = [
     { type: 'dwarf_sapper', x: 960, y: 610, facing: -1, patrolRadius: 110 },
     { type: 'dwarf_miner', x: 2080, y: FLOOR, facing: -1, patrolRadius: 135 },
     { type: 'runed_golem', x: 2620, y: FLOOR, facing: -1, patrolRadius: 115 },
-    { type: 'boss_cinder_warden', x: 3880, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Foreman Grudak', customHp: 21 },
+    { type: 'boss_cinder_warden', x: 3880, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Foreman Grudak', customHp: 15, isBigBoss: false },
   ]),
   buildDwarvenMinesRoom(1, 2, 'Room 2/4 · Iron Rail Trestles', 'Blaster Captain Durn', 'Enter Room 3 · Deep Crystal Vein', 'rail_trestle', [
     { type: 'dwarf_sapper', x: 900, y: 635, facing: -1, patrolRadius: 130 },
     { type: 'dwarf_miner', x: 1920, y: FLOOR, facing: -1, patrolRadius: 140 },
     { type: 'dwarf_sapper', x: 2380, y: 545, facing: -1, patrolRadius: 125 },
     { type: 'runed_golem', x: 2780, y: FLOOR, facing: -1, patrolRadius: 120 },
-    { type: 'boss_goblin_sapper', x: 3880, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Blaster Captain Durn', customHp: 24 },
+    { type: 'boss_goblin_sapper', x: 3880, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Blaster Captain Durn', customHp: 18, isBigBoss: false },
   ]),
   buildDwarvenMinesRoom(2, 3, 'Room 3/4 · Deep Crystal Vein', 'Amethyst Runeguard', 'Enter Room 4 · Gilded Treasury Drift', 'crystal_vein', [
     { type: 'dwarf_miner', x: 760, y: FLOOR, facing: -1, patrolRadius: 130 },
     { type: 'dwarf_sapper', x: 1180, y: 500, facing: -1, patrolRadius: 110 },
     { type: 'runed_golem', x: 2120, y: FLOOR, facing: -1, patrolRadius: 125 },
     { type: 'dwarf_miner', x: 2640, y: FLOOR, facing: -1, patrolRadius: 135 },
-    { type: 'boss_slag_titan', x: 3880, y: FLOOR, facing: -1, patrolRadius: 245, customName: 'Amethyst Runeguard', customHp: 28 },
+    { type: 'boss_slag_titan', x: 3880, y: FLOOR, facing: -1, patrolRadius: 245, customName: 'Amethyst Runeguard', customHp: 22, isBigBoss: false },
   ]),
   buildDwarvenMinesRoom(3, 4, 'Room 4/4 · Gilded Treasury Drift', 'Master Runesmith Korin', 'Enter Heart-Vein Vault (Big Boss)', 'treasury', [
     { type: 'runed_golem', x: 960, y: FLOOR, facing: -1, patrolRadius: 125 },
     { type: 'dwarf_sapper', x: 1020, y: 590, facing: -1, patrolRadius: 115 },
     { type: 'dwarf_miner', x: 2060, y: FLOOR, facing: -1, patrolRadius: 140 },
     { type: 'runed_golem', x: 2740, y: FLOOR, facing: -1, patrolRadius: 130 },
-    { type: 'boss_executioner', x: 3900, y: FLOOR, facing: -1, patrolRadius: 250, customName: 'Master Runesmith Korin', customHp: 31 },
+    { type: 'boss_executioner', x: 3900, y: FLOOR, facing: -1, patrolRadius: 250, customName: 'Master Runesmith Korin', customHp: 25, isBigBoss: false },
   ]),
   DM5_STAGE,
 ];

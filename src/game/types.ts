@@ -93,6 +93,8 @@ export type EnemyType =
 export type GameStatus =
   | 'CAMP'
   | 'RAID_SELECT'
+  | 'CHALLENGE_PICK'
+  | 'VENTURE_OFFER'
   | 'PLAYING'
   | 'CHOOSING_UPGRADE'
   | 'CRAFTING'
@@ -1460,6 +1462,10 @@ export interface Enemy {
   markMaxTimer?: number;
   /** Elemental Affinity & Status Effects */
   element?: BaseElementId;
+  /** Venture Forth: extra resists, not including this foe's weakness. */
+  ventureResists?: BaseElementId[];
+  /** Venture Forth 2: one of those resists is a full immunity. */
+  ventureImmune?: BaseElementId;
   freezeTimer?: number;
   stunTimer?: number;
   blindTimer?: number;
@@ -1469,6 +1475,8 @@ export interface Enemy {
   hexTimer?: number;
   animTime: number;
   dead: boolean;
+  /** Elite Surge marks extra foes as elites. */
+  challengeElite?: boolean;
   shieldActive?: boolean;
   attackSwingTimer?: number;
   telegraphTargetX?: number;
@@ -1623,6 +1631,7 @@ export interface BossHudBar {
   enraged: boolean;
   isBigBoss: boolean;
   element?: BaseElementId;
+  ventureNote?: string;
 }
 
 export interface HudSnapshot {
@@ -1640,6 +1649,12 @@ export interface HudSnapshot {
   offeredRaids: RaidId[];
   endRaidUnlocked: boolean;
   raidsRequiredForEnd: number;
+  oneLifeLocked?: boolean;
+  pendingRaidName?: string;
+  roomTimeLeft?: number;
+  roomTimeMax?: number;
+  ventureForthCount?: number;
+  failNote?: string;
   inCamp: boolean;
   isBigBossRoom: boolean;
   roomNumber: number;

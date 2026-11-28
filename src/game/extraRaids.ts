@@ -49,7 +49,8 @@ const N1_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Mortis the Gravedigger',
-    customHp: 16,
+    customHp: 15,
+    isBigBoss: false,
   },
 ];
 
@@ -99,7 +100,8 @@ const N2_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Wailing Banshee',
-    customHp: 22,
+    customHp: 18,
+    isBigBoss: false,
   },
 ];
 
@@ -147,7 +149,8 @@ const N3_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Crypt Executioner',
-    customHp: 26,
+    customHp: 22,
+    isBigBoss: false,
   },
 ];
 
@@ -196,7 +199,8 @@ const N4_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Bone Reaver Lord',
-    customHp: 30,
+    customHp: 25,
+    isBigBoss: false,
   },
 ];
 
@@ -221,10 +225,10 @@ const N5_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 380,
     customName: 'Vespera · Arch-Necromancer',
-    customHp: 66,
+    customHp: 29,
+    isBigBoss: true,
     customScaleW: 74,
     customScaleH: 118,
-    isBigBoss: true,
   },
 ];
 
@@ -543,7 +547,8 @@ const B1_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Cinder Warden',
-    customHp: 17,
+    customHp: 15,
+    isBigBoss: false,
   },
 ];
 
@@ -593,7 +598,8 @@ const B2_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Pyre Matriarch',
-    customHp: 23,
+    customHp: 18,
+    isBigBoss: false,
   },
 ];
 
@@ -641,7 +647,8 @@ const B3_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Slag Colossus',
-    customHp: 28,
+    customHp: 22,
+    isBigBoss: false,
   },
 ];
 
@@ -690,7 +697,8 @@ const B4_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Ashen Dread-Knight',
-    customHp: 31,
+    customHp: 25,
+    isBigBoss: false,
   },
 ];
 
@@ -715,10 +723,10 @@ const B5_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 380,
     customName: 'Ignis · Infernal Forge-Lord',
-    customHp: 70,
+    customHp: 29,
+    isBigBoss: true,
     customScaleW: 86,
     customScaleH: 126,
-    isBigBoss: true,
   },
 ];
 
