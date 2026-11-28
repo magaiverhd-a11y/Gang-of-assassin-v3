@@ -63,6 +63,7 @@ import {
   getSpellIntrinsicElement,
 } from './elementFusions';
 import { RAIDS_BY_ID } from './raids';
+import { RaidChallengeId, challengeReward } from './raidChallenges';
 import {
   EnemyTuning,
   CharacterTuning,
@@ -463,11 +464,12 @@ export class GameEngine {
     return this.ownedArtifacts.includes(id);
   }
 
+  public raidsBeforeEclipse(): number {
+    return RAIDS_REQUIRED_FOR_END_RAID + this.ventureForthCount * 4;
+  }
+
   public isEndRaidUnlocked(): boolean {
-    const standardCleared = this.raidsClearedInRun.filter((r) =>
-      STANDARD_RAID_ORDER.includes(r)
-    ).length;
-    return standardCleared >= RAIDS_REQUIRED_FOR_END_RAID;
+    return this.raidsClearedCountInRun >= this.raidsBeforeEclipse();
   }
 
   public rollOfferedRaids(): void {
@@ -562,6 +564,14 @@ export class GameEngine {
   }
 
   public ventureForthCount = 0;
+  public ventureDeclined = false;
+  public oneLifeRun = false;
+  public oneLifeFailed = false;
+  public raidChallenges: RaidChallengeId[] = [];
+  public pendingRaidId: RaidId | null = null;
+  public roomTimeLeft = 0;
+  public roomTimeMax = 0;
+  public failNote = '';
   /** Debug jumps can open Eclipse before three raids are cleared. */
   public debugIgnoreEndLock = false;
 
@@ -577,7 +587,24 @@ export class GameEngine {
     this.ventureForthCount = Math.max(0, Math.min(2, Math.floor(venture)));
     this.raidsClearedCountInRun = n;
     this.raidsClearedInRun = STANDARD_RAID_ORDER.filter((id) => id !== raidId).slice(0, n);
-    this.startRaid(tuning, raidId);
+    this.launchRaid(tuning, raidId);
+  }
+
+  private challengeOn(id: RaidChallengeId): boolean {
+    return this.raidChallenges.includes(id);
+  }
+
+  private rewardMods() {
+    return challengeReward(this.raidChallenges);
+  }
+
+  private payoutGold(amount: number): number {
+    return Math.max(0, Math.round(amount * (1 + this.rewardMods().goldPct / 100)));
+  }
+
+  private addShards(amount: number): void {
+    const bonus = Math.round(amount * (this.rewardMods().shardPct / 100));
+    this.shards += amount + bonus;
   }
 
   public getCurrentRaidRooms(): StageDef[] {
@@ -951,6 +978,16 @@ export class GameEngine {
       this.bossDefeatedHandled = false;
       this.roomsCleared = [];
       this.undyingUsed = false;
+      if (this.oneLifeFailed) {
+        this.oneLifeFailed = false;
+        this.oneLifeRun = false;
+        this.ventureForthCount = 0;
+        this.ventureDeclined = false;
+        this.raidChallenges = [];
+        this.raidsClearedInRun = [];
+        this.raidsClearedCountInRun = 0;
+        this.rollOfferedRaids();
+      }
 
       this.projectiles = [];
       this.gasClouds = [];
@@ -1082,6 +1119,54 @@ export class GameEngine {
   }
 
   public startRaid(tuning: TuningConfig, raidId?: RaidId): void {
+    const targetRaid = raidId ?? this.offeredRaids[0] ?? this.activeRaidId;
+    if (targetRaid === 'eclipse_gauntlet' && !this.isEndRaidUnlocked() && !this.debugIgnoreEndLock) {
+      return;
+    }
+    this.pendingRaidId = targetRaid;
+    this.status = 'CHALLENGE_PICK';
+  }
+
+  public confirmRaidChallenges(ids: RaidChallengeId[], tuning: TuningConfig): void {
+    const chosen = new Set(ids);
+    if (this.oneLifeRun) chosen.add('one_life');
+    if (chosen.has('one_life')) this.oneLifeRun = true;
+    this.raidChallenges = [...chosen];
+    this.failNote = '';
+    this.launchRaid(tuning, this.pendingRaidId ?? undefined);
+  }
+
+  public cancelChallengePick(): void {
+    if (this.status === 'CHALLENGE_PICK') this.status = 'RAID_SELECT';
+  }
+
+  public acceptVentureForth(): void {
+    if (this.ventureForthCount < 2) this.ventureForthCount += 1;
+    this.rollOfferedRaids();
+    this.status = 'VICTORY';
+  }
+
+  public declineVentureForth(): void {
+    this.ventureDeclined = true;
+    this.rollOfferedRaids();
+    this.status = 'VICTORY';
+  }
+
+  public previewChallengePick(): void {
+    this.pendingRaidId = 'nocturne_castle';
+    this.oneLifeRun = false;
+    this.status = 'CHALLENGE_PICK';
+  }
+
+  public previewVentureOffer(): void {
+    this.ventureForthCount = 0;
+    this.ventureDeclined = false;
+    this.raidsClearedCountInRun = 3;
+    this.activeRaidId = 'nocturne_castle';
+    this.status = 'VENTURE_OFFER';
+  }
+
+  private launchRaid(tuning: TuningConfig, raidId?: RaidId): void {
     const targetRaid = raidId ?? this.offeredRaids[0] ?? this.activeRaidId;
     if (targetRaid === 'eclipse_gauntlet' && !this.isEndRaidUnlocked() && !this.debugIgnoreEndLock) {
       return;
@@ -1726,6 +1811,17 @@ export class GameEngine {
         }
       }
     }
+    const relicChance = this.rewardMods().relicChance;
+    if (relicChance > 0 && Math.random() * 100 < relicChance) {
+      this.spawnWorldPickup(
+        'map_relic',
+        Math.min(this.currentStage.bossZoneStartX - 140, 900),
+        this.currentStage.floorY - 34,
+        18,
+        0,
+        0
+      );
+    }
   }
 
   private updatePickups(dt: number, tuning: TuningConfig): void {
@@ -1811,7 +1907,7 @@ export class GameEngine {
       // Collect pickup on overlap!
       if (dist < (pk.kind === 'boss_charm' ? 48 : pk.kind === 'lore_fragment' ? 42 : pk.kind === 'map_relic' ? 38 : 34)) {
         if (pk.kind === 'gold') {
-          const gained = pk.value + Math.round(pk.value * this.units('metal') * 0.08);
+          const gained = this.payoutGold(pk.value + Math.round(pk.value * this.units('metal') * 0.08));
           this.gold += gained;
           this.raidGoldEarned += gained;
           sound.playGoldCoin();
@@ -1830,8 +1926,9 @@ export class GameEngine {
           this.spawnSparkles(pk.x, pk.y, 12, '#3b82f6', '#bfdbfe', 0.95);
           this.spawnDamageNumber(pk.x, pk.y - 16, gain > 0 ? `+${gain} MP` : 'MP FULL', '#60a5fa', 0.92, 'GOBLET');
         } else if (pk.kind === 'map_relic') {
-          this.gold += pk.value;
-          this.raidGoldEarned += pk.value;
+          const gained = this.payoutGold(pk.value);
+          this.gold += gained;
+          this.raidGoldEarned += gained;
           this.raidMapRelicsCollected += 1;
           sound.playMapRelicPickup();
           this.triggerImpactFlash('#fde047', 0.22, pk.x, pk.y, 0.95, 0.2);
@@ -1865,8 +1962,9 @@ export class GameEngine {
               count: foundCount,
             };
             this.lastLoreToastTimer = 5.0;
-            this.gold += 25;
-            this.raidGoldEarned += 25;
+            const loreGold = this.payoutGold(25);
+            this.gold += loreGold;
+            this.raidGoldEarned += loreGold;
             sound.playMapRelicPickup();
             this.triggerImpactFlash('#fde68a', 0.28, pk.x, pk.y, 1.1, 0.25);
             this.shockwaves.push({
@@ -1931,7 +2029,9 @@ export class GameEngine {
   }
 
   public closeModal(): void {
-    if (this.status === 'CRAFTING' || this.status === 'RAID_SELECT') {
+    if (this.status === 'CHALLENGE_PICK') {
+      this.status = 'RAID_SELECT';
+    } else if (this.status === 'CRAFTING' || this.status === 'RAID_SELECT') {
       this.status = 'CAMP';
     } else if (this.status === 'INVENTORY' || this.status === 'MAP') {
       this.status = this.modalReturnStatus;
@@ -1949,6 +2049,8 @@ export class GameEngine {
     const clamped = Math.max(0, Math.min(rooms.length - 1, index));
     this.stageIndex = clamped;
     const baseStage = rooms[clamped];
+    if (this.challengeOn('no_healing')) applyRoomRegen = false;
+    if (this.challengeOn('cursed_forced') && !baseStage.isCamp) enterCursed = true;
     this.isCursedChamber = enterCursed && !baseStage.isCamp;
     this.currentStage = this.isCursedChamber
       ? {
@@ -1977,9 +2079,19 @@ export class GameEngine {
     for (const e of this.enemies) {
       this.applyEnemyHpTuning(e);
       if (!e.element) e.element = getEnemyElement(e.type, this.activeRaidId);
+      if (this.challengeOn('elemental_surge')) {
+        e.element = BASE_ELEMENT_ORDER[(baseStage.roomNumber - 1 + this.stageIndex) % BASE_ELEMENT_ORDER.length];
+      }
       const venture = ventureDefenses(e.id, e.element, this.ventureForthCount);
       e.ventureResists = venture.resists;
       e.ventureImmune = venture.immune;
+      if (this.challengeOn('thick_horde')) {
+        e.maxHp = Math.max(1, Math.round(e.maxHp * 1.4));
+        e.hp = e.maxHp;
+      }
+      if (this.challengeOn('elite_surge') && !e.isBoss && e.id % 2 === 0) {
+        e.challengeElite = true;
+      }
     }
     if (this.player.cursedRelics.includes('cathedral_aegis_shard')) {
       this.player.armorShield += 2;
@@ -2268,6 +2380,14 @@ export class GameEngine {
     }
 
     this.pendingUpgrades = [];
+    if (!this.currentStage.isCamp && this.challengeOn('timer')) {
+      const secs = this.currentStage.isBigBossRoom ? 150 : this.currentStage.isBossGauntletRoom ? 120 : 90;
+      this.roomTimeMax = secs;
+      this.roomTimeLeft = secs;
+    } else {
+      this.roomTimeMax = 0;
+      this.roomTimeLeft = 0;
+    }
     this.status = 'PLAYING';
     this.camera = this.createCamera(this.player, tuning);
   }
@@ -4229,6 +4349,13 @@ export class GameEngine {
     if (!this.currentStage.isCamp) {
       if (this.status === 'PLAYING') {
         this.raidElapsedSeconds += safeDt;
+        if (this.challengeOn('timer') && this.roomTimeLeft > 0) {
+          this.roomTimeLeft = Math.max(0, this.roomTimeLeft - safeDt);
+          if (this.roomTimeLeft <= 0) {
+            this.failNote = 'The Blood Clock ran out.';
+            this.status = 'GAME_OVER';
+          }
+        }
       }
       // Eclipse Hourglass slows foes to 14%; Minstrel Whip-Zip creates tactical 42% slow-motion!
       const minstrelSlow = this.player.minstrelZipActive ? this.charTune('minstrel').zipSlowMo : 1.0;
@@ -4263,7 +4390,7 @@ export class GameEngine {
         const cursedCoreBonus = this.isCursedChamber ? 1 : 0;
         const shardGain = (isBigBoss ? 12 : isGauntletDuo ? 7 : 4) + cursedShardBonus;
         const coreGain = (isBigBoss ? 2 : isGauntletDuo ? 2 : 1) + cursedCoreBonus;
-        this.shards += shardGain;
+        this.addShards(shardGain);
         this.bossCores += coreGain;
         if (!this.roomsCleared.includes(this.currentStage.roomNumber)) {
           this.roomsCleared.push(this.currentStage.roomNumber);
@@ -9830,14 +9957,28 @@ export class GameEngine {
           // Conquering the End Boss Gauntlet completes the campaign cycle & unlocks all raids anew!
           this.raidsClearedInRun = [];
           this.raidsClearedCountInRun = 0;
+          this.ventureForthCount = 0;
+          this.ventureDeclined = false;
+          this.oneLifeRun = false;
+          this.raidChallenges = [];
+          this.rollOfferedRaids();
+          this.status = 'VICTORY';
         } else {
           this.raidsClearedCountInRun += 1;
           if (!this.raidsClearedInRun.includes(this.activeRaidId)) {
             this.raidsClearedInRun.push(this.activeRaidId);
           }
+          const gate =
+            !this.ventureDeclined &&
+            this.ventureForthCount < 2 &&
+            this.raidsClearedCountInRun >= this.raidsBeforeEclipse();
+          if (gate) {
+            this.status = 'VENTURE_OFFER';
+          } else {
+            this.rollOfferedRaids();
+            this.status = 'VICTORY';
+          }
         }
-        this.rollOfferedRaids();
-        this.status = 'VICTORY';
       } else if (this.stageIndex + 1 < rooms.length) {
         const nextIdx = this.stageIndex + 1;
         const nextRoom = rooms[nextIdx];
@@ -9910,16 +10051,24 @@ export class GameEngine {
         break;
       }
       case 'chest': {
-        const isHighRoadCache = target.y < this.currentStage.floorY - 220;
+        const tier = this.rewardMods().chestTier;
+        const isHighRoadCache = target.y < this.currentStage.floorY - 220 || tier >= 1;
         sound.playChest();
-        this.shards += isHighRoadCache ? 3 : 2;
+        this.addShards(isHighRoadCache ? 3 : 2);
+        if (tier >= 3) this.addShards(10);
         const roll = Math.random();
         const droppedItem: ItemId =
           roll < 0.45 ? 'health_potion' : roll < 0.78 ? 'mana_potion' : 'armor_potion';
         this.spawnSparkles(target.x, target.y - 16, isHighRoadCache ? 22 : 16, '#e5a93c', '#fff5d6', 1.15);
         this.grantOrAutoUseItem(droppedItem, target.x, target.y, tuning);
         if (isHighRoadCache) {
-          this.grantXp(2, target.x, target.y - 62, 'HIGH-ROAD CACHE');
+          this.grantXp(2, target.x, target.y - 62, tier >= 3 ? 'GRAND RAID RELIC' : 'HIGH-ROAD CACHE');
+        }
+        if (tier >= 2) {
+          this.openUpgradeDraft(
+            tier >= 3 ? 'Grand Raid Relic — Choose 1 of 3' : 'Relic Chest — Choose 1 of 3',
+            'boss'
+          );
         }
         break;
       }
@@ -9949,6 +10098,10 @@ export class GameEngine {
         break;
       }
       case 'fountain': {
+        if (this.challengeOn('no_healing')) {
+          this.spawnDamageNumber(target.x, target.y - 44, 'SEALED', '#94a3b8', 1.0, 'NO ROOM HEALING');
+          break;
+        }
         const hpGain = Math.min(2, p.maxHp - p.hp);
         const mpGain = Math.min(2, p.maxMp - p.mp);
         p.hp += hpGain;
@@ -15166,6 +15319,7 @@ export class GameEngine {
 
     // Gold Coin drops on EVERY kill (+Assassination bonus + Boss jackpot!) plus occasional HP & MP Goblets!
     const isElite =
+      Boolean(enemy.challengeElite) ||
       enemy.type === 'knight' ||
       enemy.type === 'goblin_brute' ||
       enemy.type === 'obsidian_guard' ||
@@ -15338,7 +15492,9 @@ export class GameEngine {
         ? 4
         : enemy.type === 'knight' ||
             enemy.type === 'goblin_brute' ||
-            enemy.type === 'obsidian_guard'
+            enemy.type === 'obsidian_guard' ||
+            enemy.type === 'runed_golem' ||
+            enemy.challengeElite
           ? 2
           : 1;
     const cursedXp = this.isCursedChamber ? 1 : 0;
@@ -16880,6 +17036,13 @@ export class GameEngine {
     p.wallClingDir = 0;
 
     // Permanent Sacrifice Artifact: Undying Heart — survive a lethal hit once per raid with 2 HP!
+    if (p.hp <= 0 && this.oneLifeRun) {
+      this.oneLifeFailed = true;
+      this.failNote = 'One Life: the run is over.';
+      this.status = 'GAME_OVER';
+      return;
+    }
+
     if (p.hp <= 0 && this.hasArtifact('undying_heart') && !this.undyingUsed) {
       this.undyingUsed = true;
       p.hp = Math.min(p.maxHp, 2);
@@ -16931,6 +17094,10 @@ export class GameEngine {
     );
 
     if (p.hp <= 0) {
+      if (this.oneLifeRun) {
+        this.oneLifeFailed = true;
+        this.failNote = 'One Life: the run is over.';
+      }
       this.status = 'GAME_OVER';
     }
   }
@@ -17234,7 +17401,13 @@ export class GameEngine {
       if (this.status !== 'PLAYING' || amount <= 0) return;
       p.hp = Math.max(0, p.hp - amount);
       this.spawnDamageNumber(p.x, p.y - p.baseH * tuning.playerScale - 10, `${amount}`, color, 0.8, label);
-      if (p.hp <= 0) this.status = 'GAME_OVER';
+      if (p.hp <= 0) {
+        if (this.oneLifeRun) {
+          this.oneLifeFailed = true;
+          this.failNote = 'One Life: the run is over.';
+        }
+        this.status = 'GAME_OVER';
+      }
     };
     if (p.statusBurnTimer > 0) {
       p.statusBurnTimer = Math.max(0, p.statusBurnTimer - dt);
@@ -17629,7 +17802,13 @@ export class GameEngine {
       raidsClearedInRun: [...this.raidsClearedInRun],
       offeredRaids: [...this.offeredRaids],
       endRaidUnlocked: this.isEndRaidUnlocked(),
-      raidsRequiredForEnd: RAIDS_REQUIRED_FOR_END_RAID,
+      raidsRequiredForEnd: this.raidsBeforeEclipse(),
+      oneLifeLocked: this.oneLifeRun,
+      pendingRaidName: this.pendingRaidId ? RAIDS[this.pendingRaidId].name : undefined,
+      roomTimeLeft: this.roomTimeMax > 0 ? Math.ceil(this.roomTimeLeft) : undefined,
+      roomTimeMax: this.roomTimeMax > 0 ? this.roomTimeMax : undefined,
+      ventureForthCount: this.ventureForthCount,
+      failNote: this.failNote || undefined,
       roomNumber: this.currentStage.roomNumber,
       raidRoomsTotal: 4,
       raidsCompleted: this.raidsCompleted,

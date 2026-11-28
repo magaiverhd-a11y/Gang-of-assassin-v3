@@ -20,6 +20,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
 import { AbilityIcon, SpecialItemIcon, WeaponIcon } from './components/GameIcons';
@@ -28,6 +29,7 @@ import { LoreModal } from './components/LoreModal';
 import { MapModal } from './components/MapModal';
 import { MobileAction, MobileControls, TouchDirectionalState, vibrate } from './components/MobileControls';
 import { RaidSelectModal } from './components/RaidSelectModal';
+import { VentureOfferModal } from './components/VentureOfferModal';
 import { LeftHud, RightHud } from './components/SideHuds';
 import { TuningPanel } from './components/TuningPanel';
 import { CreditsModal } from './components/CreditsModal';
@@ -394,6 +396,28 @@ export default function App() {
     }
   }, []);
 
+  const handleConfirmChallenges = useCallback((ids: Parameters<GameEngine['confirmRaidChallenges']>[0]) => {
+    if (engineRef.current) {
+      engineRef.current.confirmRaidChallenges(ids, tuningRef.current);
+      setHud(engineRef.current.getHudSnapshot());
+    }
+  }, []);
+
+  const handleCancelChallenges = useCallback(() => {
+    engineRef.current?.cancelChallengePick();
+    if (engineRef.current) setHud(engineRef.current.getHudSnapshot());
+  }, []);
+
+  const handleAcceptVenture = useCallback(() => {
+    engineRef.current?.acceptVentureForth();
+    if (engineRef.current) setHud(engineRef.current.getHudSnapshot());
+  }, []);
+
+  const handleDeclineVenture = useCallback(() => {
+    engineRef.current?.declineVentureForth();
+    if (engineRef.current) setHud(engineRef.current.getHudSnapshot());
+  }, []);
+
   const handleSelectCharacter = useCallback((charId: CharacterId) => {
     if (engineRef.current) {
       engineRef.current.selectCharacter(charId, tuningRef.current);
@@ -642,7 +666,8 @@ export default function App() {
           status === 'CRAFTING' ||
           status === 'INVENTORY' ||
           status === 'MAP' ||
-          status === 'RAID_SELECT'
+          status === 'RAID_SELECT' ||
+          status === 'CHALLENGE_PICK'
         ) {
           handleCloseModal();
           return;
@@ -905,8 +930,14 @@ export default function App() {
         if (params.has('fusionAura')) {
           window.setTimeout(() => engineRef.current?.previewFusionAura(), 500);
         }
+        if (params.has('challengePick')) {
+          window.setTimeout(() => engineRef.current?.previewChallengePick(), 400);
+        }
+        if (params.has('ventureOffer')) {
+          window.setTimeout(() => engineRef.current?.previewVentureOffer(), 400);
+        }
         const raid = params.get('raid');
-        if (raid && raid in RAIDS) {
+        if (raid && raid in RAIDS && !params.has('challengePick') && !params.has('ventureOffer')) {
           const cleared = Number(params.get('cleared') ?? '0');
           const venture = Number(params.get('venture') ?? '0');
           window.setTimeout(() => engineRef.current?.debugBalanceRun(raid as RaidId, cleared, venture, tuningRef.current), 400);
@@ -1045,6 +1076,23 @@ export default function App() {
           )}
 
           {/* Raid Selection Modal (temporarily yields to Lore Codex if user clicks Lore inside it) */}
+          {hud.status === 'CHALLENGE_PICK' && (
+            <ChallengePickModal
+              raidName={hud.pendingRaidName ?? hud.activeRaidName}
+              oneLifeLocked={Boolean(hud.oneLifeLocked)}
+              onConfirm={handleConfirmChallenges}
+              onCancel={handleCancelChallenges}
+            />
+          )}
+
+          {hud.status === 'VENTURE_OFFER' && (
+            <VentureOfferModal
+              ventureForthCount={hud.ventureForthCount ?? 0}
+              onAccept={handleAcceptVenture}
+              onDecline={handleDeclineVenture}
+            />
+          )}
+
           {hud.status === 'RAID_SELECT' && !showLore && (
             <RaidSelectModal
               hud={hud}
@@ -1258,7 +1306,8 @@ export default function App() {
                     <p className="text-[11px] text-[#9aa2b8]">
                       {hud.status === 'VICTORY'
                         ? 'Run Relics, Gold, Boss Charms & Gear carry back to Base Camp!'
-                        : 'Run Relics & Boss Charms reset — Gold, Boss Cores, Hero Unlocks & Altar Bonuses endure!'}
+                        : hud.failNote ||
+                          'Run Relics & Boss Charms reset — Gold, Boss Cores, Hero Unlocks & Altar Bonuses endure!'}
                     </p>
                   </div>
                   <div
@@ -1529,6 +1578,7 @@ export default function App() {
                 {!hud.inCamp && (
                   <span className="px-1.5 py-0.5 bg-[#07080d]/70 border border-[#2a2230] text-[#e8e4dc]">
                     Foes {hud.enemiesRemaining}/{hud.enemiesTotal}
+                    {hud.roomTimeLeft != null ? ` · ${hud.roomTimeLeft}s` : ''}
                   </span>
                 )}
                 {hud.isHidden && (
@@ -1636,6 +1686,7 @@ export default function App() {
             }`}
           >
             {hud.stageName}
+            {hud.roomTimeLeft != null ? ` · Blood Clock ${hud.roomTimeLeft}s` : ''}
           </span>
           {hud.isCursedChamber && (
             <span className="whitespace-nowrap shrink-0 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase border border-[#67e8f9]/40 bg-[#1a1336] text-[#f472b6]">

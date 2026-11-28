@@ -93,6 +93,8 @@ export type EnemyType =
 export type GameStatus =
   | 'CAMP'
   | 'RAID_SELECT'
+  | 'CHALLENGE_PICK'
+  | 'VENTURE_OFFER'
   | 'PLAYING'
   | 'CHOOSING_UPGRADE'
   | 'CRAFTING'
@@ -1473,6 +1475,8 @@ export interface Enemy {
   hexTimer?: number;
   animTime: number;
   dead: boolean;
+  /** Elite Surge marks extra foes as elites. */
+  challengeElite?: boolean;
   shieldActive?: boolean;
   attackSwingTimer?: number;
   telegraphTargetX?: number;
@@ -1645,6 +1649,12 @@ export interface HudSnapshot {
   offeredRaids: RaidId[];
   endRaidUnlocked: boolean;
   raidsRequiredForEnd: number;
+  oneLifeLocked?: boolean;
+  pendingRaidName?: string;
+  roomTimeLeft?: number;
+  roomTimeMax?: number;
+  ventureForthCount?: number;
+  failNote?: string;
   inCamp: boolean;
   isBigBossRoom: boolean;
   roomNumber: number;
