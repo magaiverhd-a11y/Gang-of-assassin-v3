@@ -338,11 +338,12 @@ export function buildEnemies(
   spawns: EnemySpawn[],
   roomHpBonus = 0,
   raidHpMult = 1.0,
-  raidFlatBonus = 0
+  _raidFlatBonus = 0
 ): Enemy[] {
   return spawns.map((spawn, idx) => {
     const spec = ENEMY_SPECS[spawn.type];
-    const isBig = Boolean(spawn.isBigBoss || spec.isBigBoss);
+    // An explicit spawn flag wins, so a mid boss can reuse a final-boss type without the 1.75x.
+    const isBig = spawn.isBigBoss !== undefined ? spawn.isBigBoss : Boolean(spec.isBigBoss);
     const rawBaseHp =
       spawn.customHp !== undefined
         ? spawn.customHp
@@ -351,9 +352,7 @@ export function buildEnemies(
           : spec.hp + roomHpBonus;
     // Doubled base HP for all enemies, plus extra 1.75x durability for Stage Big Bosses!
     const baseHp = Math.round(rawBaseHp * 2 * (isBig ? 1.75 : 1));
-    const scaledHp = spec.isBoss
-      ? Math.max(baseHp, Math.round(baseHp * raidHpMult))
-      : Math.max(baseHp, Math.round(baseHp * raidHpMult) + raidFlatBonus);
+    const scaledHp = Math.max(1, Math.round(baseHp * raidHpMult));
 
     return {
       id: idx + 1,
@@ -369,7 +368,7 @@ export function buildEnemies(
       hp: scaledHp,
       maxHp: scaledHp,
       isBoss: spec.isBoss,
-      isBigBoss: Boolean(spawn.isBigBoss || spec.isBigBoss),
+      isBigBoss: isBig,
       enraged: false,
       summoned: false,
       homeX: spawn.x,
@@ -698,6 +697,7 @@ const ROOM_1_SPAWNS: EnemySpawn[] = [
     patrolRadius: 240,
     customName: 'Baron Bloodfang',
     customHp: 15,
+    isBigBoss: false,
   },
 ];
 
@@ -793,7 +793,8 @@ const ROOM_2_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Clockwork Colossus',
-    customHp: 20,
+    customHp: 18,
+    isBigBoss: false,
   },
 ];
 
@@ -873,7 +874,8 @@ const ROOM_3_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 230,
     customName: 'Hollow Inquisitor',
-    customHp: 23,
+    customHp: 22,
+    isBigBoss: false,
   },
 ];
 
@@ -960,7 +962,8 @@ const ROOM_4_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Obsidian Gargoyle Lord',
-    customHp: 28,
+    customHp: 25,
+    isBigBoss: false,
   },
 ];
 
@@ -1002,10 +1005,10 @@ const ROOM_5_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 380,
     customName: 'Lord Valerius · Crimson Sovereign',
-    customHp: 64,
+    customHp: 29,
+    isBigBoss: true,
     customScaleW: 76,
     customScaleH: 118,
-    isBigBoss: true,
   },
 ];
 
@@ -1424,7 +1427,8 @@ const G1_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Skritch the Knife-Chief',
-    customHp: 13,
+    customHp: 15,
+    isBigBoss: false,
   },
 ];
 
@@ -1475,7 +1479,8 @@ const G2_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Bombo the Mad Sapper',
-    customHp: 21,
+    customHp: 18,
+    isBigBoss: false,
   },
 ];
 
@@ -1524,7 +1529,8 @@ const G3_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Hex-Lord Zog',
-    customHp: 24,
+    customHp: 22,
+    isBigBoss: false,
   },
 ];
 
@@ -1573,7 +1579,8 @@ const G4_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 240,
     customName: 'Grimjaw the Siege-Hulk',
-    customHp: 30,
+    customHp: 25,
+    isBigBoss: false,
   },
 ];
 
@@ -1598,10 +1605,10 @@ const G5_SPAWNS: EnemySpawn[] = [
     facing: -1,
     patrolRadius: 380,
     customName: 'Warchief Kragmash · Goblin King',
-    customHp: 68,
+    customHp: 29,
+    isBigBoss: true,
     customScaleW: 84,
     customScaleH: 124,
-    isBigBoss: true,
   },
 ];
 

@@ -45,6 +45,8 @@ import {
   DEFAULT_TUNING,
   getActiveElementDef,
   getRaidOrderScaling,
+  RAID_ORDER,
+  RAIDS,
 } from './game/defaults';
 import { GameEngine } from './game/engine';
 import { renderGame } from './game/renderer';
@@ -72,6 +74,41 @@ function detectMobileLayout(): boolean {
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const touch = coarse || (navigator.maxTouchPoints ?? 0) > 0;
   return touch && window.innerHeight > window.innerWidth;
+}
+
+function BalanceDebugBar({
+  onGo,
+}: {
+  onGo: (raidId: RaidId, cleared: number, venture: number) => void;
+}) {
+  const params = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search);
+  if (!params?.has('balanceDebug')) return null;
+  const [raidId, setRaidId] = useState<RaidId>('nocturne_castle');
+  const [cleared, setCleared] = useState(0);
+  const [venture, setVenture] = useState(0);
+  return (
+    <div className="pointer-events-auto absolute top-16 left-2 z-20 w-52 bg-[#0b0d13]/95 border border-[#e5a93c] p-2 text-[10px] font-mono text-[#f3efe6] space-y-1">
+      <div className="text-[#e5a93c]">Balance test</div>
+      <select className="w-full bg-[#151927] border border-[#2c334a]" value={raidId} onChange={(e) => setRaidId(e.target.value as RaidId)}>
+        {RAID_ORDER.map((id) => (
+          <option key={id} value={id}>
+            {RAIDS[id].name}
+          </option>
+        ))}
+      </select>
+      <label className="flex justify-between gap-2">
+        Raids cleared
+        <input className="w-12 bg-[#151927] border border-[#2c334a] px-1" type="number" min={0} max={16} value={cleared} onChange={(e) => setCleared(Number(e.target.value))} />
+      </label>
+      <label className="flex justify-between gap-2">
+        Venture Forth
+        <input className="w-12 bg-[#151927] border border-[#2c334a] px-1" type="number" min={0} max={2} value={venture} onChange={(e) => setVenture(Number(e.target.value))} />
+      </label>
+      <button type="button" className="w-full border border-[#e5a93c] text-[#fde68a] py-1" onClick={() => onGo(raidId, cleared, venture)}>
+        Jump to raid
+      </button>
+    </div>
+  );
 }
 
 function useMobileLayout(): boolean {
@@ -868,6 +905,12 @@ export default function App() {
         if (params.has('fusionAura')) {
           window.setTimeout(() => engineRef.current?.previewFusionAura(), 500);
         }
+        const raid = params.get('raid');
+        if (raid && raid in RAIDS) {
+          const cleared = Number(params.get('cleared') ?? '0');
+          const venture = Number(params.get('venture') ?? '0');
+          window.setTimeout(() => engineRef.current?.debugBalanceRun(raid as RaidId, cleared, venture, tuningRef.current), 400);
+        }
         if (params.has('levelUp')) {
           window.setTimeout(() => engineRef.current?.previewLevelUp(), 500);
         }
@@ -1475,6 +1518,7 @@ export default function App() {
             onPointerDownCapture={handleReleaseFreeze}
           >
             <canvas ref={canvasRef} className="block w-full h-full touch-none" />
+            <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
 
             {/* Small status chips over the top edge of the view */}
             <div className="pointer-events-none absolute top-1.5 left-1.5 right-1.5 flex justify-between items-start gap-2 text-[9px] font-mono">
@@ -1506,7 +1550,10 @@ export default function App() {
                         {boss.hp}/{boss.maxHp}
                       </span>
                     </div>
-                    <div className="h-1.5 bg-[#1b1620]">
+                    {boss.ventureNote && (
+                    <div className="text-[8px] font-mono text-[#93c5fd] truncate mb-0.5">{boss.ventureNote}</div>
+                  )}
+                  <div className="h-1.5 bg-[#1b1620]">
                       <div
                         className={boss.enraged ? 'h-full bg-[#f97316]' : 'h-full bg-[#c82333]'}
                         style={{ width: `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%` }}
@@ -1900,6 +1947,7 @@ export default function App() {
           }}
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
+          <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
           {hud.bossActive && hud.activeBosses.length > 0 && (
@@ -1933,6 +1981,9 @@ export default function App() {
                       {boss.hp}/{boss.maxHp}
                     </span>
                   </div>
+                  {boss.ventureNote && (
+                    <div className="text-[10px] font-mono text-[#93c5fd] mb-1 truncate">{boss.ventureNote}</div>
+                  )}
                   <div className="w-full h-2.5 bg-[#1b1620] border border-[#4a202c]">
                     <div
                       className={`h-full transition-all duration-150 ${

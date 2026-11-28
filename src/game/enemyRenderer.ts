@@ -2555,5 +2555,17 @@ export function drawDetailedEnemySprite(
     ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
     ctx.fillStyle = '#c82333';
     ctx.fillRect(bx, by, barW * (enemy.hp / enemy.maxHp), barH);
+    const note = [
+      enemy.ventureResists?.length ? `R ${enemy.ventureResists.join(' ')}` : '',
+      enemy.ventureImmune ? `IMM ${enemy.ventureImmune}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    if (note) {
+      ctx.font = '700 8px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#93c5fd';
+      ctx.textAlign = 'center';
+      ctx.fillText(note, enemy.x, by - 3);
+    }
   }
 }

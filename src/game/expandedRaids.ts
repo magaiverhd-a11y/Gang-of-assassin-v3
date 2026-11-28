@@ -197,7 +197,7 @@ function makeFinalBossRoom(cfg: {
     hidingSpots: [],
     createEnemies: (m = 1, f = 0) =>
       buildEnemies(
-        [{ type: cfg.bossType, x: 1260, y: FLOOR, facing: -1, patrolRadius: 430, isBigBoss: true }],
+        [{ type: cfg.bossType, x: 1260, y: FLOOR, facing: -1, patrolRadius: 430, customName: cfg.bossName, customHp: 29, isBigBoss: true }],
         2,
         m,
         f
@@ -390,7 +390,7 @@ export const CYBERPUNK_RAID_ROOMS: StageDef[] = [
       { type: 'mech_turret', x: 1720, y: FLOOR, facing: -1, patrolRadius: 90 },
       { type: 'goblin_bomber', x: 2140, y: 525, facing: -1, patrolRadius: 130 },
       { type: 'void_stalker', x: 2660, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'boss_goblin_sapper', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340 },
+      { type: 'boss_goblin_sapper', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Chrome Enforcer V-04', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -415,7 +415,7 @@ export const CYBERPUNK_RAID_ROOMS: StageDef[] = [
       { type: 'mech_turret', x: 1690, y: 615, facing: -1, patrolRadius: 110 },
       { type: 'plasma_drone', x: 2220, y: 460, facing: -1, patrolRadius: 180 },
       { type: 'void_stalker', x: 2780, y: FLOOR, facing: -1, patrolRadius: 180 },
-      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Pulse-Drone Matriarch', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -440,7 +440,7 @@ export const CYBERPUNK_RAID_ROOMS: StageDef[] = [
       { type: 'plasma_drone', x: 1960, y: 490, facing: -1, patrolRadius: 190 },
       { type: 'goblin_bomber', x: 2620, y: 640, facing: -1, patrolRadius: 130 },
       { type: 'mech_turret', x: 2940, y: FLOOR, facing: -1, patrolRadius: 120 },
-      { type: 'boss_colossus', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_colossus', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Mecha-Sentinel K-12', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -465,7 +465,7 @@ export const CYBERPUNK_RAID_ROOMS: StageDef[] = [
       { type: 'mech_turret', x: 1700, y: FLOOR, facing: -1, patrolRadius: 120 },
       { type: 'void_stalker', x: 2220, y: FLOOR, facing: -1, patrolRadius: 190 },
       { type: 'plasma_drone', x: 2760, y: 490, facing: -1, patrolRadius: 180 },
-      { type: 'boss_executioner', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_executioner', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Cyber-Vanguard Executioner', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({
@@ -506,7 +506,7 @@ export const PIRATE_RAID_ROOMS: StageDef[] = [
       { type: 'goblin_bomber', x: 1680, y: FLOOR, facing: -1, patrolRadius: 140 },
       { type: 'goblin_grunt', x: 2260, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'knight', x: 2760, y: FLOOR, facing: -1, patrolRadius: 140 },
-      { type: 'boss_goblin_chief', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340 },
+      { type: 'boss_goblin_chief', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Quartermaster Redbeard', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -531,7 +531,7 @@ export const PIRATE_RAID_ROOMS: StageDef[] = [
       { type: 'knight', x: 1860, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'goblin_bomber', x: 2320, y: 680, facing: -1, patrolRadius: 140 },
       { type: 'goblin_brute', x: 2820, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'boss_goblin_sapper', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_goblin_sapper', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Powder-Keg Bosun', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -556,7 +556,7 @@ export const PIRATE_RAID_ROOMS: StageDef[] = [
       { type: 'goblin_archer', x: 1720, y: 695, facing: -1, patrolRadius: 130 },
       { type: 'goblin_brute', x: 2200, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'goblin_bomber', x: 2740, y: 640, facing: -1, patrolRadius: 140 },
-      { type: 'boss_goblin_behemoth', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_goblin_behemoth', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'First Mate Ironhook', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -581,7 +581,7 @@ export const PIRATE_RAID_ROOMS: StageDef[] = [
       { type: 'goblin_bomber', x: 1660, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'goblin_brute', x: 2240, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'knight', x: 2800, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_bone_reaver', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_bone_reaver', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Cursed Deck-Master', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({
@@ -633,7 +633,7 @@ export const GHOST_PARADOX_RAID_ROOMS: StageDef[] = [
       { type: 'goblin_bomber', x: 1720, y: 615, facing: -1, patrolRadius: 140 },
       { type: 'wraith', x: 2240, y: 560, facing: -1, patrolRadius: 180 },
       { type: 'skeleton', x: 2780, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Phantom Quartermaster', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -663,7 +663,7 @@ export const GHOST_PARADOX_RAID_ROOMS: StageDef[] = [
       { type: 'knight', x: 1740, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'wraith', x: 2220, y: 520, facing: -1, patrolRadius: 180 },
       { type: 'gargoyle', x: 2740, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'boss_vampire_duelist', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_vampire_duelist', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Spectral Butler Vex', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -692,7 +692,7 @@ export const GHOST_PARADOX_RAID_ROOMS: StageDef[] = [
       { type: 'wraith', x: 1740, y: 550, facing: -1, patrolRadius: 180 },
       { type: 'mech_turret', x: 2360, y: FLOOR, facing: -1, patrolRadius: 120 },
       { type: 'void_stalker', x: 2820, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'boss_malakor', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_malakor', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Corrupted Holo-Specter', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -722,7 +722,7 @@ export const GHOST_PARADOX_RAID_ROOMS: StageDef[] = [
       { type: 'void_stalker', x: 1740, y: FLOOR, facing: -1, patrolRadius: 180 },
       { type: 'gargoyle', x: 2320, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'wraith', x: 2820, y: 520, facing: -1, patrolRadius: 190 },
-      { type: 'boss_executioner', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_executioner', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Sunken Rift-Warden', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({
@@ -763,7 +763,7 @@ export const NOBLE_MANSION_RAID_ROOMS: StageDef[] = [
       { type: 'knight', x: 1720, y: FLOOR, facing: -1, patrolRadius: 150 },
       { type: 'acolyte', x: 2140, y: 560, facing: -1, patrolRadius: 130 },
       { type: 'knight', x: 2740, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_vampire_duelist', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340 },
+      { type: 'boss_vampire_duelist', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Captain of the House Guard', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -788,7 +788,7 @@ export const NOBLE_MANSION_RAID_ROOMS: StageDef[] = [
       { type: 'bat', x: 1680, y: 540, facing: -1, patrolRadius: 170 },
       { type: 'knight', x: 2220, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'acolyte', x: 2780, y: 555, facing: -1, patrolRadius: 140 },
-      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Lady Carmilla the Maître', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -813,7 +813,7 @@ export const NOBLE_MANSION_RAID_ROOMS: StageDef[] = [
       { type: 'gargoyle', x: 1960, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'bat', x: 2380, y: 520, facing: -1, patrolRadius: 180 },
       { type: 'knight', x: 2820, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_colossus', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_colossus', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Clockwork Majordomo', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -838,7 +838,7 @@ export const NOBLE_MANSION_RAID_ROOMS: StageDef[] = [
       { type: 'acolyte', x: 1680, y: 680, facing: -1, patrolRadius: 140 },
       { type: 'knight', x: 2240, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'wraith', x: 2800, y: 510, facing: -1, patrolRadius: 180 },
-      { type: 'boss_malakor', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_malakor', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Inquisitor of House Vane', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({
@@ -883,7 +883,7 @@ export const UNDERWATER_RAID_ROOMS: StageDef[] = [
       { type: 'jade_sentinel', x: 1700, y: FLOOR, facing: -1, patrolRadius: 140 },
       { type: 'mycelium_spitter', x: 2140, y: 525, facing: -1, patrolRadius: 130 },
       { type: 'spore_hopper', x: 2740, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_mushroom_sovereign', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340 },
+      { type: 'boss_mushroom_sovereign', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Reef-Shell Colossus', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -908,7 +908,7 @@ export const UNDERWATER_RAID_ROOMS: StageDef[] = [
       { type: 'cap_brute', x: 1760, y: FLOOR, facing: -1, patrolRadius: 150 },
       { type: 'wraith', x: 2240, y: 520, facing: -1, patrolRadius: 180 },
       { type: 'jade_sentinel', x: 2780, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Tide-Siren Oracle', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -933,7 +933,7 @@ export const UNDERWATER_RAID_ROOMS: StageDef[] = [
       { type: 'cap_brute', x: 1740, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'cloud_wyrmling', x: 2180, y: 490, facing: -1, patrolRadius: 190 },
       { type: 'jade_sentinel', x: 2740, y: 640, facing: -1, patrolRadius: 150 },
-      { type: 'boss_gargoyle_king', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_gargoyle_king', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Abyssal Shell-Guard', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -958,7 +958,7 @@ export const UNDERWATER_RAID_ROOMS: StageDef[] = [
       { type: 'cap_brute', x: 1740, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'wraith', x: 2260, y: 500, facing: -1, patrolRadius: 180 },
       { type: 'jade_sentinel', x: 2800, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_alien_archon', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_alien_archon', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Deep-Sea Sentinel', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({
@@ -999,7 +999,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'gargoyle', x: 1720, y: FLOOR, facing: -1, patrolRadius: 150 },
       { type: 'wraith', x: 2180, y: 520, facing: -1, patrolRadius: 170 },
       { type: 'knight', x: 2760, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_cinder_warden', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340 },
+      { type: 'boss_cinder_warden', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Glacier Halberdier Captain', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -1024,7 +1024,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'runed_golem', x: 1760, y: FLOOR, facing: -1, patrolRadius: 140 },
       { type: 'wraith', x: 2240, y: 500, facing: -1, patrolRadius: 180 },
       { type: 'knight', x: 2780, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_pyre_matriarch', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_pyre_matriarch', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Cryo-Seer Isolde', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -1049,7 +1049,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'runed_golem', x: 1940, y: FLOOR, facing: -1, patrolRadius: 150 },
       { type: 'acolyte', x: 2360, y: 680, facing: -1, patrolRadius: 140 },
       { type: 'knight', x: 2820, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_slag_titan', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_slag_titan', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Rime-Forged Golem', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -1074,7 +1074,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'knight', x: 1720, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'gargoyle', x: 2260, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'acolyte', x: 2780, y: 545, facing: -1, patrolRadius: 150 },
-      { type: 'boss_infernal_knight', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_infernal_knight', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Frost-Blade Champion', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({
@@ -1115,7 +1115,7 @@ export const BARBARIC_RAID_ROOMS: StageDef[] = [
       { type: 'goblin_brute', x: 1720, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'goblin_shaman', x: 2180, y: 680, facing: -1, patrolRadius: 140 },
       { type: 'dwarf_miner', x: 2760, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_goblin_chief', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340 },
+      { type: 'boss_goblin_chief', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Blood-Axe Champion', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -1140,7 +1140,7 @@ export const BARBARIC_RAID_ROOMS: StageDef[] = [
       { type: 'obsidian_guard', x: 1740, y: FLOOR, facing: -1, patrolRadius: 150 },
       { type: 'goblin_brute', x: 2260, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'goblin_archer', x: 2820, y: 555, facing: -1, patrolRadius: 130 },
-      { type: 'boss_goblin_shaman', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350 },
+      { type: 'boss_goblin_shaman', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Bone-Caller Shaman', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -1165,7 +1165,7 @@ export const BARBARIC_RAID_ROOMS: StageDef[] = [
       { type: 'obsidian_guard', x: 1740, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'dwarf_miner', x: 2260, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'goblin_brute', x: 2780, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_goblin_behemoth', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_goblin_behemoth', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Grim-Tusk Behemoth', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -1190,7 +1190,7 @@ export const BARBARIC_RAID_ROOMS: StageDef[] = [
       { type: 'goblin_brute', x: 1740, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'obsidian_guard', x: 2260, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'goblin_brute', x: 2800, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_dwarf_king', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360 },
+      { type: 'boss_dwarf_king', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'War-Hulk Executioner', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({

@@ -659,38 +659,25 @@ export function getRaidOrderScaling(tier: number): {
   hpMult: number;
   flatHpBonus: number;
   chargeSpeedMult: number;
+  moveSpeedMult: number;
   label: string;
   detail: string;
 } {
-  if (tier <= 1) {
-    return {
-      tier: 1,
-      hpMult: 0.75,
-      flatHpBonus: 0,
-      chargeSpeedMult: 1.03,
-      label: '1st Raid · Measured',
-      detail: '25% lighter enemy HP and calmer 1.03x attack windups for early raids.',
-    };
-  }
-  if (tier === 2) {
-    return {
-      tier: 2,
-      hpMult: 0.94,
-      flatHpBonus: 1,
-      chargeSpeedMult: 1.21,
-      label: '2nd Raid · Hardened',
-      detail: 'Enemies step up to 94% base HP and 1.21x attack charge speed.',
-    };
-  }
-  const hpMult = Number((0.75 + (tier - 1) * 0.19).toFixed(2));
-  const chargeSpeedMult = Number((1.03 + (tier - 1) * 0.18).toFixed(2));
+  const step = Math.max(0, tier - 1);
+  // Compounding: each raid after the first is 20% more HP and 10% faster attacks.
+  const hpMult = Number((1.2 ** step).toFixed(4));
+  const chargeSpeedMult = Number((1.1 ** step).toFixed(4));
+  const moveSpeedMult = Number((1 + step * 0.03).toFixed(2));
+  const label =
+    tier <= 1 ? '1st Raid' : tier === 2 ? '2nd Raid' : tier === 3 ? '3rd Raid' : `Raid #${tier}`;
   return {
     tier,
     hpMult,
-    flatHpBonus: Math.max(0, tier - 1),
+    flatHpBonus: 0,
     chargeSpeedMult,
-    label: `Raid #${tier} · Escalated`,
-    detail: `Enemies scale to ${Math.round(hpMult * 100)}% HP and ${chargeSpeedMult}x attack charge speed.`,
+    moveSpeedMult,
+    label,
+    detail: `${label}: ${Math.round(hpMult * 100)}% HP, ${chargeSpeedMult}x attack speed, ${moveSpeedMult}x move.`,
   };
 }
 

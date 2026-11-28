@@ -1138,6 +1138,27 @@ export function defenseAgainst(
   return best;
 }
 
+/**
+ * Venture Forth defenses. Stable per enemy id.
+ * 1st venture: resist 1 or 2 elements that are not this foe's weakness.
+ * 2nd venture: also immune to the first of those elements.
+ */
+export function ventureDefenses(
+  enemyId: number,
+  element: BaseElementId | undefined,
+  venture: number
+): { resists: BaseElementId[]; immune?: BaseElementId } {
+  if (venture <= 0 || !element) return { resists: [] };
+  const weak = new Set(ELEMENT_MATCHUPS[element]?.weakTo ?? []);
+  const pool = BASE_ELEMENT_ORDER.filter((id) => id !== element && !weak.has(id));
+  if (pool.length === 0) return { resists: [] };
+  const start = Math.abs(enemyId * 17) % pool.length;
+  const count = 1 + (Math.abs(enemyId) % 2);
+  const resists: BaseElementId[] = [];
+  for (let i = 0; i < count && i < pool.length; i++) resists.push(pool[(start + i) % pool.length]);
+  return { resists, immune: venture >= 2 ? resists[0] : undefined };
+}
+
 /** Natural element of an enemy based on its archetype and active raid theme. */
 export function getEnemyElement(
   enemyType: string,

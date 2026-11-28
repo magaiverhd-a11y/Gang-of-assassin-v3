@@ -59,6 +59,7 @@ import {
   ELEMENT_MATCHUPS,
   evaluateElementalMatchup,
   getEnemyElement,
+  ventureDefenses,
   getSpellIntrinsicElement,
 } from './elementFusions';
 import { RAIDS_BY_ID } from './raids';
@@ -560,8 +561,23 @@ export class GameEngine {
     e.hp = e.maxHp;
   }
 
+  public ventureForthCount = 0;
+  /** Debug jumps can open Eclipse before three raids are cleared. */
+  public debugIgnoreEndLock = false;
+
   public getRaidOrderTier(): number {
     return 1 + this.raidsClearedCountInRun;
+  }
+
+  /** Jump to a raid with a chosen raids-cleared count and Venture Forth count. */
+  public debugBalanceRun(raidId: RaidId, cleared: number, venture: number, tuning: TuningConfig): void {
+    if (!RAIDS[raidId] || !RAIDS_BY_ID[raidId]) return;
+    const n = Math.max(0, Math.min(16, Math.floor(cleared)));
+    this.debugIgnoreEndLock = true;
+    this.ventureForthCount = Math.max(0, Math.min(2, Math.floor(venture)));
+    this.raidsClearedCountInRun = n;
+    this.raidsClearedInRun = STANDARD_RAID_ORDER.filter((id) => id !== raidId).slice(0, n);
+    this.startRaid(tuning, raidId);
   }
 
   public getCurrentRaidRooms(): StageDef[] {
@@ -1067,7 +1083,7 @@ export class GameEngine {
 
   public startRaid(tuning: TuningConfig, raidId?: RaidId): void {
     const targetRaid = raidId ?? this.offeredRaids[0] ?? this.activeRaidId;
-    if (targetRaid === 'eclipse_gauntlet' && !this.isEndRaidUnlocked()) {
+    if (targetRaid === 'eclipse_gauntlet' && !this.isEndRaidUnlocked() && !this.debugIgnoreEndLock) {
       return;
     }
 
@@ -1961,6 +1977,9 @@ export class GameEngine {
     for (const e of this.enemies) {
       this.applyEnemyHpTuning(e);
       if (!e.element) e.element = getEnemyElement(e.type, this.activeRaidId);
+      const venture = ventureDefenses(e.id, e.element, this.ventureForthCount);
+      e.ventureResists = venture.resists;
+      e.ventureImmune = venture.immune;
     }
     if (this.player.cursedRelics.includes('cathedral_aegis_shard')) {
       this.player.armorShield += 2;
@@ -13794,7 +13813,7 @@ export class GameEngine {
 
         case 'boss_dwarf_king': {
           // THANE BORIN · THE GILDED HOLLOW — 3-Move Subterranean Boss (Amethyst Maul Slam, Crystal Volley, Gilded Charge)!
-          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+          if (enemy.isBigBoss && enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
             enemy.enraged = true;
             sound.playBossIntro();
             this.triggerShake(10, 0.3);
@@ -13974,7 +13993,8 @@ export class GameEngine {
       }
     }
 
-    enemy.x += enemy.vx * dt;
+    const moveMult = getRaidOrderScaling(this.getRaidOrderTier()).moveSpeedMult;
+    enemy.x += enemy.vx * moveMult * dt;
     enemy.x = Math.max(halfW + 10, Math.min(this.currentStage.worldWidth - halfW - 10, enemy.x));
 
     if (enemy.isBoss) {
@@ -15796,12 +15816,26 @@ export class GameEngine {
     const attackElements = this.heroAttackElements(source);
     const matchup = evaluateElementalMatchup(attackElements, enemy.element);
     this.lastHitRelation = matchup.relation;
+    const immune =
+      Boolean(enemy.ventureImmune) &&
+      attackElements.length > 0 &&
+      attackElements.every((el) => el === enemy.ventureImmune);
+    const ventureResist =
+      !immune &&
+      matchup.relation !== 'weak' &&
+      (enemy.ventureResists?.length ?? 0) > 0 &&
+      attackElements.length > 0 &&
+      attackElements.every((el) => enemy.ventureResists!.includes(el));
+    if (immune) {
+      this.spawnDamageNumber(hitX, hitY - 14, 'IMMUNE', '#e2e8f0', 1.05, enemy.ventureImmune?.toUpperCase());
+      return;
+    }
     if (matchup.relation === 'weak') {
       damage = Math.max(damage + 1, Math.round(damage * matchup.mult));
-    } else if (matchup.relation === 'resist' && damage > 0) {
-      damage = Math.max(1, Math.round(damage * matchup.mult));
+    } else if ((matchup.relation === 'resist' || ventureResist) && damage > 0) {
+      damage = Math.max(1, Math.round(damage * 0.65));
     }
-    const relationNote = matchup.relation === 'weak' ? 'WEAK' : matchup.relation === 'resist' ? 'RESIST' : '';
+    const relationNote = matchup.relation === 'weak' ? 'WEAK' : matchup.relation === 'resist' || ventureResist ? 'RESIST' : '';
     const withRelation = (base?: string) => [relationNote, base].filter(Boolean).join(' · ') || undefined;
 
     // Assassin: Mark for Death makes a marked boss take extra damage from every hit.
@@ -17556,6 +17590,13 @@ export class GameEngine {
         maxHp: b.maxHp,
         enraged: Boolean(b.enraged),
         isBigBoss: Boolean(b.isBigBoss),
+        element: b.element,
+        ventureNote: [
+          b.ventureResists?.length ? `Resists ${b.ventureResists.join(', ')}` : '',
+          b.ventureImmune ? `Immune ${b.ventureImmune}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined,
       }));
     const leadBoss = activeBosses[0] ?? null;
     const firstBoss = this.enemies.find((e) => e.isBoss);
