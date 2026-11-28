@@ -2608,16 +2608,7 @@ export class GameEngine {
         break;
       }
       case 'tri_arsenal_relic': {
-        if (p.unlockedAbilitySlots < 3) p.unlockedAbilitySlots += 1;
-        p.specialItemMaxChargesBonus += 1;
-        const extraSpecial = (['smoke_vial', 'fire_bomb', 'hero_tag_horn', 'eclipse_hourglass'] as SpecialItemId[]).find(
-          (id) => !this.characterUnlocks[p.characterId].specials.includes(id)
-        );
-        if (extraSpecial) this.characterUnlocks[p.characterId].specials.push(extraSpecial);
-        const extraWeapon = WEAPON_ORDER.find(
-          (w) => canCharacterUseWeapon(p.characterId, w) && !p.unlockedWeapons.includes(w)
-        );
-        if (extraWeapon) p.unlockedWeapons.push(extraWeapon);
+        this.grantBigBossRelic(tuning);
         break;
       }
       case 'special_slot_relic': {
@@ -3072,68 +3063,46 @@ export class GameEngine {
     return shuffle(pool).slice(0, 3);
   }
 
-  /** Big boss of every raid: the player picks one of spell slot, special, or weapon. */
-  private buildBigBossRelicOptions(): UpgradeOption[] {
+  /** Big boss of every raid. Grants every part at once. A part that is already capped is skipped. */
+  private grantBigBossRelic(tuning: TuningConfig): string[] {
     const p = this.player;
-    const cards: UpgradeOption[] = [];
+    const got: string[] = [];
     if (p.unlockedAbilitySlots < 3) {
-      cards.push({
-        id: 'boss-spell-slot',
-        kind: 'extra_ability_slot',
-        category: `Spell slot · ${p.unlockedAbilitySlots}/3`,
-        title: '+1 spell slot',
-        description: 'Open one more spell slot. Cap: 3 slots.',
-        accent: '#c084fc',
-      });
+      const newIdx = p.unlockedAbilitySlots;
+      p.unlockedAbilitySlots += 1;
+      const unused = p.unlockedAbilities.find((a) => !p.abilitySlots.slice(0, newIdx).includes(a));
+      p.abilitySlots[newIdx] = unused ?? p.unlockedAbilities[0];
+      got.push('+1 SPELL');
     }
     const specials = ['smoke_vial', 'fire_bomb', 'hero_tag_horn', 'eclipse_hourglass'] as SpecialItemId[];
     const lockedSpecial = specials.find((id) => !this.characterUnlocks[p.characterId].specials.includes(id));
     if (lockedSpecial) {
-      cards.push({
-        id: `boss-special-${lockedSpecial}`,
-        kind: 'special_slot_relic',
-        category: 'Special slot',
-        title: `+1 special · ${SPECIAL_ITEMS[lockedSpecial].name}`,
-        description: 'Unlock one more special you can bring from camp. Cap: all 4 specials.',
-        accent: '#f472b6',
-        specialItemId: lockedSpecial,
-      });
-    } else if (p.specialItemMaxChargesBonus < 3) {
-      cards.push({
-        id: 'boss-special-charge',
-        kind: 'item_special_charges',
-        category: `Special charges · +${p.specialItemMaxChargesBonus}/3`,
-        title: '+1 special charge',
-        description: 'Every special holds one more charge. Cap: +3.',
-        accent: '#f472b6',
-      });
+      this.characterUnlocks[p.characterId].specials.push(lockedSpecial);
+      got.push('+1 SPECIAL');
     }
     const lockedWeapon = WEAPON_ORDER.find(
       (w) => canCharacterUseWeapon(p.characterId, w) && !p.unlockedWeapons.includes(w)
     );
     if (lockedWeapon) {
-      cards.push({
-        id: `boss-weapon-${lockedWeapon}`,
-        kind: 'unlock_weapon',
-        category: 'Weapon option',
-        title: `+1 weapon · ${WEAPONS[lockedWeapon].name}`,
-        description: 'Unlock one more weapon you can equip in camp. Cap: every weapon this hero can use.',
-        accent: '#e5a93c',
-        weaponId: lockedWeapon,
-      });
+      p.unlockedWeapons = WEAPON_ORDER.filter((w) => p.unlockedWeapons.includes(w) || w === lockedWeapon);
+      got.push('+1 WEAPON');
     }
-    if (cards.length < 3 && p.weaponPowerLevel < 25) {
-      const nextPower = p.weaponPowerLevel + 1;
-      cards.push({
-        id: `boss-wp-fill-${nextPower}`,
-        kind: 'weapon_power',
-        category: `Weapon Power [3] · ${p.weaponPowerLevel}/25`,
-        title: `Weapon Power ${nextPower}`,
-        description: 'A capped slot is replaced by Weapon Power. Skill [3] grows only from boss relics, up to 25.',
-        accent: '#fbbf24',
-      });
+    if (p.weaponPowerLevel < 25) {
+      p.weaponPowerLevel += 1;
+      got.push(`WEAPON POWER ${p.weaponPowerLevel}`);
+      if (p.weaponPowerLevel % 5 === 0) {
+        sound.playWeaponEvolution(p.weaponPowerLevel / 5);
+        this.spawnDamageNumber(
+          p.x,
+          p.y - p.baseH * tuning.playerScale - 52,
+          `WEAPON POWER ${p.weaponPowerLevel} · ASCENDED`,
+          '#e5a93c',
+          1.15,
+          'SKILL [3] GREW'
+        );
+      }
     }
-    return cards.slice(0, 3);
+    return got;
   }
 
   private buildElementAffinityOptions(): UpgradeOption[] {
@@ -9989,9 +9958,10 @@ export class GameEngine {
       }
       case 'arsenal_relic': {
         this.spawnSparkles(target.x, target.y - 52, 28, '#fde047', '#c084fc', 1.4);
-        this.pendingUpgrades = this.buildBigBossRelicOptions();
-        this.upgradePromptTitle = 'Big Boss Relic — pick one';
-        this.status = 'CHOOSING_UPGRADE';
+        const got = this.grantBigBossRelic(tuning);
+        if (got.length > 0) {
+          this.spawnDamageNumber(target.x, target.y - 78, got.join(' · '), '#fde047', 1.2, 'BIG BOSS RELIC');
+        }
         break;
       }
     }
@@ -14908,9 +14878,7 @@ export class GameEngine {
             kind: seq.isBigBoss ? 'arsenal_relic' : 'boss_relic',
             x: seq.x,
             y: seq.floorY,
-            label: seq.isBigBoss
-              ? 'Claim Big Boss Relic (pick 1: spell, special, or weapon)'
-              : 'Claim Floating Boss Relic (1 of 3)',
+            label: seq.isBigBoss ? 'Claim Big Boss Relic' : 'Claim Floating Boss Relic (1 of 3)',
             used: false,
             relicColor: seq.color,
             isBigBossRelic: seq.isBigBoss,
@@ -17433,28 +17401,58 @@ export class GameEngine {
     this.status = 'CHOOSING_UPGRADE';
   }
 
-  /** Every raid's big boss: pick one of spell slot, special, or weapon. */
+  /** The big-boss relic sitting on the ground, before it is claimed. */
   public previewBossRelic(): void {
     const tuning = this.tuning;
     this.activeRaidId = 'nocturne_castle';
     this.loadStage(0, tuning, true, false, false);
     this.transitionPhase = 'none';
     this.transitionAlpha = 0;
-    this.pendingUpgrades = this.buildBigBossRelicOptions();
-    this.upgradePromptTitle = 'Big Boss Relic — pick one';
-    this.status = 'CHOOSING_UPGRADE';
+    this.status = 'PLAYING';
+    const p = this.player;
+    p.onGround = true;
+    p.isHidden = false;
+    p.invulnTimer = 8;
+    p.hp = p.maxHp;
+    p.x = 520;
+    p.y = this.currentStage.floorY;
+    const relicX = p.x + 54;
+    for (const it of this.interactables) {
+      if (Math.hypot(it.x - relicX, it.y - p.y) < 120) it.used = true;
+    }
+    this.interactables.push({
+      id: 'preview-big-boss-relic',
+      kind: 'arsenal_relic',
+      x: relicX,
+      y: this.currentStage.floorY,
+      label: 'Claim Big Boss Relic',
+      used: false,
+      relicColor: '#fde047',
+      isBigBossRelic: true,
+    });
+    this.spawnDamageNumber(
+      relicX,
+      p.y - 132,
+      '+1 SPELL · +1 SPECIAL · +1 WEAPON · +1 WEAPON POWER',
+      '#fde047',
+      1.05,
+      'BIG BOSS RELIC'
+    );
+    const note = this.damageNumbers[this.damageNumbers.length - 1];
+    if (note) {
+      note.life = 30;
+      note.maxLife = 30;
+      note.vy = -6;
+    }
+    this.camera.x = p.x;
+    this.camera.targetX = p.x + 20;
+    this.camera.y = p.y - 70;
+    this.camera.targetY = p.y - 70;
   }
 
   /** Eclipse final boss relic: +1 spell slot, +1 special, +1 weapon. */
   public previewFinalRelic(): void {
-    const tuning = this.tuning;
-    this.activeRaidId = 'eclipse_gauntlet';
-    this.loadStage(0, tuning, true, false, false);
-    this.transitionPhase = 'none';
-    this.transitionAlpha = 0;
-    this.pendingUpgrades = this.buildBigBossRelicOptions();
-    this.upgradePromptTitle = 'Big Boss Relic — pick one';
-    this.status = 'CHOOSING_UPGRADE';
+    this.previewBossRelic();
   }
 
   /** Fused affinity at level 4, so the aura is at full size. */
