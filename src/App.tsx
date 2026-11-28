@@ -139,7 +139,10 @@ export default function App() {
   const [muted, setMuted] = useState<boolean>(false);
   const [showCredits, setShowCredits] = useState<boolean>(false);
   const [showLore, setShowLore] = useState<boolean>(false);
-  const [showElements, setShowElements] = useState<boolean>(false);
+  const [showElements, setShowElements] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).has('perkPreview');
+  });
   const showLoreRef = useRef<boolean>(false);
   showLoreRef.current = showLore;
   const [loreInitialRaid, setLoreInitialRaid] = useState<RaidId | undefined>(undefined);
@@ -839,7 +842,10 @@ export default function App() {
           params.has('weaponPower') ||
           params.has('itemAltar') ||
           params.has('finalRelic') ||
-          params.has('fusionAura')
+          params.has('fusionAura') ||
+          params.has('perkPreview') ||
+          params.has('levelUp') ||
+          params.has('bossRelic')
         ) {
           (window as unknown as { __nocturneEngine?: GameEngine }).__nocturneEngine = engineRef.current;
           (window as unknown as { __nocturneSound?: unknown }).__nocturneSound = { sound, director: soundDirector };
@@ -861,6 +867,12 @@ export default function App() {
         }
         if (params.has('fusionAura')) {
           window.setTimeout(() => engineRef.current?.previewFusionAura(), 500);
+        }
+        if (params.has('levelUp')) {
+          window.setTimeout(() => engineRef.current?.previewLevelUp(), 500);
+        }
+        if (params.has('bossRelic')) {
+          window.setTimeout(() => engineRef.current?.previewBossRelic(), 500);
         }
       }
     }

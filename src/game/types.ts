@@ -550,6 +550,7 @@ export type UpgradeKind =
   | 'weapon_damage'
   | 'weapon_power'
   | 'tri_arsenal_relic'
+  | 'special_slot_relic'
   | 'item_extra_uses'
   | 'item_potion_power'
   | 'item_special_charges'

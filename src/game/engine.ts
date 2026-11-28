@@ -52,6 +52,7 @@ import {
 } from './defaults';
 import { CAMP_HERO_SPOTS, CAMP_STAGE, ENEMY_SPECS, isFlyingEnemyType } from './level';
 import { fusionGift } from './fusionGifts';
+import { perkStrength } from './affinityPerks';
 import { LORE_BY_ID, LORE_BY_RAID, loadCollectedLoreIds, saveCollectedLoreIds } from './lore';
 import {
   defenseAgainst,
@@ -630,6 +631,16 @@ export class GameEngine {
 
   private hasElement(el: BaseElementId): boolean {
     return this.player.baseElements.includes(el);
+  }
+
+  private units(el: BaseElementId): number {
+    const p = this.player;
+    return perkStrength(p.baseElements, p.combinedElement, p.affinityLevel, el);
+  }
+
+  private capstone(el: BaseElementId): boolean {
+    const p = this.player;
+    return !p.combinedElement && p.affinityLevel >= 5 && p.baseElements[0] === el;
   }
 
   private createFreshPlayer(floorY: number, charId: CharacterId): Player {
@@ -1784,8 +1795,9 @@ export class GameEngine {
       // Collect pickup on overlap!
       if (dist < (pk.kind === 'boss_charm' ? 48 : pk.kind === 'lore_fragment' ? 42 : pk.kind === 'map_relic' ? 38 : 34)) {
         if (pk.kind === 'gold') {
-          this.gold += pk.value;
-          this.raidGoldEarned += pk.value;
+          const gained = pk.value + Math.round(pk.value * this.units('metal') * 0.08);
+          this.gold += gained;
+          this.raidGoldEarned += gained;
           sound.playGoldCoin();
           this.spawnSparkles(pk.x, pk.y, 7, '#fbbf24', '#fef08a', 0.78);
           this.spawnDamageNumber(pk.x, pk.y - 14, `+${pk.value}g`, '#ffd166', 0.85);
@@ -2218,7 +2230,7 @@ export class GameEngine {
 
       // Earth / Crystal Elemental Bastion grants free Armor Shield entering every chamber!
         if (this.hasElement('earth')) {
-        const shieldGrant = Math.max(1, p.affinityLevel);
+        const shieldGrant = Math.max(1, this.units('earth'));
         p.armorShield = Math.max(p.armorShield, shieldGrant);
         p.armorTimer = Math.max(p.armorTimer, 18);
         const roomGift = fusionGift(p.combinedElement);
@@ -2457,8 +2469,19 @@ export class GameEngine {
     ];
 
     if (poolMode === 'boss') {
-      // BOSS RELICS: Exclusively Weapon & Spell Relics (Weapon Lv, Spell Lv, + New Weapon/Spell unlock or Special Relic)!
-      const chosen: UpgradeOption[] = [weaponMasteryOpt, spellMasteryOpt];
+      const nextPower = Math.min(25, p.weaponPowerLevel + 1);
+      const weaponPowerOpt: UpgradeOption = {
+        id: `boss-wp-${nextPower}`,
+        kind: 'weapon_power',
+        category: `Weapon Power [3] · ${p.weaponPowerLevel}/25`,
+        title: `Weapon Power ${nextPower}`,
+        description:
+          nextPower % 5 === 0
+            ? 'Boss relics are the only place skill [3] grows. This level ascends it. Cap 25.'
+            : 'Boss relics are the only place skill [3] grows. It does not raise basic swings. Cap 25. Every 5th level ascends it.',
+        accent: '#e5a93c',
+      };
+      const chosen: UpgradeOption[] = [p.weaponPowerLevel < 25 ? weaponPowerOpt : weaponMasteryOpt, spellMasteryOpt];
       const thirdPool = shuffle([...weaponSpellUnlockPool, ...specialPool]);
       if (thirdPool.length > 0) {
         chosen.push(thirdPool[0]);
@@ -2595,6 +2618,13 @@ export class GameEngine {
           (w) => canCharacterUseWeapon(p.characterId, w) && !p.unlockedWeapons.includes(w)
         );
         if (extraWeapon) p.unlockedWeapons.push(extraWeapon);
+        break;
+      }
+      case 'special_slot_relic': {
+        const id = opt.specialItemId;
+        if (id && !this.characterUnlocks[p.characterId].specials.includes(id)) {
+          this.characterUnlocks[p.characterId].specials.push(id);
+        }
         break;
       }
       case 'item_potion_power':
@@ -2735,8 +2765,12 @@ export class GameEngine {
             );
           }
           // Immediate Armor Shield grant if Earth or Crystal was just awakened
-          if (opt.elementId === 'earth' || this.hasElement('earth')) {
-            const grant = Math.max(1, p.affinityLevel);
+          if (isFusion && opt.elementId === 'earth') {
+            p.maxHp += 1;
+            p.hp += 1;
+          }
+          if (this.hasElement('earth')) {
+            const grant = Math.max(1, this.units('earth'));
             p.armorShield = Math.max(p.armorShield, grant);
             p.armorTimer = Math.max(p.armorTimer, 18);
           }
@@ -2751,6 +2785,10 @@ export class GameEngine {
         if (!p.combinedElement && p.baseElements[0] === 'earth') {
           p.maxHp += 1;
           p.hp += 1;
+          if (p.affinityLevel >= 5) {
+            p.maxHp += 3;
+            p.hp += 3;
+          }
         }
         const activeDef = getActiveElementDef(p.baseElements, p.combinedElement);
         if (activeDef) {
@@ -3034,6 +3072,70 @@ export class GameEngine {
     return shuffle(pool).slice(0, 3);
   }
 
+  /** Big boss of every raid: the player picks one of spell slot, special, or weapon. */
+  private buildBigBossRelicOptions(): UpgradeOption[] {
+    const p = this.player;
+    const cards: UpgradeOption[] = [];
+    if (p.unlockedAbilitySlots < 3) {
+      cards.push({
+        id: 'boss-spell-slot',
+        kind: 'extra_ability_slot',
+        category: `Spell slot · ${p.unlockedAbilitySlots}/3`,
+        title: '+1 spell slot',
+        description: 'Open one more spell slot. Cap: 3 slots.',
+        accent: '#c084fc',
+      });
+    }
+    const specials = ['smoke_vial', 'fire_bomb', 'hero_tag_horn', 'eclipse_hourglass'] as SpecialItemId[];
+    const lockedSpecial = specials.find((id) => !this.characterUnlocks[p.characterId].specials.includes(id));
+    if (lockedSpecial) {
+      cards.push({
+        id: `boss-special-${lockedSpecial}`,
+        kind: 'special_slot_relic',
+        category: 'Special slot',
+        title: `+1 special · ${SPECIAL_ITEMS[lockedSpecial].name}`,
+        description: 'Unlock one more special you can bring from camp. Cap: all 4 specials.',
+        accent: '#f472b6',
+        specialItemId: lockedSpecial,
+      });
+    } else if (p.specialItemMaxChargesBonus < 3) {
+      cards.push({
+        id: 'boss-special-charge',
+        kind: 'item_special_charges',
+        category: `Special charges · +${p.specialItemMaxChargesBonus}/3`,
+        title: '+1 special charge',
+        description: 'Every special holds one more charge. Cap: +3.',
+        accent: '#f472b6',
+      });
+    }
+    const lockedWeapon = WEAPON_ORDER.find(
+      (w) => canCharacterUseWeapon(p.characterId, w) && !p.unlockedWeapons.includes(w)
+    );
+    if (lockedWeapon) {
+      cards.push({
+        id: `boss-weapon-${lockedWeapon}`,
+        kind: 'unlock_weapon',
+        category: 'Weapon option',
+        title: `+1 weapon · ${WEAPONS[lockedWeapon].name}`,
+        description: 'Unlock one more weapon you can equip in camp. Cap: every weapon this hero can use.',
+        accent: '#e5a93c',
+        weaponId: lockedWeapon,
+      });
+    }
+    if (cards.length < 3 && p.weaponPowerLevel < 25) {
+      const nextPower = p.weaponPowerLevel + 1;
+      cards.push({
+        id: `boss-wp-fill-${nextPower}`,
+        kind: 'weapon_power',
+        category: `Weapon Power [3] · ${p.weaponPowerLevel}/25`,
+        title: `Weapon Power ${nextPower}`,
+        description: 'A capped slot is replaced by Weapon Power. Skill [3] grows only from boss relics, up to 25.',
+        accent: '#fbbf24',
+      });
+    }
+    return cards.slice(0, 3);
+  }
+
   private buildElementAffinityOptions(): UpgradeOption[] {
     const p = this.player;
 
@@ -3065,7 +3167,7 @@ export class GameEngine {
           kind: 'element_resonance',
           category: `Deepen · ${firstDef.name} ${p.affinityLevel}/5`,
           title: `Deepen ${firstDef.name}`,
-          description: `Stay with ${firstDef.name} and raise it to level ${p.affinityLevel + 1} of 5. A single affinity can reach 5. Fusing later spends one level and caps at 4.`,
+          description: `Stay with ${firstDef.name} and raise it to level ${p.affinityLevel + 1} of 5. Strength ranks are 1, 2, 4, 6, then 10 at level 5, which unlocks the capstone. A fusion of this element never passes rank 2.`,
           accent: firstDef.primaryColor,
           elementId: firstEl,
         });
@@ -3082,7 +3184,7 @@ export class GameEngine {
           category: fusedDef ? `Fuse · ${firstDef.name} + ${baseDef.name}` : `Element · ${baseDef.name}`,
           title: fusedDef ? `Fuse into ${fusedDef.name}` : baseDef.name,
           description: fusedDef
-            ? `${fusedDef.description} Fusing spends this level. A fused affinity then maxes at 4.`
+            ? `${fusedDef.description} You also keep both parent perks, each at rank 1 or 2. That is wider, and weaker, than one element at rank 10. Fusing spends this level and the fusion then maxes at 4.`
             : baseDef.description,
           accent: fusedDef ? fusedDef.primaryColor : baseDef.primaryColor,
           elementId: elId,
@@ -3098,7 +3200,6 @@ export class GameEngine {
     const equippedSpell = p.abilitySlots[0];
     const nextSpellLv = p.abilitySlotLevels[0] + 1;
     const spInfo = getSpellMilestoneInfo(equippedSpell, nextSpellLv);
-    const nextPower = Math.min(25, p.weaponPowerLevel + 1);
     const cards: UpgradeOption[] = [];
     if (p.affinityLevel < cap) {
       cards.push({
@@ -3106,22 +3207,11 @@ export class GameEngine {
         kind: 'element_resonance',
         category: activeDef ? `${activeDef.name} · ${p.affinityLevel}/${cap}` : `Affinity ${p.affinityLevel}/${cap}`,
         title: activeDef ? `Deepen ${activeDef.name}` : 'Deepen affinity',
-        description: `Raise this affinity to level ${nextLv} of ${cap}. The aura grows, and its gift stays the same.`,
+        description: p.combinedElement
+          ? `Raise this fusion to level ${nextLv} of 4. Each parent perk stays at rank 1 or 2. The unique payoff does not get the single-element capstone.`
+          : `Raise this affinity to level ${nextLv} of 5. Rank 10 and the capstone arrive at level 5.`,
         accent: activeDef?.primaryColor ?? '#c084fc',
         combinedElementId: p.combinedElement ?? undefined,
-      });
-    }
-    if (p.weaponPowerLevel < 25) {
-      cards.push({
-        id: `wp-${nextPower}`,
-        kind: 'weapon_power',
-        category: `Weapon Power [3] · ${p.weaponPowerLevel}/25`,
-        title: `Weapon Power ${nextPower}`,
-        description:
-          nextPower % 5 === 0
-            ? 'Your cooldown skill [3] ascends a tier. It stays between spells and basic swings.'
-            : 'Raises only skill [3]. It costs no mana and keeps its cooldown. Basic attacks are unchanged.',
-        accent: '#e5a93c',
       });
     }
     cards.push({
@@ -3172,65 +3262,7 @@ export class GameEngine {
         description: `Restore +${p.mpRegenLevel + 1} MP at the start of each room.`,
         accent: '#38bdf8',
       },
-      {
-        id: `lvl-armor-${p.armorShield + 1}`,
-        kind: 'armor_relic',
-        category: 'Guard',
-        title: '+1 Armor',
-        description: 'Gain 1 armor shield for this room.',
-        accent: '#cbd5e1',
-      },
-      {
-        id: `lvl-speed-${p.swiftFootworkLevel + 1}`,
-        kind: 'swift_footwork',
-        category: 'Tempo',
-        title: `Speed +${p.swiftFootworkLevel + 1}`,
-        description: '+4% move speed.',
-        accent: '#22d3ee',
-      },
-      {
-        id: `lvl-crit-${p.assassinTrainingLevel + 1}`,
-        kind: 'assassin_training',
-        category: 'Edge',
-        title: `Crit +${p.assassinTrainingLevel + 1}`,
-        description: '+6% crit chance.',
-        accent: '#f43f5e',
-      },
-      {
-        id: `lvl-cd-${p.cooldownRank + 1}`,
-        kind: 'cooldown_relic',
-        category: 'Tempo',
-        title: `Cooldown +${p.cooldownRank + 1}`,
-        description: 'Skills and spells recover a little faster.',
-        accent: '#a78bfa',
-      },
-      {
-        id: `lvl-leech-${p.lifestealRank + 1}`,
-        kind: 'lifesteal_relic',
-        category: 'Sustain',
-        title: `Lifesteal +${p.lifestealRank + 1}`,
-        description: 'Kills restore 1 HP a little more often.',
-        accent: '#fb7185',
-      },
-      {
-        id: `lvl-pot-${p.potionPowerBonus + 1}`,
-        kind: 'item_potion_power',
-        category: 'Items',
-        title: `Potion power +${p.potionPowerBonus + 1}`,
-        description: 'Potions restore 1 more HP or MP.',
-        accent: '#f472b6',
-      },
     ];
-    if (p.weaponPowerLevel < 25) {
-      pool.push({
-        id: `lvl-wp-${p.weaponPowerLevel + 1}`,
-        kind: 'weapon_power',
-        category: 'Weapon Power [3]',
-        title: `Weapon Power ${p.weaponPowerLevel + 1}/25`,
-        description: 'Raises only your cooldown skill. It does not raise basic swings. Every 5th level ascends it.',
-        accent: '#e5a93c',
-      });
-    }
     return shuffle(pool).slice(0, 3);
   }
 
@@ -4317,6 +4349,7 @@ export class GameEngine {
       (this.hasCharmSynergy('neon_paradox') ? 0.18 : 0) +
       (p.cursedRelics.includes('shattered_hourglass') ? 0.3 : 0) +
       p.cooldownRank * 0.04 +
+      this.units('air') * 0.03 +
       (fusionGift(p.combinedElement)?.stat === 'cd' ? (fusionGift(p.combinedElement)?.amount ?? 0) / 100 : 0);
     this.frameInput = input;
     p.animTime += dt;
@@ -5407,7 +5440,7 @@ export class GameEngine {
         sound.playWhip(wepEvoTier);
       }
       const startM = startupMul(p.weapon, evoCombatTier(p, tuning), affFlags(p, tuning), combatTune(tuning));
-      p.attackTotalStartup *= startM;
+      p.attackTotalStartup *= startM * (this.capstone('air') ? 0.75 : 1);
       p.attackTimer = p.attackTotalStartup;
     }
 
@@ -5423,19 +5456,7 @@ export class GameEngine {
     const lockAirDirection = isAttacking && !p.onGround && tuning.lockAirDirectionOnAttack;
 
     const swiftMult = 1 + p.swiftFootworkLevel * 0.04 + this.permAltarBonuses.agility * 0.04;
-    const elSpeedBonus =
-      p.combinedElement === 'aether' || p.combinedElement === 'phantom' || p.combinedElement === 'tempest'
-        ? 0.2
-        : p.combinedElement === 'void_thunder' || p.combinedElement === 'crimson_storm'
-          ? 0.18
-          : p.combinedElement === 'blizzard' ||
-              p.combinedElement === 'permafrost' ||
-              p.combinedElement === 'sandstorm' ||
-              this.hasElement('storm')
-            ? 0.14
-            : this.hasElement('air')
-              ? 0.16
-              : 0;
+    const elSpeedBonus = this.units('air') * 0.04;
     const chainSpeedMult = p.shadowChainTimer > 0 ? 1.34 : 1.0;
     const chainJumpMult = p.shadowChainTimer > 0 ? 1.12 : 1.0;
     const charmSpeedBonus =
@@ -5449,10 +5470,12 @@ export class GameEngine {
     const giftSpeed = fusionGift(p.combinedElement)?.stat === 'speed' ? (fusionGift(p.combinedElement)?.amount ?? 0) / 100 : 0;
     let effectiveMoveSpeed = tuning.moveSpeed * cDef.speedMult * (swiftMult + elSpeedBonus + charmSpeedBonus + giftSpeed) * chainSpeedMult;
     if (p.statusSoakedTimer > 0) effectiveMoveSpeed *= 0.62;
-    const effectiveJumpForce = tuning.jumpForce * cDef.jumpMult * chainJumpMult * charmJumpMult;
+    const effectiveJumpForce =
+      tuning.jumpForce * cDef.jumpMult * chainJumpMult * charmJumpMult * (1 + this.units('water') * 0.06);
     const maxHeroAirJumps =
       (cDef.airJumps > 0 ? Math.max(cDef.airJumps, tuning.airJumps) : 0) +
-      (this.isCursedChamber ? 1 : 0);
+      (this.isCursedChamber ? 1 : 0) +
+      (this.capstone('water') ? 1 : 0);
     const monkCharging = p.characterId === 'monk' && p.monkChargeTimer > 0 && p.onGround && input.jumpHeld;
     if (monkCharging) {
       p.crouching = true;
@@ -9966,18 +9989,8 @@ export class GameEngine {
       }
       case 'arsenal_relic': {
         this.spawnSparkles(target.x, target.y - 52, 28, '#fde047', '#c084fc', 1.4);
-        this.pendingUpgrades = [
-          {
-            id: 'eclipse-crown',
-            kind: 'tri_arsenal_relic',
-            category: 'Eclipse Crown',
-            title: '+1 spell, +1 special, +1 weapon',
-            description:
-              'One more spell slot, one more special you can bring, and one more weapon option.',
-            accent: '#fde047',
-          },
-        ];
-        this.upgradePromptTitle = 'Eclipse Crown — Final Boss Relic';
+        this.pendingUpgrades = this.buildBigBossRelicOptions();
+        this.upgradePromptTitle = 'Big Boss Relic — pick one';
         this.status = 'CHOOSING_UPGRADE';
         break;
       }
@@ -10822,13 +10835,15 @@ export class GameEngine {
         if (enemy.poisonTimer === 0) enemy.poisonStacks = 0;
         if (enemy.poisonTickTimer <= 0 && enemy.poisonTimer > 0) {
           enemy.poisonTickTimer = 0.9;
-          const stacks = Math.max(1, Math.min(3, enemy.poisonStacks ?? 1));
+          const venomCap = this.capstone('venom') ? 5 : 3;
+          const stacks = Math.max(1, Math.min(venomCap, enemy.poisonStacks ?? 1));
+          const venomBonus = Math.floor(this.units('venom') / 2);
           const qx = enemy.x;
           const qy = enemy.y - enemy.baseH * eScale * 0.55;
-          enemy.hp = Math.max(0, enemy.hp - stacks);
+          enemy.hp = Math.max(0, enemy.hp - stacks - venomBonus);
           enemy.flashTimer = 0.08;
           this.spawnSparkles(qx, qy, 4, '#4d7c0f', '#a3e635', 0.55);
-          this.spawnDamageNumber(qx, qy - 12, `${stacks}`, '#84cc16', 0.82, stacks > 1 ? `POISON x${stacks}` : 'POISON');
+          this.spawnDamageNumber(qx, qy - 12, `${stacks + venomBonus}`, '#84cc16', 0.82, stacks > 1 ? `POISON x${stacks}` : 'POISON');
           if (enemy.hp <= 0) {
             this.handleEnemyKilled(enemy, qx, qy);
             continue;
@@ -14888,17 +14903,14 @@ export class GameEngine {
       if (seq.timer <= 0) {
         if (seq.spawnsRelic && !seq.relicSpawned) {
           seq.relicSpawned = true;
-          const eclipseCrown = Boolean(seq.isBigBoss && this.activeRaidId === 'eclipse_gauntlet');
           this.interactables.push({
             id: `boss-relic-${this.stageIndex}`,
-            kind: eclipseCrown ? 'arsenal_relic' : 'boss_relic',
+            kind: seq.isBigBoss ? 'arsenal_relic' : 'boss_relic',
             x: seq.x,
             y: seq.floorY,
-            label: eclipseCrown
-              ? 'Claim Eclipse Crown (+1 spell, +1 special, +1 weapon)'
-              : seq.isBigBoss
-                ? `Claim Grand Raid Relic (+${seq.shardGain} Shards)`
-                : 'Claim Floating Boss Relic (1 of 3)',
+            label: seq.isBigBoss
+              ? 'Claim Big Boss Relic (pick 1: spell, special, or weapon)'
+              : 'Claim Floating Boss Relic (1 of 3)',
             used: false,
             relicColor: seq.color,
             isBigBossRelic: seq.isBigBoss,
@@ -15067,6 +15079,7 @@ export class GameEngine {
   }
 
   private applyBurn(enemy: Enemy, duration = 3.2): void {
+    duration += this.units('fire') * 0.3;
     if (enemy.dead) return;
     enemy.burnTimer = Math.max(enemy.burnTimer, duration);
     if (enemy.burnTickTimer <= 0) {
@@ -15089,6 +15102,25 @@ export class GameEngine {
     ) {
       this.player.hp += 1;
       this.spawnDamageNumber(this.player.x, this.player.y - this.player.baseH - 16, '+1 HP', '#fb7185', 0.9, 'LIFEBLOOD');
+    }
+    const bloodRank = this.units('blood');
+    if (bloodRank > 0 && this.player.hp < this.player.maxHp) {
+      const every = Math.max(1, 6 - Math.floor(bloodRank / 2));
+      if (this.leechKills % every === 0) {
+        this.player.hp += 1;
+        this.spawnDamageNumber(this.player.x, this.player.y - this.player.baseH - 28, '+1 HP', '#f43f5e', 0.9, 'BLOOD');
+      }
+    }
+    const metalRank = this.units('metal');
+    if (metalRank >= 10) {
+      this.gold += 2;
+      this.raidGoldEarned += 2;
+    } else if (metalRank >= 6) {
+      this.gold += 1;
+      this.raidGoldEarned += 1;
+    } else if (metalRank > 0 && Math.random() < metalRank * 0.08) {
+      this.gold += 1;
+      this.raidGoldEarned += 1;
     }
 
     // Elaborate category-specific enemy dying sound + arterial blood eruption!
@@ -15285,7 +15317,7 @@ export class GameEngine {
       !enemy.summoned &&
       (isElite || this.isCursedChamber || Math.random() < 0.45)
     ) {
-      const shardDrop = this.isCursedChamber ? 2 : 1;
+      const shardDrop = (this.isCursedChamber ? 2 : 1) + Math.round((this.isCursedChamber ? 2 : 1) * this.units('metal') * 0.08);
       this.shards += shardDrop;
       this.spawnDamageNumber(hitX, hitY - 26, `+${shardDrop} SHARD${shardDrop > 1 ? 'S' : ''}`, '#e5a93c', 0.85);
       sound.playCoin();
@@ -15488,12 +15520,16 @@ export class GameEngine {
       p.y < enemy.y - 22 &&
       Math.abs(p.x - enemy.x) < 145;
     const spellOrSpecial = source !== 'weapon';
+    const shadowUnits = this.units('shadow');
+    const execLine = Math.max(
+      p.characterId === 'assassin' ? this.charTune('assassin').assassinExecHpPct : 0,
+      shadowUnits > 0 ? 0.08 + shadowUnits * 0.04 : 0
+    );
+    const underExecLine = execLine > 0 && enemy.hp <= Math.max(1, Math.floor(enemy.maxHp * execLine));
     const assassinFinish =
-      spellOrSpecial &&
-      p.characterId === 'assassin' &&
       !enemy.isBoss &&
-      ((enemy.markTimer ?? 0) > 0 ||
-        enemy.hp <= Math.max(1, Math.floor(enemy.maxHp * this.charTune('assassin').assassinExecHpPct)));
+      ((spellOrSpecial && p.characterId === 'assassin' && ((enemy.markTimer ?? 0) > 0 || underExecLine)) ||
+        (shadowUnits > 0 && ((enemy.markTimer ?? 0) > 0 || underExecLine) && (this.capstone('shadow') || spellOrSpecial || !enemy.alerted)));
     const canAssassinate = !opts?.noAssassinate && tuning.assassinationEnabled && !enemy.isBoss;
     const isAssassination =
       canAssassinate &&
@@ -15559,20 +15595,7 @@ export class GameEngine {
     const comboCritBonus = this.comboCount >= 5 ? 10 : 0;
     const assassinCritBonus = p.assassinTrainingLevel * 6 + this.permAltarBonuses.agility * 4;
     const weaponCritBonus = Math.max(0, weaponLv - 1);
-    const elementCritBonus =
-      p.combinedElement === 'eclipse' || p.combinedElement === 'bloodmoon'
-        ? 25
-        : p.combinedElement === 'phantom' || p.combinedElement === 'aurora' || p.combinedElement === 'celestial'
-          ? 22
-          : p.combinedElement === 'hellfire' || p.combinedElement === 'crimson_storm'
-            ? 20
-            : p.combinedElement === 'abyss' ||
-                p.combinedElement === 'obsidian' ||
-                this.hasElement('shadow') ||
-                this.hasElement('glacial') ||
-                this.hasElement('blood')
-              ? 18
-              : 0;
+    const elementCritBonus = this.units('storm') * 3;
     const charmCritBonus =
       (this.hasBossCharm('crimson_chalice') ? 15 : 0) +
       (this.hasBossCharm('velvet_signet') ? 18 : 0);
@@ -15643,7 +15666,8 @@ export class GameEngine {
     const spellHit = source === 'fireball' || source === 'gas' || source === 'grapple' || source === 'dash';
     const gift = fusionGift(p.combinedElement);
     if (spellHit) {
-      damage = Math.max(1, Math.round(damage * 1.25) + (gift?.stat === 'spell' ? gift.amount : 0));
+      damage = Math.max(1, Math.round(damage * 1.25 * (1 + this.units('arcane') * 0.06)) + (gift?.stat === 'spell' ? gift.amount : 0));
+      if (this.capstone('arcane') && p.mp < p.maxMp) p.mp += 1;
     } else if (skillHit) {
       damage = Math.max(1, Math.round(damage * 1.05) + (gift?.stat === 'skill' ? gift.amount : 0));
     } else if (source === 'weapon') {
@@ -15665,10 +15689,9 @@ export class GameEngine {
       damage = Math.max(damage + 1, Math.round(damage * airMult));
     }
 
-    // Light / Solar / Prism / Eclipse Boss Damage bonus!
-    if (enemy.isBoss && this.hasElement('light')) {
-      const bossMult = p.combinedElement === 'solar' || p.combinedElement === 'eclipse' ? 1.3 : 1.25;
-      damage = Math.max(damage + 1, Math.round(damage * bossMult));
+    if (enemy.isBoss && this.units('light') > 0) {
+      damage = Math.max(1, Math.round(damage * (1 + this.units('light') * 0.06)));
+      if (this.capstone('light')) damage += 2;
     }
 
     if (tuning.playerDamageMult !== 1 && !isAssassination) {
@@ -15683,11 +15706,14 @@ export class GameEngine {
     }
 
     if (isAssassination) {
-      const assMult = (1 + p.assassinTrainingLevel * 0.12) * this.charTune().assassinDamageMult * tuning.playerDamageMult;
-      const shadowAssBonus = this.hasElement('shadow') ? 2 : 0;
+      const assMult =
+        (1 + p.assassinTrainingLevel * 0.12) *
+        (1 + this.units('shadow') * 0.1) *
+        this.charTune().assassinDamageMult *
+        tuning.playerDamageMult;
       damage = enemy.isBoss
-        ? Math.round((8 + weaponFlat * 2 + shadowAssBonus) * assMult)
-        : Math.max(enemy.hp, Math.round((6 + shadowAssBonus) * assMult));
+        ? Math.round((8 + weaponFlat * 2) * assMult)
+        : Math.max(enemy.hp, Math.round(6 * assMult));
       this.assassinations += 1;
       if (this.hasCharmSynergy('eclipse_sovereign')) {
         p.mp = Math.min(p.maxMp, p.mp + 1);
@@ -15696,6 +15722,7 @@ export class GameEngine {
     } else if (isCrit) {
       const critMult =
         tuning.critMultiplier *
+        (1 + this.units('fire') * 0.08) *
         (this.hasCharmSynergy('celestial_chalice') ? 1.25 : 1) *
         (this.hasCharmSynergy('skyforged_tempest') && !p.onGround ? 1.3 : 1);
       damage = Math.max(2, Math.round(damage * critMult));
@@ -15707,6 +15734,11 @@ export class GameEngine {
       if (p.cursedRelics.includes('void_mirror_edge') && p.voidEdgeMpCooldown <= 0 && p.mp < p.maxMp) {
         p.mp += 1;
         p.voidEdgeMpCooldown = 2;
+      }
+      if (this.capstone('fire')) this.applyBurn(enemy, 4);
+      if (this.capstone('storm')) {
+        enemy.stunTimer = Math.max(enemy.stunTimer ?? 0, 0.25);
+        enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, 0.25);
       }
     }
 
@@ -16210,6 +16242,10 @@ export class GameEngine {
     if (manaGift?.stat === 'mana' && this.elementalHitCounter % manaGift.amount === 0 && p.mp < p.maxMp) {
       p.mp = Math.min(p.maxMp, p.mp + 1);
       this.spawnDamageNumber(p.x, p.y - p.baseH * tuning.playerScale - 16, '+1 MP', '#67e8f9', 0.85, 'MANA FLOW');
+    }
+    if (this.capstone('blood') && this.elementalHitCounter % 4 === 0 && p.hp < p.maxHp) {
+      p.hp += 1;
+      this.spawnDamageNumber(p.x, p.y - p.baseH * tuning.playerScale - 18, '+1 HP', '#f43f5e', 0.85, 'BLOOD');
     }
 
     // 3. MP Flow (Water / Steam / Prism / Aether / Abyss crits)
@@ -16743,6 +16779,17 @@ export class GameEngine {
       }
     }
 
+    const dodgeChance = this.units('glacial') * 4;
+    if (!isPitCheck && dodgeChance > 0 && Math.random() * 100 < dodgeChance) {
+      p.invulnTimer = Math.max(p.invulnTimer, 0.28);
+      this.spawnDamageNumber(p.x, p.y - p.baseH * tuning.playerScale - 16, 'DODGE', '#7dd3fc', 1.05);
+      if (this.capstone('glacial')) {
+        const attacker = this.enemies.find((e) => !e.dead && Math.abs(e.x - sourceX) < 120);
+        if (attacker) attacker.chillTimer = Math.max(attacker.chillTimer ?? 0, 2);
+      }
+      return;
+    }
+
     // Vampire Hunter Whip Backdash Phantom Evade bonus (+1 MP & violet flash!)
     if (p.backdashTimer > 0 && p.characterId !== 'bouncer') {
       p.invulnTimer = 0.45;
@@ -17118,7 +17165,7 @@ export class GameEngine {
         break;
       }
       case 'poison': {
-        enemy.poisonStacks = Math.min(3, (enemy.poisonStacks ?? 0) + 1);
+        enemy.poisonStacks = Math.min(this.capstone('venom') ? 5 : 3, (enemy.poisonStacks ?? 0) + 1);
         enemy.poisonTimer = Math.max(enemy.poisonTimer ?? 0, 4.2);
         if ((enemy.poisonTickTimer ?? 0) <= 0) enemy.poisonTickTimer = 0.9;
         break;
@@ -17133,6 +17180,9 @@ export class GameEngine {
     if (!gift) return;
     if (gift.stat === 'burn' && (enemy.burnTimer ?? 0) > 0) enemy.burnTimer = (enemy.burnTimer ?? 0) + gift.amount;
     if (gift.stat === 'freeze' && (enemy.chillTimer ?? 0) > 0) enemy.chillTimer = (enemy.chillTimer ?? 0) + gift.amount;
+    const ice = this.units('glacial');
+    if (ice > 0 && (enemy.chillTimer ?? 0) > 0) enemy.chillTimer = (enemy.chillTimer ?? 0) + ice * 0.2;
+    if (ice > 0 && (enemy.freezeTimer ?? 0) > 0) enemy.freezeTimer = (enemy.freezeTimer ?? 0) + ice * 0.05;
     if (gift.stat === 'stun' && (enemy.stunTimer ?? 0) > 0) {
       enemy.stunTimer = (enemy.stunTimer ?? 0) + gift.amount * 0.1;
       enemy.hurtStunTimer += gift.amount * 0.1;
@@ -17370,6 +17420,31 @@ export class GameEngine {
     this.camera.targetY = p.y - 40;
   }
 
+  /** Level-up shows 3 of HP, MP, HP regen, and MP regen. */
+  public previewLevelUp(): void {
+    const tuning = this.tuning;
+    this.activeRaidId = 'nocturne_castle';
+    this.loadStage(0, tuning, true, false, false);
+    this.transitionPhase = 'none';
+    this.transitionAlpha = 0;
+    this.player.level = 3;
+    this.pendingUpgrades = this.buildLevelUpOptions();
+    this.upgradePromptTitle = 'Level up — HP, MP, and regen';
+    this.status = 'CHOOSING_UPGRADE';
+  }
+
+  /** Every raid's big boss: pick one of spell slot, special, or weapon. */
+  public previewBossRelic(): void {
+    const tuning = this.tuning;
+    this.activeRaidId = 'nocturne_castle';
+    this.loadStage(0, tuning, true, false, false);
+    this.transitionPhase = 'none';
+    this.transitionAlpha = 0;
+    this.pendingUpgrades = this.buildBigBossRelicOptions();
+    this.upgradePromptTitle = 'Big Boss Relic — pick one';
+    this.status = 'CHOOSING_UPGRADE';
+  }
+
   /** Eclipse final boss relic: +1 spell slot, +1 special, +1 weapon. */
   public previewFinalRelic(): void {
     const tuning = this.tuning;
@@ -17377,18 +17452,8 @@ export class GameEngine {
     this.loadStage(0, tuning, true, false, false);
     this.transitionPhase = 'none';
     this.transitionAlpha = 0;
-    this.pendingUpgrades = [
-      {
-        id: 'eclipse-crown',
-        kind: 'tri_arsenal_relic',
-        category: 'Eclipse Crown',
-        title: '+1 spell, +1 special, +1 weapon',
-        description:
-          'The final raid boss drops this. One more spell slot, one more special you can bring, and one more weapon option.',
-        accent: '#fde047',
-      },
-    ];
-    this.upgradePromptTitle = 'Eclipse Crown — Final Boss Relic';
+    this.pendingUpgrades = this.buildBigBossRelicOptions();
+    this.upgradePromptTitle = 'Big Boss Relic — pick one';
     this.status = 'CHOOSING_UPGRADE';
   }
 

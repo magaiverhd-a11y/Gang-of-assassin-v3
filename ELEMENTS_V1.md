@@ -31,9 +31,33 @@ Icons and a countdown sit on the unit. Your own timers also sit on the side pane
 
 Open the built game with `?elementsPreview=1` to see a weak hit, a resisted hit, and every status at once.
 
+## Affinity perks
+
+Each element has one perk. No two elements share a perk. Rank follows affinity level.
+
+Single ranks: 1, 2, 4, 6, 10. Level 5 is the capstone.
+Fusion ranks for each parent: 1, 1, 2, 2. A fusion also keeps its unique payoff.
+
+| Element | Perk |
+| --- | --- |
+| Fire | Crit damage +8% per rank. Burns last +0.3s per rank. Level 5: crits reignite. |
+| Air | Speed +4% and cooldown recovery +3% per rank. Level 5: attacks start sooner. |
+| Earth | +1 Max HP when taken or deepened. Armor each room equals rank. Level 5: +3 more Max HP. |
+| Water | Jump +6% per rank. Level 5: one extra air jump. |
+| Light | Boss damage +6% per rank. Level 5: +2 damage on boss hits. |
+| Shadow | Execute line 8% + 4% of max HP per rank. Execute damage +10% per rank. Level 5: front executes. |
+| Storm | Crit chance +3% per rank. Level 5: crits stun. |
+| Glacial | Dodge +4% per rank. Chills and freezes last longer. Level 5: a dodge chills the attacker. |
+| Venom | Poison ticks gain extra damage. Level 5: stacks to 5. |
+| Blood | Kills heal 1 HP more often as rank climbs. Level 5: every kill heals, and every 4th hit heals. |
+| Metal | Gold and shards +8% per rank. Level 5: every kill drops 2 gold. |
+| Arcane | Spell damage +6% per rank. Level 5: a spell hit restores 1 MP. |
+
+A single Air at level 5 is +40% speed. A fusion that includes Air, at level 4, is +8% speed, plus the other parent at rank 2, plus that fusion's own payoff.
+
 ## All 66 fusions
 
-Each pair has one payoff. No two payoffs are the same. A single affinity can reach level 5. Fusing spends one level, and the fused affinity then stops at 4.
+Each pair has one payoff. No two payoffs are the same. A single affinity can reach level 5 (rank 10). Fusing spends one level, and the fused affinity then stops at 4 (rank 2 on each parent).
 
 | Fusion | Elements | Payoff |
 | --- | --- | --- |

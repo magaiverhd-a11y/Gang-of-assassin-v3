@@ -47,6 +47,9 @@ export function ElementPickerModal({ hud, onChoose, onClose }: ElementPickerModa
                 ? `Current: ${activeName}. Next raid offer: level ${nextLv}.`
                 : `No element yet. Next raid offer: level ${nextLv}.`}
             </p>
+            <p className="text-[11px] text-[#fde68a] mt-1 break-words">
+              One element deepened to level 5 reaches rank 10 and a capstone. A fusion keeps both parent perks plus its own payoff, but each parent stops at rank 2.
+            </p>
           </div>
           <button
             type="button"
