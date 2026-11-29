@@ -119,7 +119,8 @@ export function formatValue(v: number, fmt: Fmt): string {
 // ---------------------------------------------------------------------------
 const GENERAL_ROOTS = [
   'fallDeathEnabled', 'fallDeathBossMode', 'fallDeathBossDamagePct', 'knockbackMult', 'ledgeShoveAssist',
-  'gameSpeed', 'hitstopMs', 'shakeMult', 'zoomPunchMult', 'flashMult', 'critShakeIntensity',
+  'gameSpeed', 'playerSpeedMult', 'enemyMoveSpeedMult', 'enemyChargeSpeedMult', 'enemyAttackMoveMult',
+  'hitstopMs', 'shakeMult', 'zoomPunchMult', 'flashMult', 'critShakeIntensity',
   'zoom', 'playerScale', 'enemyScale',
   'cameraOffsetY', 'cameraDeadzoneX', 'cameraDeadzoneY', 'cameraSmoothing', 'showCameraGuide', 'cameraLookAhead',
   'mobileZoom', 'mobileLookAhead', 'mobileCameraOffsetY', 'mobileDeckPct', 'mobileAutoAttack',
@@ -145,6 +146,10 @@ const generalTab: TabDef = {
       title: 'Game Speed & Feel',
       items: [
         S('gameSpeed', 'Game Speed', 'Global time scale for the whole game (world, enemies, player). 1.00x is normal; lower for slow-motion testing.', 0.25, 2, 0.05, 'x'),
+        S('playerSpeedMult', 'All Players Move Speed', 'Multiplies every hero\'s movement speed. Default 0.64x (-20% slower); raise or lower freely to tune combat pacing.', 0.3, 1.6, 0.02, 'x'),
+        S('enemyMoveSpeedMult', 'Enemy Movement Speed', 'Multiplies patrol, chase, walk, and hover movement speed for all enemies & bosses. Default 0.80x (-20%).', 0.3, 1.8, 0.05, 'x'),
+        S('enemyChargeSpeedMult', 'Enemy Charging Speed', 'Multiplies how fast enemies & bosses wind up / charge telegraphed attacks. Default 0.80x (20% slower windups, easier to read).', 0.3, 1.8, 0.05, 'x'),
+        S('enemyAttackMoveMult', 'Enemy Attack Movement', 'Multiplies enemy & boss movement speed during attack lunges, dashes, dives, charges, and leaps. Default 0.80x (-20%).', 0.3, 1.8, 0.05, 'x'),
         S('hitstopMs', 'Hitstop Freeze', 'Brief micro-pause on impact when your weapon strikes an enemy to give hits extra weight.', 0, 120, 5, 'ms'),
         S('shakeMult', 'Screen Shake (All)', 'Multiplies every camera shake in the game (hits, crits, bosses, explosions). 0 turns shake off.', 0, 2.5, 0.05, 'x'),
         S('critShakeIntensity', 'Crit Shake Intensity', 'Strength of the screen shake triggered on Critical hits (assassination shake lives in the Kill FX tab).', 0, 24, 1, 'px'),
@@ -392,6 +397,7 @@ const CHAR_TAB_LABEL: Record<CharacterId, string> = {
   vanguard: 'Vanguard',
   dancer: 'Dancer',
   bouncer: 'Striker',
+  thief: 'Thief',
 };
 
 function assassinGroups(P: (k: string) => string[]): GroupDef[] {
@@ -459,7 +465,7 @@ function characterTab(id: CharacterId): TabDef {
                 S(P('monkDashHeightMult'), 'Pyre Dash Hitbox Height ×', 'Hitbox height as a multiple of the Monk\'s height (1.35 = taller than him).', 0.6, 3, 0.05, 'x'),
                 S(P('monkDashDamage'), 'Pyre Dash Damage', 'Base damage of the dash (weapon level and hero bonus add on top).', 1, 12, 1, 'int'),
                 S(P('monkDashKnockback'), 'Pyre Dash Knockback', 'How hard the dash hurls foes aside (also lifts them).', 0, 900, 10, 'int'),
-                S(P('monkDashCooldown'), 'Pyre Dash Cooldown', 'Seconds between dashes (each fist hit shaves 0.2s off — Unbroken Flow).', 0.3, 5, 0.05, 'sec'),
+                S(P('monkDashCooldown'), 'Pyre Dash Cooldown', 'Seconds between dashes (each fist hit shaves 0.2s off — Unbroken Flow).', 0.3, 20, 0.25, 'sec'),
                 S(P('monkComboBonus'), 'Palm (3rd Hit) Bonus Damage', 'Extra damage on the heavy palm that ends the 3-hit fist chain.', 0, 6, 1, 'int'),
                 S(P('monkChargeTime'), 'Charged Jump Time', 'How long you must hold jump on the ground for a fully charged high leap. A short tap is a normal jump. On a phone, hold the stick up to charge, then release to jump.', 0.2, 1.5, 0.05, 'sec'),
                 S(P('monkChargeJumpMult'), 'Charged Jump Height ×', 'Jump-force multiplier at full charge (1.65 is a very high leap). Scales smoothly with how long you held.', 1.1, 2.4, 0.05, 'x'),
@@ -476,7 +482,7 @@ function characterTab(id: CharacterId): TabDef {
                   S(P('wizardNovaForce'), 'Nova Force', 'Horizontal push of the nova (falls off a little toward the edge).', 0, 1200, 10, 'int'),
                   S(P('wizardNovaLift'), 'Nova Lift', 'Upward pop of the nova so foes fly in an arc.', 0, 700, 10, 'int'),
                   S(P('wizardNovaDamage'), 'Nova Damage', 'Base nova damage (weapon level adds on top).', 0, 10, 1, 'int'),
-                  S(P('wizardNovaCooldown'), 'Nova Cooldown', 'Seconds between novas.', 0.3, 8, 0.05, 'sec'),
+                  S(P('wizardNovaCooldown'), 'Nova Cooldown', 'Seconds between novas.', 0.3, 20, 0.25, 'sec'),
                   S(P('wizardFloatDuration'), 'Air Float Duration', 'How long the Wizard hovers after a second jump in the air. He does not fall until this ends. Resets when he lands. On a phone, flick the stick up a second time in the air.', 0.6, 4, 0.1, 'sec'),
                   S(P('wizardFloatMoveSpeed'), 'Air Float Move ×', 'Horizontal move-speed multiplier while floating.', 0.4, 2, 0.05, 'x'),
                 ]

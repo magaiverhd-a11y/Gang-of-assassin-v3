@@ -491,6 +491,15 @@ export function WeaponIcon({
           <path d="M8 12H16M12 8V16" stroke="#ffffff" strokeWidth="1.5" />
         </svg>
       );
+    case 'junk_sling':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <path d="M5 10C5 7.5 8 6 12 6C16 6 19 7.5 19 10L17.5 19H6.5L5 10Z" fill="#365314" stroke={color || '#a3e635'} strokeWidth="1.8" />
+          <path d="M9 6V4.5C9 3.5 15 3.5 15 4.5V6" stroke="#d9f99d" strokeWidth="1.6" />
+          <circle cx="10" cy="13" r="1.8" fill="#fbbf24" />
+          <rect x="13" y="11.5" width="3.5" height="3.5" rx="0.6" fill="#94a3b8" />
+        </svg>
+      );
   }
 }
 
@@ -750,6 +759,14 @@ export function WeaponSkillIcon({
         <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
           <path d="M4 4L20 20M20 4L4 20" stroke="#e879f9" strokeWidth="2.2" strokeLinecap="round" />
           <circle cx="12" cy="12" r="4" fill="#22d3ee" stroke="#ffffff" strokeWidth="1.4" />
+        </svg>
+      );
+    case 'junk_sling':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+          <rect x="6" y="10" width="12" height="9" rx="2" fill="#3f6212" stroke="#a3e635" strokeWidth="1.8" />
+          <path d="M8 10L6 6M16 10L18 6M12 10V5" stroke="#facc15" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="12" cy="14.5" r="2.2" fill="#ef4444" />
         </svg>
       );
   }

@@ -2084,6 +2084,17 @@ export function drawInteractable(
       break;
     }
 
+    case 'camp_hero_thief': {
+      const isSelected = activeCharacterId === 'thief';
+      if (!isSelected) {
+        drawCampHeroFigure(ctx, 'thief', 0, 0, 1, playerScale, time, false);
+      } else {
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(-15, -8, 30, 8);
+      }
+      break;
+    }
+
     case 'camp_weapon_rack': {
       // Gothic timber weapon rack displaying Whip, Sword, Katana, and War Hammer
       ctx.fillStyle = '#3b2820';
@@ -2156,6 +2167,89 @@ export function drawInteractable(
       ctx.fillRect(-28, -42, 6, 10);
       ctx.fillStyle = '#3b82f6';
       ctx.fillRect(-18, -44, 6, 12);
+      break;
+    }
+
+    case 'camp_lore_altar': {
+      // Gothic Chronicle Lectern & Illuminated Tome Altar near the Raid Gate
+      const pulse = Math.sin(time * 3.8) * 3.5;
+      const hoverY = Math.sin(time * 2.9) * 2.6;
+      const aura = ctx.createRadialGradient(0, -54 + hoverY, 4, 0, -54 + hoverY, 54 + pulse);
+      aura.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+      aura.addColorStop(0.55, 'rgba(192, 132, 252, 0.16)');
+      aura.addColorStop(1, 'rgba(229, 169, 60, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, -54 + hoverY, 54 + pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stepped obsidian stone dais & carved pedestal
+      ctx.fillStyle = '#1f2436';
+      ctx.fillRect(-26, -8, 52, 8);
+      ctx.fillStyle = '#2d344b';
+      ctx.fillRect(-18, -14, 36, 6);
+      ctx.fillStyle = '#252b3f';
+      ctx.fillRect(-10, -44, 20, 30);
+      // Etched golden vertical rune line on pillar
+      ctx.fillStyle = 'rgba(229, 169, 60, 0.72)';
+      ctx.fillRect(-1.5, -40, 3, 22);
+      ctx.fillStyle = '#3b4360';
+      ctx.fillRect(-20, -48, 40, 5);
+
+      // Small wax candles flanking the stone dais
+      ctx.fillStyle = '#e7e0d0';
+      ctx.fillRect(-22, -22, 4, 8);
+      ctx.fillRect(18, -22, 4, 8);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(-20, -24 + Math.sin(time * 11) * 0.7, 2.1, 0, Math.PI * 2);
+      ctx.arc(20, -24 + Math.cos(time * 10) * 0.7, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hovering Open Chronicle Tome
+      const bookY = -57 + hoverY;
+      // Leather binding spine
+      ctx.fillStyle = '#6b1d2f';
+      ctx.beginPath();
+      ctx.moveTo(-21, bookY + 4);
+      ctx.lineTo(0, bookY + 9);
+      ctx.lineTo(21, bookY + 4);
+      ctx.lineTo(18, bookY - 5);
+      ctx.lineTo(0, bookY - 1);
+      ctx.lineTo(-18, bookY - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#e5a93c';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Illuminated open parchment pages
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(-17, bookY + 2);
+      ctx.lineTo(-1, bookY + 6);
+      ctx.lineTo(-1, bookY - 4);
+      ctx.lineTo(-15, bookY - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(17, bookY + 2);
+      ctx.lineTo(1, bookY + 6);
+      ctx.lineTo(1, bookY - 4);
+      ctx.lineTo(15, bookY - 7);
+      ctx.closePath();
+      ctx.fill();
+
+      // Floating golden archive motes rising from the pages
+      for (let i = 0; i < 4; i++) {
+        const phase = (time * 0.9 + i * 0.25) % 1;
+        const mx = Math.sin(time * 2.2 + i * 1.9) * 14;
+        const my = bookY - 8 - phase * 24;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(253, 224, 71, ${(1 - phase) * 0.85})` : `rgba(216, 180, 254, ${(1 - phase) * 0.75})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
       break;
     }
 
@@ -2308,7 +2402,8 @@ export function drawInteractable(
     (item.kind === 'camp_hero_ranger' && activeCharacterId === 'ranger') ||
     (item.kind === 'camp_hero_vanguard' && activeCharacterId === 'vanguard') ||
     (item.kind === 'camp_hero_dancer' && activeCharacterId === 'dancer') ||
-    (item.kind === 'camp_hero_bouncer' && activeCharacterId === 'bouncer');
+    (item.kind === 'camp_hero_bouncer' && activeCharacterId === 'bouncer') ||
+    (item.kind === 'camp_hero_thief' && activeCharacterId === 'thief');
 
   if (isNearby && !hidePrompt) {
     const bob = Math.sin(time * 6) * 2.5;
@@ -2319,14 +2414,16 @@ export function drawInteractable(
     const py =
       item.kind === 'exit_door' || item.kind === 'cursed_door' || item.kind === 'camp_raid_gate'
         ? -164
-        : item.kind === 'upgrade_altar' ||
-            item.kind === 'item_altar' ||
-            item.kind === 'arsenal_relic' ||
-            item.kind === 'cursed_shrine' ||
-            item.kind === 'boss_chest' ||
-            item.kind === 'boss_relic'
-          ? -108
-          : -76;
+        : item.kind === 'camp_lore_altar'
+          ? -96
+          : item.kind === 'upgrade_altar' ||
+              item.kind === 'item_altar' ||
+              item.kind === 'arsenal_relic' ||
+              item.kind === 'cursed_shrine' ||
+              item.kind === 'boss_chest' ||
+              item.kind === 'boss_relic'
+            ? -108
+            : -76;
     ctx.fillStyle = 'rgba(11, 13, 19, 0.92)';
     ctx.fillRect(-tw / 2 - 8, py + bob, tw + 16, 20);
     ctx.strokeStyle =
@@ -4022,6 +4119,60 @@ export function drawProjectile(ctx: CanvasRenderingContext2D, proj: Projectile):
     ctx.fill();
     ctx.fillStyle = '#10b981';
     ctx.fillRect(-15, -3.5, 5, 7);
+  } else if (proj.kind === 'junk_throw') {
+    const v = (proj.junkVariant ?? 0) % 6;
+    if (v === 0) {
+      // Old leather boot
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-6, -8, 8, 12);
+      ctx.fillRect(-6, 0, 14, 6);
+      ctx.fillStyle = '#a3e635';
+      ctx.fillRect(-6, 4, 14, 2);
+    } else if (v === 1) {
+      // Cracked green bottle
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(-5, -4, 10, 10);
+      ctx.fillRect(-2.5, -10, 5, 6);
+      ctx.fillStyle = '#ecfccb';
+      ctx.fillRect(-3, -2, 3, 5);
+    } else if (v === 2) {
+      // Rusty brass cog
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (v === 3) {
+      // Chipped brick
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(-8, -5, 16, 10);
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillRect(-6, -3, 12, 2);
+    } else if (v === 4) {
+      // Bent tin can
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-6, -7, 12, 14);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-6, -2, 12, 5);
+    } else {
+      // Fishbone scrap
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-9, 0);
+      ctx.lineTo(9, 0);
+      ctx.moveTo(-4, -5);
+      ctx.lineTo(-4, 5);
+      ctx.moveTo(1, -5);
+      ctx.lineTo(1, 5);
+      ctx.moveTo(6, -4);
+      ctx.lineTo(6, 4);
+      ctx.stroke();
+    }
   } else if (proj.kind === 'chakram') {
     const r = proj.radius;
     ctx.strokeStyle = proj.returning ? '#fb7185' : '#fbbf24';

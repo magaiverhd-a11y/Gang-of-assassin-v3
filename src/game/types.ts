@@ -11,7 +11,8 @@ export type CharacterId =
   | 'ranger'
   | 'vanguard'
   | 'dancer'
-  | 'bouncer';
+  | 'bouncer'
+  | 'thief';
 
 export type RaidId =
   | 'nocturne_castle'
@@ -88,7 +89,35 @@ export type EnemyType =
   | 'dwarf_miner'
   | 'dwarf_sapper'
   | 'runed_golem'
-  | 'boss_dwarf_king';
+  | 'boss_dwarf_king'
+  // Neon Spire 2099 (Cyberpunk)
+  | 'cyber_ronin'
+  | 'holo_sniper'
+  | 'riot_mech'
+  // Skulltide Cove & Armada (Pirate)
+  | 'corsair_duelist'
+  | 'cannon_buccaneer'
+  | 'reef_parrot'
+  // The Ghost Paradox
+  | 'rift_flicker'
+  | 'clockwork_wisp'
+  | 'mirror_knight'
+  // Velvet Blood Chateau (Noble Mansion)
+  | 'masquerade_fencer'
+  | 'chandelier_imp'
+  | 'velvet_butler'
+  // Sunken Pelagia (Underwater)
+  | 'coral_lancer'
+  | 'abyssal_jelly'
+  | 'nautilus_crusher'
+  // Frostwarden Citadel
+  | 'glacier_valkyrie'
+  | 'rime_caster'
+  | 'ice_juggernaut'
+  // Ironhorn Bloodlands (Barbaric Nation)
+  | 'blood_berserker'
+  | 'tusk_javelin'
+  | 'war_drummer';
 
 export type GameStatus =
   | 'CAMP'
@@ -101,6 +130,7 @@ export type GameStatus =
   | 'INVENTORY'
   | 'MAP'
   | 'VICTORY'
+  | 'ARENA_RESULT'
   | 'GAME_OVER';
 
 export type WeaponId =
@@ -130,7 +160,11 @@ export type WeaponId =
   | 'twin_chakram'
   | 'solar_glaive'
   | 'prism_lance'
-  | 'prism_gauntlets';
+  | 'prism_gauntlets'
+  | 'junk_sling';
+
+export type SurfaceWalkMode = 'none' | 'wall_left' | 'wall_right' | 'ceiling';
+export type SlotKind = 'spell' | 'item' | 'special';
 
 export type AbilityId =
   | 'fireball'
@@ -551,8 +585,11 @@ export type UpgradeKind =
   | 'cursed_reaper_pact'
   | 'weapon_damage'
   | 'weapon_power'
+  | 'weapon_technique'
   | 'tri_arsenal_relic'
   | 'special_slot_relic'
+  | 'item_slot_power'
+  | 'special_item_slot_power'
   | 'item_extra_uses'
   | 'item_potion_power'
   | 'item_special_charges'
@@ -665,6 +702,14 @@ export interface TuningConfig {
   // ===== Tuning v2: General =====
   /** Global world time scale (1 = normal). */
   gameSpeed: number;
+  /** Global movement speed multiplier for all heroes (0.80 = 20% slower). */
+  playerSpeedMult: number;
+  /** Global patrol / walk / hover movement speed multiplier for all enemies & bosses. */
+  enemyMoveSpeedMult: number;
+  /** Global attack charging / telegraph windup speed multiplier for all enemies & bosses. */
+  enemyChargeSpeedMult: number;
+  /** Global attack movement speed multiplier (lunges, dashes, dives, leaps) for all enemies & bosses. */
+  enemyAttackMoveMult: number;
   /** Multiplies every camera shake. */
   shakeMult: number;
   /** Multiplies every camera zoom punch. */
@@ -938,8 +983,10 @@ export type InteractableKind =
   | 'camp_hero_vanguard'
   | 'camp_hero_dancer'
   | 'camp_hero_bouncer'
+  | 'camp_hero_thief'
   | 'camp_weapon_rack'
   | 'camp_craft_bench'
+  | 'camp_lore_altar'
   | 'camp_raid_gate';
 
 export interface GlassWall {
@@ -1098,7 +1145,8 @@ export interface Projectile {
     | 'chakram_vortex'
     | 'rail_beam'
     | 'spore_glob'
-    | 'jade_bolt';
+    | 'jade_bolt'
+    | 'junk_throw';
   /** Arcane bolt colours (element-tinted) and flags. */
   color?: string;
   color2?: string;
@@ -1113,6 +1161,28 @@ export interface Projectile {
   orbElement?: BaseElementId;
   element?: BaseElementId;
   maxLife?: number;
+  /** In PvP Arena or Co-Op, tracks which fighter/bot fired this projectile. */
+  arenaOwnerId?: string;
+  /** Junky Thief projectile metadata */
+  junkVariant?: number;
+  blindDuration?: number;
+  speedBonusMult?: number;
+  /** Wizard same-spell resonance tier (1=normal, 2=Twin, 3=Tri-Overcharged) */
+  resonanceTier?: number;
+}
+
+export interface TrashTrap {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  timer: number;
+  maxTimer: number;
+  variant: number;
+  powerLevel: number;
+  surfaceMode: SurfaceWalkMode;
+  detonated: boolean;
 }
 
 export interface GasCloud {
@@ -1325,6 +1395,9 @@ export interface Player {
   affinityLevel: number;
   affinityLockedSingle: boolean;
   weaponPowerLevel: number;
+  weaponTechniqueLevel: number;
+  itemSlotLevel: number;
+  specialItemSlotLevel: number;
   potionPowerBonus: number;
   itemExtraUsesBonus: number;
   specialItemPowerBonus: number;
@@ -1377,13 +1450,20 @@ export interface Player {
   abilitySlotLevels: [number, number, number];
   abilityCooldowns: Record<AbilityId, number>;
 
-  // Single Equipped Item Slot (Key 5) + Single Special Item Slot (Key 6)
+  // Flexible 3-Slot Loadout ([4], [5], [6]) — Wizard can use all 3 for Spells; Thief can use all 3 for Items!
+  slotModes: [SlotKind, SlotKind, SlotKind];
   itemSlots: [ItemId, ItemId, ItemId];
   itemCounts: Record<ItemId, number>;
   specialItemSlot: SpecialItemId;
+  specialItemSlots: [SpecialItemId, SpecialItemId, SpecialItemId];
   specialItemCounts: Record<SpecialItemId, number>;
   specialItemCooldown: number;
   grapple: GrappleState;
+
+  // Junky Thief Surface Walking (vertical walls & upside-down ceilings)
+  surfaceWalkMode: SurfaceWalkMode;
+  surfaceWalkPlatId: string | null;
+  surfaceDetachCooldown: number;
 
   hitStunTimer: number;
   isAirKnockback: boolean;
@@ -1693,11 +1773,14 @@ export interface HudSnapshot {
   abilitySlots: [AbilityId, AbilityId, AbilityId];
   abilitySlotLevels: [number, number, number];
   abilityCooldowns: Record<AbilityId, number>;
+  slotModes: [SlotKind, SlotKind, SlotKind];
   itemSlots: [ItemId, ItemId, ItemId];
   itemCounts: Record<ItemId, number>;
   specialItemSlot: SpecialItemId;
+  specialItemSlots: [SpecialItemId, SpecialItemId, SpecialItemId];
   specialItemCounts: Record<SpecialItemId, number>;
   specialItemCooldown: number;
+  surfaceWalkMode: SurfaceWalkMode;
   eclipseFreezeTimer: number;
   level: number;
   xp: number;
@@ -1709,8 +1792,13 @@ export interface HudSnapshot {
   affinityMaxLevel: number;
   weaponPowerLevel: number;
   weaponPowerEvolutionTier: number;
+  weaponTechniqueLevel: number;
   weaponEvolutionTier: number;
   spellEvolutionTier: number;
+  itemSlotLevel: number;
+  itemSlotEvolutionTier: number;
+  specialItemSlotLevel: number;
+  specialItemSlotEvolutionTier: number;
   cursedRelics: CursedRelicId[];
   shadowChainTimer: number;
   shadowChainCount: number;
@@ -1727,6 +1815,8 @@ export interface HudSnapshot {
   status: GameStatus;
   pendingUpgrades: UpgradeOption[];
   upgradePromptTitle: string;
+  hasDeferredUpgrade: boolean;
+  deferredUpgradeTitle: string;
   assassinations: number;
   crits: number;
   parries: number;
@@ -1763,4 +1853,91 @@ export interface HudSnapshot {
   lastLoreToast: { id: string; title: string; raidName: string; count: number } | null;
   playerStatuses: Partial<Record<ElementalStatusId, number>>;
   progressPct: number;
+  coopPartySize?: number;
+  coopMode?: CoopGameMode;
+  coopDifficultyLabel?: string;
+  coopFighters?: ArenaFighterHud[];
+  arenaActive?: boolean;
+  arenaCountdown?: number;
+  arenaWinnerId?: string | null;
+  arenaWinnerName?: string | null;
+  arenaLocalWon?: boolean;
+  arenaRelicRewards?: string[];
+  arenaRaidName?: string;
 }
+
+export type CoopGameMode = 'standard' | 'assassination';
+
+export interface PartyMemberConfig {
+  id: string;
+  slotIndex: number;
+  name: string;
+  characterId: CharacterId;
+  weapon: WeaponId;
+  skin: string;
+  isBot: boolean;
+  isLocal: boolean;
+}
+
+export interface PartyFighter {
+  id: string;
+  slotIndex: number;
+  name: string;
+  characterId: CharacterId;
+  weapon: WeaponId;
+  skin: HeroSkinId;
+  isBot: boolean;
+  isRemote: boolean;
+  color: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  onGround: boolean;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+  attackState: 'idle' | 'startup' | 'active' | 'recovery';
+  attackTimer: number;
+  attackCooldown: number;
+  skillCooldown: number;
+  spellCooldown: number;
+  jumpCooldown: number;
+  invulnTimer: number;
+  flashTimer: number;
+  animTime: number;
+  aiStrafeDir: 1 | -1;
+  aiStrafeTimer: number;
+  crouching?: boolean;
+  stealthState?: 'follow' | 'sneak_flank' | 'hide' | 'combat';
+  dodgeCooldown?: number;
+  kills: number;
+  netX: number;
+  netY: number;
+  stageIndex: number;
+}
+
+export interface ArenaFighterHud {
+  id: string;
+  slotIndex: number;
+  name: string;
+  characterId: CharacterId;
+  isBot: boolean;
+  isLocal: boolean;
+  color: string;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+  kills: number;
+}
+
+export interface CoopDifficultyInfo {
+  partySize: number;
+  enemyHpMult: number;
+  extraEnemyPct: number;
+  enemyPaceMult: number;
+  rewardBonusPct: number;
+  label: string;
+}
+

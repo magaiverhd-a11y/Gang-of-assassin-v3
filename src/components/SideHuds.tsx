@@ -1,4 +1,4 @@
-import { Backpack, Coins, Crown, Map as MapIcon, Shield, Sparkles } from 'lucide-react';
+import { Backpack, Coins, Crown, Shield, Sparkles } from 'lucide-react';
 import {
   ABILITIES,
   BOSS_CHARMS,
@@ -163,70 +163,133 @@ export function LeftHud({ hud, onOpenInventory }: LeftHudProps) {
           </div>
 
           <div className="space-y-2">
-            {/* Single Equipped Item Slot [5] */}
-            {(() => {
-              const itemId = hud.itemSlots[0];
-              const def = ITEMS[itemId];
-              const count = hud.itemCounts[itemId];
-              return (
-                <div
-                  className={`p-2 border transition-colors ${
-                    count > 0
-                      ? 'bg-[#121622] border-[#293045]'
-                      : 'bg-[#0e111a] border-[#1f2435]'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="relative shrink-0">
-                      <div
-                        className={`w-9 h-9 flex items-center justify-center border ${
-                          count > 0
-                            ? 'bg-[#191e2e] border-[#38415c]'
-                            : 'bg-[#10131d] border-[#212738] opacity-50'
-                        }`}
-                      >
-                        <ItemIcon id={itemId} className="w-5 h-5" />
-                      </div>
-                      <span className="absolute -top-1.5 -left-1.5 font-mono text-[9px] font-bold px-1 py-0.2 bg-[#26161c] border border-[#6b2632] text-[#fca5a5] leading-tight">
-                        5
-                      </span>
-                    </div>
+            {([1, 2] as const).map((slotIndex) => {
+              const mode = hud.slotModes?.[slotIndex] ?? (slotIndex === 1 ? 'item' : 'special');
+              const keyNum = slotIndex + 4;
+              const slotLv = slotIndex === 1 ? hud.itemSlotLevel : hud.specialItemSlotLevel;
+              const slotEvo =
+                slotIndex === 1 ? hud.itemSlotEvolutionTier : hud.specialItemSlotEvolutionTier;
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-1">
-                        <span
-                          className={`text-xs font-semibold truncate ${
-                            count > 0 ? 'text-[#f3efe6]' : 'text-[#687089]'
+              if (mode === 'spell') {
+                const abId = hud.abilitySlots[slotIndex];
+                const def = ABILITIES[abId];
+                const cd = hud.abilityCooldowns[abId];
+                const notEnoughMp = hud.mp < def.manaCost;
+                const resCount =
+                  hud.characterId === 'wizard'
+                    ? ([0, 1, 2] as const).filter(
+                        (i) => (hud.slotModes?.[i] ?? 'spell') === 'spell' && hud.abilitySlots[i] === abId
+                      ).length
+                    : 1;
+                return (
+                  <div
+                    key={slotIndex}
+                    className={`p-2 border transition-colors ${
+                      cd > 0 || notEnoughMp
+                        ? 'bg-[#0e111a] border-[#21273a]'
+                        : 'bg-[#131828] border-[#385791]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="relative shrink-0">
+                        <div
+                          className="w-9 h-9 flex items-center justify-center border bg-[#161b2a]"
+                          style={{ borderColor: cd > 0 || notEnoughMp ? '#293045' : def.accent }}
+                        >
+                          <AbilityIcon id={abId} className="w-5 h-5" />
+                        </div>
+                        <span className="absolute -top-1.5 -left-1.5 font-mono text-[9px] font-bold px-1 py-0.2 bg-[#172138] border border-[#385791] text-[#93c5fd] leading-tight">
+                          {keyNum}
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-1">
+                          <span className="text-xs font-semibold truncate text-[#f3efe6]">
+                            {def.shortName}
+                          </span>
+                          <span className="font-mono tabular-nums text-[10px] font-semibold text-[#93c5fd] shrink-0">
+                            {cd > 0 ? `${cd.toFixed(1)}s` : `${def.manaCost} MP`}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-1 mt-0.5 text-[9px] font-mono">
+                          <span className="text-[#e5a93c]">Lv {slotLv}</span>
+                          {resCount >= 2 ? (
+                            <span className="text-[#f472b6] font-bold">RES x{resCount}</span>
+                          ) : (
+                            <span className="text-[#7c859e]">SPELL</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (mode === 'item') {
+                const itemId = hud.itemSlots[slotIndex];
+                const def = ITEMS[itemId];
+                const count = hud.itemCounts[itemId];
+                return (
+                  <div
+                    key={slotIndex}
+                    className={`p-2 border transition-colors ${
+                      count > 0
+                        ? 'bg-[#121622] border-[#293045]'
+                        : 'bg-[#0e111a] border-[#1f2435]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="relative shrink-0">
+                        <div
+                          className={`w-9 h-9 flex items-center justify-center border ${
+                            count > 0
+                              ? 'bg-[#191e2e] border-[#38415c]'
+                              : 'bg-[#10131d] border-[#212738] opacity-50'
                           }`}
                         >
-                          {def.shortName}
-                        </span>
-                        <span className="font-mono tabular-nums text-xs font-bold text-[#e8e4dc]">
-                          x{count}
+                          <ItemIcon id={itemId} className="w-5 h-5" />
+                        </div>
+                        <span className="absolute -top-1.5 -left-1.5 font-mono text-[9px] font-bold px-1 py-0.2 bg-[#26161c] border border-[#6b2632] text-[#fca5a5] leading-tight">
+                          {keyNum}
                         </span>
                       </div>
-                      <p className="text-[10px] text-[#838ca6] leading-tight line-clamp-2 mt-0.5">
-                        {def.description}
-                      </p>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-1">
+                          <span
+                            className={`text-xs font-semibold truncate ${
+                              count > 0 ? 'text-[#f3efe6]' : 'text-[#687089]'
+                            }`}
+                          >
+                            {def.shortName}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="font-mono text-[9px] text-[#f472b6]">
+                              Lv {slotLv}
+                            </span>
+                            <span className="font-mono tabular-nums text-xs font-bold text-[#e8e4dc]">
+                              x{count}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-[10px] text-[#838ca6] leading-tight line-clamp-1 mt-0.5">
+                          {slotEvo >= 1 ? `${getEvolutionTierName(slotEvo)} Flask` : def.description}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <div className="mt-1.5 pt-1 border-t border-[#1d2233] text-[9px] font-mono text-[#737c96]">
-                    Unslotted pickups auto-use · Swap in Camp [I]
-                  </div>
-                </div>
-              );
-            })()}
+                );
+              }
 
-            {/* Single Equipped Special Item Slot [6] */}
-            {(() => {
-              const spId = hud.specialItemSlot;
+              const spId = hud.specialItemSlots?.[slotIndex] ?? hud.specialItemSlot;
               const def = SPECIAL_ITEMS[spId];
               const count = hud.specialItemCounts[spId] ?? 0;
               const cd = hud.specialItemCooldown;
-              const freezeActive = hud.eclipseFreezeTimer > 0;
+              const freezeActive = hud.eclipseFreezeTimer > 0 && spId === 'eclipse_hourglass';
 
               return (
                 <div
+                  key={slotIndex}
                   className={`p-2 border transition-colors ${
                     freezeActive
                       ? 'bg-[#211333] border-[#c084fc] shadow-[0_0_12px_rgba(192,132,252,0.28)]'
@@ -249,7 +312,7 @@ export function LeftHud({ hud, onOpenInventory }: LeftHudProps) {
                         <SpecialItemIcon id={spId} className="w-5 h-5" />
                       </div>
                       <span className="absolute -top-1.5 -left-1.5 font-mono text-[9px] font-bold px-1 py-0.2 bg-[#2b1542] border border-[#a855f7] text-[#e9d5ff] leading-tight">
-                        6
+                        {keyNum}
                       </span>
                     </div>
 
@@ -268,7 +331,7 @@ export function LeftHud({ hud, onOpenInventory }: LeftHudProps) {
                       </div>
                       <div className="flex items-center justify-between gap-1 mt-0.5">
                         <span className="text-[9px] font-mono text-[#a78bfa] uppercase">
-                          Special Relic
+                          {slotEvo >= 1 ? `Lv ${slotLv} · ${getEvolutionTierName(slotEvo)}` : `Lv ${slotLv} Relic`}
                         </span>
                         <span
                           className={`font-mono tabular-nums text-[10px] font-semibold ${
@@ -294,7 +357,7 @@ export function LeftHud({ hud, onOpenInventory }: LeftHudProps) {
                   </div>
                 </div>
               );
-            })()}
+            })}
           </div>
         </section>
 
@@ -386,9 +449,9 @@ export function LeftHud({ hud, onOpenInventory }: LeftHudProps) {
                     </span>
                   </div>
                   <div className="text-[9px] font-mono text-[#7c859e]">
-                    {hud.weaponEvolutionTier >= 1
-                      ? `${getEvolutionTierName(hud.weaponEvolutionTier)} Skill`
-                      : 'Weapon Skill'}
+                    {hud.weaponPowerEvolutionTier >= 1
+                      ? `Lv ${hud.weaponPowerLevel}/25 · ${getEvolutionTierName(hud.weaponPowerEvolutionTier)}`
+                      : `Lv ${hud.weaponPowerLevel}/25 Special`}
                   </div>
                 </div>
               </div>
@@ -462,10 +525,9 @@ export function LeftHud({ hud, onOpenInventory }: LeftHudProps) {
 
 interface RightHudProps {
   hud: HudSnapshot;
-  onOpenMap: () => void;
 }
 
-export function RightHud({ hud, onOpenMap }: RightHudProps) {
+export function RightHud({ hud }: RightHudProps) {
   const mpCapacity = getBlockCapacity(hud.maxMp);
 
   return (
@@ -569,10 +631,54 @@ export function RightHud({ hud, onOpenMap }: RightHudProps) {
           </div>
 
           {(() => {
+            const slot0Mode = hud.slotModes?.[0] ?? 'spell';
+            const slotLv = hud.abilitySlotLevels[0];
+            if (slot0Mode !== 'spell') {
+              const isItem = slot0Mode === 'item';
+              const itemId = hud.itemSlots[0];
+              const specId = hud.specialItemSlots?.[0] ?? hud.specialItemSlot;
+              const name = isItem ? ITEMS[itemId].shortName : SPECIAL_ITEMS[specId].shortName;
+              const count = isItem ? hud.itemCounts[itemId] : (hud.specialItemCounts[specId] ?? 0);
+              return (
+                <div className="p-3 border bg-[#131826] border-[#3d354f]">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-[#26161c] border border-[#a3e635] text-[#bef264]">
+                        4
+                      </span>
+                      <span className="font-mono text-[10px] text-[#e5a93c]">Lv {slotLv}</span>
+                    </div>
+                    <span className="font-mono text-[9px] px-1.5 py-0.5 bg-[#1a2612] border border-[#65a30d] text-[#bef264] uppercase">
+                      {isItem ? 'ITEM MASTER' : 'RELIC SLOT'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-11 h-11 shrink-0 flex items-center justify-center border border-[#4f4369] bg-[#161b2a]">
+                      {isItem ? <ItemIcon id={itemId} className="w-6 h-6" /> : <SpecialItemIcon id={specId} className="w-6 h-6" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-1">
+                        <span className="text-xs font-semibold truncate text-[#f3efe6]">{name}</span>
+                        <span className="font-mono text-xs font-bold text-[#bef264]">x{count}</span>
+                      </div>
+                      <p className="text-[10px] text-[#838ca6] mt-0.5 truncate">
+                        {isItem ? ITEMS[itemId].description : SPECIAL_ITEMS[specId].description}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
             const abilityId = hud.abilitySlots[0];
             const def = ABILITIES[abilityId];
-            const slotLv = hud.abilitySlotLevels[0];
-            const slotTag = getSpellCurrentTag(slotLv);
+            const resCount =
+              hud.characterId === 'wizard'
+                ? ([0, 1, 2] as const).filter(
+                    (i) => (hud.slotModes?.[i] ?? 'spell') === 'spell' && hud.abilitySlots[i] === abilityId
+                  ).length
+                : 1;
+            const slotTag = resCount >= 3 ? 'TRI-OVERCHARGE x3' : resCount === 2 ? 'TWIN RESONANCE x2' : getSpellCurrentTag(slotLv);
             const cd = hud.abilityCooldowns[abilityId];
             const cdPct = def.cooldown > 0 ? Math.min(100, (cd / def.cooldown) * 100) : 0;
             const notEnoughMp = hud.mp < def.manaCost;
@@ -596,7 +702,13 @@ export function RightHud({ hud, onOpenMap }: RightHudProps) {
                     </span>
                   </div>
 
-                  <span className="font-mono text-[9px] px-1.5 py-0.5 bg-[#191f30] border border-[#303a56] text-[#d6dce8] uppercase">
+                  <span
+                    className={`font-mono text-[9px] px-1.5 py-0.5 border uppercase ${
+                      resCount >= 2
+                        ? 'bg-[#2a143d] border-[#f472b6] text-[#fbcfe8]'
+                        : 'bg-[#191f30] border-[#303a56] text-[#d6dce8]'
+                    }`}
+                  >
                     {slotTag}
                   </span>
                 </div>
@@ -854,23 +966,8 @@ export function RightHud({ hud, onOpenMap }: RightHudProps) {
         </section>
       </div>
 
-      {/* Bottom Map Button & Hotkey Hint */}
-      <div className="space-y-2 pt-2 border-t border-[#1b2030]">
-        <button
-          type="button"
-          onClick={(e) => {
-            onOpenMap();
-            (e.currentTarget as HTMLButtonElement).blur();
-          }}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 border bg-[#121622] hover:bg-[#1a1f30] border-[#262d42] text-xs text-[#b4bccf] hover:text-[#f3efe6] transition-colors"
-        >
-          <span className="flex items-center gap-1.5 font-medium">
-            <MapIcon className="w-3.5 h-3.5 text-[#93c5fd]" />
-            <span>Raid Map</span>
-          </span>
-          <span className="font-mono text-[10px] text-[#93c5fd]">[M]</span>
-        </button>
-
+      {/* Bottom Hotkey Hint */}
+      <div className="pt-2 border-t border-[#1b2030]">
         <div className="text-[10px] font-mono text-[#687089] flex items-center justify-between">
           <span>4 Spell</span>
           <span>5 Item</span>

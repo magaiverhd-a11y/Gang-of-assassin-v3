@@ -310,6 +310,41 @@ export const ENEMY_SPECS: Record<
     isBoss: true,
     isBigBoss: true,
   },
+
+  // Neon Spire 2099 (Cyberpunk) — Bespoke Roster
+  cyber_ronin: { name: 'Neon Street-Ronin', baseW: 30, baseH: 50, hp: 3, visionRange: 300, isBoss: false },
+  holo_sniper: { name: 'Holo-Sniper Drone', baseW: 34, baseH: 28, hp: 3, visionRange: 360, isBoss: false },
+  riot_mech: { name: 'Chrome Riot-Mech', baseW: 44, baseH: 60, hp: 5, visionRange: 270, isBoss: false },
+
+  // Skulltide Cove & Armada (Pirate) — Bespoke Roster
+  corsair_duelist: { name: 'Corsair Cutlass-Raider', baseW: 30, baseH: 48, hp: 3, visionRange: 280, isBoss: false },
+  cannon_buccaneer: { name: 'Broadside Cannoneer', baseW: 40, baseH: 54, hp: 5, visionRange: 310, isBoss: false },
+  reef_parrot: { name: 'Cursed Storm-Albatross', baseW: 36, baseH: 26, hp: 2, visionRange: 320, isBoss: false },
+
+  // The Ghost Paradox — Bespoke Roster
+  rift_flicker: { name: 'Chrono-Flicker Shade', baseW: 30, baseH: 48, hp: 3, visionRange: 310, isBoss: false },
+  clockwork_wisp: { name: 'Paradox Pendulum-Wisp', baseW: 32, baseH: 36, hp: 3, visionRange: 330, isBoss: false },
+  mirror_knight: { name: 'Shattered Glass-Husk', baseW: 36, baseH: 56, hp: 4, visionRange: 280, isBoss: false },
+
+  // Velvet Blood Chateau (Noble Mansion) — Bespoke Roster
+  masquerade_fencer: { name: 'Masquerade Rapier-Lord', baseW: 28, baseH: 50, hp: 3, visionRange: 285, isBoss: false },
+  chandelier_imp: { name: 'Gilded Candelabra-Fiend', baseW: 34, baseH: 32, hp: 3, visionRange: 320, isBoss: false },
+  velvet_butler: { name: 'Crimson Butler-Golem', baseW: 38, baseH: 56, hp: 5, visionRange: 290, isBoss: false },
+
+  // Sunken Pelagia (Underwater) — Bespoke Roster
+  coral_lancer: { name: 'Pelagian Reef-Lancer', baseW: 34, baseH: 46, hp: 4, visionRange: 315, isBoss: false },
+  abyssal_jelly: { name: 'Biolume Trench-Jelly', baseW: 36, baseH: 42, hp: 3, visionRange: 295, isBoss: false },
+  nautilus_crusher: { name: 'Deep-Shell Crusher', baseW: 44, baseH: 40, hp: 5, visionRange: 265, isBoss: false },
+
+  // Frostwarden Citadel — Bespoke Roster
+  glacier_valkyrie: { name: 'Aurora Frost-Valkyrie', baseW: 34, baseH: 52, hp: 4, visionRange: 330, isBoss: false },
+  rime_caster: { name: 'Permafrost Cryomancer', baseW: 30, baseH: 48, hp: 3, visionRange: 340, isBoss: false },
+  ice_juggernaut: { name: 'Glacier Shield-Warden', baseW: 44, baseH: 60, hp: 5, visionRange: 265, isBoss: false },
+
+  // Ironhorn Bloodlands (Barbaric Nation) — Bespoke Roster
+  blood_berserker: { name: 'Ironhorn Berserker', baseW: 36, baseH: 52, hp: 4, visionRange: 285, isBoss: false },
+  tusk_javelin: { name: 'Mammoth-Tusk Hunter', baseW: 30, baseH: 48, hp: 3, visionRange: 335, isBoss: false },
+  war_drummer: { name: 'Pyre War-Drummer', baseW: 42, baseH: 56, hp: 5, visionRange: 295, isBoss: false },
 };
 
 export function isFlyingEnemyType(type: EnemyType): boolean {
@@ -323,6 +358,15 @@ export function isFlyingEnemyType(type: EnemyType): boolean {
     type === 'plasma_drone' ||
     type === 'jade_sentinel' ||
     type === 'cloud_wyrmling' ||
+    type === 'holo_sniper' ||
+    type === 'reef_parrot' ||
+    type === 'rift_flicker' ||
+    type === 'clockwork_wisp' ||
+    type === 'chandelier_imp' ||
+    type === 'coral_lancer' ||
+    type === 'abyssal_jelly' ||
+    type === 'glacier_valkyrie' ||
+    type === 'rime_caster' ||
     type === 'boss_malakor' ||
     type === 'boss_gargoyle_king' ||
     type === 'boss_goblin_shaman' ||
@@ -421,6 +465,7 @@ export const CAMP_HERO_SPOTS: Record<
   bouncer: { x: 1175, y: 665, facing: -1 },   // Upper Crystal Spire ledge
   dancer: { x: 1385, y: 735, facing: -1 },    // Lantern Pavilion bridge above the Forge
   assassin: { x: 1745, y: 695, facing: -1 },  // Shadowed Castle Gate battlements
+  thief: { x: 400, y: 785, facing: 1 },       // Scrapyard Foothill beside the Campfire
 };
 
 export const CAMP_STAGE: StageDef = {
@@ -570,6 +615,14 @@ export const CAMP_STAGE: StageDef = {
       used: false,
     },
     {
+      id: 'camp-hero-thief',
+      kind: 'camp_hero_thief',
+      x: CAMP_HERO_SPOTS.thief.x,
+      y: CAMP_HERO_SPOTS.thief.y,
+      label: 'Play Junky Thief (Wall & Ceiling Walk · Item Master · Scrap Foothill)',
+      used: false,
+    },
+    {
       id: 'camp-weapon-rack',
       kind: 'camp_weapon_rack',
       x: 1035,
@@ -586,11 +639,19 @@ export const CAMP_STAGE: StageDef = {
       used: false,
     },
     {
+      id: 'camp-lore-altar',
+      kind: 'camp_lore_altar',
+      x: 1500,
+      y: CAMP_FLOOR,
+      label: 'Lore Altar · Realm Chronicles',
+      used: false,
+    },
+    {
       id: 'camp-raid-gate',
       kind: 'camp_raid_gate',
       x: 1640,
       y: CAMP_FLOOR,
-      label: 'Choose Raid · 10 Realms & End Boss',
+      label: 'Enter Raid Gate · Choose Raid & Co-Op',
       used: false,
     },
   ],

@@ -4,17 +4,14 @@ import {
   BookOpen,
   Coins,
   Crown,
-  Flame,
   Gem,
-  Hammer,
   Info,
-  Map as MapIcon,
   Pause,
   Play,
   RotateCcw,
   Skull,
   SlidersHorizontal,
-  Users,
+  Swords,
   Volume2,
   VolumeX,
   Sparkles,
@@ -23,17 +20,16 @@ import {
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
-import { AbilityIcon, SpecialItemIcon, WeaponIcon } from './components/GameIcons';
+import { AbilityIcon, ItemIcon, SpecialItemIcon, WeaponIcon, WeaponSkillIcon } from './components/GameIcons';
 import { InventoryModal } from './components/InventoryModal';
 import { LoreModal } from './components/LoreModal';
-import { MapModal } from './components/MapModal';
 import { MobileAction, MobileControls, TouchDirectionalState, vibrate } from './components/MobileControls';
 import { RaidSelectModal } from './components/RaidSelectModal';
 import { VentureOfferModal } from './components/VentureOfferModal';
 import { LeftHud, RightHud } from './components/SideHuds';
 import { TuningPanel } from './components/TuningPanel';
 import { CreditsModal } from './components/CreditsModal';
-import { LORE_FRAGMENTS } from './game/lore';
+import { MultiplayerClient, type MultiplayerSnapshot } from './game/multiplayerClient';
 import { cloneTuning, loadStoredTuning, saveStoredTuning } from './game/tuningStore';
 import { sound } from './game/audio';
 import { soundDirector } from './game/soundDirector';
@@ -41,7 +37,6 @@ import {
   BASE_ELEMENTS,
   BOSS_CHARMS,
   CHARACTERS,
-  CHARACTER_ORDER,
   CHARM_SYNERGIES,
   COMBINED_ELEMENTS,
   DEFAULT_TUNING,
@@ -57,10 +52,12 @@ import {
   ArtifactId,
   BaseElementId,
   CharacterId,
+  CoopGameMode,
   HeroSkinId,
   HudSnapshot,
   InputState,
   ItemId,
+  PartyMemberConfig,
   RaidId,
   SacrificeAltarStat,
   SpecialItemId,
@@ -178,6 +175,19 @@ export default function App() {
   const [muted, setMuted] = useState<boolean>(false);
   const [showCredits, setShowCredits] = useState<boolean>(false);
   const [showLore, setShowLore] = useState<boolean>(false);
+  const [playerName, setPlayerName] = useState<string>('Hunter');
+  const [mpSnap, setMpSnap] = useState<MultiplayerSnapshot>({
+    connected: false,
+    clientId: null,
+    room: null,
+    openRooms: [],
+    error: null,
+  });
+  const [localBotParty, setLocalBotParty] = useState<PartyMemberConfig[]>([]);
+  const [localCoopMode, setLocalCoopMode] = useState<CoopGameMode>('standard');
+  const localCoopModeRef = useRef<CoopGameMode>('standard');
+  localCoopModeRef.current = localCoopMode;
+  const mpClientRef = useRef<MultiplayerClient | null>(null);
   const [showElements, setShowElements] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).has('perkPreview');
@@ -259,6 +269,9 @@ export default function App() {
       armor_potion: 1,
     },
     specialItemSlot: 'eclipse_hourglass',
+    specialItemSlots: ['eclipse_hourglass', 'eclipse_hourglass', 'eclipse_hourglass'],
+    slotModes: ['spell', 'item', 'special'],
+    surfaceWalkMode: 'none',
     specialItemCounts: {
       eclipse_hourglass: 1,
       hero_tag_horn: 0,
@@ -279,6 +292,8 @@ export default function App() {
     status: 'CAMP',
     pendingUpgrades: [],
     upgradePromptTitle: '',
+    hasDeferredUpgrade: false,
+    deferredUpgradeTitle: '',
     assassinations: 0,
     crits: 0,
     progressPct: 0,
@@ -290,8 +305,13 @@ export default function App() {
     elementResonance: 0,
     affinityLevel: 0,
     affinityMaxLevel: 5,
-    weaponPowerLevel: 0,
+    weaponPowerLevel: 1,
     weaponPowerEvolutionTier: 0,
+    weaponTechniqueLevel: 0,
+    itemSlotLevel: 1,
+    itemSlotEvolutionTier: 0,
+    specialItemSlotLevel: 1,
+    specialItemSlotEvolutionTier: 0,
     weaponEvolutionTier: 0,
     spellEvolutionTier: 0,
     shadowChainTimer: 0,
@@ -382,13 +402,6 @@ export default function App() {
     }
   }, []);
 
-  const handleOpenRaidSelect = useCallback(() => {
-    if (engineRef.current) {
-      engineRef.current.openRaidSelect();
-      setHud(engineRef.current.getHudSnapshot());
-    }
-  }, []);
-
   const handleStartRaid = useCallback((raidId?: RaidId) => {
     if (engineRef.current) {
       engineRef.current.startRaid(tuningRef.current, raidId);
@@ -397,10 +410,305 @@ export default function App() {
   }, []);
 
   const handleConfirmChallenges = useCallback((ids: Parameters<GameEngine['confirmRaidChallenges']>[0]) => {
-    if (engineRef.current) {
-      engineRef.current.confirmRaidChallenges(ids, tuningRef.current);
-      setHud(engineRef.current.getHudSnapshot());
+    const engine = engineRef.current;
+    if (!engine) return;
+    const mp = mpClientRef.current;
+    const snap = mp?.getSnapshot();
+    const pendingRaid = (engine as unknown as { pendingRaidId?: RaidId }).pendingRaidId ?? engine.activeRaidId;
+    if (mp && snap?.connected && snap.room && snap.room.hostId === snap.clientId) {
+      mp.startRaid(pendingRaid, ids, snap.room.mode ?? localCoopMode);
+    } else {
+      engine.setCoopMode(localCoopMode);
+      engine.confirmRaidChallenges(ids, tuningRef.current);
+      setHud(engine.getHudSnapshot());
     }
+  }, [localCoopMode]);
+
+  // Derive active party list (live WebSocket room takes precedence, otherwise local bot party)
+  const activeParty: PartyMemberConfig[] = mpSnap.room
+    ? mpSnap.room.members.map((m, idx) => ({
+        id: m.id,
+        slotIndex: idx,
+        name: m.name,
+        characterId: m.characterId,
+        weapon: m.weapon,
+        skin: m.skin,
+        isBot: m.isBot,
+        isLocal: m.id === mpSnap.clientId,
+      }))
+    : localBotParty;
+
+  const isPartyHost = mpSnap.room ? mpSnap.room.hostId === mpSnap.clientId : true;
+  const activeCoopMode: CoopGameMode = mpSnap.room?.mode ?? localCoopMode;
+
+  // Connect WebSocket client once and bridge events <-> GameEngine
+  useEffect(() => {
+    const client = new MultiplayerClient();
+    mpClientRef.current = client;
+    const unsub = client.subscribe((snap) => setMpSnap(snap));
+
+    client.onRaidStart = (raidId, challenges, room) => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      const snap = client.getSnapshot();
+      const members: PartyMemberConfig[] = room.members.map((m, idx) => ({
+        id: m.id,
+        slotIndex: idx,
+        name: m.name,
+        characterId: m.characterId,
+        weapon: m.weapon,
+        skin: m.skin,
+        isBot: m.isBot,
+        isLocal: m.id === snap.clientId,
+      }));
+      eng.setCoopMode(room.mode ?? 'standard');
+      eng.configureCoopParty(members, snap.clientId ?? 'local', playerName);
+      eng.launchCoopRaidDirect(raidId, challenges, tuningRef.current);
+      setHud(eng.getHudSnapshot());
+    };
+
+    client.onArenaStart = (room) => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      const snap = client.getSnapshot();
+      const members: PartyMemberConfig[] = room.members.map((m, idx) => ({
+        id: m.id,
+        slotIndex: idx,
+        name: m.name,
+        characterId: m.characterId,
+        weapon: m.weapon,
+        skin: m.skin,
+        isBot: m.isBot,
+        isLocal: m.id === snap.clientId,
+      }));
+      eng.configureCoopParty(members, snap.clientId ?? 'local', playerName);
+      if (!eng.arenaActive) {
+        eng.enterCoopArena(tuningRef.current);
+      }
+      setHud(eng.getHudSnapshot());
+    };
+
+    client.onArenaHit = (pkt) => {
+      engineRef.current?.applyRemoteArenaHit(
+        pkt.attackerId,
+        pkt.targetId,
+        pkt.damage,
+        pkt.sourceX,
+        tuningRef.current
+      );
+    };
+
+    client.onArenaWinner = (winnerId, winnerName) => {
+      engineRef.current?.applyRemoteArenaWinner(winnerId, winnerName, tuningRef.current);
+      if (engineRef.current) setHud(engineRef.current.getHudSnapshot());
+    };
+
+    client.onRemotePlayerState = (pkt) => {
+      engineRef.current?.applyRemotePlayerState(pkt);
+    };
+
+    client.connect();
+    return () => {
+      unsub();
+      client.disconnect();
+      mpClientRef.current = null;
+    };
+  }, []);
+
+  // Keep GameEngine party config, mode & callbacks synced with current lobby state
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const localId = mpSnap.clientId ?? 'local';
+    eng.setCoopMode(activeCoopMode);
+    eng.configureCoopParty(activeParty, localId, playerName);
+    eng.onCoopBossDefeated = () => {
+      mpClientRef.current?.notifyBossDefeated();
+    };
+    eng.onArenaHitRemote = (targetId, damage, sourceX) => {
+      mpClientRef.current?.sendArenaHit(targetId, damage, sourceX);
+    };
+    eng.onArenaWinnerDeclared = (winnerId, winnerName) => {
+      mpClientRef.current?.declareArenaWinner(winnerId, winnerName);
+    };
+    eng.onOpenLore = () => {
+      keysHeldRef.current.clear();
+      setLoreInitialRaid(eng.activeRaidId);
+      setShowLore(true);
+    };
+  }, [activeCoopMode, activeParty, mpSnap.clientId, playerName]);
+
+  const handleSelectCoopMode = useCallback((mode: CoopGameMode) => {
+    localCoopModeRef.current = mode;
+    setLocalCoopMode(mode);
+    engineRef.current?.setCoopMode(mode);
+    const mp = mpClientRef.current;
+    if (mp && mp.getSnapshot().connected && mp.getSnapshot().room) {
+      mp.setMode(mode);
+    }
+    if (engineRef.current) setHud(engineRef.current.getHudSnapshot());
+  }, []);
+
+  const handleCreateMpRoom = useCallback(() => {
+    const mp = mpClientRef.current;
+    const eng = engineRef.current;
+    const charId = eng?.player.characterId ?? hud.characterId;
+    const weapon = eng?.player.weapon ?? hud.weapon;
+    const skin = eng?.player.skin ?? hud.skin;
+    if (mp && mp.getSnapshot().connected) {
+      setLocalBotParty([]);
+      mp.createRoom(playerName, charId, weapon, skin, localCoopModeRef.current);
+    } else {
+      setLocalBotParty([
+        {
+          id: 'local',
+          slotIndex: 0,
+          name: playerName || 'Hunter',
+          characterId: charId,
+          weapon,
+          skin,
+          isBot: false,
+          isLocal: true,
+        },
+      ]);
+    }
+  }, [hud.characterId, hud.skin, hud.weapon, localCoopMode, playerName]);
+
+  const handleJoinMpRoom = useCallback(
+    (code: string) => {
+      const mp = mpClientRef.current;
+      const eng = engineRef.current;
+      const charId = eng?.player.characterId ?? hud.characterId;
+      const weapon = eng?.player.weapon ?? hud.weapon;
+      const skin = eng?.player.skin ?? hud.skin;
+      setLocalBotParty([]);
+      mp?.joinRoom(code, playerName, charId, weapon, skin);
+    },
+    [hud.characterId, hud.skin, hud.weapon, playerName]
+  );
+
+  const handleLeaveMpRoom = useCallback(() => {
+    mpClientRef.current?.leaveRoom();
+    setLocalBotParty([]);
+    engineRef.current?.configureCoopParty([], mpSnap.clientId ?? 'local', playerName);
+  }, [mpSnap.clientId, playerName]);
+
+  const handleAddBot = useCallback(
+    (charId?: CharacterId) => {
+      const mp = mpClientRef.current;
+      if (mp && mp.getSnapshot().connected && mp.getSnapshot().room) {
+        mp.addBot(charId);
+        return;
+      }
+      setLocalBotParty((prev) => {
+        if (prev.length >= 4) return prev;
+        const botChars: CharacterId[] = ['thief', 'monk', 'wizard', 'assassin', 'minstrel', 'vanguard', 'bouncer', 'hunter'];
+        const chosen = charId ?? botChars[prev.length % botChars.length];
+        const botNames = ['Ser Alaric [BOT]', 'Vespera [BOT]', 'Kaelen [BOT]', 'Nyx [BOT]'];
+        const used = new Set(prev.map((m) => m.name));
+        const name = botNames.find((n) => !used.has(n)) ?? `Bot ${prev.length + 1} [BOT]`;
+        return [
+          ...prev,
+          {
+            id: `bot_${Date.now()}_${prev.length}`,
+            slotIndex: prev.length,
+            name,
+            characterId: chosen,
+            weapon: CHARACTERS[chosen].defaultWeapon,
+            skin: 'default',
+            isBot: true,
+            isLocal: false,
+          },
+        ];
+      });
+    },
+    []
+  );
+
+  const handleUpdateBot = useCallback((botId: string, charId: CharacterId) => {
+    const mp = mpClientRef.current;
+    if (mp && mp.getSnapshot().connected && mp.getSnapshot().room) {
+      mp.updateBot(botId, charId);
+      return;
+    }
+    setLocalBotParty((prev) =>
+      prev.map((m) =>
+        m.id === botId ? { ...m, characterId: charId, weapon: CHARACTERS[charId].defaultWeapon } : m
+      )
+    );
+  }, []);
+
+  const handleRemoveBot = useCallback((botId: string) => {
+    const mp = mpClientRef.current;
+    if (mp && mp.getSnapshot().connected && mp.getSnapshot().room) {
+      mp.removeBot(botId);
+      return;
+    }
+    setLocalBotParty((prev) =>
+      prev.filter((m) => m.id !== botId).map((m, idx) => ({ ...m, slotIndex: idx }))
+    );
+  }, []);
+
+  const handleQuickBotSquad = useCallback(
+    (totalPlayers: 2 | 3 | 4) => {
+      const mp = mpClientRef.current;
+      const eng = engineRef.current;
+      const charId = eng?.player.characterId ?? hud.characterId;
+      const weapon = eng?.player.weapon ?? hud.weapon;
+      const skin = eng?.player.skin ?? hud.skin;
+      const botPool: CharacterId[] = ['thief', 'monk', 'wizard', 'assassin', 'vanguard', 'minstrel', 'bouncer'].filter(
+        (c) => c !== charId
+      ) as CharacterId[];
+
+      if (mp && mp.getSnapshot().connected) {
+        setLocalBotParty([]);
+        mp.createRoom(playerName, charId, weapon, skin, localCoopModeRef.current);
+        for (let i = 0; i < totalPlayers - 1; i++) {
+          const cid = botPool[i % botPool.length];
+          window.setTimeout(() => mp.addBot(cid), 70 * (i + 1));
+        }
+      } else {
+        const botNames = ['Ser Alaric [BOT]', 'Vespera [BOT]', 'Kaelen [BOT]'];
+        const squad: PartyMemberConfig[] = [
+          {
+            id: 'local',
+            slotIndex: 0,
+            name: playerName || 'Hunter',
+            characterId: charId,
+            weapon,
+            skin,
+            isBot: false,
+            isLocal: true,
+          },
+        ];
+        for (let i = 0; i < totalPlayers - 1; i++) {
+          const cid = botPool[i % botPool.length];
+          squad.push({
+            id: `bot_${Date.now()}_${i}`,
+            slotIndex: i + 1,
+            name: botNames[i] ?? `Bot ${i + 1} [BOT]`,
+            characterId: cid,
+            weapon: CHARACTERS[cid].defaultWeapon,
+            skin: 'default',
+            isBot: true,
+            isLocal: false,
+          });
+        }
+        setLocalBotParty(squad);
+      }
+    },
+    [hud.characterId, hud.skin, hud.weapon, localCoopMode, playerName]
+  );
+
+  const handleTestArenaNow = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const mp = mpClientRef.current;
+    if (mp && mp.getSnapshot().connected && mp.getSnapshot().room) {
+      mp.notifyBossDefeated();
+    }
+    eng.launchQuickArenaTest(tuningRef.current);
+    setHud(eng.getHudSnapshot());
   }, []);
 
   const handleCancelChallenges = useCallback(() => {
@@ -416,13 +724,6 @@ export default function App() {
   const handleDeclineVenture = useCallback(() => {
     engineRef.current?.declineVentureForth();
     if (engineRef.current) setHud(engineRef.current.getHudSnapshot());
-  }, []);
-
-  const handleSelectCharacter = useCallback((charId: CharacterId) => {
-    if (engineRef.current) {
-      engineRef.current.selectCharacter(charId, tuningRef.current);
-      setHud(engineRef.current.getHudSnapshot());
-    }
   }, []);
 
   const handleCraftRecipe = useCallback((recipeId: string) => {
@@ -472,9 +773,36 @@ export default function App() {
     }
   }, []);
 
-  const handleToggleTestHeroSwitch = useCallback(() => {
+  const handleSelectSpecialItemForSlot = useCallback(
+    (slotIndex: 0 | 1 | 2, specialId: SpecialItemId) => {
+      if (engineRef.current) {
+        engineRef.current.selectSpecialItemForSlot(slotIndex, specialId);
+        setHud(engineRef.current.getHudSnapshot());
+      }
+    },
+    []
+  );
+
+  const handleSetSlotMode = useCallback(
+    (slotIndex: 0 | 1 | 2, mode: 'spell' | 'item' | 'special') => {
+      if (engineRef.current) {
+        engineRef.current.setSlotMode(slotIndex, mode);
+        setHud(engineRef.current.getHudSnapshot());
+      }
+    },
+    []
+  );
+
+  const handleDeferUpgrade = useCallback(() => {
     if (engineRef.current) {
-      engineRef.current.setTestFreeHeroSwitch(!engineRef.current.testFreeHeroSwitch);
+      engineRef.current.deferUpgradeChoice();
+      setHud(engineRef.current.getHudSnapshot());
+    }
+  }, []);
+
+  const handleReopenDeferredUpgrade = useCallback(() => {
+    if (engineRef.current) {
+      engineRef.current.reopenDeferredUpgrade();
       setHud(engineRef.current.getHudSnapshot());
     }
   }, []);
@@ -507,13 +835,6 @@ export default function App() {
   const handleToggleInventory = useCallback(() => {
     if (engineRef.current) {
       engineRef.current.toggleInventory();
-      setHud(engineRef.current.getHudSnapshot());
-    }
-  }, []);
-
-  const handleToggleMap = useCallback(() => {
-    if (engineRef.current) {
-      engineRef.current.toggleMap();
       setHud(engineRef.current.getHudSnapshot());
     }
   }, []);
@@ -595,13 +916,6 @@ export default function App() {
     }
   }, []);
 
-  const handleOpenCrafting = useCallback(() => {
-    if (engineRef.current) {
-      engineRef.current.openCrafting();
-      setHud(engineRef.current.getHudSnapshot());
-    }
-  }, []);
-
   // Mobile: haptic pulse on each assassination / kill streak tick.
   const lastAssassinationsRef = useRef<number>(0);
   useEffect(() => {
@@ -619,14 +933,9 @@ export default function App() {
     }
   }, [hud.status, hud.pendingUpgrades.length, hud.upgradePromptTitle]);
 
-  const handleOpenLore = useCallback((raidId?: RaidId) => {
-    setLoreInitialRaid(raidId);
-    setShowLore(true);
-  }, []);
-
   // Strict Keyboard Bindings:
   // WASD Move & Crouch-Walk · 1 Attack · 2 Jump · 3 Weapon Skill · 0 Interact
-  // 4 Cast Equipped Spell · 5 Use Equipped Item · 6 Use Special Item · I Inventory · M Map · Esc Close Modal · Tab Tuning
+  // 4 Cast Equipped Spell · 5 Use Equipped Item · 6 Use Special Item · I Inventory · Esc Close Modal · Tab Tuning
   // 7 / 8 / 9 and Q / E / F / T / C intentionally do NOTHING.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -665,7 +974,6 @@ export default function App() {
         if (
           status === 'CRAFTING' ||
           status === 'INVENTORY' ||
-          status === 'MAP' ||
           status === 'RAID_SELECT' ||
           status === 'CHALLENGE_PICK'
         ) {
@@ -675,15 +983,8 @@ export default function App() {
       }
 
       if (code === 'KeyI' && !e.repeat) {
-        if (status === 'CAMP' || status === 'PLAYING' || status === 'INVENTORY' || status === 'MAP') {
+        if (status === 'CAMP' || status === 'PLAYING' || status === 'INVENTORY') {
           handleToggleInventory();
-          return;
-        }
-      }
-
-      if (code === 'KeyM' && !e.repeat) {
-        if (status === 'CAMP' || status === 'PLAYING' || status === 'INVENTORY' || status === 'MAP') {
-          handleToggleMap();
           return;
         }
       }
@@ -700,7 +1001,7 @@ export default function App() {
         return;
       }
 
-      if (status === 'INVENTORY' || status === 'MAP') {
+      if (status === 'INVENTORY') {
         return;
       }
 
@@ -754,20 +1055,18 @@ export default function App() {
             sound.playUi('hover');
             return;
           }
-          if (code === 'Digit0' || code === 'Numpad0' || code === 'Enter') {
+          if (code === 'Escape') {
+            e.preventDefault();
+            handleDeferUpgrade();
+            return;
+          }
+          // Only accept [0] to claim reward — prevents accidental mispicks from combat keys (1..6, Enter)!
+          if (code === 'Digit0' || code === 'Numpad0') {
             e.preventDefault();
             if (opts[cur]) {
               handleSelectUpgrade(opts[cur].id);
             }
             return;
-          }
-          const digitMatch = /^(?:Digit|Numpad)([1-9])$/.exec(code);
-          if (digitMatch) {
-            const idx = Number(digitMatch[1]) - 1;
-            if (opts[idx]) {
-              handleSelectUpgrade(opts[idx].id);
-              return;
-            }
           }
         }
         return;
@@ -832,7 +1131,6 @@ export default function App() {
     handleReturnToCamp,
     handleCloseModal,
     handleToggleInventory,
-    handleToggleMap,
     handleSelectUpgrade,
     handleStartRaid,
   ]);
@@ -1018,7 +1316,7 @@ export default function App() {
       } else {
         frameTuning = tuningRef.current;
       }
-      if (!pausedRef.current) {
+      if (!pausedRef.current && !showLoreRef.current) {
         engine.update(dt, input, frameTuning, viewportW, viewportH);
       }
       soundDirector.update(engine, dt, frameTuning);
@@ -1028,6 +1326,23 @@ export default function App() {
       if (hudSyncAccum >= 0.06) {
         hudSyncAccum = 0;
         setHud(engine.getHudSnapshot());
+        const mp = mpClientRef.current;
+        if (mp && mp.getSnapshot().connected && mp.getSnapshot().room) {
+          mp.sendPlayerState({
+            x: Math.round(engine.player.x),
+            y: Math.round(engine.player.y),
+            vx: Math.round(engine.player.vx),
+            vy: Math.round(engine.player.vy),
+            facing: engine.player.facing,
+            hp: engine.player.hp,
+            maxHp: engine.player.maxHp,
+            alive: engine.player.hp > 0,
+            attackState: engine.player.attackState,
+            characterId: engine.player.characterId,
+            weapon: engine.player.weapon,
+            stageIndex: engine.stageIndex,
+          });
+        }
       }
 
       rafId = requestAnimationFrame(loop);
@@ -1070,19 +1385,120 @@ export default function App() {
               onSelectAbility={handleSelectAbility}
               onSelectItem={handleSelectItem}
               onSelectSpecialItem={handleSelectSpecialItem}
+              onSelectSpecialItemForSlot={handleSelectSpecialItemForSlot}
+              onSetSlotMode={handleSetSlotMode}
               onSelectSkin={handleSelectSkin}
               onClose={handleCloseModal}
             />
           )}
 
-          {/* Raid Selection Modal (temporarily yields to Lore Codex if user clicks Lore inside it) */}
           {hud.status === 'CHALLENGE_PICK' && (
             <ChallengePickModal
               raidName={hud.pendingRaidName ?? hud.activeRaidName}
               oneLifeLocked={Boolean(hud.oneLifeLocked)}
+              coopPartySize={hud.coopPartySize ?? 1}
+              coopMode={activeCoopMode}
               onConfirm={handleConfirmChallenges}
               onCancel={handleCancelChallenges}
             />
+          )}
+
+          {/* Post-Raid Colosseum PvP Arena Result Modal (Winner Keeps the Raid Boss Relic!) */}
+          {hud.status === 'ARENA_RESULT' && (
+            <div className="absolute inset-0 bg-[#07090f]/90 backdrop-blur-[2px] flex items-center justify-center p-4 z-30">
+              <div className="max-w-lg w-full bg-[#111522] border border-[#e5a93c]/70 shadow-[0_0_50px_rgba(229,169,60,0.25)] p-6 text-center space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#241812] border border-[#e5a93c]/50 text-[11px] font-mono uppercase tracking-[0.2em] text-[#fde68a]">
+                  <Crown className="w-4 h-4 text-[#facc15]" />
+                  Colosseum Showdown Complete
+                </div>
+
+                <div className="space-y-1">
+                  <h2
+                    className="text-2xl font-bold tracking-wider"
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      color: hud.arenaLocalWon ? '#fde047' : '#fb7185',
+                    }}
+                  >
+                    {hud.arenaLocalWon
+                      ? 'YOU CLAIMED THE RAID BOSS RELIC!'
+                      : `${hud.arenaWinnerName ?? 'Rival'} CLAIMED THE RELIC!`}
+                  </h2>
+                  <p className="text-xs text-[#9aa2b8]">
+                    {hud.arenaLocalWon
+                      ? `Last hero standing in the ${hud.arenaRaidName ?? hud.activeRaidName} Colosseum!`
+                      : `You kept all Raid XP & Gold, but ${hud.arenaWinnerName ?? 'your rival'} won the ${hud.arenaRaidName ?? hud.activeRaidName} Boss Relic.`}
+                  </p>
+                </div>
+
+                {hud.arenaLocalWon && hud.arenaRelicRewards && hud.arenaRelicRewards.length > 0 && (
+                  <div className="bg-[#0c0f18] border border-[#e5a93c]/40 p-3 space-y-1.5">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#e5a93c]">
+                      Raid Boss Relic Kept
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {hud.arenaRelicRewards.map((item) => (
+                        <span
+                          key={item}
+                          className="px-2 py-0.5 text-[11px] font-mono font-bold bg-[#1c1a29] border border-[#f59e0b]/50 text-[#fde68a]"
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {hud.coopFighters && hud.coopFighters.length > 0 && (
+                  <div className="grid grid-cols-2 gap-2 text-left">
+                    {hud.coopFighters.map((f) => {
+                      const isWinner = f.id === hud.arenaWinnerId;
+                      return (
+                        <div
+                          key={f.id}
+                          className={`px-3 py-2 border text-xs font-mono flex items-center justify-between ${
+                            isWinner
+                              ? 'bg-[#211b12] border-[#facc15] text-[#fef08a]'
+                              : 'bg-[#0c0f18] border-[#252c40] text-[#94a3b8]'
+                          }`}
+                        >
+                          <span className="truncate">
+                            P{f.slotIndex + 1} · {f.name}
+                          </span>
+                          <span className="shrink-0 font-bold">
+                            {isWinner ? 'CHAMPION' : 'K.O.'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                  {isPartyHost && (
+                    <button
+                      type="button"
+                      onClick={handleTestArenaNow}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-mono font-bold uppercase bg-[#23152a] hover:bg-[#311d3b] border border-[#c084fc]/60 text-[#e9d5ff]"
+                    >
+                      <Swords className="w-3.5 h-3.5" />
+                      Rematch Arena
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      mpClientRef.current?.returnToLobby();
+                      handleReturnToCamp(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold uppercase tracking-widest bg-[#c82333] hover:bg-[#dc2626] text-white"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    Return to Camp
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
           {hud.status === 'VENTURE_OFFER' && (
@@ -1096,16 +1512,34 @@ export default function App() {
           {hud.status === 'RAID_SELECT' && !showLore && (
             <RaidSelectModal
               hud={hud}
+              mp={mpSnap}
+              playerName={playerName}
+              onPlayerNameChange={(nextName) => {
+                setPlayerName(nextName);
+                const eng = engineRef.current;
+                if (eng && mpClientRef.current?.getSnapshot().room) {
+                  mpClientRef.current.updateHero(nextName, eng.player.characterId, eng.player.weapon, eng.player.skin);
+                }
+              }}
+              localParty={activeParty}
+              coopMode={activeCoopMode}
+              onSelectCoopMode={handleSelectCoopMode}
+              isHost={isPartyHost}
+              onCreateRoom={handleCreateMpRoom}
+              onJoinRoom={handleJoinMpRoom}
+              onLeaveRoom={handleLeaveMpRoom}
+              onRefreshRooms={() => mpClientRef.current?.refreshRooms()}
+              onAddBot={handleAddBot}
+              onUpdateBot={handleUpdateBot}
+              onRemoveBot={handleRemoveBot}
+              onQuickBotSquad={handleQuickBotSquad}
+              onTestArenaNow={handleTestArenaNow}
               onStartRaid={handleStartRaid}
-              onOpenLore={(raidId) => handleOpenLore(raidId)}
               onClose={handleCloseModal}
             />
           )}
 
-          {/* Raid Map Modal (M) */}
-          {hud.status === 'MAP' && <MapModal hud={hud} onClose={handleCloseModal} />}
-
-          {/* Lore Codex Modal */}
+          {/* Element Picker Modal */}
           {showElements && (
             <ElementPickerModal
               hud={hud}
@@ -1114,6 +1548,7 @@ export default function App() {
             />
           )}
 
+          {/* Lore Codex Modal (Opened from the Base Camp Lore Altar) */}
           {showLore && (
             <LoreModal
               collectedLoreIds={hud.collectedLoreIds}
@@ -1124,31 +1559,53 @@ export default function App() {
 
           {/* Non-blocking Lore Discovered Toast */}
           {hud.lastLoreToast && !showLore && (hud.status === 'PLAYING' || hud.status === 'CAMP') && (
-            <button
-              type="button"
-              onClick={() => handleOpenLore(hud.activeRaidId)}
-              className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2.5 bg-[#121624]/95 border border-[#e5a93c] shadow-[0_0_24px_rgba(229,169,60,0.35)] hover:bg-[#1a2033] transition-colors text-left max-w-[92%]"
-            >
+            <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2.5 bg-[#121624]/95 border border-[#e5a93c] shadow-[0_0_24px_rgba(229,169,60,0.35)] text-left max-w-[92%]">
               <BookOpen className="w-5 h-5 text-[#fde68a] shrink-0" />
               <div className="min-w-0">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-[#e5a93c]">
                   Lore Fragment Recovered ({hud.lastLoreToast.count}/4 · {hud.lastLoreToast.raidName})
                 </div>
                 <div className="text-xs font-semibold text-[#f3efe6] truncate">
-                  {hud.lastLoreToast.title} — Click to read Chronicle
+                  {hud.lastLoreToast.title} — Read at Base Camp Lore Altar
                 </div>
               </div>
-            </button>
+            </div>
           )}
 
-          {/* Choose Upgrade OR Pick-ANY Elemental Affinity (WASD to focus · 0 to choose) */}
+          {/* Deferred Reward Floating Chip (Multiplayer Choose-Later) */}
+          {hud.status === 'PLAYING' && hud.hasDeferredUpgrade && (
+            <div className="absolute top-12 right-3 z-20">
+              <button
+                type="button"
+                onClick={handleReopenDeferredUpgrade}
+                className="px-3 py-1.5 bg-[#241b0f]/95 hover:bg-[#332614] border border-[#e5a93c] text-[#fde68a] font-mono text-xs font-bold shadow-[0_0_18px_rgba(229,169,60,0.35)] animate-pulse cursor-pointer"
+              >
+                Reward Ready · Click or [0]
+              </button>
+            </div>
+          )}
+
+          {/* Choose Upgrade OR Pick-ANY Elemental Affinity (WASD to focus · ONLY [0] or click to choose) */}
           {hud.status === 'CHOOSING_UPGRADE' && hud.pendingUpgrades.length > 0 && (
-            <div className="absolute inset-0 bg-[#080a10]/86 flex items-start sm:items-center justify-center p-4 sm:p-6 z-20 overflow-y-auto">
+            <div className="absolute inset-0 bg-[#080a10]/82 flex items-start sm:items-center justify-center p-4 sm:p-6 z-20 overflow-y-auto">
               <div
                 className={`${
                   hud.pendingUpgrades.length > 3 ? 'max-w-4xl' : 'max-w-3xl'
                 } w-full bg-[#11141f] border border-[#2f364d] p-5 space-y-4`}
               >
+                {(hud.coopPartySize ?? 1) > 1 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#2a1219] border border-[#f43f5e]/60 text-[11px] font-mono text-[#fda4af]">
+                    <span>LIVE MULTIPLAYER — World does NOT pause! Press [Esc] to fight &amp; pick later.</span>
+                    <button
+                      type="button"
+                      onClick={handleDeferUpgrade}
+                      className="px-2.5 py-0.5 bg-[#3d1823] hover:bg-[#521f2e] border border-[#fb7185]/70 text-white font-bold cursor-pointer"
+                    >
+                      Choose Later [Esc]
+                    </button>
+                  </div>
+                )}
+
                 <div className="text-center space-y-1">
                   <h2
                     className="text-xl font-bold tracking-wider text-[#e5a93c]"
@@ -1160,9 +1617,7 @@ export default function App() {
                         : 'Choose 1 of 3 Relics')}
                   </h2>
                   <p className="text-xs text-[#9aa2b8]">
-                    {hud.pendingUpgrades.length > 3
-                      ? 'This list appears every 5 levels (5, 10, 15, 20, 25). You can also pick a starting element from the Element button in camp. WASD, then 0, or click a card.'
-                      : 'Use WASD to highlight a relic and press 0 to choose (or click / press 1, 2, 3).'}
+                    Use A/D or Arrows to highlight · Press <strong className="text-[#fde68a]">[0]</strong> or click a card to claim (combat keys 1–6 disabled to prevent mispicks).
                   </p>
                 </div>
 
@@ -1219,7 +1674,7 @@ export default function App() {
                                 isFocused ? 'text-[#fde68a] font-bold' : 'text-[#7c859e]'
                               }`}
                             >
-                              {isFocused ? '[0 · PICK]' : `[${idx + 1}]`}
+                              {isFocused ? '[0 · PICK]' : 'CLICK'}
                             </span>
                           </div>
 
@@ -1227,6 +1682,11 @@ export default function App() {
                             opt.abilityId ||
                             opt.weaponId ||
                             opt.specialItemId ||
+                            opt.kind === 'weapon_damage' ||
+                            opt.kind === 'weapon_power' ||
+                            opt.kind === 'weapon_technique' ||
+                            opt.kind === 'item_slot_power' ||
+                            opt.kind === 'special_item_slot_power' ||
                             opt.kind === 'assassin_training' ||
                             opt.kind === 'swift_footwork') && (
                             <div className="w-10 h-10 bg-[#101420] border border-[#2e364f] flex items-center justify-center">
@@ -1246,6 +1706,16 @@ export default function App() {
                                 <WeaponIcon id={opt.weaponId} className="w-6 h-6" />
                               ) : opt.specialItemId ? (
                                 <SpecialItemIcon id={opt.specialItemId} className="w-6 h-6" />
+                              ) : opt.kind === 'weapon_damage' ? (
+                                <WeaponIcon id={hud.weapon} className="w-6 h-6" />
+                              ) : opt.kind === 'weapon_power' ? (
+                                <WeaponSkillIcon id={hud.weapon} className="w-6 h-6" />
+                              ) : opt.kind === 'weapon_technique' ? (
+                                <Zap className="w-5 h-5 text-[#38bdf8]" />
+                              ) : opt.kind === 'item_slot_power' ? (
+                                <ItemIcon id={hud.itemSlots[0]} className="w-6 h-6" />
+                              ) : opt.kind === 'special_item_slot_power' ? (
+                                <SpecialItemIcon id={hud.specialItemSlot} className="w-6 h-6" />
                               ) : opt.kind === 'assassin_training' ? (
                                 <Skull className="w-5 h-5 text-[#f43f5e]" />
                               ) : opt.kind === 'swift_footwork' ? (
@@ -1456,7 +1926,7 @@ export default function App() {
     const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
     const mpPct = Math.max(0, Math.min(100, (hud.mp / Math.max(1, hud.maxMp)) * 100));
     const xpPct = Math.max(0, Math.min(100, (hud.xp / Math.max(1, hud.xpToNext)) * 100));
-    const canMenu = hud.status === 'CAMP' || hud.status === 'PLAYING' || hud.status === 'INVENTORY' || hud.status === 'MAP';
+    const canMenu = hud.status === 'CAMP' || hud.status === 'PLAYING' || hud.status === 'INVENTORY';
 
     return (
       <div
@@ -1481,42 +1951,19 @@ export default function App() {
               active: hud.status === 'INVENTORY',
               disabled: !canMenu,
             })}
-            {iconBtn('map', 'Map', <MapIcon className="w-4 h-4" />, handleToggleMap, {
-              active: hud.status === 'MAP',
-              disabled: !canMenu,
-            })}
-            {iconBtn('lore', 'Lore', <BookOpen className="w-4 h-4" />, () => handleOpenLore(hud.activeRaidId), {
-              active: showLore,
-              accent: '#e5a93c',
-            })}
             {iconBtn(
               'element',
-              hud.baseElements.length ? 'Elem' : 'Elem',
+              'Elem',
               <Sparkles className="w-4 h-4" />,
               () => setShowElements(true),
               { active: showElements, accent: '#c084fc' }
             )}
-            {hud.inCamp &&
-              iconBtn('craft', 'Forge', <Hammer className="w-4 h-4" />, handleOpenCrafting, {
-                active: hud.status === 'CRAFTING',
-                disabled: hud.status !== 'CAMP',
+            {!hud.inCamp &&
+              iconBtn('camp', 'Camp', <RotateCcw className="w-4 h-4" />, () => {
+                if (hud.status !== 'PLAYING' || window.confirm('Leave the raid and return to Base Camp?')) {
+                  handleReturnToCamp();
+                }
               })}
-            {(hud.inCamp || hud.testFreeHeroSwitch) &&
-              iconBtn('hero', 'Hero', <Users className="w-4 h-4" />, () => {
-                const idx = CHARACTER_ORDER.indexOf(hud.characterId);
-                handleSelectCharacter(CHARACTER_ORDER[(idx + 1) % CHARACTER_ORDER.length]);
-              }, { disabled: hud.status !== 'CAMP' && hud.status !== 'PLAYING' })}
-            {hud.inCamp
-              ? iconBtn('raid', 'Raid', <Flame className="w-4 h-4" />, handleOpenRaidSelect, {
-                  active: hud.status === 'RAID_SELECT',
-                  accent: '#c82333',
-                  disabled: hud.status !== 'CAMP',
-                })
-              : iconBtn('camp', 'Camp', <RotateCcw className="w-4 h-4" />, () => {
-                  if (hud.status !== 'PLAYING' || window.confirm('Leave the raid and return to Base Camp?')) {
-                    handleReturnToCamp();
-                  }
-                })}
             {iconBtn('pause', paused ? 'Play' : 'Pause', paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />, () => setPaused((v) => !v), {
               active: paused,
             })}
@@ -1579,6 +2026,11 @@ export default function App() {
                   <span className="px-1.5 py-0.5 bg-[#07080d]/70 border border-[#2a2230] text-[#e8e4dc]">
                     Foes {hud.enemiesRemaining}/{hud.enemiesTotal}
                     {hud.roomTimeLeft != null ? ` · ${hud.roomTimeLeft}s` : ''}
+                  </span>
+                )}
+                {!hud.inCamp && activeCoopMode === 'assassination' && (
+                  <span className="px-1.5 py-0.5 bg-[#2a0f18]/85 border border-[#f43f5e]/70 text-[#fda4af] font-bold">
+                    ASSASSINATION
                   </span>
                 )}
                 {hud.isHidden && (
@@ -1675,7 +2127,7 @@ export default function App() {
           className="text-base font-bold tracking-wider text-[#e8e4dc] whitespace-nowrap shrink-0"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Nocturne Castle
+          Gang on Assassins
         </span>
 
         {/* Zone 2: Stage / Camp Status */}
@@ -1809,6 +2261,21 @@ export default function App() {
             );
           })()}
 
+          {((hud.coopPartySize ?? 1) > 1 || (!hud.inCamp && activeCoopMode === 'assassination')) && (
+            <>
+              <span className="text-[#353c52]" aria-hidden="true">·</span>
+              <span
+                className={`whitespace-nowrap shrink-0 font-mono text-[11px] font-bold ${
+                  activeCoopMode === 'assassination' ? 'text-[#fb7185]' : 'text-[#7dd3fc]'
+                }`}
+              >
+                {(hud.coopPartySize ?? 1) === 1
+                  ? 'SOLO ASSASSINATION'
+                  : `${hud.coopPartySize}P ${activeCoopMode === 'assassination' ? 'ASSASSINATION' : 'CO-OP'}`}
+              </span>
+            </>
+          )}
+
           {hud.shadowChainTimer > 0 && (
             <>
               <span className="text-[#353c52]" aria-hidden="true">·</span>
@@ -1828,53 +2295,8 @@ export default function App() {
           )}
         </div>
 
-        {/* Zone 3: Actions (Includes Anytime Test Hero Switcher!) */}
+        {/* Zone 3: Minimal Utility Actions (World actions live in Base Camp stations & Raid Gate) */}
         <div className="flex items-center gap-2 shrink-0">
-          {(hud.inCamp || hud.testFreeHeroSwitch) && (
-            <button
-              type="button"
-              onClick={(e) => {
-                const idx = CHARACTER_ORDER.indexOf(hud.characterId);
-                const nextChar = CHARACTER_ORDER[(idx + 1) % CHARACTER_ORDER.length];
-                handleSelectCharacter(nextChar);
-                (e.currentTarget as HTMLButtonElement).blur();
-              }}
-              title="Switch hero anywhere/anytime while Test Swap is ON"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#e8e4dc] bg-[#191d2b] hover:bg-[#23293b] border border-[#2a3145] rounded transition-colors whitespace-nowrap"
-            >
-              <Users className="w-3.5 h-3.5 text-[#38bdf8]" />
-              <span>Swap Hero</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={(e) => {
-              handleToggleTestHeroSwitch();
-              (e.currentTarget as HTMLButtonElement).blur();
-            }}
-            title="Toggle free hero switching anywhere/anytime vs locked run commitment"
-            className={`hidden xl:inline-flex items-center px-2 py-1.5 text-[10px] font-mono border rounded transition-colors whitespace-nowrap ${
-              hud.testFreeHeroSwitch
-                ? 'bg-[#122429] border-[#22d3ee] text-[#67e8f9]'
-                : 'bg-[#191d2b] border-[#2a3145] text-[#8a93ab]'
-            }`}
-          >
-            {hud.testFreeHeroSwitch ? 'Test Swap: ON' : 'Run Lock: ON'}
-          </button>
-          {hud.inCamp && (
-            <button
-              type="button"
-              onClick={(e) => {
-                handleOpenRaidSelect();
-                (e.currentTarget as HTMLButtonElement).blur();
-              }}
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#991b2e] hover:bg-[#b52238] border border-[#c82333] rounded transition-colors whitespace-nowrap"
-            >
-              <Flame className="w-3.5 h-3.5" />
-              Choose Raid
-            </button>
-          )}
-
           <button
             type="button"
             onClick={(e) => {
@@ -1890,42 +2312,6 @@ export default function App() {
           >
             <Backpack className="w-3.5 h-3.5" />
             <span>I</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              handleToggleMap();
-              (e.currentTarget as HTMLButtonElement).blur();
-            }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
-              hud.status === 'MAP'
-                ? 'bg-[#17233a] border-[#60a5fa] text-[#bfdbfe]'
-                : 'bg-[#191d2b] border-[#2a3145] text-[#d4d8e3] hover:text-white hover:bg-[#23293b]'
-            }`}
-            title="Raid Map (M)"
-          >
-            <MapIcon className="w-3.5 h-3.5" />
-            <span>M</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={(e) => {
-              handleOpenLore(hud.activeRaidId);
-              (e.currentTarget as HTMLButtonElement).blur();
-            }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
-              showLore
-                ? 'bg-[#2a2315] border-[#e5a93c] text-[#fde68a]'
-                : 'bg-[#191d2b] border-[#2a3145] text-[#d4d8e3] hover:text-white hover:bg-[#23293b]'
-            }`}
-            title="Lore Codex · Collected Realm Chronicles"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#e5a93c]" />
-            <span className="font-mono text-[11px]">
-              {hud.collectedLoreIds.length}/{LORE_FRAGMENTS.length}
-            </span>
           </button>
 
           <button
@@ -1955,17 +2341,19 @@ export default function App() {
             <Info className="w-4 h-4" />
           </button>
 
-          <button
-            type="button"
-            onClick={(e) => {
-              handleReturnToCamp();
-              (e.currentTarget as HTMLButtonElement).blur();
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#d4d8e3] hover:text-white bg-[#191d2b] hover:bg-[#23293b] border border-[#2a3145] rounded transition-colors whitespace-nowrap shrink-0"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Camp
-          </button>
+          {!hud.inCamp && (
+            <button
+              type="button"
+              onClick={(e) => {
+                handleReturnToCamp();
+                (e.currentTarget as HTMLButtonElement).blur();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#d4d8e3] hover:text-white bg-[#191d2b] hover:bg-[#23293b] border border-[#2a3145] rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Camp
+            </button>
+          )}
 
           <button
             type="button"
@@ -2052,10 +2440,64 @@ export default function App() {
             </div>
           )}
 
+          {/* Colosseum PvP Arena HUD: Fighter HP Strip + 3-2-1 Countdown */}
+          {hud.arenaActive && hud.coopFighters && hud.coopFighters.length > 0 && (
+            <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 w-[min(680px,92%)] space-y-2 z-10">
+              <div className="text-center">
+                <span className="px-3 py-0.5 bg-[#1b0c15]/90 border border-[#facc15]/60 text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#fde68a]">
+                  COLOSSEUM ARENA · WINNER KEEPS THE RAID BOSS RELIC
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {hud.coopFighters.map((f) => {
+                  const pct = Math.max(0, Math.min(100, (f.hp / Math.max(1, f.maxHp)) * 100));
+                  return (
+                    <div
+                      key={f.id}
+                      className={`bg-[#0b0d14]/90 border px-2.5 py-1.5 ${
+                        f.alive ? '' : 'opacity-45'
+                      }`}
+                      style={{ borderColor: f.alive ? f.color : '#334155' }}
+                    >
+                      <div className="flex items-center justify-between text-[10px] font-mono mb-1">
+                        <span className="font-bold truncate" style={{ color: f.color }}>
+                          P{f.slotIndex + 1} · {f.name.replace(' [BOT]', '')}
+                        </span>
+                        <span className="text-[#f8fafc] shrink-0">
+                          {f.alive ? `${f.hp}/${f.maxHp}` : 'K.O.'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 bg-[#181c2a]">
+                        <div
+                          className="h-full transition-all duration-100"
+                          style={{ width: `${pct}%`, backgroundColor: f.color }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {hud.arenaActive && (hud.arenaCountdown ?? 0) > 0 && (
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-10">
+              <div
+                className="text-6xl sm:text-7xl font-black text-[#fde047] drop-shadow-[0_0_24px_rgba(250,204,21,0.75)]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {Math.ceil(hud.arenaCountdown ?? 0)}
+              </div>
+              <div className="mt-1 px-3 py-1 bg-[#140a12]/85 border border-[#fb7185]/60 text-xs font-mono uppercase tracking-[0.22em] text-[#fecdd3]">
+                Prepare to Duel for the Boss Relic
+              </div>
+            </div>
+          )}
+
           {!isMobileLayout && modalLayer}
         </div>
 
-        <RightHud hud={hud} onOpenMap={handleToggleMap} />
+        <RightHud hud={hud} />
 
         {/* Slide-over Tuning Drawer */}
         {showTuning && (

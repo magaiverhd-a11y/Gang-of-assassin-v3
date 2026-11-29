@@ -58,24 +58,54 @@ function describeAction(action: MobileAction, hud: HudSnapshot): ButtonVisual {
     case 'skill': {
       const ready = hud.weaponSkillCooldown <= 0;
       return {
-        label: hud.weapon === 'spire_staff' ? 'Nova' : hud.weapon === 'shadow_daggers' ? (hud.assassinMarkLive ? 'Execute' : 'Mark') : 'Dash',
+        label:
+          hud.weapon === 'spire_staff'
+            ? 'Nova'
+            : hud.weapon === 'junk_sling'
+              ? 'Trap'
+              : hud.weapon === 'shadow_daggers'
+                ? hud.assassinMarkLive
+                  ? 'Execute'
+                  : 'Mark'
+                : 'Dash',
         sub: hud.weapon === 'shadow_daggers' && hud.assassinMarkLive ? 'Shadow-step' : ready ? WEAPONS[hud.weapon].skillName : `${hud.weaponSkillCooldown.toFixed(1)}s`,
         icon: ready ? <WeaponSkillIcon id={hud.weapon} className="w-7 h-7" /> : <Wind className="w-7 h-7" />,
         ready,
         color: '#e5a93c',
       };
     }
-    case 'spell': {
-      const id = hud.abilitySlots[0];
-      const def = ABILITIES[id];
-      const cd = hud.abilityCooldowns[id];
-      const ready = cd <= 0 && hud.mp >= def.manaCost;
+    case 'spell':
+    case 'item':
+    case 'special': {
+      const slotIdx = action === 'spell' ? 0 : action === 'item' ? 1 : 2;
+      const mode = hud.slotModes?.[slotIdx] ?? (slotIdx === 0 ? 'spell' : slotIdx === 1 ? 'item' : 'special');
+      if (mode === 'spell') {
+        const id = hud.abilitySlots[slotIdx];
+        const def = ABILITIES[id];
+        const cd = hud.abilityCooldowns[id];
+        const ready = cd <= 0 && hud.mp >= def.manaCost;
+        return {
+          label: def.shortName,
+          sub: cd > 0 ? `${cd.toFixed(1)}s` : `${def.manaCost} MP`,
+          icon: <AbilityIcon id={id} className="w-7 h-7" />,
+          ready,
+          color: '#5b8def',
+        };
+      }
+      if (mode === 'item') {
+        const id = hud.itemSlots[slotIdx];
+        const n = hud.itemCounts[id];
+        return { label: ITEMS[id].shortName, sub: `x${n}`, icon: <ItemIcon id={id} className="w-7 h-7" />, ready: n > 0, color: '#c82333' };
+      }
+      const id = hud.specialItemSlots?.[slotIdx] ?? hud.specialItemSlot;
+      const n = hud.specialItemCounts[id] ?? 0;
+      const ready = n > 0 && hud.specialItemCooldown <= 0;
       return {
-        label: def.shortName,
-        sub: cd > 0 ? `${cd.toFixed(1)}s` : `${def.manaCost} MP`,
-        icon: <AbilityIcon id={id} className="w-7 h-7" />,
+        label: SPECIAL_ITEMS[id].shortName,
+        sub: hud.specialItemCooldown > 0 ? `${hud.specialItemCooldown.toFixed(1)}s` : `x${n}`,
+        icon: <SpecialItemIcon id={id} className="w-7 h-7" />,
         ready,
-        color: '#5b8def',
+        color: '#a78bfa',
       };
     }
     case 'interact': {
@@ -89,23 +119,6 @@ function describeAction(action: MobileAction, hud: HudSnapshot): ButtonVisual {
         icon: <Hand className="w-7 h-7" />,
         ready: Boolean(near),
         color: near ? '#e5a93c' : '#8b6a9e',
-      };
-    }
-    case 'item': {
-      const id = hud.itemSlots[0];
-      const n = hud.itemCounts[id];
-      return { label: ITEMS[id].shortName, sub: `x${n}`, icon: <ItemIcon id={id} className="w-7 h-7" />, ready: n > 0, color: '#c82333' };
-    }
-    case 'special': {
-      const id = hud.specialItemSlot;
-      const n = hud.specialItemCounts[id];
-      const ready = n > 0 && hud.specialItemCooldown <= 0;
-      return {
-        label: SPECIAL_ITEMS[id].shortName,
-        sub: hud.specialItemCooldown > 0 ? `${hud.specialItemCooldown.toFixed(1)}s` : `x${n}`,
-        icon: <SpecialItemIcon id={id} className="w-7 h-7" />,
-        ready,
-        color: '#a78bfa',
       };
     }
     case 'attack':

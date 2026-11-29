@@ -31,7 +31,163 @@ import {
   drawWeaponAttack,
   drawWorldPickup,
 } from './sprites';
-import { Enemy, Platform, Player, StageDef, StageTheme, TuningConfig } from './types';
+import { Enemy, PartyFighter, Platform, Player, StageDef, StageTheme, TuningConfig } from './types';
+
+function drawArenaRelicPedestal(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number
+): void {
+  const bob = Math.sin(time * 3.1) * 7;
+  const ry = y + bob;
+  ctx.save();
+  // Pulsing golden-crimson colosseum beacon
+  const glow = ctx.createRadialGradient(x, ry, 6, x, ry, 74);
+  glow.addColorStop(0, 'rgba(253, 224, 71, 0.78)');
+  glow.addColorStop(0.42, 'rgba(244, 63, 94, 0.34)');
+  glow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, ry, 74, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rotating outer rune ring
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.arc(x, ry, 34 + Math.sin(time * 4) * 3, time * 0.9, time * 0.9 + Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Floating diamond Raid Boss Relic crystal
+  ctx.fillStyle = '#fde047';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, ry - 20);
+  ctx.lineTo(x + 15, ry);
+  ctx.lineTo(x, ry + 20);
+  ctx.lineTo(x - 15, ry);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#f43f5e';
+  ctx.beginPath();
+  ctx.moveTo(x, ry - 10);
+  ctx.lineTo(x + 7, ry);
+  ctx.lineTo(x, ry + 10);
+  ctx.lineTo(x - 7, ry);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.font = '700 10px "Cinzel", serif';
+  ctx.textAlign = 'center';
+  ctx.strokeStyle = '#080a10';
+  ctx.lineWidth = 3;
+  ctx.strokeText('RAID BOSS RELIC', x, ry - 32);
+  ctx.fillStyle = '#fde68a';
+  ctx.fillText('RAID BOSS RELIC', x, ry - 32);
+  ctx.restore();
+}
+
+function drawPartyFighter(
+  ctx: CanvasRenderingContext2D,
+  fighter: PartyFighter,
+  templatePlayer: Player,
+  scale: number,
+  time: number,
+  isArena: boolean
+): void {
+  const h = templatePlayer.baseH * scale;
+  ctx.save();
+  if (!fighter.alive) {
+    ctx.globalAlpha = 0.34;
+  }
+
+  // Colored ground slot ring so P1-P4 are unmistakably readable in hectic fights
+  ctx.strokeStyle = fighter.color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(fighter.x, fighter.y - 2, 18 * scale, 5 * scale, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const isSneaking =
+    fighter.alive &&
+    (fighter.crouching || fighter.stealthState === 'sneak_flank' || fighter.stealthState === 'hide');
+  if (isSneaking) {
+    ctx.globalAlpha = fighter.stealthState === 'hide' ? 0.55 : 0.78;
+  }
+
+  // Build lightweight Player proxy to reuse the full bespoke hero sprite art!
+  const proxy: Player = {
+    ...templatePlayer,
+    characterId: fighter.characterId,
+    weapon: fighter.weapon,
+    attackWeapon: fighter.weapon,
+    skin: fighter.skin,
+    x: fighter.x,
+    y: fighter.y,
+    vx: fighter.vx,
+    vy: fighter.vy,
+    facing: fighter.facing,
+    onGround: fighter.onGround,
+    crouching: Boolean(fighter.crouching),
+    isHidden: fighter.stealthState === 'hide',
+    hp: fighter.hp,
+    maxHp: fighter.maxHp,
+    attackState: fighter.attackState,
+    attackTimer: fighter.attackTimer,
+    flashTimer: fighter.flashTimer,
+    invulnTimer: fighter.invulnTimer > 0 && fighter.alive ? 0.1 : 0,
+    animTime: fighter.animTime,
+    armorShield: 0,
+    fireWeaponTimer: 0,
+    katanaChargeTimer: 0,
+    katanaMegaSlashTimer: 0,
+    shadowChainTimer: 0,
+    baseElements: [],
+    combinedElement: null,
+  };
+  drawPlayerSprite(ctx, proxy, scale);
+
+  // Floating P2/P3/P4 nameplate + HP bar
+  const barW = 48;
+  const barH = 5;
+  const topY = fighter.y - (fighter.crouching ? templatePlayer.crouchBaseH * scale : h) - 22;
+  const pct = Math.max(0, Math.min(1, fighter.hp / Math.max(1, fighter.maxHp)));
+
+  ctx.globalAlpha = fighter.alive ? 0.96 : 0.65;
+  ctx.fillStyle = '#090c14';
+  ctx.fillRect(fighter.x - barW / 2 - 1, topY - 1, barW + 2, barH + 2);
+  ctx.fillStyle = isArena ? '#ef4444' : fighter.color;
+  ctx.fillRect(fighter.x - barW / 2, topY, barW * pct, barH);
+
+  const stealthTag =
+    !isArena && fighter.alive && fighter.stealthState === 'sneak_flank'
+      ? ' · FLANK'
+      : !isArena && fighter.alive && (fighter.stealthState === 'hide' || fighter.crouching)
+        ? ' · SNEAK'
+        : '';
+  const label = `P${fighter.slotIndex + 1} · ${fighter.name.replace(' [BOT]', '')}${fighter.isBot ? ' [BOT]' : ''}${stealthTag}`;
+  ctx.font = '700 9.5px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.strokeStyle = '#07090f';
+  ctx.lineWidth = 3;
+  ctx.strokeText(fighter.alive ? label : `${label} · KO`, fighter.x, topY - 5);
+  ctx.fillStyle = fighter.alive ? (stealthTag ? '#fda4af' : fighter.color) : '#94a3b8';
+  ctx.fillText(fighter.alive ? label : `${label} · KO`, fighter.x, topY - 5);
+
+  if (isArena && fighter.alive && Math.sin(time * 7 + fighter.slotIndex) > 0.65) {
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(fighter.x + barW / 2 + 5, topY + barH / 2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 
 function drawUnitStatuses(
   ctx: CanvasRenderingContext2D,
@@ -407,46 +563,75 @@ export function renderGame(
   for (const enemy of engine.enemies) {
     if (enemy.dead) continue;
 
-    // Subtle readable patrol vision cone for unalerted non-boss enemies (scales with raid tier & room depth)
-    if (!enemy.alerted && !enemy.isBoss && !stage.isCamp) {
-      const visionScale = Math.min(
-        1.5,
-        0.65 + (engine.getRaidOrderTier() - 1) * 0.18 + Math.max(0, stage.roomNumber - 1) * 0.05
-      );
-      const coneLen = Math.max(95, Math.min(340, enemy.visionRange * visionScale));
+    // Subtle readable patrol vision cone for unalerted enemies (and unaware bosses in Assassination Mode!)
+    const assMode = engine.isAssassinationMode();
+    if (!enemy.alerted && (!enemy.isBoss || assMode) && !stage.isCamp) {
+      const visionScale = enemy.isBoss
+        ? 1.0
+        : Math.min(
+            1.5,
+            0.65 + (engine.getRaidOrderTier() - 1) * 0.18 + Math.max(0, stage.roomNumber - 1) * 0.05
+          );
+      const baseRange = enemy.isBoss ? Math.max(enemy.visionRange || 200, 220) : enemy.visionRange;
+      const coneLen = assMode
+        ? Math.max(155, Math.min(480, baseRange * visionScale * 1.65))
+        : Math.max(95, Math.min(340, baseRange * visionScale));
+      // Longer, NOT wider: keep vertical spread tight (narrow beam) in Assassination Mode!
+      const halfSpread = assMode ? 24 : 34;
       const eyeY = enemy.y - enemy.baseH * tuning.enemyScale * 0.68;
       const tipX = enemy.x + enemy.facing * coneLen;
       ctx.save();
       const coneGrad = ctx.createLinearGradient(enemy.x, eyeY, tipX, eyeY);
-      coneGrad.addColorStop(0, 'rgba(251, 191, 36, 0.14)');
-      coneGrad.addColorStop(0.75, 'rgba(251, 191, 36, 0.06)');
-      coneGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      if (enemy.isBoss) {
+        coneGrad.addColorStop(0, 'rgba(244, 63, 94, 0.22)');
+        coneGrad.addColorStop(0.75, 'rgba(244, 63, 94, 0.10)');
+        coneGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      } else if (assMode) {
+        coneGrad.addColorStop(0, 'rgba(251, 146, 60, 0.19)');
+        coneGrad.addColorStop(0.75, 'rgba(251, 191, 36, 0.09)');
+        coneGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      } else {
+        coneGrad.addColorStop(0, 'rgba(251, 191, 36, 0.14)');
+        coneGrad.addColorStop(0.75, 'rgba(251, 191, 36, 0.06)');
+        coneGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      }
       ctx.fillStyle = coneGrad;
       ctx.beginPath();
       ctx.moveTo(enemy.x, eyeY);
-      ctx.lineTo(tipX, eyeY - 34);
-      ctx.lineTo(tipX, eyeY + 34);
+      ctx.lineTo(tipX, eyeY - halfSpread);
+      ctx.lineTo(tipX, eyeY + halfSpread);
       ctx.closePath();
       ctx.fill();
+      if (assMode) {
+        ctx.strokeStyle = enemy.isBoss ? 'rgba(251, 113, 133, 0.34)' : 'rgba(251, 191, 36, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(enemy.x, eyeY);
+        ctx.lineTo(tipX, eyeY - halfSpread);
+        ctx.moveTo(enemy.x, eyeY);
+        ctx.lineTo(tipX, eyeY + halfSpread);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
     drawEnemySprite(ctx, enemy, tuning.enemyScale, tuning.assassinationEnabled);
 
     // Pulsing EXECUTE reticle when player can land a Backstab, Ambush, or Vertical Drop-Assassination!
+    const allowBossExec = assMode && !enemy.alerted;
     const isBehindUnalerted =
       !enemy.alerted &&
-      !enemy.isBoss &&
+      (!enemy.isBoss || allowBossExec) &&
       (engine.player.x - enemy.x) * enemy.facing < 22 &&
       Math.hypot(engine.player.x - enemy.x, engine.player.y - enemy.y) < 235;
     const isAboveDropTarget =
       !enemy.alerted &&
-      !enemy.isBoss &&
+      (!enemy.isBoss || allowBossExec) &&
       engine.player.y < enemy.y - 34 &&
       Math.abs(engine.player.x - enemy.x) < 145;
     const isStealthAmbush =
       (engine.player.isHidden || engine.player.ambushTimer > 0) &&
-      !enemy.isBoss &&
+      (!enemy.isBoss || allowBossExec) &&
       Math.hypot(engine.player.x - enemy.x, engine.player.y - enemy.y) < 245;
 
     drawUnitStatuses(ctx, enemy.x, enemy.y - enemy.baseH * tuning.enemyScale - 18, enemyStatusPips(enemy));
@@ -538,10 +723,31 @@ export function renderGame(
   }
   drawElementalPlayerAura(ctx, engine.player, tuning.playerScale, engine.time);
   drawAffinityZones(ctx, engine.affinityZones);
+  if (engine.arenaActive) {
+    drawArenaRelicPedestal(ctx, stage.worldWidth * 0.5, stage.floorY - 266, engine.time);
+  }
   for (const ally of engine.phantomAllies) {
     drawPhantomAlly(ctx, ally, tuning.playerScale, engine.time);
   }
+  for (const fighter of engine.partyFighters) {
+    drawPartyFighter(ctx, fighter, engine.player, tuning.playerScale, engine.time, engine.arenaActive);
+  }
   drawPlayerSprite(ctx, engine.player, tuning.playerScale);
+  if (engine.getCoopPartySize() > 1) {
+    const p = engine.player;
+    const ph = (p.crouching ? p.crouchBaseH : p.baseH) * tuning.playerScale;
+    const localSlot = engine.coopMembers.find((m) => m.isLocal)?.slotIndex ?? 0;
+    ctx.save();
+    ctx.font = '700 9.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#07090f';
+    ctx.lineWidth = 3;
+    const tag = `P${localSlot + 1} · ${engine.localPlayerName || 'YOU'}`;
+    ctx.strokeText(tag, p.x, p.y - ph - 22);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText(tag, p.x, p.y - ph - 22);
+    ctx.restore();
+  }
   {
     const p = engine.player;
     const ph = (p.crouching ? p.crouchBaseH : p.baseH) * tuning.playerScale;
@@ -566,6 +772,41 @@ export function renderGame(
 
   for (const arc of engine.elementalArcs) {
     drawElementalArc(ctx, arc);
+  }
+
+  for (const trap of engine.trashTraps) {
+    const pct = Math.max(0, Math.min(1, trap.timer / Math.max(0.1, trap.maxTimer)));
+    const urgent = trap.timer < 0.65;
+    const pulse = 0.5 + 0.5 * Math.sin(engine.time * (urgent ? 26 : 10));
+    ctx.save();
+    ctx.translate(trap.x, trap.y - 8);
+
+    // Detonation countdown ring
+    ctx.strokeStyle = urgent ? `rgba(239, 68, 68, ${0.65 + pulse * 0.35})` : 'rgba(163, 230, 53, 0.72)';
+    ctx.lineWidth = urgent ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 16 + (1 - pct) * 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    ctx.stroke();
+
+    // Trashy trap body (4 scrap variants)
+    ctx.fillStyle = trap.variant === 0 ? '#78350f' : trap.variant === 1 ? '#475569' : trap.variant === 2 ? '#365314' : '#7f1d1d';
+    ctx.fillRect(-11, -7, 22, 13);
+    ctx.strokeStyle = urgent ? '#fef08a' : '#a3e635';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(-11, -7, 22, 13);
+
+    // Blinking fuse LED / spark tip
+    ctx.fillStyle = urgent && pulse > 0.5 ? '#ef4444' : '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, -8, urgent ? 4 : 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny countdown number
+    ctx.font = '700 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = urgent ? '#fca5a5' : '#ecfccb';
+    ctx.fillText(`${trap.timer.toFixed(1)}s`, 0, -16);
+    ctx.restore();
   }
 
   for (const proj of engine.projectiles) {
@@ -3091,6 +3332,39 @@ function drawCampScenery(ctx: CanvasRenderingContext2D, floorY: number): void {
   ctx.closePath();
   ctx.fill();
 
+  // Scrapyard Stash & Glowing Lime Lantern framing the Junky Thief on the Foothill ledge (x = 340..460, y = 785)
+  ctx.fillStyle = '#452c1e';
+  ctx.fillRect(350, 761, 24, 24);
+  ctx.strokeStyle = '#784e30';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(350, 761, 24, 24);
+  ctx.beginPath();
+  ctx.moveTo(350, 761);
+  ctx.lineTo(374, 785);
+  ctx.stroke();
+  // Rusty gear wheel leaning on crate
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(379, 777, 7, 0, Math.PI * 2);
+  ctx.stroke();
+  // Crooked scrap signpost + glowing acid-lime lantern on right edge of foothill
+  ctx.fillStyle = '#3f3f46';
+  ctx.fillRect(436, 738, 4, 47);
+  ctx.fillRect(424, 740, 16, 3);
+  const scrapGlow = ctx.createRadialGradient(426, 750, 1, 426, 750, 26);
+  scrapGlow.addColorStop(0, 'rgba(163, 230, 53, 0.55)');
+  scrapGlow.addColorStop(1, 'rgba(163, 230, 53, 0)');
+  ctx.fillStyle = scrapGlow;
+  ctx.beginPath();
+  ctx.arc(426, 750, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#bef264';
+  ctx.fillRect(423, 745, 6, 9);
+  ctx.strokeStyle = '#65a30d';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(423, 745, 6, 9);
+
   // ZONE B: Hunter's dark gothic canvas tent & log benches framing the Campfire Hearth (CAMP_FIRE_X = 685)
   ctx.fillStyle = '#1b1721';
   ctx.beginPath();
@@ -3177,7 +3451,7 @@ function drawCampScenery(ctx: CanvasRenderingContext2D, floorY: number): void {
   }
 
   // Gothic pines framing the open glades between zones
-  const trees = [472, 918, 1230, 1502];
+  const trees = [472, 918, 1230, 1432];
   for (const tx of trees) {
     ctx.fillStyle = '#111420';
     ctx.fillRect(tx - 6, floorY - 180, 12, 180);
@@ -3203,9 +3477,11 @@ function drawCampScenery(ctx: CanvasRenderingContext2D, floorY: number): void {
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(229, 169, 60, 0.58)';
   ctx.fillText('MOUNTAIN SUMMIT', 140, 526);
+  ctx.fillText('SCRAP FOOTHILL · THIEF', 400, 722);
   ctx.fillText('CAMPFIRE · HEARTH', CAMP_FIRE_X, floorY - 82);
   ctx.fillText('ARCANE TERRACE & ARMORY', 1035, floorY - 72);
   ctx.fillText('CRAFTING FORGE', 1325, floorY - 72);
+  ctx.fillText('LORE ALTAR', 1500, floorY - 82);
   ctx.fillText('CHOOSE RAID GATE', 1640, floorY - 180);
 
   ctx.restore();

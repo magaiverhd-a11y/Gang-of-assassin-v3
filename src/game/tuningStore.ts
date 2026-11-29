@@ -76,14 +76,62 @@ function migrateMobileControls(t: TuningConfig): TuningConfig {
   }
 }
 
+export const BALANCE_REV_KEY = 'nocturne-castle.balance-rev';
+const BALANCE_REV = 1;
+
+/**
+ * One-time migration for old stock speed (0.80x -> 0.64x) and special cooldown defaults (~10s).
+ */
+function migrateBalanceTuning(t: TuningConfig): TuningConfig {
+  if (typeof localStorage === 'undefined') return t;
+  try {
+    const rev = Number(localStorage.getItem(BALANCE_REV_KEY) || '0');
+    if (rev >= BALANCE_REV) return t;
+    let changed = false;
+    const next = cloneTuning(t);
+    if (Math.abs(next.playerSpeedMult - 0.8) < 0.001 || Math.abs(next.playerSpeedMult - 1.0) < 0.001) {
+      next.playerSpeedMult = DEFAULT_TUNING.playerSpeedMult;
+      changed = true;
+    }
+    for (const cid of Object.keys(next.characters) as (keyof TuningConfig['characters'])[]) {
+      const c = next.characters[cid];
+      if (!c) continue;
+      if (Math.abs(c.monkDashCooldown - 1.3) < 0.01) {
+        c.monkDashCooldown = DEFAULT_TUNING.characters[cid].monkDashCooldown;
+        changed = true;
+      }
+      if (Math.abs(c.wizardNovaCooldown - 2.0) < 0.01) {
+        c.wizardNovaCooldown = DEFAULT_TUNING.characters[cid].wizardNovaCooldown;
+        changed = true;
+      }
+      if (Math.abs(c.assassinMarkCooldown - 6.0) < 0.01) {
+        c.assassinMarkCooldown = DEFAULT_TUNING.characters[cid].assassinMarkCooldown;
+        changed = true;
+      }
+    }
+    localStorage.setItem(BALANCE_REV_KEY, String(BALANCE_REV));
+    if (changed) {
+      try {
+        localStorage.setItem(TUNING_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // storage full / private mode
+      }
+      return next;
+    }
+    return t;
+  } catch {
+    return t;
+  }
+}
+
 export function loadStoredTuning(): TuningConfig {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(TUNING_STORAGE_KEY) : null;
-    if (raw) return migrateMobileControls(mergeTuning(DEFAULT_TUNING, JSON.parse(raw)));
+    if (raw) return migrateBalanceTuning(migrateMobileControls(mergeTuning(DEFAULT_TUNING, JSON.parse(raw))));
   } catch {
     // ignore corrupt storage
   }
-  return migrateMobileControls(cloneTuning(DEFAULT_TUNING));
+  return migrateBalanceTuning(migrateMobileControls(cloneTuning(DEFAULT_TUNING)));
 }
 
 export function saveStoredTuning(t: TuningConfig): void {

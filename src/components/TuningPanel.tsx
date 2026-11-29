@@ -286,7 +286,7 @@ export const TuningPanel: React.FC<TuningPanelProps> = ({ tuning, onReplace, onT
   };
 
   const copyAll = async () => {
-    const json = JSON.stringify({ game: 'Nocturne Castle', version: 2, tuning }, null, 2);
+    const json = JSON.stringify({ game: 'Gang on Assassins', version: 2, tuning }, null, 2);
     const ok = await copyText(json);
     (window as unknown as { __lastTuningCopy?: string }).__lastTuningCopy = json;
     flash(ok ? 'Copied all tuning JSON' : 'Copy blocked — use Paste box to see JSON');
@@ -297,7 +297,7 @@ export const TuningPanel: React.FC<TuningPanelProps> = ({ tuning, onReplace, onT
   };
 
   const copyTab = async () => {
-    const json = JSON.stringify({ game: 'Nocturne Castle', version: 2, tuning: pickRoots(tuning, tab.roots) }, null, 2);
+    const json = JSON.stringify({ game: 'Gang on Assassins', version: 2, tuning: pickRoots(tuning, tab.roots) }, null, 2);
     const ok = await copyText(json);
     flash(ok ? `Copied ${tab.label} JSON` : 'Copy blocked by browser');
   };

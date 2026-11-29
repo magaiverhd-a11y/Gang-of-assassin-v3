@@ -1170,6 +1170,9 @@ export function getEnemyElement(
     case 'boss_cinder_warden':
     case 'boss_pyre_matriarch':
     case 'boss_forge_lord':
+    case 'cannon_buccaneer':
+    case 'chandelier_imp':
+    case 'war_drummer':
       return 'fire';
     case 'obsidian_guard':
     case 'boss_slag_titan':
@@ -1177,6 +1180,8 @@ export function getEnemyElement(
     case 'runed_golem':
     case 'boss_dwarf_king':
     case 'boss_colossus':
+    case 'nautilus_crusher':
+    case 'ice_juggernaut':
       return 'earth';
     case 'dwarf_miner':
     case 'dwarf_sapper':
@@ -1184,6 +1189,8 @@ export function getEnemyElement(
     case 'mech_turret':
     case 'boss_executioner':
     case 'boss_goblin_warlord':
+    case 'riot_mech':
+    case 'velvet_butler':
       return 'metal';
     case 'spore_hopper':
     case 'mycelium_spitter':
@@ -1198,30 +1205,46 @@ export function getEnemyElement(
     case 'boss_necromancer':
     case 'boss_malakor':
     case 'boss_eclipse_overlord':
+    case 'holo_sniper':
+    case 'clockwork_wisp':
       return 'arcane';
     case 'sun_acolyte':
     case 'boss_sand_pharaoh':
+    case 'mirror_knight':
       return 'light';
     case 'wraith':
     case 'void_stalker':
     case 'boss_banshee':
     case 'bat':
     case 'boss_gravedigger':
+    case 'rift_flicker':
       return 'shadow';
     case 'boss_vampire_duelist':
     case 'boss_valerius':
     case 'ghoul':
     case 'grave_hound':
     case 'boss_bone_reaver':
+    case 'masquerade_fencer':
+    case 'blood_berserker':
       return 'blood';
     case 'cloud_wyrmling':
     case 'crane_disciple':
     case 'boss_dragon_crane':
     case 'gargoyle':
     case 'boss_gargoyle_king':
+    case 'reef_parrot':
+    case 'tusk_javelin':
       return 'air';
     case 'jade_sentinel':
+    case 'cyber_ronin':
+    case 'abyssal_jelly':
       return 'storm';
+    case 'corsair_duelist':
+    case 'coral_lancer':
+      return 'water';
+    case 'glacier_valkyrie':
+    case 'rime_caster':
+      return 'glacial';
     default:
       break;
   }

@@ -1,7 +1,29 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Check, Lock, X } from 'lucide-react';
+import {
+  Bot,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Crown,
+  Eye,
+  Lock,
+  LogOut,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  Skull,
+  Swords,
+  Trash2,
+  Users,
+  Wifi,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import {
   BOSS_CHARMS,
+  CHARACTERS,
+  CHARACTER_ORDER,
   CHARM_SYNERGIES,
   getRaidOrderScaling,
   RAID_BOSS_CHARM,
@@ -9,15 +31,39 @@ import {
   RAIDS,
   STANDARD_RAID_ORDER,
 } from '../game/defaults';
+import { getCoopDifficulty, getCoopSlotColor } from '../game/coopArena';
 import { BASE_ELEMENTS, ELEMENT_MATCHUPS, getEnemyElement } from '../game/elementFusions';
-import { LORE_BY_RAID, LORE_FRAGMENTS } from '../game/lore';
+import { LORE_BY_RAID } from '../game/lore';
+import type { MultiplayerSnapshot } from '../game/multiplayerClient';
 import { RAIDS_BY_ID } from '../game/raids';
-import { BaseElementId, HudSnapshot, RaidId } from '../game/types';
+import {
+  BaseElementId,
+  CharacterId,
+  CoopGameMode,
+  HudSnapshot,
+  PartyMemberConfig,
+  RaidId,
+} from '../game/types';
 
 interface RaidSelectModalProps {
   hud: HudSnapshot;
+  mp: MultiplayerSnapshot;
+  playerName: string;
+  onPlayerNameChange: (name: string) => void;
+  localParty: PartyMemberConfig[];
+  coopMode: CoopGameMode;
+  onSelectCoopMode: (mode: CoopGameMode) => void;
+  isHost: boolean;
+  onCreateRoom: () => void;
+  onJoinRoom: (code: string) => void;
+  onLeaveRoom: () => void;
+  onRefreshRooms: () => void;
+  onAddBot: (charId?: CharacterId) => void;
+  onUpdateBot: (botId: string, charId: CharacterId) => void;
+  onRemoveBot: (botId: string) => void;
+  onQuickBotSquad: (totalPlayers: 2 | 3 | 4) => void;
+  onTestArenaNow: () => void;
   onStartRaid: (raidId: RaidId) => void;
-  onOpenLore: (raidId: RaidId) => void;
   onClose: () => void;
 }
 
@@ -242,11 +288,42 @@ function RaidEmblem({ id, className = 'w-14 h-14' }: { id: RaidId; className?: s
 
 export function RaidSelectModal({
   hud,
+  mp,
+  playerName,
+  onPlayerNameChange,
+  localParty,
+  coopMode,
+  onSelectCoopMode,
+  isHost,
+  onCreateRoom,
+  onJoinRoom,
+  onLeaveRoom,
+  onRefreshRooms,
+  onAddBot,
+  onUpdateBot,
+  onRemoveBot,
+  onQuickBotSquad,
+  onTestArenaNow,
   onStartRaid,
-  onOpenLore,
   onClose,
 }: RaidSelectModalProps) {
   const [viewAll, setViewAll] = useState(false);
+  const [showCoopDrawer, setShowCoopDrawer] = useState(false);
+  const [joinCode, setJoinCode] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const inParty = localParty.length > 0;
+  const partySize = Math.max(1, localParty.length);
+  const diff = getCoopDifficulty(partySize);
+  const roomCode = mp.room?.code ?? null;
+
+  const handleCopyCode = () => {
+    if (!roomCode) return;
+    navigator.clipboard?.writeText(roomCode).catch(() => undefined);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
+
   const scaling = getRaidOrderScaling(hud.raidOrderTier);
   const standardClearedCount = hud.raidsClearedInRun.filter((id) =>
     STANDARD_RAID_ORDER.includes(id)
@@ -276,6 +353,7 @@ export function RaidSelectModal({
     : displayedRaids[0];
   const selectedRaid = RAIDS[activeRaidId];
   const selectedIsLocked = Boolean(selectedRaid.isEndRaid) && !hud.endRaidUnlocked;
+  const canLaunchSelected = !selectedIsLocked && (!inParty || isHost);
   const selectedCharmId = RAID_BOSS_CHARM[activeRaidId];
   const selectedCharm = selectedCharmId ? BOSS_CHARMS[selectedCharmId] : null;
   const selectedCharmOwned = selectedCharmId ? hud.bossCharms.includes(selectedCharmId) : false;
@@ -288,10 +366,17 @@ export function RaidSelectModal({
     hud.collectedLoreIds.includes(l.id)
   ).length;
 
-  // Full WASD / Arrow navigation + 0 (Zero) / Enter confirm!
+  // Full WASD / Arrow navigation + 0 (Zero) / Enter confirm (ignored while typing in inputs/selects)
   useEffect(() => {
     const cols = viewAll ? 6 : displayedRaids.length;
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        if (e.code === 'Escape') {
+          target.blur();
+        }
+        return;
+      }
       const idx = Math.max(0, displayedRaids.indexOf(activeRaidId));
       if (e.code === 'Escape') {
         e.preventDefault();
@@ -320,7 +405,7 @@ export function RaidSelectModal({
       } else if (e.code === 'Digit0' || e.code === 'Numpad0' || e.code === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
-        if (!selectedIsLocked) {
+        if (canLaunchSelected) {
           onStartRaid(activeRaidId);
         }
       } else if (!viewAll && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
@@ -334,7 +419,7 @@ export function RaidSelectModal({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [activeRaidId, displayedRaids, onClose, onStartRaid, selectedIsLocked, viewAll]);
+  }, [activeRaidId, canLaunchSelected, displayedRaids, onClose, onStartRaid, viewAll]);
 
   return (
     <div className="absolute inset-0 bg-[#080a10]/88 overflow-y-auto z-20">
@@ -371,17 +456,6 @@ export function RaidSelectModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenLore(activeRaidId)}
-              className="px-2.5 py-1.5 text-xs font-medium text-[#fde68a] bg-[#1a1625] hover:bg-[#241e33] border border-[#4a3b61] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span className="tabular-nums">
-                Lore {hud.collectedLoreIds.length}/{LORE_FRAGMENTS.length}
-              </span>
-            </button>
-
             <div className="flex items-center bg-[#0c0f18] border border-[#272f46] p-0.5">
               <button
                 type="button"
@@ -418,6 +492,438 @@ export function RaidSelectModal({
           </div>
         </div>
 
+        {/* Integrated Co-Op, Bots & Assassination Mode Bar */}
+        <div className="bg-[#0c101a] border border-[#283149] p-2.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Quick Squad Size Picker */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
+                <Users className="w-3.5 h-3.5 text-[#38bdf8]" />
+                Squad
+              </span>
+              <button
+                type="button"
+                disabled={inParty && !isHost}
+                onClick={onLeaveRoom}
+                className={`px-2 py-1 text-[11px] font-mono border transition-colors cursor-pointer disabled:opacity-45 ${
+                  partySize === 1
+                    ? 'bg-[#21283d] border-[#e5a93c] text-[#fde68a] font-bold'
+                    : 'bg-[#121725] border-[#29324a] text-[#9aa2b8] hover:text-white'
+                }`}
+              >
+                Solo
+              </button>
+              {([2, 3, 4] as const).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  disabled={inParty && !isHost}
+                  onClick={() => onQuickBotSquad(n)}
+                  className={`px-2 py-1 text-[11px] font-mono border transition-colors cursor-pointer disabled:opacity-45 ${
+                    partySize === n
+                      ? 'bg-[#13253b] border-[#38bdf8] text-[#bae6fd] font-bold'
+                      : 'bg-[#121725] border-[#29324a] text-[#9aa2b8] hover:text-white'
+                  }`}
+                >
+                  {n}P <span className="text-[10px] opacity-80">(+{n - 1} Bot{n > 2 ? 's' : ''})</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Co-Op Mode Toggle + Customize Bots / Online Drawer */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex items-center bg-[#090c14] border border-[#252d44] p-0.5">
+                <button
+                  type="button"
+                  disabled={inParty && !isHost}
+                  onClick={() => onSelectCoopMode('standard')}
+                  className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-mono transition-colors cursor-pointer disabled:opacity-50 ${
+                    coopMode === 'standard'
+                      ? 'bg-[#172840] text-[#7dd3fc] font-bold'
+                      : 'text-[#8c95ad] hover:text-white'
+                  }`}
+                >
+                  <Swords className="w-3 h-3" />
+                  Standard
+                </button>
+                <button
+                  type="button"
+                  disabled={inParty && !isHost}
+                  onClick={() => {
+                    onSelectCoopMode('assassination');
+                  }}
+                  className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-mono transition-colors cursor-pointer disabled:opacity-50 ${
+                    coopMode === 'assassination'
+                      ? 'bg-[#36111c] text-[#fda4af] font-bold'
+                      : 'text-[#8c95ad] hover:text-white'
+                  }`}
+                  title="Assassination Game (Solo or Co-Op): -50% player speed, -50% normal damage, +200% assassination damage, unaware bosses, long narrow vision cones"
+                >
+                  <Skull className="w-3 h-3" />
+                  Assassination
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowCoopDrawer((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono border transition-colors cursor-pointer ${
+                  showCoopDrawer || roomCode
+                    ? 'bg-[#172136] border-[#38bdf8]/70 text-[#bae6fd]'
+                    : 'bg-[#131826] border-[#2d3650] text-[#cbd5e1] hover:border-[#4b597d]'
+                }`}
+              >
+                <Bot className="w-3.5 h-3.5 text-[#38bdf8]" />
+                <span>{roomCode ? `Room ${roomCode}` : 'Bots & Online'}</span>
+                {showCoopDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Active Squad / Mode Compact Summary */}
+          {(partySize > 1 || coopMode === 'assassination') && !showCoopDrawer && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#1c2336] text-[11px] font-mono">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#cbd5e1]">
+                <span className={coopMode === 'assassination' ? 'text-[#fda4af] font-bold' : 'text-[#7dd3fc] font-bold'}>
+                  {partySize === 1
+                    ? 'Solo Assassination Raid'
+                    : `${partySize}P ${coopMode === 'assassination' ? 'Assassination Game' : 'Co-Op Raid'}`}
+                </span>
+                {partySize > 1 ? (
+                  <>
+                    <span className="text-[#64748b]">·</span>
+                    <span>
+                      Foe HP <strong className="text-[#f87171]">{diff.enemyHpMult.toFixed(2)}x</strong> · +{diff.extraEnemyPct}% foes
+                    </span>
+                    <span className="text-[#64748b]">·</span>
+                    <span className="text-[#fde68a]">Post-Raid PvP Arena for Boss Relic</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[#64748b]">·</span>
+                    <span className="text-[#fda4af]">-50% Speed &amp; Normal Dmg · +200% Assassination · Unaware Bosses</span>
+                  </>
+                )}
+              </div>
+              {partySize > 1 && isHost && (
+                <button
+                  type="button"
+                  onClick={onTestArenaNow}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#23152a] hover:bg-[#311d3b] border border-[#c084fc]/50 text-[10px] text-[#e9d5ff] cursor-pointer"
+                >
+                  <Swords className="w-3 h-3" />
+                  Test Arena
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Expanded Bot Customizer, Assassination Rules & Online Room Lobby */}
+          {showCoopDrawer && (
+            <div className="pt-2.5 border-t border-[#222a40] space-y-3">
+              {/* Name & Server Status */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#090c14] border border-[#22293e] px-2.5 py-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-[#8e97b0] uppercase">Hunter Name:</span>
+                  <input
+                    type="text"
+                    value={playerName}
+                    maxLength={18}
+                    onChange={(e) => onPlayerNameChange(e.target.value)}
+                    className="bg-[#151a2b] border border-[#323b56] px-2 py-0.5 text-xs font-mono text-[#f3efe6] focus:outline-none focus:border-[#e5a93c] w-36"
+                    placeholder="Your Name"
+                  />
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-mono">
+                  <span className="text-[#9aa2b8]">
+                    Hero: <strong className="text-[#fde68a]">{CHARACTERS[hud.characterId].name}</strong>
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 border ${
+                      mp.connected
+                        ? 'bg-[#0f2922] border-[#10b981]/50 text-[#6ee7b7]'
+                        : 'bg-[#251b14] border-[#f59e0b]/40 text-[#fcd34d]'
+                    }`}
+                  >
+                    {mp.connected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                    {mp.connected ? 'Live Server' : 'Offline Bots'}
+                  </span>
+                </div>
+              </div>
+
+              {coopMode === 'assassination' && (
+                <div className="px-2.5 py-2 bg-[#211019] border border-[#fb7185]/60 text-[11px] font-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-[#fda4af]">
+                  <span className="inline-flex items-center gap-1 font-bold text-[#fecdd3]">
+                    <Skull className="w-3.5 h-3.5 text-[#fb7185]" />
+                    Assassination Rules:
+                  </span>
+                  <span>-50% Player Speed</span>
+                  <span>-50% Normal Dmg</span>
+                  <span className="text-[#fde047] font-bold">+200% Assassination Dmg</span>
+                  <span className="inline-flex items-center gap-1 text-[#cbd5e1]">
+                    <Eye className="w-3 h-3 text-[#fbbf24]" />
+                    Long Narrow Cones · Unaware Bosses
+                  </span>
+                </div>
+              )}
+
+              {mp.error && (
+                <div className="px-2.5 py-1.5 bg-[#2b1218] border border-[#ef4444]/60 text-xs font-mono text-[#fca5a5]">
+                  {mp.error}
+                </div>
+              )}
+
+              {!inParty ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <div className="bg-[#0e121d] border border-[#273047] p-2.5 flex flex-col justify-between gap-2">
+                    <p className="text-[11px] text-[#9aa2b8] leading-snug">
+                      Host an online room code to invite friends, or pick 2P / 3P / 4P above to play with AI bots and clash in the post-raid Colosseum Arena for the Boss Relic.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onCreateRoom}
+                      className="w-full py-2 px-3 bg-[#991b2e] hover:bg-[#b52238] border border-[#fb7185]/40 text-white text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Create Online Room Lobby
+                    </button>
+                  </div>
+
+                  <div className="bg-[#0e121d] border border-[#273047] p-2.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#f3efe6]">Join Existing Room</span>
+                      <button
+                        type="button"
+                        onClick={onRefreshRooms}
+                        className="inline-flex items-center gap-1 text-[10px] font-mono text-[#9aa2b8] hover:text-[#e5a93c] cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Refresh
+                      </button>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={joinCode}
+                        maxLength={6}
+                        onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                        placeholder="CODE (e.g. ABCD)"
+                        className="flex-1 bg-[#151a2b] border border-[#323b56] px-2.5 py-1 text-xs font-mono uppercase tracking-widest text-[#f3efe6] focus:outline-none focus:border-[#e5a93c]"
+                      />
+                      <button
+                        type="button"
+                        disabled={!joinCode.trim() || !mp.connected}
+                        onClick={() => onJoinRoom(joinCode.trim().toUpperCase())}
+                        className="px-3 py-1 bg-[#1e293b] hover:bg-[#334155] disabled:opacity-40 border border-[#475569] text-xs font-mono font-bold uppercase text-[#f8fafc] cursor-pointer"
+                      >
+                        Join
+                      </button>
+                    </div>
+                    {mp.openRooms.length > 0 && (
+                      <div className="space-y-1 max-h-24 overflow-y-auto">
+                        {mp.openRooms.map((r) => (
+                          <div
+                            key={r.code}
+                            className="flex items-center justify-between gap-2 px-2 py-1 bg-[#131827] border border-[#26304b] text-[11px] font-mono"
+                          >
+                            <div className="min-w-0 flex items-center gap-1.5">
+                              <span className="text-[#e5a93c] font-bold">{r.code}</span>
+                              {r.mode === 'assassination' && (
+                                <span className="px-1 text-[9px] bg-[#3b121b] border border-[#fb7185]/60 text-[#fda4af]">
+                                  STEALTH
+                                </span>
+                              )}
+                              <span className="text-[#94a3b8] truncate">{r.hostName}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-[10px] text-[#cbd5e1]">{r.playerCount}/4</span>
+                              <button
+                                type="button"
+                                disabled={r.phase !== 'lobby'}
+                                onClick={() => onJoinRoom(r.code)}
+                                className="px-2 py-0.5 text-[10px] bg-[#1e3a5f] hover:bg-[#254b7a] disabled:opacity-40 border border-[#38bdf8]/50 text-[#e0f2fe] cursor-pointer"
+                              >
+                                {r.phase === 'lobby' ? 'Join' : r.phase.toUpperCase()}
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {/* Room Code + Leave */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0e121d] border border-[#2b344d] px-2.5 py-1.5">
+                    <div className="flex items-center gap-2.5">
+                      {roomCode ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-mono uppercase text-[#8e97b0]">Room</span>
+                          <span className="px-2 py-0.5 bg-[#1b2236] border border-[#e5a93c]/60 text-xs font-mono font-bold tracking-[0.2em] text-[#fde68a]">
+                            {roomCode}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleCopyCode}
+                            className="p-1 text-[#9aa2b8] hover:text-[#fde68a] bg-[#151a2a] border border-[#2c344d] cursor-pointer"
+                            title="Copy room code"
+                          >
+                            {copied ? <Check className="w-3 h-3 text-[#34d399]" /> : <Copy className="w-3 h-3" />}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="px-2 py-0.5 bg-[#1b2236] border border-[#38bdf8]/50 text-[10px] font-mono font-bold text-[#7dd3fc]">
+                          LOCAL BOT SQUAD
+                        </span>
+                      )}
+                      <span className="text-[11px] font-mono text-[#cbd5e1]">
+                        {localParty.length}/4 Ready
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {isHost && partySize >= 2 && (
+                        <button
+                          type="button"
+                          onClick={onTestArenaNow}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#23152a] hover:bg-[#311d3b] border border-[#c084fc]/60 text-[11px] font-mono font-bold text-[#e9d5ff] cursor-pointer"
+                        >
+                          <Swords className="w-3.5 h-3.5 text-[#c084fc]" />
+                          Test Arena ({partySize}P)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onLeaveRoom}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-mono text-[#fca5a5] bg-[#2a151b] hover:bg-[#3b1c24] border border-[#7f1d1d] cursor-pointer"
+                      >
+                        <LogOut className="w-3 h-3" />
+                        Return to Solo
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 4-Slot Squad Customizer */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[0, 1, 2, 3].map((slotIdx) => {
+                      const member = localParty[slotIdx];
+                      const slotColor = getCoopSlotColor(slotIdx);
+
+                      if (!member) {
+                        return (
+                          <div
+                            key={slotIdx}
+                            className="bg-[#0b0e17] border border-dashed border-[#2b344d] px-2.5 py-2 flex items-center justify-between gap-2"
+                          >
+                            <span className="text-[11px] font-mono text-[#64748b] uppercase">
+                              Slot P{slotIdx + 1} · Open
+                            </span>
+                            {isHost && (
+                              <button
+                                type="button"
+                                onClick={() => onAddBot()}
+                                className="inline-flex items-center gap-1 px-2 py-1 bg-[#162033] hover:bg-[#1f2e4a] border border-[#38bdf8]/50 text-[10px] font-mono font-bold text-[#bae6fd] cursor-pointer"
+                              >
+                                <Bot className="w-3 h-3" />
+                                + Add Bot
+                              </button>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={member.id}
+                          className="bg-[#121726] border px-2.5 py-2 flex items-center justify-between gap-2"
+                          style={{ borderColor: `${slotColor}88` }}
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-6 h-6 shrink-0 flex items-center justify-center font-mono text-[10px] font-bold border"
+                              style={{
+                                color: slotColor,
+                                borderColor: slotColor,
+                                backgroundColor: `${slotColor}1f`,
+                              }}
+                            >
+                              P{slotIdx + 1}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1">
+                                <span className="text-xs font-bold text-[#f3efe6] truncate">
+                                  {member.name}
+                                </span>
+                                {slotIdx === 0 && <Crown className="w-3 h-3 text-[#facc15] shrink-0" />}
+                                {member.isBot && (
+                                  <span className="px-1 text-[8px] font-mono uppercase bg-[#172554] border border-[#38bdf8]/50 text-[#7dd3fc]">
+                                    BOT
+                                  </span>
+                                )}
+                                {member.isLocal && (
+                                  <span className="px-1 text-[8px] font-mono uppercase bg-[#2a2214] border border-[#e5a93c]/50 text-[#fde68a]">
+                                    YOU
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[10px] font-mono text-[#94a3b8]">
+                                {CHARACTERS[member.characterId]?.name ?? member.characterId}
+                              </div>
+                            </div>
+                          </div>
+
+                          {member.isBot && isHost && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <select
+                                aria-label={`Select hero for ${member.name}`}
+                                value={member.characterId}
+                                onChange={(e) => onUpdateBot(member.id, e.target.value as CharacterId)}
+                                className="bg-[#0d111d] border border-[#323d5d] text-[10px] font-mono text-[#e2e8f0] px-1.5 py-1 focus:outline-none focus:border-[#e5a93c]"
+                              >
+                                {CHARACTER_ORDER.map((cid) => (
+                                  <option key={cid} value={cid}>
+                                    {CHARACTERS[cid].name}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => onRemoveBot(member.id)}
+                                aria-label={`Remove ${member.name}`}
+                                className="p-1 text-[#fca5a5] hover:text-white bg-[#29151c] border border-[#7f1d1d] cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Co-Op Scaling & Colosseum Info */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
+                    <div className="bg-[#0e121d] border border-[#2b344d] px-2.5 py-2 flex items-center gap-2 text-[#cbd5e1]">
+                      <ShieldAlert className="w-3.5 h-3.5 text-[#fbbf24] shrink-0" />
+                      <span>
+                        {partySize}P Scaling: <strong className="text-[#f87171]">{diff.enemyHpMult.toFixed(2)}x HP</strong> ·{' '}
+                        <strong className="text-[#fb923c]">+{diff.extraEnemyPct}% foes</strong> ·{' '}
+                        <strong className="text-[#facc15]">+{diff.rewardBonusPct}% loot</strong>
+                      </span>
+                    </div>
+                    <div className="bg-[#180e16] border border-[#7f1d1d]/70 px-2.5 py-2 flex items-center gap-2 text-[#e2cbd2]">
+                      <Swords className="w-3.5 h-3.5 text-[#fb7185] shrink-0" />
+                      <span>
+                        Boss defeated → PvP Arena showdown. <strong className="text-[#fde68a]">Winner keeps Boss Relic.</strong>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         {/* Raid Grid — Fits Completely on One Screen */}
         {viewAll ? (
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-1.5 max-h-[52vh] overflow-y-auto pr-0.5">
@@ -437,7 +943,7 @@ export function RaidSelectModal({
                   type="button"
                   data-snd="chunky"
                   onClick={() => setSelectedRaidId(raid.id)}
-                  onDoubleClick={() => !isEndLocked && onStartRaid(raid.id)}
+                  onDoubleClick={() => !isEndLocked && (!inParty || isHost) && onStartRaid(raid.id)}
                   className={`group text-left p-2.5 border transition-colors flex flex-col gap-1.5 cursor-pointer ${
                     isSelected
                       ? 'bg-[#1a2034] border-[#e5a93c]'
@@ -513,7 +1019,7 @@ export function RaidSelectModal({
                   type="button"
                   data-snd="chunky"
                   onClick={() => setSelectedRaidId(raid.id)}
-                  onDoubleClick={() => onStartRaid(raid.id)}
+                  onDoubleClick={() => (!inParty || isHost) && onStartRaid(raid.id)}
                   className={`group relative text-left p-3.5 border flex flex-col items-center text-center gap-2.5 transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#1a2034] border-[#e5a93c]'
@@ -654,27 +1160,31 @@ export function RaidSelectModal({
             </dl>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 pt-1 border-t border-[#23293d]">
-            <button
-              type="button"
-              onClick={() => onOpenLore(selectedRaid.id)}
-              className="text-xs text-[#fde68a] hover:text-white underline underline-offset-2 cursor-pointer text-left break-words"
-            >
-              Lore: {selectedLoreFound}/4 collected
-            </button>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1 border-t border-[#23293d]">
+            <span className="text-[11px] font-mono text-[#9aa2b8]">
+              Lore scrolls: {selectedLoreFound}/4 · Read chronicles at the Base Camp Lore Altar
+            </span>
             <button
               type="button"
               data-snd="chunky"
-              disabled={selectedIsLocked}
-              onClick={() => !selectedIsLocked && onStartRaid(selectedRaid.id)}
-              className={`sm:min-w-[180px] py-2.5 px-4 text-xs sm:text-sm font-bold text-white text-center whitespace-normal leading-snug transition-opacity ${
-                selectedIsLocked
+              disabled={!canLaunchSelected}
+              onClick={() => canLaunchSelected && onStartRaid(selectedRaid.id)}
+              className={`sm:min-w-[200px] py-2.5 px-4 text-xs sm:text-sm font-bold text-white text-center whitespace-normal leading-snug transition-opacity ${
+                !canLaunchSelected
                   ? 'bg-[#22273a] text-[#7c859e] cursor-not-allowed'
                   : 'hover:opacity-95 cursor-pointer'
               }`}
-              style={!selectedIsLocked ? { backgroundColor: RAID_BTN_BG[selectedRaid.id] } : undefined}
+              style={canLaunchSelected ? { backgroundColor: RAID_BTN_BG[selectedRaid.id] } : undefined}
             >
-              {selectedIsLocked ? `Clear ${remainingForEnd} more raids` : 'Enter Raid [0]'}
+              {selectedIsLocked
+                ? `Clear ${remainingForEnd} more raids`
+                : inParty && !isHost
+                  ? 'Waiting for Host…'
+                  : partySize > 1
+                    ? coopMode === 'assassination'
+                      ? `Enter ${partySize}P Assassination [0]`
+                      : `Enter ${partySize}P Co-Op Raid [0]`
+                    : 'Enter Raid [0]'}
             </button>
           </div>
         </div>

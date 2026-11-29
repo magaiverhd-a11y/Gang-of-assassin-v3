@@ -43,6 +43,7 @@ import {
   getRaidOrderScaling,
   getSpellMilestoneInfo,
   getWeaponMilestoneInfo,
+  ITEMS,
   RAIDS,
   RAIDS_REQUIRED_FOR_END_RAID,
   SPECIAL_ITEMS,
@@ -64,7 +65,11 @@ import {
 } from './elementFusions';
 import { RAIDS_BY_ID } from './raids';
 import { RaidChallengeId, challengeReward } from './raidChallenges';
+import { createColosseumArenaStage, getCoopDifficulty, getCoopSlotColor } from './coopArena';
 import {
+  ArenaFighterHud,
+  CoopDifficultyInfo,
+  CoopGameMode,
   EnemyTuning,
   CharacterTuning,
   CharacterDef,
@@ -98,6 +103,8 @@ import {
   Interactable,
   ItemId,
   Particle,
+  PartyFighter,
+  PartyMemberConfig,
   PhantomAlly,
   Platform,
   Player,
@@ -108,8 +115,10 @@ import {
   SecretWall,
   ShockwaveRing,
   SlashLine,
+  SlotKind,
   SpecialItemId,
   StageDef,
+  TrashTrap,
   WorldPickup,
   TuningConfig,
   UpgradeOption,
@@ -165,7 +174,28 @@ export class GameEngine {
   public secretWalls: SecretWall[] = [];
   public glassWalls: GlassWall[] = [];
   private nextGlassWallId = 1;
+  public trashTraps: TrashTrap[] = [];
+  private nextTrashTrapId = 1;
   public phantomAllies: PhantomAlly[] = [];
+  // Co-Op Multiplayer (2-4 players + testing bots) & Post-Raid PvP Arena state
+  public coopMembers: PartyMemberConfig[] = [];
+  public coopMode: CoopGameMode = 'standard';
+  public partyFighters: PartyFighter[] = [];
+  public localMemberId = 'local';
+  public localPlayerName = 'You';
+  public arenaActive = false;
+  public arenaCountdown = 0;
+  public arenaAutoEntryTimer = 0;
+  public arenaWinnerId: string | null = null;
+  public arenaWinnerName: string | null = null;
+  public arenaLocalWon = false;
+  public arenaRelicRewards: string[] = [];
+  public arenaRaidName = '';
+  private arenaLocalKills = 0;
+  public onCoopBossDefeated: (() => void) | null = null;
+  public onArenaHitRemote: ((targetId: string, damage: number, sourceX: number) => void) | null = null;
+  public onArenaWinnerDeclared: ((winnerId: string, winnerName: string) => void) | null = null;
+  public onOpenLore: (() => void) | null = null;
   public crumbleStates = new Map<string, { state: 'intact' | 'shaking' | 'broken'; timer: number }>();
   public minstrelAimAnchor: { x: number; y: number } | null = null;
   public shockwaves: ShockwaveRing[] = [];
@@ -219,6 +249,7 @@ export class GameEngine {
     vanguard: { weapons: ['shield_mace'], spells: ['aegis_slam'], specials: ['eclipse_hourglass', 'smoke_vial', 'fire_bomb'], skins: ['default'] },
     dancer: { weapons: ['twin_chakram'], spells: ['solar_bloom'], specials: ['eclipse_hourglass', 'smoke_vial', 'fire_bomb'], skins: ['default'] },
     bouncer: { weapons: ['prism_lance'], spells: ['prism_beam'], specials: ['eclipse_hourglass', 'smoke_vial', 'fire_bomb'], skins: ['default'] },
+    thief: { weapons: ['junk_sling'], spells: ['gas_bomb'], specials: ['eclipse_hourglass', 'smoke_vial', 'fire_bomb'], skins: ['default'] },
   };
   public selectedSkins: Record<CharacterId, HeroSkinId> = {
     hunter: 'default',
@@ -232,6 +263,7 @@ export class GameEngine {
     vanguard: 'default',
     dancer: 'default',
     bouncer: 'default',
+    thief: 'default',
   };
   // Permanent Cross-Hero Sacrifice Altar Bonuses (Sacrifice 10 Relic Levels + 2 Boss Cores -> applies to ALL heroes forever!)
   public permAltarBonuses: Record<SacrificeAltarStat, number> = {
@@ -288,6 +320,8 @@ export class GameEngine {
 
   public pendingUpgrades: UpgradeOption[] = [];
   public upgradePromptTitle = '';
+  public deferredUpgrades: UpgradeOption[] = [];
+  public deferredUpgradeTitle = '';
   private pendingLevelUpLevels: number[] = [];
   private levelUpDelayTimer = 0;
   private elementalHitCounter = 0;
@@ -595,7 +629,14 @@ export class GameEngine {
   }
 
   private rewardMods() {
-    return challengeReward(this.raidChallenges);
+    const base = challengeReward(this.raidChallenges);
+    const coopBonus = this.getCoopDifficulty().rewardBonusPct;
+    if (coopBonus <= 0) return base;
+    return {
+      ...base,
+      goldPct: base.goldPct + coopBonus,
+      shardPct: base.shardPct + coopBonus,
+    };
   }
 
   private payoutGold(amount: number): number {
@@ -614,11 +655,9 @@ export class GameEngine {
   private getRoomPaceMult(): number {
     // Room 1 starts approachable while keeping enemy charges brisk, ramping smoothly across rooms!
     const rn = this.currentStage.roomNumber;
-    if (rn <= 1) return 0.96;
-    if (rn === 2) return 1.06;
-    if (rn === 3) return 1.15;
-    if (rn === 4) return 1.24;
-    return 1.26;
+    const base =
+      rn <= 1 ? 0.96 : rn === 2 ? 1.06 : rn === 3 ? 1.15 : rn === 4 ? 1.24 : 1.26;
+    return base * this.getCoopDifficulty().enemyPaceMult;
   }
 
   private getArtifactBaseBonuses() {
@@ -640,8 +679,34 @@ export class GameEngine {
   }
 
   private getSpellFlatBonus(slotLv: number): number {
-    // Rebalanced slower scaling: +1 flat spell damage every 3 spell levels (+10% spell dmg each level in hit calc)
-    return Math.floor(Math.max(0, slotLv - 1) / 3);
+    // Meaningful spell slot scaling: +1 flat every 2 levels + +2 flat per 5-level Spell Evolution!
+    const lv = Math.max(0, slotLv - 1);
+    return Math.floor(lv / 2) + Math.floor(lv / 5) * 2;
+  }
+
+  private getDefaultSlotModes(charId: CharacterId): [SlotKind, SlotKind, SlotKind] {
+    if (charId === 'wizard') return ['spell', 'spell', 'spell'];
+    if (charId === 'thief') return ['item', 'item', 'item'];
+    return ['spell', 'item', 'special'];
+  }
+
+  public getWizardSpellResonance(abilityId: AbilityId): number {
+    const p = this.player;
+    if (p.characterId !== 'wizard') return 1;
+    let count = 0;
+    for (let i = 0; i < 3; i++) {
+      if (p.slotModes[i] === 'spell' && p.abilitySlots[i] === abilityId) {
+        count += 1;
+      }
+    }
+    return Math.max(1, Math.min(3, count));
+  }
+
+  public getSlotLevel(slotIndex: 0 | 1 | 2): number {
+    const p = this.player;
+    if (slotIndex === 0) return p.abilitySlotLevels[0];
+    if (slotIndex === 1) return p.itemSlotLevel;
+    return p.specialItemSlotLevel;
   }
 
   public getRaidScoreAndRank(): { score: number; rank: 'S' | 'A' | 'B' | 'C' } {
@@ -815,6 +880,9 @@ export class GameEngine {
       affinityLevel: 0,
       affinityLockedSingle: false,
       weaponPowerLevel: 1,
+      weaponTechniqueLevel: 0,
+      itemSlotLevel: 1,
+      specialItemSlotLevel: 1,
       potionPowerBonus: 0,
       itemExtraUsesBonus: 0,
       specialItemPowerBonus: 0,
@@ -858,18 +926,21 @@ export class GameEngine {
       armorShield: charId === 'vanguard' ? 2 : 0,
       armorTimer: charId === 'vanguard' ? 25 : 0,
 
-      // Single Equipped Spell Slot (Key 4) with each Hero's signature + permanently unlocked spells!
+      // Flexible 3-Slot Loadout ([4], [5], [6]) — Wizard: 3 Spells (+ Same-Spell Resonance); Thief: 3 Items (+ Item Master)!
       unlockedAbilities: ABILITY_ORDER.filter(
         (a) => a === cDef.defaultAbility || unlocks.spells.includes(a)
       ),
-      unlockedAbilitySlots: 1,
-      abilitySlots: [
-        cDef.defaultAbility,
-        ABILITY_ORDER.find((a) => a !== cDef.defaultAbility) ?? 'dash_attack',
-        ABILITY_ORDER.find(
-          (a) => a !== cDef.defaultAbility && a !== (ABILITY_ORDER.find((b) => b !== cDef.defaultAbility) ?? 'dash_attack')
-        ) ?? 'grapple',
-      ] as [AbilityId, AbilityId, AbilityId],
+      unlockedAbilitySlots: charId === 'wizard' ? 3 : 1,
+      abilitySlots:
+        charId === 'wizard'
+          ? ([cDef.defaultAbility, cDef.defaultAbility, cDef.defaultAbility] as [AbilityId, AbilityId, AbilityId])
+          : ([
+              cDef.defaultAbility,
+              ABILITY_ORDER.find((a) => a !== cDef.defaultAbility) ?? 'dash_attack',
+              ABILITY_ORDER.find(
+                (a) => a !== cDef.defaultAbility && a !== (ABILITY_ORDER.find((b) => b !== cDef.defaultAbility) ?? 'dash_attack')
+              ) ?? 'grapple',
+            ] as [AbilityId, AbilityId, AbilityId]),
       abilitySlotLevels: [startSpellLv, startSpellLv, startSpellLv],
       abilityCooldowns: {
         fireball: 0,
@@ -890,21 +961,32 @@ export class GameEngine {
         blood_siphon: 0,
       },
 
-      // Single Equipped Item Slot (Key 5) + Single Special Item Slot (Key 6)
-      itemSlots: ['health_potion', 'mana_potion', 'armor_potion'],
+      slotModes: this.getDefaultSlotModes(charId),
+      itemSlots:
+        charId === 'thief'
+          ? (['health_potion', 'armor_potion', 'mana_potion'] as [ItemId, ItemId, ItemId])
+          : (['health_potion', 'health_potion', 'armor_potion'] as [ItemId, ItemId, ItemId]),
       itemCounts: {
-        health_potion: 2 + art.extraPotions,
-        mana_potion: 2 + art.extraPotions,
-        armor_potion: 1 + art.extraPotions,
+        health_potion: (charId === 'thief' ? 4 : 2) + art.extraPotions,
+        mana_potion: (charId === 'thief' ? 3 : 2) + art.extraPotions,
+        armor_potion: (charId === 'thief' ? 3 : 1) + art.extraPotions,
       },
       specialItemSlot: unlocks.specials[0] ?? 'eclipse_hourglass',
+      specialItemSlots: [
+        unlocks.specials[1] ?? 'smoke_vial',
+        unlocks.specials[2] ?? 'fire_bomb',
+        unlocks.specials[0] ?? 'eclipse_hourglass',
+      ] as [SpecialItemId, SpecialItemId, SpecialItemId],
       specialItemCounts: {
-        eclipse_hourglass: 1,
-        hero_tag_horn: 0,
-        smoke_vial: 1,
-        fire_bomb: 1,
+        eclipse_hourglass: charId === 'thief' ? 2 : 1,
+        hero_tag_horn: charId === 'thief' ? 2 : 1,
+        smoke_vial: charId === 'thief' ? 3 : 2,
+        fire_bomb: charId === 'thief' ? 3 : 2,
       },
       specialItemCooldown: 0,
+      surfaceWalkMode: 'none',
+      surfaceWalkPlatId: null,
+      surfaceDetachCooldown: 0,
       grapple: {
         active: false,
         phase: 'extending',
@@ -997,6 +1079,14 @@ export class GameEngine {
       this.hangingBraziers = [];
       this.secretWalls = [];
       this.phantomAllies = [];
+      this.partyFighters = [];
+      this.arenaActive = false;
+      this.arenaCountdown = 0;
+      this.arenaAutoEntryTimer = 0;
+      this.arenaWinnerId = null;
+      this.arenaWinnerName = null;
+      this.arenaLocalWon = false;
+      this.arenaRelicRewards = [];
       this.pickups = [];
       this.isCursedChamber = false;
       this.crumbleStates.clear();
@@ -1134,6 +1224,20 @@ export class GameEngine {
     this.raidChallenges = [...chosen];
     this.failNote = '';
     this.launchRaid(tuning, this.pendingRaidId ?? undefined);
+  }
+
+  public launchCoopRaidDirect(
+    raidId: RaidId,
+    challenges: RaidChallengeId[],
+    tuning: TuningConfig
+  ): void {
+    const chosen = new Set(challenges);
+    if (this.oneLifeRun) chosen.add('one_life');
+    if (chosen.has('one_life')) this.oneLifeRun = true;
+    this.raidChallenges = [...chosen];
+    this.failNote = '';
+    this.pendingRaidId = raidId;
+    this.launchRaid(tuning, raidId);
   }
 
   public cancelChallengePick(): void {
@@ -1313,14 +1417,39 @@ export class GameEngine {
       next.abilitySlots = nextSlots;
     }
 
-    next.unlockedAbilitySlots = 1;
+    next.unlockedAbilitySlots = charId === 'wizard' ? 3 : 1;
+    next.slotModes = this.getDefaultSlotModes(charId);
+    if (charId === 'wizard') {
+      next.abilitySlots = [
+        nextChar.defaultAbility,
+        next.unlockedAbilities[1] ?? nextChar.defaultAbility,
+        next.unlockedAbilities[2] ?? nextChar.defaultAbility,
+      ] as [AbilityId, AbilityId, AbilityId];
+    }
     next.abilitySlotLevels = [...prev.abilitySlotLevels] as [number, number, number];
-    next.itemSlots = [...prev.itemSlots] as [ItemId, ItemId, ItemId];
-    next.itemCounts = { ...prev.itemCounts };
+    next.itemSlots =
+      charId === 'thief'
+        ? (['health_potion', 'armor_potion', 'mana_potion'] as [ItemId, ItemId, ItemId])
+        : ([prev.itemSlots[0], prev.itemSlots[0], prev.itemSlots[2]] as [ItemId, ItemId, ItemId]);
+    next.itemCounts = {
+      health_potion: Math.max(prev.itemCounts.health_potion, charId === 'thief' ? 4 : prev.itemCounts.health_potion),
+      mana_potion: Math.max(prev.itemCounts.mana_potion, charId === 'thief' ? 3 : prev.itemCounts.mana_potion),
+      armor_potion: Math.max(prev.itemCounts.armor_potion, charId === 'thief' ? 3 : prev.itemCounts.armor_potion),
+    };
     next.specialItemSlot = charUnlocks.specials.includes(prev.specialItemSlot)
       ? prev.specialItemSlot
       : charUnlocks.specials[0] ?? 'eclipse_hourglass';
-    next.specialItemCounts = { ...prev.specialItemCounts };
+    next.specialItemSlots = [
+      prev.specialItemSlots?.[0] ?? 'smoke_vial',
+      prev.specialItemSlots?.[1] ?? 'fire_bomb',
+      next.specialItemSlot,
+    ] as [SpecialItemId, SpecialItemId, SpecialItemId];
+    next.specialItemCounts = {
+      eclipse_hourglass: Math.max(prev.specialItemCounts.eclipse_hourglass, charId === 'thief' ? 2 : prev.specialItemCounts.eclipse_hourglass),
+      hero_tag_horn: Math.max(prev.specialItemCounts.hero_tag_horn, charId === 'thief' ? 2 : prev.specialItemCounts.hero_tag_horn),
+      smoke_vial: Math.max(prev.specialItemCounts.smoke_vial, charId === 'thief' ? 3 : prev.specialItemCounts.smoke_vial),
+      fire_bomb: Math.max(prev.specialItemCounts.fire_bomb, charId === 'thief' ? 3 : prev.specialItemCounts.fire_bomb),
+    };
     next.skin = this.selectedSkins[charId] ?? 'default';
     next.level = prev.level;
     next.xp = prev.xp;
@@ -1333,6 +1462,9 @@ export class GameEngine {
     next.affinityLevel = prev.affinityLevel;
     next.affinityLockedSingle = prev.affinityLockedSingle;
     next.weaponPowerLevel = prev.weaponPowerLevel;
+    next.weaponTechniqueLevel = prev.weaponTechniqueLevel;
+    next.itemSlotLevel = prev.itemSlotLevel;
+    next.specialItemSlotLevel = prev.specialItemSlotLevel;
     next.potionPowerBonus = prev.potionPowerBonus;
     next.itemExtraUsesBonus = prev.itemExtraUsesBonus;
     next.specialItemPowerBonus = prev.specialItemPowerBonus;
@@ -2076,6 +2208,7 @@ export class GameEngine {
     this.platforms = this.currentStage.platforms;
     this.enemies = this.currentStage.createEnemies(scaling.hpMult, scaling.flatHpBonus);
     this.tuning = tuning;
+    const coopDiff = this.getCoopDifficulty();
     for (const e of this.enemies) {
       this.applyEnemyHpTuning(e);
       if (!e.element) e.element = getEnemyElement(e.type, this.activeRaidId);
@@ -2089,8 +2222,49 @@ export class GameEngine {
         e.maxHp = Math.max(1, Math.round(e.maxHp * 1.4));
         e.hp = e.maxHp;
       }
+      if (!this.currentStage.isCamp && coopDiff.partySize > 1) {
+        e.maxHp = Math.max(2, Math.round(e.maxHp * coopDiff.enemyHpMult));
+        e.hp = e.maxHp;
+      }
       if (this.challengeOn('elite_surge') && !e.isBoss && e.id % 2 === 0) {
         e.challengeElite = true;
+      }
+      if (this.isAssassinationMode()) {
+        e.alerted = false;
+        if (e.isBoss) {
+          const bossLeft = this.currentStage.bossZoneStartX + 120;
+          const bossRight = this.currentStage.worldWidth - 130;
+          e.homeX = Math.max(bossLeft, Math.min(bossRight, (bossLeft + bossRight) * 0.5));
+          e.patrolRadius = Math.max(90, Math.min(260, (bossRight - bossLeft) * 0.36));
+          e.visionRange = Math.max(e.visionRange || 200, 220);
+        }
+      }
+    }
+    // Co-Op Extra Reinforcements: 2P (+25%), 3P (+50%), 4P (+75%) additional room foes!
+    if (!this.currentStage.isCamp && coopDiff.partySize > 1 && coopDiff.extraEnemyPct > 0) {
+      const nonBosses = this.enemies.filter((e) => !e.isBoss && !e.summoned);
+      const extraCount = Math.min(
+        10,
+        Math.max(nonBosses.length > 0 ? 1 : 0, Math.round((nonBosses.length * coopDiff.extraEnemyPct) / 100))
+      );
+      const extraFoes: Enemy[] = [];
+      for (let i = 0; i < extraCount && nonBosses.length > 0; i++) {
+        const src = nonBosses[i % nonBosses.length];
+        const offset = (i % 2 === 0 ? 1 : -1) * (58 + (i % 3) * 24);
+        const nx = Math.max(260, Math.min(this.currentStage.bossZoneStartX - 95, src.x + offset));
+        extraFoes.push({
+          ...src,
+          id: this.nextEnemyId++,
+          x: nx,
+          homeX: nx,
+          facing: (i % 2 === 0 ? -1 : 1) as 1 | -1,
+          hp: src.maxHp,
+          maxHp: src.maxHp,
+          animTime: src.animTime + 0.7 * (i + 1),
+        });
+      }
+      if (extraFoes.length > 0) {
+        this.enemies.push(...extraFoes);
       }
     }
     if (this.player.cursedRelics.includes('cathedral_aegis_shard')) {
@@ -2380,6 +2554,9 @@ export class GameEngine {
     }
 
     this.pendingUpgrades = [];
+    this.deferredUpgrades = [];
+    this.deferredUpgradeTitle = '';
+    this.trashTraps = [];
     if (!this.currentStage.isCamp && this.challengeOn('timer')) {
       const secs = this.currentStage.isBigBossRoom ? 150 : this.currentStage.isBossGauntletRoom ? 120 : 90;
       this.roomTimeMax = secs;
@@ -2388,6 +2565,10 @@ export class GameEngine {
       this.roomTimeMax = 0;
       this.roomTimeLeft = 0;
     }
+    this.arenaActive = false;
+    this.arenaCountdown = 0;
+    this.arenaAutoEntryTimer = 0;
+    this.spawnPartyFightersForStage(false);
     this.status = 'PLAYING';
     this.camera = this.createCamera(this.player, tuning);
   }
@@ -2408,10 +2589,34 @@ export class GameEngine {
     this.spawnDamageNumber(p.x, p.y - p.baseH - 12, WEAPONS[p.weapon].shortName.toUpperCase(), WEAPONS[p.weapon].accent, 0.9);
   }
 
+  public setSlotMode(slotIndex: 0 | 1 | 2, mode: SlotKind): void {
+    if (!this.currentStage.isCamp) return;
+    const p = this.player;
+    if (p.characterId === 'wizard') {
+      // Wizard can set ANY slot to Spell, or restore default Item [5] / Special [6]
+      const allowed: SlotKind[] =
+        slotIndex === 0 ? ['spell'] : slotIndex === 1 ? ['spell', 'item'] : ['spell', 'special'];
+      if (!allowed.includes(mode)) return;
+      p.slotModes[slotIndex] = mode;
+      sound.playInteract();
+      return;
+    }
+    if (p.characterId === 'thief') {
+      // Junky Thief (Item Master) can set ANY slot to Item or Special (or keep [4] as Spell if desired)
+      const allowed: SlotKind[] =
+        slotIndex === 0 ? ['item', 'special', 'spell'] : ['item', 'special'];
+      if (!allowed.includes(mode)) return;
+      p.slotModes[slotIndex] = mode;
+      sound.playInteract();
+      return;
+    }
+  }
+
   public selectAbilityForSlot(slotIndex: 0 | 1 | 2, abilityId: AbilityId): void {
     if (!this.currentStage.isCamp) return;
     const p = this.player;
-    if (slotIndex >= p.unlockedAbilitySlots) return;
+    const canUseSlot = p.characterId === 'wizard' ? p.slotModes[slotIndex] === 'spell' : slotIndex < p.unlockedAbilitySlots;
+    if (!canUseSlot) return;
     if (!p.unlockedAbilities.includes(abilityId)) return;
     if (p.abilitySlots[slotIndex] === abilityId) return;
     p.abilitySlots[slotIndex] = abilityId;
@@ -2420,233 +2625,138 @@ export class GameEngine {
 
   public selectItemForSlot(slotIndex: 0 | 1 | 2, itemId: ItemId): void {
     if (!this.currentStage.isCamp) return;
-    if (this.player.itemSlots[slotIndex] === itemId) return;
-    this.player.itemSlots[slotIndex] = itemId;
+    const p = this.player;
+    if (p.characterId !== 'thief') {
+      // Standard heroes have one Item slot ([5], mapped to index 1 and kept synced with index 0)
+      if (p.itemSlots[0] === itemId && p.itemSlots[1] === itemId) return;
+      p.itemSlots[0] = itemId;
+      p.itemSlots[1] = itemId;
+      sound.playInteract();
+      return;
+    }
+    if (p.itemSlots[slotIndex] === itemId) return;
+    p.itemSlots[slotIndex] = itemId;
     sound.playInteract();
   }
 
   public selectSpecialItem(specialId: SpecialItemId): void {
     if (!this.currentStage.isCamp) return;
-    if (this.player.specialItemSlot === specialId) return;
+    if (this.player.specialItemSlot === specialId && this.player.specialItemSlots[2] === specialId) return;
     this.player.specialItemSlot = specialId;
+    this.player.specialItemSlots[2] = specialId;
+    sound.playInteract();
+  }
+
+  public selectSpecialItemForSlot(slotIndex: 0 | 1 | 2, specialId: SpecialItemId): void {
+    if (!this.currentStage.isCamp) return;
+    if (this.player.specialItemSlots[slotIndex] === specialId) return;
+    this.player.specialItemSlots[slotIndex] = specialId;
+    if (slotIndex === 2) {
+      this.player.specialItemSlot = specialId;
+    }
     sound.playInteract();
   }
 
   private openUpgradeDraft(title: string, poolMode: 'boss' | 'altar' = 'altar'): void {
     this.pendingUpgrades = this.generateUpgradeChoices(poolMode);
     this.upgradePromptTitle = title;
+    this.deferredUpgrades = [];
+    this.deferredUpgradeTitle = '';
     this.status = 'CHOOSING_UPGRADE';
+  }
+
+  public deferUpgradeChoice(): void {
+    if (this.status !== 'CHOOSING_UPGRADE' || this.pendingUpgrades.length === 0) return;
+    this.deferredUpgrades = [...this.pendingUpgrades];
+    this.deferredUpgradeTitle = this.upgradePromptTitle;
+    this.pendingUpgrades = [];
+    this.upgradePromptTitle = '';
+    this.status = 'PLAYING';
+    sound.playInteract();
+    this.spawnDamageNumber(
+      this.player.x,
+      this.player.y - this.player.baseH - 22,
+      'REWARD SAVED [0]',
+      '#fde047',
+      0.95
+    );
+  }
+
+  public reopenDeferredUpgrade(): void {
+    if (this.status !== 'PLAYING' || this.deferredUpgrades.length === 0) return;
+    this.pendingUpgrades = [...this.deferredUpgrades];
+    this.upgradePromptTitle = this.deferredUpgradeTitle;
+    this.deferredUpgrades = [];
+    this.deferredUpgradeTitle = '';
+    this.status = 'CHOOSING_UPGRADE';
+    sound.playInteract();
   }
 
   private generateUpgradeChoices(poolMode: 'boss' | 'altar' = 'altar'): UpgradeOption[] {
     const p = this.player;
 
-    // Weapon & Spell unlocks (Boss-only!)
-    const weaponSpellUnlockPool: UpgradeOption[] = [];
-
-    for (const wId of WEAPON_ORDER) {
-      if (!p.unlockedWeapons.includes(wId) && canCharacterUseWeapon(p.characterId, wId)) {
-        const w = WEAPONS[wId];
-        weaponSpellUnlockPool.push({
-          id: `weapon_${wId}`,
-          kind: 'unlock_weapon',
-          category: w.ownerChar ? `${this.cdef(w.ownerChar).name} Weapon` : 'New Weapon',
-          title: w.name,
-          description: `${w.description} Added to your Inventory (equip in Base Camp [I]).`,
-          accent: w.accent,
-          weaponId: wId,
-        });
-      }
-    }
-
-    for (const aId of ABILITY_ORDER) {
-      if (!p.unlockedAbilities.includes(aId)) {
-        const ab = ABILITIES[aId];
-        weaponSpellUnlockPool.push({
-          id: `ability_${aId}`,
-          kind: 'unlock_ability',
-          category: 'New Spell',
-          title: ab.name,
-          description: `${ab.description} (${ab.manaCost} MP · Stored in Inventory for Base Camp [I]).`,
-          accent: ab.accent,
-          abilityId: aId,
-        });
-      }
-    }
-
-    // Special / Tag utility relics
-    const specialPool: UpgradeOption[] = [];
-    const hgDef = SPECIAL_ITEMS.eclipse_hourglass;
-    if (p.specialItemCounts.eclipse_hourglass < hgDef.maxCharges) {
-      specialPool.push({
-        id: 'special_eclipse_hourglass',
-        kind: 'special_item_charge',
-        category: 'Special Relic [6]',
-        title: '+1 Eclipse Hourglass Charge',
-        description: `Refills 1 rare charge (${p.specialItemCounts.eclipse_hourglass + 1}/${hgDef.maxCharges}): Freezes time 4.2s, deals 8 Screen DMG + Burn & +2 MP.`,
-        accent: hgDef.accent,
-        specialItemId: 'eclipse_hourglass',
-      });
-    }
-
-    const hornDef = SPECIAL_ITEMS.hero_tag_horn;
-    if (p.specialItemCounts.hero_tag_horn < hornDef.maxCharges) {
-      specialPool.push({
-        id: 'special_hero_tag_horn',
-        kind: 'special_item_charge',
-        category: 'Special Relic [6]',
-        title: '+1 Phantom Tag Horn Charge',
-        description: `Refills 1 rare charge (${p.specialItemCounts.hero_tag_horn + 1}/${hornDef.maxCharges}): Summons twin companion hero echoes for a team-up strike & +1 HP/+2 MP!`,
-        accent: hornDef.accent,
-        specialItemId: 'hero_tag_horn',
-      });
-    }
-
-    const allyPool = (['hunter', 'brute', 'ronin', 'minstrel'] as CharacterId[]).filter(
-      (cid) => cid !== p.characterId && cid !== p.tagPartner
-    );
-    if (allyPool.length > 0) {
-      const pickedPartner = allyPool[Math.floor(Math.random() * allyPool.length)];
-      const partnerDef = this.cdef(pickedPartner);
-      const partnerMove =
-        pickedPartner === 'brute'
-          ? 'Meteor Hammer Slam (massive AoE crater + stun)'
-          : pickedPartner === 'ronin'
-            ? 'Iaido Crimson Slash (wide cutting wave + burn)'
-            : pickedPartner === 'hunter'
-              ? 'Morning Star Shock-Whip (wide lash + guard break)'
-              : 'Healing Encore Waltz (AoE damage + reflects projectiles + +1 HP/+1 MP)';
-      specialPool.push({
-        id: `tag_partner_${pickedPartner}`,
-        kind: 'tag_partner',
-        category: 'Hero Tag Relic',
-        title: `Tag Partner: ${partnerDef.name}`,
-        description: `Using [3] Weapon Skill auto-summons ${partnerDef.name}'s phantom echo every 7.5s for ${partnerMove}.`,
-        accent: partnerDef.accent,
-        partnerCharId: pickedPartner,
-      });
-    }
-
-    // Weapon & Spell Mastery Relics (Boss-only!)
-    const slotIdx = 0 as const;
-    const nextLv = p.abilitySlotLevels[0] + 1;
-    const equippedId = p.abilitySlots[0];
-    const equippedName = ABILITIES[equippedId].shortName;
-    const milestone = getSpellMilestoneInfo(equippedId, nextLv);
-    const spellMasteryOpt: UpgradeOption = {
-      id: `slot_lv_0_${nextLv}`,
-      kind: 'upgrade_ability_slot',
-      category: `Boss Spell Relic · Lv ${nextLv} · ${milestone.tag}`,
-      title: `Spell Slot (${equippedName}) → Lv ${nextLv}`,
-      description: milestone.summary,
-      accent: nextLv === 3 ? '#f97316' : nextLv >= 4 ? '#ffd166' : '#f59e0b',
-      slotIndex: slotIdx,
-      abilityId: equippedId,
-    };
-
-    const nextWeaponLv = 1 + p.weaponDamageBonus + 1;
-    const weaponMilestone = getWeaponMilestoneInfo(nextWeaponLv);
-    const weaponMasteryOpt: UpgradeOption = {
-      id: `weapon_dmg_${nextWeaponLv}`,
-      kind: 'weapon_damage',
-      category: `Boss Weapon Relic · ${weaponMilestone.tag}`,
-      title: weaponMilestone.title,
-      description: weaponMilestone.description,
-      accent: nextWeaponLv === 3 ? '#93c5fd' : nextWeaponLv >= 4 ? '#f97316' : '#ef4444',
-    };
-
-    // Vitality / Arcane / Recovery / Agility Relics (Altar & Level-Up pool!)
-    const vitPool: UpgradeOption[] = [
-      {
-        id: 'max_hp',
-        kind: 'max_hp',
-        category: 'Vitality Relic',
-        title: 'Max HP +1',
-        description: `Adds +1 Health block (Max ${p.maxHp + 1}) and restores +1 HP immediately.`,
-        accent: '#dc2626',
-      },
-      {
-        id: 'max_mp',
-        kind: 'max_mp',
-        category: 'Arcane Relic',
-        title: 'Max MP +2',
-        description: `Adds +2 Mana blocks (Max ${p.maxMp + 2}) and restores +2 MP immediately.`,
-        accent: '#3b82f6',
-      },
-      {
-        id: 'hp_regen',
-        kind: 'hp_regen',
-        category: 'Room Recovery',
-        title: `HP Regen Lv ${p.hpRegenLevel + 1}`,
-        description: `Restores +${p.hpRegenLevel + 1} HP each time you enter a new raid room.`,
-        accent: '#f87171',
-      },
-      {
-        id: 'mp_regen',
-        kind: 'mp_regen',
-        category: 'Room Recovery',
-        title: `MP Regen Lv ${p.mpRegenLevel + 1}`,
-        description: `Restores +${p.mpRegenLevel + 1} MP each time you enter a new raid room.`,
-        accent: '#60a5fa',
-      },
-      {
-        id: `altar-assassin-${p.assassinTrainingLevel + 1}`,
-        kind: 'assassin_training',
-        category: 'Shadow Relic',
-        title: `Shadow Assassin +${p.assassinTrainingLevel + 1}`,
-        description: '+6% Crit Chance, +12% Assassination Damage & longer Shadow Chain burst.',
-        accent: '#f43f5e',
-      },
-      {
-        id: `altar-swift-${p.swiftFootworkLevel + 1}`,
-        kind: 'swift_footwork',
-        category: 'Agility Relic',
-        title: `Swift Footwork +${p.swiftFootworkLevel + 1}`,
-        description: '+4% Move Speed & 5% faster Skill and Spell cooldowns.',
-        accent: '#38bdf8',
-      },
-    ];
-
     if (poolMode === 'boss') {
-      const nextPower = Math.min(25, p.weaponPowerLevel + 1);
-      const weaponPowerOpt: UpgradeOption = {
-        id: `boss-wp-${nextPower}`,
-        kind: 'weapon_power',
-        category: `Weapon Power [3] · ${p.weaponPowerLevel}/25`,
-        title: `Weapon Power ${nextPower}`,
-        description:
-          nextPower % 5 === 0
-            ? 'Boss relics are the only place skill [3] grows. This level ascends it. Cap 25.'
-            : 'Boss relics are the only place skill [3] grows. It does not raise basic swings. Cap 25. Every 5th level ascends it.',
-        accent: '#e5a93c',
+      // BOSSES: Strictly 3 Weapon Upgrades (NO new weapons or spells — craft those in Camp Forge!).
+      // Every 5 levels (5, 10, 15, 20, 25) the weapon ascends, boosting visuals, basic attacks, and [3] special!
+      const curWeaponLv = 1 + p.weaponDamageBonus;
+      const nextWeaponLv = Math.min(25, curWeaponLv + 1);
+      const weaponMilestone = getWeaponMilestoneInfo(nextWeaponLv);
+      const weaponAscends = nextWeaponLv % 5 === 0 && curWeaponLv < 25;
+      const weaponDamageOpt: UpgradeOption = {
+        id: `boss-wdmg-${nextWeaponLv}`,
+        kind: 'weapon_damage',
+        category: weaponAscends
+          ? `WEAPON ASCENSION · Lv ${nextWeaponLv}/25`
+          : `Weapon Edge · Lv ${curWeaponLv}/25`,
+        title: weaponAscends
+          ? `Ascend Weapon → Lv ${nextWeaponLv} (${getEvolutionTierName(nextWeaponLv / 5)})`
+          : `Weapon Edge Lv ${nextWeaponLv}`,
+        description: weaponAscends
+          ? `${weaponMilestone.description} Unleashes Tier ${nextWeaponLv / 5} visual aura, wider arc & stronger strikes!`
+          : `Raises basic weapon damage, slash reach & cleave arc (${curWeaponLv}/25). Ascends every 5 levels.`,
+        accent: weaponAscends ? '#fde047' : '#ef4444',
       };
-      const chosen: UpgradeOption[] = [p.weaponPowerLevel < 25 ? weaponPowerOpt : weaponMasteryOpt, spellMasteryOpt];
-      const thirdPool = shuffle([...weaponSpellUnlockPool, ...specialPool]);
-      if (thirdPool.length > 0) {
-        chosen.push(thirdPool[0]);
-      } else {
-        chosen.push(vitPool[0]);
-      }
-      return chosen;
+
+      const curPowerLv = p.weaponPowerLevel;
+      const nextPowerLv = Math.min(25, curPowerLv + 1);
+      const powerAscends = nextPowerLv % 5 === 0 && curPowerLv < 25;
+      const weaponPowerOpt: UpgradeOption = {
+        id: `boss-wp-${nextPowerLv}`,
+        kind: 'weapon_power',
+        category: powerAscends
+          ? `SPECIAL [3] ASCENSION · Lv ${nextPowerLv}/25`
+          : `Weapon Special [3] · Lv ${curPowerLv}/25`,
+        title: powerAscends
+          ? `Ascend Special [3] → Lv ${nextPowerLv} (${getEvolutionTierName(nextPowerLv / 5)})`
+          : `Weapon Special [3] Lv ${nextPowerLv}`,
+        description: powerAscends
+          ? `ASCENSION! Evolves [3] Special movement & burst with Tier ${nextPowerLv / 5} shockwaves, extra distance & heavy damage.`
+          : `Upgrades [3] Weapon Special damage, dash/leap range & shorter cooldown (${curPowerLv}/25). Ascends every 5 levels.`,
+        accent: powerAscends ? '#fbbf24' : '#f97316',
+      };
+
+      const nextTech = p.weaponTechniqueLevel + 1;
+      const techWeaponLv = Math.min(25, curWeaponLv + 1);
+      const techAscends = techWeaponLv % 5 === 0 && curWeaponLv < 25;
+      const weaponTechOpt: UpgradeOption = {
+        id: `boss-wtech-${nextTech}`,
+        kind: 'weapon_technique',
+        category: techAscends
+          ? `TECHNIQUE ASCENSION · Rank ${nextTech}`
+          : `Weapon Technique · Rank ${nextTech}`,
+        title: techAscends
+          ? `Technique Mastery + Ascend Lv ${techWeaponLv}`
+          : `Weapon Technique +${nextTech}`,
+        description:
+          '+14% Weapon Arc & Range, +18% Impact/Knockback, +12% Attack, Charge & [3] Cooldown Speed + 1 Weapon Level.',
+        accent: '#38bdf8',
+      };
+
+      return [weaponDamageOpt, weaponPowerOpt, weaponTechOpt];
     }
 
-    // NON-BOSS ALTARS: Vitality, Arcane, Recovery, Shadow/Agility & Special Relics (NO weapon/spell upgrades!)
-    const chosen: UpgradeOption[] = [];
-    const pickFrom = (pool: UpgradeOption[]) => {
-      const candidates = shuffle(pool).filter((o) => !chosen.some((c) => c.id === o.id));
-      if (candidates.length > 0) chosen.push(candidates[0]);
-    };
-    pickFrom(vitPool.slice(0, 2)); // HP or MP
-    pickFrom(vitPool.slice(2));    // Regen, Shadow, or Agility
-    pickFrom(specialPool.length > 0 ? specialPool : vitPool);
-
-    const remainder = shuffle([...vitPool, ...specialPool]).filter(
-      (o) => !chosen.some((c) => c.id === o.id)
-    );
-    while (chosen.length < 3 && remainder.length > 0) {
-      chosen.push(remainder.shift()!);
-    }
-    return chosen;
+    // MID-GAME ALTAR: Increases Spell Slot [4], Item Slot [5], or Special Item Slot [6] Power (Ascends every 5 Lv, Cap 25)!
+    return this.buildItemRelicOptions();
   }
 
   public selectUpgrade(optionId: string, tuning: TuningConfig): void {
@@ -2686,36 +2796,47 @@ export class GameEngine {
       }
       case 'upgrade_ability_slot': {
         const sIdx = opt.slotIndex ?? 0;
-        p.abilitySlotLevels[sIdx] += 1;
-        p.runRelicLevels.spell += 1;
-        const spUpgrades = p.abilitySlotLevels[sIdx] - 1;
-        if (spUpgrades > 0 && spUpgrades % 5 === 0) {
-          const evoTier = spUpgrades / 5;
-          const tierName = getEvolutionTierName(evoTier);
-          sound.playWeaponEvolution(evoTier);
-          this.triggerImpactFlash(opt.accent, 0.5, p.x, p.y - p.baseH * 0.5, 1.5, 0.34);
-          this.shockwaves.push({
-            x: p.x,
-            y: p.y - p.baseH * 0.5,
-            radius: 16,
-            maxRadius: 180,
-            color: opt.accent,
-            life: 0.34,
-            maxLife: 0.34,
-          });
-          this.spawnDamageNumber(
-            p.x,
-            p.y - p.baseH * tuning.playerScale - 42,
-            `SPELL EVOLVED · ${tierName.toUpperCase()}!`,
-            '#fde047',
-            1.3
-          );
+        if (p.abilitySlotLevels[sIdx] < 25) {
+          p.abilitySlotLevels[sIdx] += 1;
+          p.runRelicLevels.spell += 1;
+          if (p.slotModes[sIdx] === 'item') {
+            const it = p.itemSlots[sIdx];
+            p.itemCounts[it] = (p.itemCounts[it] ?? 0) + 1;
+          } else if (p.slotModes[sIdx] === 'special') {
+            const sp = p.specialItemSlots[sIdx] ?? p.specialItemSlot;
+            p.specialItemCounts[sp] = (p.specialItemCounts[sp] ?? 0) + 1;
+          }
+          const spLv = p.abilitySlotLevels[sIdx];
+          if (spLv % 5 === 0) {
+            const evoTier = spLv / 5;
+            const tierName = getEvolutionTierName(evoTier);
+            sound.playWeaponEvolution(evoTier);
+            this.triggerImpactFlash(opt.accent, 0.52, p.x, p.y - p.baseH * 0.5, 1.6, 0.36);
+            this.shockwaves.push({
+              x: p.x,
+              y: p.y - p.baseH * 0.5,
+              radius: 16,
+              maxRadius: 205,
+              color: opt.accent,
+              life: 0.36,
+              maxLife: 0.36,
+            });
+            this.spawnSparkles(p.x, p.y - p.baseH * 0.5, 28, opt.accent, '#fde047', 1.45);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 42,
+              `SLOT [4] ASCENDED · ${tierName.toUpperCase()}!`,
+              '#fde047',
+              1.3,
+              `LV ${spLv}/25`
+            );
+          }
         }
         break;
       }
       case 'special_item_charge': {
         if (opt.specialItemId) {
-          const maxC = SPECIAL_ITEMS[opt.specialItemId].maxCharges;
+          const maxC = SPECIAL_ITEMS[opt.specialItemId].maxCharges + p.specialItemMaxChargesBonus + Math.floor(p.specialItemSlotLevel / 5);
           p.specialItemCounts[opt.specialItemId] = Math.min(
             maxC,
             p.specialItemCounts[opt.specialItemId] + 1
@@ -2724,23 +2845,185 @@ export class GameEngine {
         break;
       }
       case 'weapon_damage': {
-        p.weaponDamageBonus += 1;
-        p.runRelicLevels.weapon += 1;
+        if (p.weaponDamageBonus < 24) {
+          p.weaponDamageBonus += 1;
+          p.runRelicLevels.weapon += 1;
+          const wLv = 1 + p.weaponDamageBonus;
+          if (wLv % 5 === 0) {
+            const tier = wLv / 5;
+            const tierName = getEvolutionTierName(tier);
+            sound.playWeaponEvolution(tier);
+            this.triggerShake(10, 0.28);
+            this.triggerImpactFlash('#fde047', 0.52, p.x, p.y - p.baseH * 0.5, 1.65, 0.36);
+            this.shockwaves.push({
+              x: p.x,
+              y: p.y - p.baseH * 0.5,
+              radius: 16,
+              maxRadius: 210,
+              color: '#fde047',
+              life: 0.36,
+              maxLife: 0.36,
+            });
+            this.spawnSparkles(p.x, p.y - p.baseH * 0.5, 30, '#fde047', '#ef4444', 1.5);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 44,
+              `WEAPON ASCENDED · ${tierName.toUpperCase()}!`,
+              '#fde047',
+              1.35,
+              `LV ${wLv}/25`
+            );
+          }
+        }
         break;
       }
       case 'weapon_power': {
         if (p.weaponPowerLevel < 25) {
           p.weaponPowerLevel += 1;
+          p.runRelicLevels.weapon += 1;
           if (p.weaponPowerLevel % 5 === 0) {
             const tier = p.weaponPowerLevel / 5;
+            const tierName = getEvolutionTierName(tier);
             sound.playWeaponEvolution(tier);
+            this.triggerShake(10, 0.28);
+            this.triggerImpactFlash('#f97316', 0.52, p.x, p.y - p.baseH * 0.5, 1.65, 0.36);
+            this.shockwaves.push({
+              x: p.x,
+              y: p.y - p.baseH * 0.5,
+              radius: 16,
+              maxRadius: 210,
+              color: '#f97316',
+              life: 0.36,
+              maxLife: 0.36,
+            });
+            this.spawnSparkles(p.x, p.y - p.baseH * 0.5, 30, '#fbbf24', '#f97316', 1.5);
             this.spawnDamageNumber(
               p.x,
-              p.y - p.baseH * tuning.playerScale - 36,
-              `WEAPON POWER ${p.weaponPowerLevel} · ASCENDED`,
-              '#e5a93c',
-              1.2,
-              'SKILL [3] GREW'
+              p.y - p.baseH * tuning.playerScale - 44,
+              `SPECIAL [3] ASCENDED · ${tierName.toUpperCase()}!`,
+              '#fbbf24',
+              1.3,
+              `LV ${p.weaponPowerLevel}/25`
+            );
+          }
+        }
+        break;
+      }
+      case 'weapon_technique': {
+        p.weaponTechniqueLevel += 1;
+        p.runRelicLevels.weapon += 1;
+        if (p.weaponDamageBonus < 24) {
+          p.weaponDamageBonus += 1;
+          const wLv = 1 + p.weaponDamageBonus;
+          if (wLv % 5 === 0) {
+            const tier = wLv / 5;
+            const tierName = getEvolutionTierName(tier);
+            sound.playWeaponEvolution(tier);
+            this.triggerShake(9, 0.26);
+            this.triggerImpactFlash('#38bdf8', 0.5, p.x, p.y - p.baseH * 0.5, 1.6, 0.34);
+            this.shockwaves.push({
+              x: p.x,
+              y: p.y - p.baseH * 0.5,
+              radius: 16,
+              maxRadius: 200,
+              color: '#38bdf8',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            this.spawnSparkles(p.x, p.y - p.baseH * 0.5, 28, '#38bdf8', '#fde047', 1.45);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 44,
+              `WEAPON ASCENDED · ${tierName.toUpperCase()}!`,
+              '#38bdf8',
+              1.3,
+              `LV ${wLv}/25`
+            );
+          }
+        }
+        break;
+      }
+      case 'item_slot_power': {
+        if (p.itemSlotLevel < 25) {
+          p.itemSlotLevel += 1;
+          p.abilitySlotLevels[1] = p.itemSlotLevel;
+          if (p.slotModes[1] === 'item') {
+            const eqItem = p.itemSlots[1] ?? p.itemSlots[0];
+            p.itemCounts[eqItem] = (p.itemCounts[eqItem] ?? 0) + 1;
+          } else if (p.slotModes[1] === 'special') {
+            const sp = p.specialItemSlots[1] ?? p.specialItemSlot;
+            p.specialItemCounts[sp] = (p.specialItemCounts[sp] ?? 0) + 1;
+          }
+          if (p.itemSlotLevel % 5 === 0) {
+            const tier = p.itemSlotLevel / 5;
+            const tierName = getEvolutionTierName(tier);
+            if (p.slotModes[1] !== 'spell') {
+              p.itemCounts.health_potion += 1;
+              p.itemCounts.mana_potion += 1;
+            }
+            sound.playWeaponEvolution(tier);
+            this.triggerImpactFlash('#f472b6', 0.5, p.x, p.y - p.baseH * 0.5, 1.6, 0.34);
+            this.shockwaves.push({
+              x: p.x,
+              y: p.y - p.baseH * 0.5,
+              radius: 16,
+              maxRadius: 200,
+              color: '#f472b6',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            this.spawnSparkles(p.x, p.y - p.baseH * 0.5, 28, '#f472b6', '#fde047', 1.45);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 44,
+              `SLOT [5] ASCENDED · ${tierName.toUpperCase()}!`,
+              '#f472b6',
+              1.3,
+              `LV ${p.itemSlotLevel}/25`
+            );
+          }
+        }
+        break;
+      }
+      case 'special_item_slot_power': {
+        if (p.specialItemSlotLevel < 25) {
+          p.specialItemSlotLevel += 1;
+          p.abilitySlotLevels[2] = p.specialItemSlotLevel;
+          if (p.slotModes[2] === 'special') {
+            const eqSpec = p.specialItemSlots[2] ?? p.specialItemSlot;
+            p.specialItemCounts[eqSpec] = (p.specialItemCounts[eqSpec] ?? 0) + 1;
+          } else if (p.slotModes[2] === 'item') {
+            const eqIt = p.itemSlots[2] ?? p.itemSlots[0];
+            p.itemCounts[eqIt] = (p.itemCounts[eqIt] ?? 0) + 1;
+          }
+          if (p.specialItemSlotLevel % 5 === 0) {
+            const tier = p.specialItemSlotLevel / 5;
+            const tierName = getEvolutionTierName(tier);
+            if (p.slotModes[2] === 'special') {
+              const eqSpec = p.specialItemSlots[2] ?? p.specialItemSlot;
+              p.specialItemCounts[eqSpec] += 1;
+            } else if (p.slotModes[2] === 'item') {
+              p.itemCounts.armor_potion += 1;
+            }
+            sound.playWeaponEvolution(tier);
+            this.triggerImpactFlash('#c084fc', 0.52, p.x, p.y - p.baseH * 0.5, 1.65, 0.36);
+            this.shockwaves.push({
+              x: p.x,
+              y: p.y - p.baseH * 0.5,
+              radius: 16,
+              maxRadius: 210,
+              color: '#c084fc',
+              life: 0.36,
+              maxLife: 0.36,
+            });
+            this.spawnSparkles(p.x, p.y - p.baseH * 0.5, 30, '#c084fc', '#fde047', 1.5);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 44,
+              `SLOT [6] ASCENDED · ${tierName.toUpperCase()}!`,
+              '#d8b4fe',
+              1.3,
+              `LV ${p.specialItemSlotLevel}/25`
             );
           }
         }
@@ -3149,95 +3432,151 @@ export class GameEngine {
 
   private buildItemRelicOptions(): UpgradeOption[] {
     const p = this.player;
-    const pool: UpgradeOption[] = [
+    const mode0 = p.slotModes[0];
+    const mode1 = p.slotModes[1];
+    const mode2 = p.slotModes[2];
+
+    const slotLabel = (idx: 0 | 1 | 2, mode: SlotKind): string => {
+      if (mode === 'spell') return ABILITIES[p.abilitySlots[idx]].shortName;
+      if (mode === 'item') return ITEMS[p.itemSlots[idx]].shortName;
+      return SPECIAL_ITEMS[p.specialItemSlots[idx] ?? p.specialItemSlot].shortName;
+    };
+
+    const curLv0 = p.abilitySlotLevels[0];
+    const nextLv0 = Math.min(25, curLv0 + 1);
+    const asc0 = nextLv0 % 5 === 0 && curLv0 < 25;
+    const label0 = slotLabel(0, mode0);
+    const desc0 =
+      mode0 === 'spell'
+        ? getSpellMilestoneInfo(p.abilitySlots[0], nextLv0).summary
+        : `Supercharges Slot [4] (${label0}): much stronger potency, bonus uses & +1 charge now! Ascends every 5 levels.`;
+
+    const curLv1 = p.itemSlotLevel;
+    const nextLv1 = Math.min(25, curLv1 + 1);
+    const asc1 = nextLv1 % 5 === 0 && curLv1 < 25;
+    const label1 = slotLabel(1, mode1);
+    const desc1 =
+      mode1 === 'spell'
+        ? getSpellMilestoneInfo(p.abilitySlots[1], nextLv1).summary
+        : nextLv1 === 5
+          ? 'ASCENSION: +30% Free-Use chance, +2 stock & huge restore boost!'
+          : nextLv1 === 10
+            ? 'ASCENSION: Using Slot [5] grants +2 Armor Shields & massive surge!'
+            : nextLv1 === 15
+              ? 'ASCENSION: Using Slot [5] unleashes a devastating Shockwave!'
+              : nextLv1 === 20
+                ? 'ASCENSION: 45% Free-Use + Supercharged Slot [5]!'
+                : nextLv1 === 25
+                  ? 'APEX ASCENSION: Slot [5] restores HP, MP, Shield & blasts foes!'
+                  : `Supercharges Slot [5] (${label1}): +30% stronger potency & +1 stock now. Ascends every 5 levels.`;
+
+    const curLv2 = p.specialItemSlotLevel;
+    const nextLv2 = Math.min(25, curLv2 + 1);
+    const asc2 = nextLv2 % 5 === 0 && curLv2 < 25;
+    const label2 = slotLabel(2, mode2);
+    const desc2 =
+      mode2 === 'spell'
+        ? getSpellMilestoneInfo(p.abilitySlots[2], nextLv2).summary
+        : nextLv2 === 5
+          ? 'ASCENSION: +45% Blast Radius, +2 bonus charges & huge potency!'
+          : nextLv2 === 10
+            ? 'ASCENSION: Elemental Cataclysm Burst & status infusion!'
+            : nextLv2 === 15
+              ? 'ASCENSION: Refunds +3 MP & much faster cooldown!'
+              : nextLv2 === 20
+                ? 'ASCENSION: Twin Echo Shockwave on activation!'
+                : nextLv2 === 25
+                  ? 'APEX ASCENSION: Overdrive +3 Armor Shields & colossal blast!'
+                  : `Supercharges Slot [6] (${label2}): huge power, wider radius, faster CD & +1 charge now. Ascends every 5 levels.`;
+
+    return [
       {
-        id: `item-pot-${p.potionPowerBonus + 1}`,
-        kind: 'item_potion_power',
-        category: 'Item Relic',
-        title: 'Stronger potions',
-        description: 'Health and mana potions restore 1 more.',
-        accent: '#f472b6',
+        id: `altar-spell-slot-${nextLv0}`,
+        kind: 'upgrade_ability_slot',
+        category: asc0
+          ? `SLOT [4] ASCENSION · Lv ${nextLv0}/25`
+          : `Slot [4] (${mode0.toUpperCase()}) · Lv ${curLv0}/25`,
+        title: asc0
+          ? `Ascend Slot [4] (${label0}) → Lv ${nextLv0}`
+          : `Upgrade Slot [4] (${label0}) → Lv ${nextLv0}`,
+        description: asc0
+          ? `ASCENSION (${getEvolutionTierName(nextLv0 / 5)})! ${desc0}`
+          : desc0,
+        accent: asc0 ? '#fde047' : '#f59e0b',
+        slotIndex: 0,
+        abilityId: mode0 === 'spell' ? p.abilitySlots[0] : undefined,
       },
       {
-        id: `item-uses-${p.itemExtraUsesBonus + 1}`,
-        kind: 'item_extra_uses',
-        category: 'Item Relic',
-        title: 'Extra potion',
-        description: 'Gain 1 health potion and 1 mana potion. Later sips sometimes do not spend a use.',
-        accent: '#fb7185',
+        id: `altar-item-slot-${nextLv1}`,
+        kind: 'item_slot_power',
+        category: asc1
+          ? `SLOT [5] ASCENSION · Lv ${nextLv1}/25`
+          : `Slot [5] (${mode1.toUpperCase()}) · Lv ${curLv1}/25`,
+        title: asc1
+          ? `Ascend Slot [5] (${label1}) → Lv ${nextLv1}`
+          : `Upgrade Slot [5] (${label1}) → Lv ${nextLv1}`,
+        description: desc1,
+        accent: asc1 ? '#fde047' : '#f472b6',
       },
       {
-        id: `item-spow-${p.specialItemPowerBonus + 1}`,
-        kind: 'item_special_power',
-        category: 'Item Relic',
-        title: 'Stronger items',
-        description: 'Bombs, smoke, the tag horn, and the hourglass deal 1 more damage.',
-        accent: '#f59e0b',
-      },
-      {
-        id: `item-sch-${p.specialItemMaxChargesBonus + 1}`,
-        kind: 'item_special_charges',
-        category: 'Item Relic',
-        title: 'More item uses',
-        description: 'Special items can hold 1 extra charge.',
-        accent: '#fbbf24',
-      },
-      {
-        id: `item-sip-${p.alchemistBeltLevel + 1}`,
-        kind: 'item_free_sip',
-        category: 'Item Relic',
-        title: 'Alchemist sip',
-        description: 'Restore 1 HP and 1 MP right now.',
-        accent: '#a3e635',
-      },
-      {
-        id: 'item-refill',
-        kind: 'item_refill_all',
-        category: 'Item Relic',
-        title: 'Refill belt',
-        description: 'Gain one health potion, one mana potion, and one armor potion.',
-        accent: '#34d399',
+        id: `altar-spec-slot-${nextLv2}`,
+        kind: 'special_item_slot_power',
+        category: asc2
+          ? `SLOT [6] ASCENSION · Lv ${nextLv2}/25`
+          : `Slot [6] (${mode2.toUpperCase()}) · Lv ${curLv2}/25`,
+        title: asc2
+          ? `Ascend Slot [6] (${label2}) → Lv ${nextLv2}`
+          : `Upgrade Slot [6] (${label2}) → Lv ${nextLv2}`,
+        description: desc2,
+        accent: asc2 ? '#fde047' : '#c084fc',
       },
     ];
-    return shuffle(pool).slice(0, 3);
   }
 
-  /** Big boss of every raid. Grants every part at once. A part that is already capped is skipped. */
+  /** Big boss of every raid. Grants +1 Weapon Edge, +1 Weapon Special [3], and +1 Spell Slot Level (no random unlocks). */
   private grantBigBossRelic(tuning: TuningConfig): string[] {
     const p = this.player;
     const got: string[] = [];
-    if (p.unlockedAbilitySlots < 3) {
-      const newIdx = p.unlockedAbilitySlots;
-      p.unlockedAbilitySlots += 1;
-      const unused = p.unlockedAbilities.find((a) => !p.abilitySlots.slice(0, newIdx).includes(a));
-      p.abilitySlots[newIdx] = unused ?? p.unlockedAbilities[0];
-      got.push('+1 SPELL');
-    }
-    const specials = ['smoke_vial', 'fire_bomb', 'hero_tag_horn', 'eclipse_hourglass'] as SpecialItemId[];
-    const lockedSpecial = specials.find((id) => !this.characterUnlocks[p.characterId].specials.includes(id));
-    if (lockedSpecial) {
-      this.characterUnlocks[p.characterId].specials.push(lockedSpecial);
-      got.push('+1 SPECIAL');
-    }
-    const lockedWeapon = WEAPON_ORDER.find(
-      (w) => canCharacterUseWeapon(p.characterId, w) && !p.unlockedWeapons.includes(w)
-    );
-    if (lockedWeapon) {
-      p.unlockedWeapons = WEAPON_ORDER.filter((w) => p.unlockedWeapons.includes(w) || w === lockedWeapon);
-      got.push('+1 WEAPON');
+    if (p.weaponDamageBonus < 24) {
+      p.weaponDamageBonus += 1;
+      const wLv = 1 + p.weaponDamageBonus;
+      got.push(`WEAPON LV ${wLv}`);
+      if (wLv % 5 === 0) {
+        sound.playWeaponEvolution(wLv / 5);
+        this.spawnDamageNumber(
+          p.x,
+          p.y - p.baseH * tuning.playerScale - 66,
+          `WEAPON LV ${wLv} · ASCENDED!`,
+          '#fde047',
+          1.2
+        );
+      }
     }
     if (p.weaponPowerLevel < 25) {
       p.weaponPowerLevel += 1;
-      got.push(`WEAPON POWER ${p.weaponPowerLevel}`);
+      got.push(`SPECIAL [3] LV ${p.weaponPowerLevel}`);
       if (p.weaponPowerLevel % 5 === 0) {
         sound.playWeaponEvolution(p.weaponPowerLevel / 5);
         this.spawnDamageNumber(
           p.x,
-          p.y - p.baseH * tuning.playerScale - 52,
-          `WEAPON POWER ${p.weaponPowerLevel} · ASCENDED`,
-          '#e5a93c',
-          1.15,
-          'SKILL [3] GREW'
+          p.y - p.baseH * tuning.playerScale - 50,
+          `SPECIAL [3] LV ${p.weaponPowerLevel} · ASCENDED!`,
+          '#f97316',
+          1.15
+        );
+      }
+    }
+    if (p.abilitySlotLevels[0] < 25) {
+      p.abilitySlotLevels[0] += 1;
+      got.push(`SPELL [4] LV ${p.abilitySlotLevels[0]}`);
+      if (p.abilitySlotLevels[0] % 5 === 0) {
+        sound.playWeaponEvolution(p.abilitySlotLevels[0] / 5);
+        this.spawnDamageNumber(
+          p.x,
+          p.y - p.baseH * tuning.playerScale - 34,
+          `SPELL [4] LV ${p.abilitySlotLevels[0]} · ASCENDED!`,
+          '#38bdf8',
+          1.15
         );
       }
     }
@@ -3793,8 +4132,10 @@ export class GameEngine {
     const c = combatTune(tuning);
     const evoT = evoCombatTier(p, tuning);
     const flags = affFlags(p, tuning);
-    const reach = tuning.attackRange * scale * attackReachMul(p.attackWeapon, evoT, flags, c);
-    const heightMul = attackHeightMul(p.attackWeapon, evoT, flags, c);
+    const techReachMul = 1 + p.weaponTechniqueLevel * 0.14;
+    const techHeightMul = 1 + p.weaponTechniqueLevel * 0.10;
+    const reach = tuning.attackRange * scale * attackReachMul(p.attackWeapon, evoT, flags, c) * techReachMul;
+    const heightMul = attackHeightMul(p.attackWeapon, evoT, flags, c) * techHeightMul;
     const weaponLv = 1 + p.weaponDamageBonus;
 
     if (
@@ -3802,7 +4143,8 @@ export class GameEngine {
       p.attackWeapon === 'arcane_wand' ||
       p.attackWeapon === 'orbiting_grimoire' ||
       p.attackWeapon === 'burst_crossbow' ||
-      p.attackWeapon === 'twin_chakram'
+      p.attackWeapon === 'twin_chakram' ||
+      p.attackWeapon === 'junk_sling'
     ) {
       // Ranged & thrown weapons fire projectiles instead of melee hitboxes.
       return null;
@@ -4092,6 +4434,7 @@ export class GameEngine {
       if (item.kind === 'camp_hero_vanguard' && p.characterId === 'vanguard') continue;
       if (item.kind === 'camp_hero_dancer' && p.characterId === 'dancer') continue;
       if (item.kind === 'camp_hero_bouncer' && p.characterId === 'bouncer') continue;
+      if (item.kind === 'camp_hero_thief' && p.characterId === 'thief') continue;
       const d = Math.hypot(p.x - item.x, p.y - item.y);
       if (d < bestDist) {
         bestDist = d;
@@ -4250,10 +4593,35 @@ export class GameEngine {
       return;
     }
 
-    if (this.status !== 'PLAYING' && this.status !== 'CAMP') {
+    // In Multiplayer (Co-Op), time does NOT pause while choosing a reward — players can fight or press [Esc] to defer!
+    const liveMultiplayerDraft =
+      this.status === 'CHOOSING_UPGRADE' && this.getCoopPartySize() > 1 && !this.currentStage.isCamp;
+
+    if (this.status !== 'PLAYING' && this.status !== 'CAMP' && !liveMultiplayerDraft) {
       this.updateParticlesAndNumbers(safeDt);
       this.updateCamera(safeDt, tuning, viewportW, viewportH);
       return;
+    }
+
+    if (liveMultiplayerDraft) {
+      // Zero combat/movement input while the reward overlay is open so navigating rewards doesn't move the hero
+      input = {
+        left: false,
+        right: false,
+        up: false,
+        down: false,
+        jumpHeld: false,
+        jumpJustPressed: false,
+        dropJustPressed: false,
+        attackJustPressed: false,
+        attackHeld: false,
+        backdashJustPressed: false,
+        interactJustPressed: false,
+        spellJustPressed: false,
+        itemJustPressed: false,
+        specialItemJustPressed: false,
+        autoAttack: false,
+      };
     }
 
     // Presses made during hit-freeze are latched and replayed on the first live frame (otherwise a
@@ -4340,14 +4708,15 @@ export class GameEngine {
 
     this.updateCrumblingPlatforms(safeDt);
     this.updatePlayer(safeDt, input, tuning);
+    this.updateTrashTraps(safeDt, tuning);
     this.fx.update(safeDt, this.player, this.enemies, tuning, this.currentStage.floorY);
-    if (this.status !== 'PLAYING' && this.status !== 'CAMP') {
+    if (this.status !== 'PLAYING' && this.status !== 'CAMP' && !liveMultiplayerDraft) {
       this.updateCamera(safeDt, tuning, viewportW, viewportH);
       return;
     }
 
     if (!this.currentStage.isCamp) {
-      if (this.status === 'PLAYING') {
+      if (this.status === 'PLAYING' || liveMultiplayerDraft) {
         this.raidElapsedSeconds += safeDt;
         if (this.challengeOn('timer') && this.roomTimeLeft > 0) {
           this.roomTimeLeft = Math.max(0, this.roomTimeLeft - safeDt);
@@ -4368,10 +4737,18 @@ export class GameEngine {
       this.updateHangingBraziers(enemyDt, tuning);
       this.updateSecretWalls(safeDt);
       this.updatePhantomAllies(safeDt, tuning);
+      this.updatePartyFighters(safeDt, tuning);
       this.updatePickups(safeDt, tuning);
       this.updateBossDeathSequences(safeDt);
       this.updateAffinityZones(safeDt, tuning);
       this.checkCombatCollisions(tuning);
+
+      if (this.arenaAutoEntryTimer > 0 && !this.arenaActive) {
+        this.arenaAutoEntryTimer = Math.max(0, this.arenaAutoEntryTimer - safeDt);
+        if (this.arenaAutoEntryTimer <= 0 && this.getCoopPartySize() > 1) {
+          this.enterCoopArena(tuning);
+        }
+      }
 
       // Check ALL Room Bosses defeated -> Energy violently sprouts out of the slain boss & crystallizes into a Floating Relic!
       const bosses = this.enemies.filter((e) => e.isBoss);
@@ -4458,7 +4835,8 @@ export class GameEngine {
     const cdSpeedMult =
       1 +
       p.swiftFootworkLevel * 0.05 +
-      Math.max(0, p.abilitySlotLevels[0] - 1) * 0.03 +
+      p.weaponTechniqueLevel * 0.12 +
+      Math.max(0, p.abilitySlotLevels[0] - 1) * 0.04 +
       this.permAltarBonuses.agility * 0.04 +
       (this.hasBossCharm('paradox_hourglass') ? 0.25 : 0) +
       (this.hasCharmSynergy('neon_paradox') ? 0.18 : 0) +
@@ -4471,6 +4849,7 @@ export class GameEngine {
     if (p.landTimer > 0) p.landTimer = Math.max(0, p.landTimer - dt);
     if (p.ledgeCooldown > 0) p.ledgeCooldown = Math.max(0, p.ledgeCooldown - dt);
     if (p.wallJumpLockTimer > 0) p.wallJumpLockTimer = Math.max(0, p.wallJumpLockTimer - dt);
+    if (p.surfaceDetachCooldown > 0) p.surfaceDetachCooldown = Math.max(0, p.surfaceDetachCooldown - dt);
     if (p.katanaMegaSlashTimer > 0) p.katanaMegaSlashTimer = Math.max(0, p.katanaMegaSlashTimer - dt);
     if (p.monkComboTimer > 0) {
       p.monkComboTimer = Math.max(0, p.monkComboTimer - dt);
@@ -4529,12 +4908,12 @@ export class GameEngine {
       this.minstrelAimAnchor = null;
     }
 
-    // Key 5: Equipped Single Item Slot · Key 6: Equipped Single Special Item Slot
+    // Key 5 (Slot 1) & Key 6 (Slot 2) — dispatches Spell, Item, or Special based on slotModes!
     if (input.itemJustPressed) {
-      this.useItem(p.itemSlots[0], tuning);
+      this.triggerLoadoutSlot(1, input, tuning);
     }
     if (input.specialItemJustPressed) {
-      this.useSpecialItem(tuning);
+      this.triggerLoadoutSlot(2, input, tuning);
     }
 
     if (input.interactJustPressed) {
@@ -5282,11 +5661,9 @@ export class GameEngine {
       }
     }
 
-    // Trigger Equipped Single Spell (Key 4)
+    // Trigger Loadout Slot [4] (Index 0: Spell for most heroes, or Item/Special for Thief!)
     if (input.spellJustPressed) {
-      const abilityId = p.abilitySlots[0];
-      const slotLevel = p.abilitySlotLevels[0];
-      if (this.tryCastAbility(abilityId, slotLevel, input, tuning)) {
+      if (this.triggerLoadoutSlot(0, input, tuning)) {
         return;
       }
     }
@@ -5549,13 +5926,18 @@ export class GameEngine {
       } else if (p.weapon === 'spire_staff') {
         p.attackTotalStartup = (tuning.attackStartupMs / 1000) * 1.15;
         p.attackTimer = p.attackTotalStartup;
+      } else if (p.weapon === 'junk_sling') {
+        p.attackTotalStartup = (tuning.attackStartupMs / 1000) * 0.56;
+        p.attackTimer = p.attackTotalStartup;
+        sound.playWhip(wepEvoTier);
       } else {
         p.attackTotalStartup = tuning.attackStartupMs / 1000;
         p.attackTimer = p.attackTotalStartup;
         sound.playWhip(wepEvoTier);
       }
       const startM = startupMul(p.weapon, evoCombatTier(p, tuning), affFlags(p, tuning), combatTune(tuning));
-      p.attackTotalStartup *= startM * (this.capstone('air') ? 0.75 : 1);
+      const techSpeedMul = 1 / (1 + p.weaponTechniqueLevel * 0.12);
+      p.attackTotalStartup *= startM * techSpeedMul * (this.capstone('air') ? 0.75 : 1);
       p.attackTimer = p.attackTotalStartup;
     }
 
@@ -5583,8 +5965,14 @@ export class GameEngine {
       (this.hasBossCharm('jade_feather_pearl') ? 1.12 : 1.0) *
       (this.hasBossCharm('abyssal_trident_pearl') ? 1.14 : 1.0);
     const giftSpeed = fusionGift(p.combinedElement)?.stat === 'speed' ? (fusionGift(p.combinedElement)?.amount ?? 0) / 100 : 0;
-    let effectiveMoveSpeed = tuning.moveSpeed * cDef.speedMult * (swiftMult + elSpeedBonus + charmSpeedBonus + giftSpeed) * chainSpeedMult;
+    let effectiveMoveSpeed =
+      tuning.moveSpeed *
+      Math.max(0.15, tuning.playerSpeedMult ?? 0.64) *
+      cDef.speedMult *
+      (swiftMult + elSpeedBonus + charmSpeedBonus + giftSpeed) *
+      chainSpeedMult;
     if (p.statusSoakedTimer > 0) effectiveMoveSpeed *= 0.62;
+    if (this.isAssassinationMode()) effectiveMoveSpeed *= 0.5;
     const effectiveJumpForce =
       tuning.jumpForce * cDef.jumpMult * chainJumpMult * charmJumpMult * (1 + this.units('water') * 0.06);
     const maxHeroAirJumps =
@@ -5610,6 +5998,22 @@ export class GameEngine {
           maxLife: 0.22,
         });
       }
+    }
+
+    if (p.surfaceDetachCooldown > 0) {
+      p.surfaceDetachCooldown = Math.max(0, p.surfaceDetachCooldown - dt);
+    }
+    if (p.characterId !== 'thief' && p.surfaceWalkMode !== 'none') {
+      p.surfaceWalkMode = 'none';
+      p.surfaceWalkPlatId = null;
+    }
+
+    // Junky Thief: wall-climbing & upside-down ceiling walking!
+    if (p.characterId === 'thief' && p.surfaceWalkMode !== 'none') {
+      this.updateThiefSurfaceWalk(dt, input, tuning, effectiveMoveSpeed, effectiveJumpForce);
+      p.isHidden = false;
+      if (p.ambushTimer > 0) p.ambushTimer = Math.max(0, p.ambushTimer - dt);
+      return;
     }
 
     if (p.wallJumpLockTimer > 0) {
@@ -5913,6 +6317,17 @@ export class GameEngine {
       p.wallClingDir = 0;
     }
 
+    // Junky Thief: latch onto vertical walls or ceilings/platform undersides!
+    if (
+      p.characterId === 'thief' &&
+      p.surfaceWalkMode === 'none' &&
+      p.surfaceDetachCooldown <= 0 &&
+      !p.ledgeGrabActive &&
+      !p.grapple.active
+    ) {
+      this.tryLatchThiefSurface(moveDir, input, tuning);
+    }
+
     // Update Hiding Spot stealth status
     const inSpot = this.currentStage.hidingSpots.some(
       (spot) =>
@@ -5950,6 +6365,238 @@ export class GameEngine {
         p.vy = 0;
         p.onGround = true;
         p.hitStunTimer = 0.15;
+      }
+    }
+  }
+
+  private tryLatchThiefSurface(moveDir: number, input: InputState, tuning: TuningConfig): void {
+    const p = this.player;
+    const scale = tuning.playerScale;
+    const halfW = (p.baseW * scale) / 2;
+    const h = (p.crouching ? p.crouchBaseH : p.baseH) * scale;
+
+    // 1. Ceiling / Underside of a solid platform (when airborne rising or holding Up near underside)
+    if (!p.onGround && (p.vy <= 120 || input.up)) {
+      for (const plat of this.platforms) {
+        if (plat.oneWay || !this.isPlatformSolid(plat) || plat.id === 'wall-left' || plat.id === 'wall-right') continue;
+        if (plat.w < 44) continue;
+        const undersideY = plat.y + plat.h;
+        const headY = p.y - h;
+        if (
+          p.x > plat.x + 6 &&
+          p.x < plat.x + plat.w - 6 &&
+          headY <= undersideY + 14 &&
+          headY >= undersideY - 22
+        ) {
+          p.surfaceWalkMode = 'ceiling';
+          p.surfaceWalkPlatId = plat.id;
+          p.y = undersideY + h;
+          p.vx = 0;
+          p.vy = 0;
+          p.onGround = false;
+          p.crouching = false;
+          p.jumpCutApplied = true;
+          this.spawnSparkles(p.x, undersideY + 3, 6, '#a3e635', '#fef08a', 0.65);
+          return;
+        }
+      }
+    }
+
+    // 2. Vertical Wall face (pushing toward wall or holding Up while touching a tall solid surface)
+    for (const plat of this.platforms) {
+      if (plat.oneWay || !this.isPlatformSolid(plat) || plat.h < 42) continue;
+      const vertOverlap = p.y - 6 > plat.y && p.y - h + 6 < plat.y + plat.h;
+      if (!vertOverlap) continue;
+      const touchingRightWall = Math.abs(p.x + halfW - plat.x) <= 8;
+      const touchingLeftWall = Math.abs(p.x - halfW - (plat.x + plat.w)) <= 8;
+
+      if (touchingRightWall && (moveDir > 0 || (input.up && !p.onGround))) {
+        p.surfaceWalkMode = 'wall_right';
+        p.surfaceWalkPlatId = plat.id;
+        p.x = plat.x - halfW;
+        p.facing = 1;
+        p.vx = 0;
+        p.vy = 0;
+        p.onGround = false;
+        p.crouching = false;
+        this.spawnSparkles(plat.x - 2, p.y - h * 0.5, 6, '#a3e635', '#fef08a', 0.65);
+        return;
+      }
+      if (touchingLeftWall && (moveDir < 0 || (input.up && !p.onGround))) {
+        p.surfaceWalkMode = 'wall_left';
+        p.surfaceWalkPlatId = plat.id;
+        p.x = plat.x + plat.w + halfW;
+        p.facing = -1;
+        p.vx = 0;
+        p.vy = 0;
+        p.onGround = false;
+        p.crouching = false;
+        this.spawnSparkles(plat.x + plat.w + 2, p.y - h * 0.5, 6, '#a3e635', '#fef08a', 0.65);
+        return;
+      }
+    }
+  }
+
+  private updateThiefSurfaceWalk(
+    dt: number,
+    input: InputState,
+    tuning: TuningConfig,
+    effectiveMoveSpeed: number,
+    effectiveJumpForce: number
+  ): void {
+    const p = this.player;
+    const scale = tuning.playerScale;
+    const halfW = (p.baseW * scale) / 2;
+    const h = p.baseH * scale;
+    const plat = this.platforms.find((pl) => pl.id === p.surfaceWalkPlatId && this.isPlatformSolid(pl));
+    if (!plat) {
+      p.surfaceWalkMode = 'none';
+      p.surfaceWalkPlatId = null;
+      return;
+    }
+
+    const climbSpeed = effectiveMoveSpeed * 0.92;
+    const moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const moveY = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+
+    if (p.surfaceWalkMode === 'ceiling') {
+      const undersideY = plat.y + plat.h;
+      p.y = undersideY + h;
+      p.vy = 0;
+      p.onGround = false;
+      p.crouching = false;
+      if (moveX !== 0) {
+        p.facing = moveX > 0 ? 1 : -1;
+        p.vx = moveX * climbSpeed;
+        p.x += p.vx * dt;
+      } else {
+        p.vx = 0;
+      }
+
+      // Drop off ceiling with Jump or Down
+      if (p.jumpBufferTimer > 0 || input.dropJustPressed || (input.down && !input.up)) {
+        p.surfaceWalkMode = 'none';
+        p.surfaceWalkPlatId = null;
+        p.surfaceDetachCooldown = 0.22;
+        p.jumpBufferTimer = 0;
+        p.vy = 110;
+        sound.playJump();
+        return;
+      }
+
+      // Wrap around corners onto the side walls of the same platform if tall enough, otherwise detach
+      if (p.x < plat.x + 2) {
+        if (plat.h >= 42) {
+          p.surfaceWalkMode = 'wall_right';
+          p.x = plat.x - halfW;
+          p.y = Math.min(plat.y + plat.h, undersideY + h * 0.5);
+          p.facing = 1;
+        } else {
+          p.surfaceWalkMode = 'none';
+          p.surfaceWalkPlatId = null;
+          p.surfaceDetachCooldown = 0.16;
+        }
+        return;
+      }
+      if (p.x > plat.x + plat.w - 2) {
+        if (plat.h >= 42) {
+          p.surfaceWalkMode = 'wall_left';
+          p.x = plat.x + plat.w + halfW;
+          p.y = Math.min(plat.y + plat.h, undersideY + h * 0.5);
+          p.facing = -1;
+        } else {
+          p.surfaceWalkMode = 'none';
+          p.surfaceWalkPlatId = null;
+          p.surfaceDetachCooldown = 0.16;
+        }
+        return;
+      }
+      return;
+    }
+
+    // Wall walking ('wall_left' = wall on player's left; 'wall_right' = wall on player's right)
+    const wallDir = p.surfaceWalkMode === 'wall_right' ? 1 : -1;
+    p.x = wallDir === 1 ? plat.x - halfW : plat.x + plat.w + halfW;
+    p.vx = 0;
+    p.onGround = false;
+    p.crouching = false;
+
+    // Jump off wall OR push directly away from wall
+    if (p.jumpBufferTimer > 0) {
+      const kickDir = (-wallDir) as 1 | -1;
+      p.surfaceWalkMode = 'none';
+      p.surfaceWalkPlatId = null;
+      p.surfaceDetachCooldown = 0.2;
+      p.jumpBufferTimer = 0;
+      p.vy = -effectiveJumpForce * 0.96;
+      p.vx = kickDir * effectiveMoveSpeed * 1.1;
+      p.facing = kickDir;
+      p.jumpCutApplied = false;
+      sound.playJump();
+      this.spawnSparkles(p.x - kickDir * 8, p.y - h * 0.5, 7, '#a3e635', '#ffffff', 0.75);
+      return;
+    }
+    if (moveX === -wallDir && moveY === 0) {
+      p.surfaceWalkMode = 'none';
+      p.surfaceWalkPlatId = null;
+      p.surfaceDetachCooldown = 0.18;
+      p.facing = (-wallDir) as 1 | -1;
+      p.vx = -wallDir * effectiveMoveSpeed * 0.8;
+      return;
+    }
+
+    // Walk up or down the wall surface with W/S (or hold toward wall + W/S)
+    if (moveY !== 0) {
+      p.vy = moveY * climbSpeed;
+      p.y += p.vy * dt;
+    } else {
+      p.vy = 0;
+    }
+
+    // Reached top edge of wall -> cleanly mantle onto the top of the platform!
+    if (p.y - h * 0.35 < plat.y && plat.id !== 'wall-left' && plat.id !== 'wall-right') {
+      p.surfaceWalkMode = 'none';
+      p.surfaceWalkPlatId = null;
+      p.surfaceDetachCooldown = 0.16;
+      p.y = plat.y;
+      p.x = wallDir === 1 ? plat.x + halfW + 4 : plat.x + plat.w - halfW - 4;
+      p.vx = 0;
+      p.vy = 0;
+      p.onGround = true;
+      return;
+    }
+    // Clamp against world top
+    if (p.y - h < 24) {
+      p.y = 24 + h;
+      p.vy = 0;
+    }
+
+    // Reached bottom of wall: if platform has a ceiling underside, wrap onto ceiling; if touching floor below, step onto floor!
+    for (const floor of this.platforms) {
+      if (floor === plat || !this.isPlatformSolid(floor)) continue;
+      if (p.x + halfW > floor.x + 2 && p.x - halfW < floor.x + floor.w - 2) {
+        if (p.y >= floor.y - 4 && p.y <= floor.y + 18 && moveY >= 0) {
+          p.surfaceWalkMode = 'none';
+          p.surfaceWalkPlatId = null;
+          p.surfaceDetachCooldown = 0.16;
+          p.y = floor.y;
+          p.vy = 0;
+          p.onGround = true;
+          return;
+        }
+      }
+    }
+    if (p.y - h > plat.y + plat.h - 4) {
+      if (plat.w >= 44 && plat.id !== 'wall-left' && plat.id !== 'wall-right') {
+        p.surfaceWalkMode = 'ceiling';
+        p.y = plat.y + plat.h + h;
+        p.x = wallDir === 1 ? plat.x + 12 : plat.x + plat.w - 12;
+        p.facing = wallDir;
+        p.vy = 0;
+      } else {
+        p.surfaceWalkMode = 'none';
+        p.surfaceWalkPlatId = null;
+        p.surfaceDetachCooldown = 0.18;
       }
     }
   }
@@ -6346,7 +6993,6 @@ export class GameEngine {
         p.minstrelVaultTimer = 0;
         p.minstrelDanceTimer = 0.72 + evoTier * 0.14;
         p.minstrelDanceTickTimer = 0.02;
-        p.invulnTimer = Math.max(p.invulnTimer, 0.56 + evoTier * 0.14);
         p.crouching = false;
         p.vy = Math.min(p.vy, -120);
         sound.playWhip(evoTier);
@@ -6888,11 +7534,149 @@ export class GameEngine {
         this.spawnDamageNumber(cx, p.y - h - 18, 'RICOCHET NOVA!', '#e879f9', 1.14);
         return true;
       }
+
+      case 'junk_sling': {
+        // Junky Thief [3]: TRASHY TRAP (2s CD) — drops a random scrap trap that detonates in 2.0s & can Assassinate!
+        p.weaponSkillCooldown = wDef.skillCooldown;
+        const wLv = Math.max(1, p.weaponPowerLevel);
+        const variant = Math.floor(Math.random() * 4);
+        const trapY = p.surfaceWalkMode === 'ceiling' ? p.y - h * 0.25 : p.y - 10;
+        const trapNames = ['RUST MINE', 'SPRING JAW', 'CANISTER BOMB', 'JUNK C4'];
+        this.trashTraps.push({
+          id: this.nextTrashTrapId++,
+          x: p.x + p.facing * 12,
+          y: trapY,
+          vx: 0,
+          vy: p.surfaceWalkMode === 'ceiling' ? 60 : -45,
+          timer: 2.0,
+          maxTimer: 2.0,
+          variant,
+          powerLevel: wLv,
+          surfaceMode: p.surfaceWalkMode,
+          detonated: false,
+        });
+        sound.playArmorBlock();
+        this.spawnSparkles(p.x + p.facing * 12, trapY, 10, '#a3e635', '#f59e0b', 0.9);
+        this.spawnDamageNumber(p.x, p.y - h - 14, `${trapNames[variant]} (2s)`, '#a3e635', 0.95);
+        return false;
+      }
     }
     } finally {
       this.castingWeaponSkill = false;
     }
     return false;
+  }
+
+  private triggerLoadoutSlot(slotIndex: 0 | 1 | 2, input: InputState, tuning: TuningConfig): boolean {
+    const p = this.player;
+    const mode = p.slotModes[slotIndex];
+    const slotLv = this.getSlotLevel(slotIndex);
+    if (mode === 'spell') {
+      const abId = p.abilitySlots[slotIndex];
+      return this.tryCastAbility(abId, slotLv, input, tuning);
+    }
+    if (mode === 'item') {
+      const itemId = p.itemSlots[slotIndex];
+      this.useItem(itemId, tuning, slotLv);
+      return false;
+    }
+    const specId = p.specialItemSlots[slotIndex] ?? p.specialItemSlot;
+    this.useSpecialItem(tuning, specId, slotLv);
+    return false;
+  }
+
+  private updateTrashTraps(dt: number, tuning: TuningConfig): void {
+    const p = this.player;
+    const wEvo = this.getWeaponEvoTier();
+    for (let i = this.trashTraps.length - 1; i >= 0; i--) {
+      const trap = this.trashTraps[i];
+      trap.timer -= dt;
+
+      // Apply gravity so traps dropped from walls/ceilings fall cleanly onto platforms below!
+      const prevY = trap.y;
+      trap.vy = Math.min(680, trap.vy + tuning.gravity * 0.72 * dt);
+      trap.y += trap.vy * dt;
+      for (const plat of this.platforms) {
+        if (!this.isPlatformSolid(plat)) continue;
+        if (trap.x >= plat.x + 2 && trap.x <= plat.x + plat.w - 2) {
+          if (trap.vy >= 0 && prevY <= plat.y + 8 && trap.y >= plat.y) {
+            trap.y = plat.y;
+            trap.vy = 0;
+            break;
+          }
+        }
+      }
+
+      if (Math.random() < (trap.timer < 0.65 ? 0.65 : 0.22)) {
+        this.particles.push({
+          x: trap.x + (Math.random() - 0.5) * 14,
+          y: trap.y - 8,
+          vx: (Math.random() - 0.5) * 45,
+          vy: -30 - Math.random() * 45,
+          size: trap.timer < 0.65 ? 3.2 : 2.2,
+          color: trap.timer < 0.65 ? '#ef4444' : '#f59e0b',
+          life: 0.22,
+          maxLife: 0.22,
+          kind: 'sparkle',
+          rotation: Math.random() * Math.PI,
+        });
+      }
+
+      if (trap.timer <= 0) {
+        const blastR = 144 + wEvo * 28 + p.weaponTechniqueLevel * 12;
+        sound.playExplosion(wEvo >= 1);
+        this.triggerShake(7.5 + wEvo * 1.5, 0.22);
+        this.shockwaves.push({
+          x: trap.x,
+          y: trap.y - 12,
+          radius: 12,
+          maxRadius: blastR,
+          color: '#a3e635',
+          life: 0.3,
+          maxLife: 0.3,
+        });
+        this.shockwaves.push({
+          x: trap.x,
+          y: trap.y - 12,
+          radius: 8,
+          maxRadius: blastR * 0.65,
+          color: '#f97316',
+          life: 0.22,
+          maxLife: 0.22,
+        });
+        this.spawnSparkles(trap.x, trap.y - 14, 24 + wEvo * 6, '#f97316', '#a3e635', 1.35);
+
+        let trapAssassinated = false;
+        for (const enemy of this.enemies) {
+          if (enemy.dead) continue;
+          const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
+          if (Math.hypot(enemy.x - trap.x, ey - (trap.y - 12)) <= blastR + enemy.baseW * tuning.enemyScale * 0.35) {
+            const canTrapAssassinate =
+              (!enemy.alerted || ((enemy.blindTimer ?? 0) > 0 && !enemy.isBoss)) &&
+              (!enemy.isBoss || this.isAssassinationMode());
+            if (canTrapAssassinate) trapAssassinated = true;
+            enemy.blindTimer = Math.max(enemy.blindTimer ?? 0, 1.2);
+            this.handlePlayerHitEnemy(enemy, tuning, 'weapon', trap.powerLevel, {
+              bonusDamage: 2 + wEvo * 2,
+              guardBreak: true,
+              kbX: 250,
+              kbY: 190,
+              stun: 0.65,
+              dirX: enemy.x >= trap.x ? 1 : -1,
+              forceAssassinate: canTrapAssassinate,
+            });
+          }
+        }
+        this.spawnDamageNumber(
+          trap.x,
+          trap.y - 36,
+          trapAssassinated ? 'TRAP ASSASSINATION!' : 'SCRAP BOOM!',
+          trapAssassinated ? '#fde047' : '#a3e635',
+          trapAssassinated ? 1.22 : 1.05
+        );
+        this.trashTraps.splice(i, 1);
+      }
+    }
   }
 
   private findMinstrelWhipAnchor(
@@ -6935,9 +7719,9 @@ export class GameEngine {
       if (dist < 44 || dist > maxRange) return;
       if (excludePrev && Math.hypot(ax - p.minstrelZipX, ay - p.minstrelZipY) < 64) return;
       const dot = (dx * aimX + dy * aimY) / dist;
-      const minDot = hasExplicitDir ? 0.25 : 0.05;
+      const minDot = hasExplicitDir ? 0.44 : 0.05;
       if (dot < minDot) return;
-      const score = dot * 320 + bonus - Math.abs(dist - 195) * 0.28;
+      const score = dot * (hasExplicitDir ? 440 : 320) + bonus - Math.abs(dist - 195) * 0.28;
       if (!bestFound || score > bestScore) {
         bestFound = true;
         bestX = ax;
@@ -7044,7 +7828,6 @@ export class GameEngine {
     p.crouching = false;
     p.onGround = false;
     p.facing = anchor.x >= p.x ? 1 : -1;
-    p.invulnTimer = Math.max(p.invulnTimer, 0.24);
     this.afterimageAccum = 0;
 
     // If latching onto a Hanging Brazier, snap its chain immediately!
@@ -7066,8 +7849,7 @@ export class GameEngine {
     const scale = tuning.playerScale;
     const weaponLv = 1 + p.weaponDamageBonus;
 
-    // 100% INVULNERABLE while in whip-zip slow-motion!
-    p.invulnTimer = Math.max(p.invulnTimer, 0.16);
+    // Minstrel is NOT immune while zipping — only immune when throwing herself (Vault Throw)!
     p.minstrelZipTimer -= dt;
 
     // Exit 1: Press [3] (Special Ability) -> Encore Waltz dance!
@@ -7077,20 +7859,62 @@ export class GameEngine {
       return;
     }
 
-    // Exit 2: Press [2] / Space (Jump) -> Throw herself forward-upward! Hits deal dmg & bounce back!
+    // Exit 2: Press [2] / Space (Jump) -> PRECISION SELF-THROW! (Only immune during this throw; assassinates unaware foes!)
     if (input.jumpJustPressed) {
-      const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      if (moveDir !== 0) p.facing = moveDir > 0 ? 1 : -1;
+      const rawX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const rawY = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+      const hasAim = rawX !== 0 || rawY !== 0;
+      if (rawX !== 0) p.facing = rawX > 0 ? 1 : -1;
+
+      // Build crisp aimed vector (8-way precision + subtle lock-on assist along aim ray)
+      let dirX = hasAim ? rawX : p.facing * 0.88;
+      let dirY = hasAim ? rawY : -0.48;
+      const norm = Math.hypot(dirX, dirY) || 1;
+      dirX /= norm;
+      dirY /= norm;
+
+      // Fine target-lock assist onto any enemy tightly aligned with the player's aimed throw vector!
+      const pyMid = p.y - p.baseH * scale * 0.5;
+      let lockedTarget: Enemy | null = null;
+      let bestLockScore = -Infinity;
+      for (const e of this.enemies) {
+        if (e.dead) continue;
+        const ex = e.x;
+        const ey = e.y - e.baseH * tuning.enemyScale * 0.52;
+        const edx = ex - p.x;
+        const edy = ey - pyMid;
+        const dist = Math.hypot(edx, edy);
+        if (dist < 28 || dist > 390) continue;
+        const dot = (edx * dirX + edy * dirY) / dist;
+        if (dot > 0.9) {
+          const score = dot * 300 - dist * 0.25 + (!e.alerted ? 55 : 0);
+          if (score > bestLockScore) {
+            bestLockScore = score;
+            lockedTarget = e;
+          }
+        }
+      }
+      if (lockedTarget) {
+        const edx = lockedTarget.x - p.x;
+        const edy = lockedTarget.y - lockedTarget.baseH * tuning.enemyScale * 0.52 - pyMid;
+        const dist = Math.hypot(edx, edy) || 1;
+        dirX = edx / dist;
+        dirY = edy / dist;
+        if (Math.abs(edx) > 6) p.facing = edx >= 0 ? 1 : -1;
+      }
+
+      const throwSpeed = 530;
       p.minstrelZipActive = false;
-      p.minstrelVaultTimer = 0.54;
+      p.minstrelVaultTimer = 0.52;
       p.minstrelVaultHitIds.clear();
-      p.vx = p.facing * 440;
-      p.vy = -385;
+      p.vx = dirX * throwSpeed;
+      // Gentle arc lift when throwing horizontally so she stays dead-on target
+      p.vy = dirY * throwSpeed - (Math.abs(dirY) < 0.25 ? 78 : 0);
       p.onGround = false;
-      p.invulnTimer = Math.max(p.invulnTimer, 0.22);
+      p.invulnTimer = Math.max(p.invulnTimer, 0.14);
       p.jumpBufferTimer = 0;
       sound.playJump();
-      this.spawnSparkles(p.x, p.y - p.baseH * scale * 0.5, 14, '#f472b6', '#fef08a', 1.15);
+      this.spawnSparkles(p.x, pyMid, 16, '#f472b6', '#fef08a', 1.2);
       return;
     }
 
@@ -7137,7 +7961,6 @@ export class GameEngine {
       p.vx = p.facing * 175;
       p.vy = targetY >= this.currentStage.floorY - 12 ? -145 : -255;
       p.airJumpsRemaining = 1;
-      p.invulnTimer = Math.max(p.invulnTimer, 0.2);
       return;
     }
 
@@ -7179,6 +8002,11 @@ export class GameEngine {
     const weaponLv = 1 + p.weaponDamageBonus;
     p.minstrelVaultTimer = Math.max(0, p.minstrelVaultTimer - dt);
 
+    // Minstrel's ONLY immunity window: while actively throwing herself!
+    if (p.minstrelVaultTimer > 0) {
+      p.invulnTimer = Math.max(p.invulnTimer, 0.08);
+    }
+
     // Can re-whip [1] or Encore Waltz [3] mid-vault!
     if (input.backdashJustPressed && p.weaponSkillCooldown <= 0) {
       p.minstrelVaultTimer = 0;
@@ -7191,6 +8019,15 @@ export class GameEngine {
         return;
       }
     }
+
+    // Crisp mid-throw micro-steering & reduced gravity drop for pinpoint landing accuracy!
+    const steerX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (steerX !== 0) {
+      p.vx += steerX * 280 * dt;
+      p.vx = Math.max(-560, Math.min(560, p.vx));
+      p.facing = steerX > 0 ? 1 : -1;
+    }
+    p.vy -= tuning.gravity * 0.28 * dt;
 
     this.afterimageAccum += dt;
     if (this.afterimageAccum >= 0.03) {
@@ -7209,7 +8046,7 @@ export class GameEngine {
     const prevVx = p.vx;
     this.applyPlayerPhysics(dt, tuning, false);
 
-    // Hit an enemy -> Deal throw-impact damage AND bounce back a little with i-frames!
+    // Hit an enemy -> Assassinate if unaware (incl. unaware boss in Assassination Mode!), deal impact & bounce!
     const vaultRect: Rect = {
       x: p.x - p.baseW * scale * 0.85,
       y: p.y - p.baseH * scale * 1.05,
@@ -7220,8 +8057,24 @@ export class GameEngine {
       if (enemy.dead || p.minstrelVaultHitIds.has(enemy.id)) continue;
       if (rectsOverlap(vaultRect, this.getEnemyRect(enemy, tuning.enemyScale))) {
         p.minstrelVaultHitIds.add(enemy.id);
-        p.invulnTimer = Math.max(p.invulnTimer, 0.38);
-        this.handlePlayerHitEnemy(enemy, tuning, 'weapon', weaponLv + 1);
+        const canStealthThrow =
+          !enemy.alerted &&
+          tuning.assassinationEnabled &&
+          (!enemy.isBoss || this.isAssassinationMode());
+        // Brief bounce-off grace so contact frame doesn't hurt her on impact
+        p.invulnTimer = Math.max(p.invulnTimer, 0.18);
+        this.handlePlayerHitEnemy(
+          enemy,
+          tuning,
+          'weapon',
+          weaponLv + 1,
+          canStealthThrow
+            ? {
+                forceAssassinate: true,
+                callout: enemy.isBoss ? 'RIBBON BOSS ASSASSINATION!' : 'SILK AMBUSH!',
+              }
+            : undefined
+        );
         const bounceDir = p.x <= enemy.x ? -1 : 1;
         p.vx = bounceDir * 245;
         p.vy = -330;
@@ -7230,7 +8083,9 @@ export class GameEngine {
         sound.playJump();
         this.triggerShake(5.5, 0.14);
         this.spawnSparkles(p.x, p.y - p.baseH * scale * 0.5, 16, '#fde047', '#ec4899', 1.25);
-        this.spawnDamageNumber(p.x, p.y - p.baseH * scale - 14, 'BOUNCE!', '#f472b6', 0.95);
+        if (!canStealthThrow) {
+          this.spawnDamageNumber(p.x, p.y - p.baseH * scale - 14, 'BOUNCE!', '#f472b6', 0.95);
+        }
         return;
       }
     }
@@ -7262,7 +8117,7 @@ export class GameEngine {
 
     p.minstrelDanceTimer = Math.max(0, p.minstrelDanceTimer - dt);
     p.minstrelDanceTickTimer -= dt;
-    p.invulnTimer = Math.max(p.invulnTimer, 0.12);
+    // No full-body immunity during Encore Waltz (ribbon ring still deflects projectiles!)
 
     const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     if (steer !== 0) {
@@ -7435,77 +8290,127 @@ export class GameEngine {
 
     const scale = tuning.playerScale;
     const h = (p.crouching ? p.crouchBaseH : p.baseH) * scale;
-    const flatBonus = this.getSpellFlatBonus(slotLevel);
-    const spellEvo = this.getSpellEvoTier(slotLevel);
+    const resonance = this.getWizardSpellResonance(abilityId);
+    const effectiveSlotLv = slotLevel + (resonance - 1) * 5;
+    const flatBonus = this.getSpellFlatBonus(effectiveSlotLv);
+    const spellEvo = this.getSpellEvoTier(effectiveSlotLv);
+    const resDmgMult = resonance >= 3 ? 1.55 : resonance === 2 ? 1.25 : 1.0;
+    const resRadiusMult = resonance >= 3 ? 1.4 : resonance === 2 ? 1.2 : 1.0;
 
     p.mp -= def.manaCost;
     p.abilityCooldowns[abilityId] = def.cooldown;
 
+    if (resonance >= 2) {
+      this.shockwaves.push({
+        x: p.x,
+        y: p.y - h * 0.55,
+        radius: 10,
+        maxRadius: resonance >= 3 ? 140 : 95,
+        color: resonance >= 3 ? '#f472b6' : '#a78bfa',
+        life: 0.28,
+        maxLife: 0.28,
+      });
+      this.spawnSparkles(
+        p.x,
+        p.y - h * 0.55,
+        resonance >= 3 ? 28 : 16,
+        resonance >= 3 ? '#f472b6' : '#818cf8',
+        '#fef08a',
+        resonance >= 3 ? 1.45 : 1.15
+      );
+      this.spawnDamageNumber(
+        p.x,
+        p.y - h - 30,
+        resonance >= 3 ? 'TRI-OVERCHARGE x3!' : 'TWIN RESONANCE x2!',
+        resonance >= 3 ? '#f472b6' : '#c084fc',
+        resonance >= 3 ? 1.22 : 1.08
+      );
+    }
+
     switch (abilityId) {
       case 'fireball': {
-        const vy = input.up ? -130 : 0;
-        // Every 5 upgrades evolves volley count: Base = 1, Awakened (5+) = 2 Twin, Mythic (10+) = 3 Triple!
+        const vy = input.up ? -135 : 0;
+        // High-impact blazing cannonball; Evolutions escalate to Twin -> Triple -> Quintuple Hellfire Volley!
         const offsets =
-          spellEvo >= 2
-            ? [-16 * scale, 0, 16 * scale]
-            : spellEvo >= 1
-              ? [-11 * scale, 11 * scale]
-              : [0];
+          spellEvo >= 3
+            ? [-24 * scale, -12 * scale, 0, 12 * scale, 24 * scale]
+            : spellEvo >= 2
+              ? [-18 * scale, 0, 18 * scale]
+              : spellEvo >= 1
+                ? [-12 * scale, 12 * scale]
+                : [0];
         for (const dy of offsets) {
           this.projectiles.push({
             id: this.nextProjectileId++,
             x: p.x + p.facing * 20 * scale,
             y: p.y - h * 0.58 + dy,
-            vx: p.facing * (510 + spellEvo * 65 + Math.min(80, flatBonus * 12)),
-            vy: vy + (spellEvo >= 2 ? dy * 1.4 : 0),
-            radius: 9 + spellEvo * 3.5 + Math.min(4, flatBonus * 0.6),
+            vx: p.facing * (590 + spellEvo * 75 + Math.min(110, flatBonus * 14)),
+            vy: vy + (spellEvo >= 2 ? dy * 1.15 : 0),
+            radius: (11 + spellEvo * 4 + Math.min(5, flatBonus * 0.7)) * resRadiusMult,
             fromEnemy: false,
-            damage: 2 + flatBonus,
-            life: 1.5 + spellEvo * 0.2,
+            damage: Math.round((3 + flatBonus) * resDmgMult),
+            life: 1.85 + spellEvo * 0.25,
             rotation: 0,
             kind: 'fireball',
-            slotLevel,
+            slotLevel: effectiveSlotLv,
+            resonanceTier: resonance,
           });
         }
         sound.playFireball(spellEvo);
+        this.triggerShake(4.5 + spellEvo * 1.5, 0.14);
         this.spawnSparkles(
           p.x + p.facing * 18 * scale,
           p.y - h * 0.58,
-          8 + spellEvo * 8,
+          12 + spellEvo * 10,
           spellEvo >= 2 ? '#fde047' : '#f97316',
           '#fef08a',
-          0.85 + spellEvo * 0.3
+          1.0 + spellEvo * 0.35
         );
         return false;
       }
 
       case 'dash_attack': {
-        p.dashAttackTimer = 0.27 + spellEvo * 0.07;
-        p.dashAttackLevel = slotLevel;
+        p.dashAttackTimer = 0.34 + spellEvo * 0.08 + (resonance - 1) * 0.05;
+        p.dashAttackLevel = effectiveSlotLv;
         p.dashAttackHitIds.clear();
         p.attackState = 'idle';
         p.crouching = false;
-        p.invulnTimer = Math.max(p.invulnTimer, p.dashAttackTimer + spellEvo * 0.08);
+        p.invulnTimer = Math.max(p.invulnTimer, p.dashAttackTimer + 0.14 + spellEvo * 0.1);
         this.afterimageAccum = 0;
         sound.playWhip(spellEvo);
+        const burstR = (105 + spellEvo * 42) * resRadiusMult;
+        this.shockwaves.push({
+          x: p.x,
+          y: p.y - h * 0.5,
+          radius: 12,
+          maxRadius: burstR,
+          color: '#f43f5e',
+          life: 0.26,
+          maxLife: 0.26,
+        });
         if (spellEvo >= 1) {
-          this.shockwaves.push({
-            x: p.x,
-            y: p.y - h * 0.5,
-            radius: 10,
-            maxRadius: 85 + spellEvo * 30,
-            color: '#f43f5e',
-            life: 0.22,
-            maxLife: 0.22,
+          this.projectiles.push({
+            id: this.nextProjectileId++,
+            x: p.x + p.facing * 24 * scale,
+            y: p.y - h * 0.55,
+            vx: p.facing * (660 + spellEvo * 80),
+            vy: 0,
+            radius: 18 + spellEvo * 5,
+            fromEnemy: false,
+            damage: Math.round((3 + flatBonus) * resDmgMult),
+            life: 0.7 + spellEvo * 0.14,
+            rotation: 0,
+            kind: 'katana_wave',
+            slotLevel: effectiveSlotLv,
           });
         }
         return true;
       }
 
       case 'grapple': {
-        const dirX = input.up ? p.facing * 0.14 : p.facing * 0.7;
-        const dirY = input.up ? -0.99 : -0.71;
-        const speed = 1080 + spellEvo * 140;
+        const dirX = input.up ? p.facing * 0.14 : p.facing * 0.72;
+        const dirY = input.up ? -0.99 : -0.69;
+        const speed = 1220 + spellEvo * 165;
         p.grapple = {
           active: true,
           phase: 'extending',
@@ -7513,9 +8418,9 @@ export class GameEngine {
           y: p.y - h * 0.62,
           vx: dirX * speed,
           vy: dirY * speed,
-          maxLength: 360 + spellEvo * 70 + Math.min(60, flatBonus * 12),
-          timer: 0.55,
-          slotLevel,
+          maxLength: (460 + spellEvo * 95 + Math.min(90, flatBonus * 14)) * resRadiusMult,
+          timer: 0.62,
+          slotLevel: effectiveSlotLv,
         };
         p.attackState = 'idle';
         p.crouching = false;
@@ -7525,21 +8430,28 @@ export class GameEngine {
 
       case 'gas_bomb': {
         const vxList =
-          spellEvo >= 2 ? [210, 290, 370] : spellEvo >= 1 ? [230, 325] : [270];
+          spellEvo >= 3
+            ? [170, 250, 330, 410]
+            : spellEvo >= 2
+              ? [195, 295, 395]
+              : spellEvo >= 1
+                ? [220, 345]
+                : [285];
         for (const vxMag of vxList) {
           this.projectiles.push({
             id: this.nextProjectileId++,
             x: p.x + p.facing * 14 * scale,
             y: p.y - h * 0.72,
             vx: p.facing * vxMag,
-            vy: -350 - spellEvo * 25,
-            radius: 7 + spellEvo * 2,
+            vy: -365 - spellEvo * 30,
+            radius: (8 + spellEvo * 2.5) * resRadiusMult,
             fromEnemy: false,
             damage: 0,
-            life: 2.0,
+            life: 2.2,
             rotation: 0,
             kind: 'gas_flask',
-            slotLevel,
+            slotLevel: effectiveSlotLv,
+            resonanceTier: resonance,
           });
         }
         sound.playGasBreak(spellEvo);
@@ -7547,39 +8459,50 @@ export class GameEngine {
       }
 
       case 'fire_weapon': {
-        p.fireWeaponLevel = slotLevel;
-        p.fireWeaponTimer = 8.0 + (slotLevel - 1) * 2.2;
+        p.fireWeaponLevel = effectiveSlotLv;
+        p.fireWeaponTimer = 11.0 + (effectiveSlotLv - 1) * 2.4;
         sound.playBuff(spellEvo);
-        this.spawnSparkles(p.x, p.y - h * 0.5, 14 + spellEvo * 10, '#f97316', '#fef08a', 0.95 + spellEvo * 0.3);
-        if (spellEvo >= 1) {
-          this.shockwaves.push({
-            x: p.x,
-            y: p.y - h * 0.5,
-            radius: 12,
-            maxRadius: 110 + spellEvo * 35,
-            color: '#fb923c',
-            life: 0.28,
-            maxLife: 0.28,
-          });
+        const igniteR = (145 + spellEvo * 44) * resRadiusMult;
+        this.spawnSparkles(p.x, p.y - h * 0.5, 20 + spellEvo * 12, '#f97316', '#fef08a', 1.1 + spellEvo * 0.35);
+        this.shockwaves.push({
+          x: p.x,
+          y: p.y - h * 0.5,
+          radius: 12,
+          maxRadius: igniteR,
+          color: '#fb923c',
+          life: 0.3,
+          maxLife: 0.3,
+        });
+        for (const enemy of this.enemies) {
+          if (enemy.dead) continue;
+          const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
+          if (Math.hypot(enemy.x - p.x, ey - (p.y - h * 0.5)) <= igniteR) {
+            this.applyBurn(enemy, 4.5 + spellEvo * 1.2);
+            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+              bonusDamage: Math.round((1 + spellEvo) * resDmgMult),
+              kbX: 210,
+              stun: 0.45,
+              dirX: enemy.x >= p.x ? 1 : -1,
+            });
+          }
         }
         this.spawnDamageNumber(
           p.x,
           p.y - h - 14,
-          spellEvo >= 2 ? 'SUPERNOVA BLADE!' : spellEvo >= 1 ? 'SOLAR OVERDRIVE!' : `FIRE WEAPON LV ${slotLevel}`,
+          spellEvo >= 2 ? 'SUPERNOVA BLADE!' : spellEvo >= 1 ? 'SOLAR OVERDRIVE!' : `FIRE WEAPON LV ${effectiveSlotLv}`,
           '#fb923c',
-          0.95 + spellEvo * 0.15
+          1.02 + spellEvo * 0.15
         );
-        this.chipNearby(tuning, p.x, p.y - h * 0.5, 96 + spellEvo * 16, 1);
         return false;
       }
 
       case 'cinder_palm': {
-        // Open-palm thrust: a cone of ash and embers with a huge shove (great for pit kills).
-        p.monkPalmTimer = 0.26;
+        // Massive shockwave gale: wide long-arc blast with huge shove, guard-break, burn, & projectile wipe!
+        p.monkPalmTimer = 0.28;
         p.attackState = 'idle';
         p.crouching = false;
-        const coneW = (118 + spellEvo * 34 + Math.min(40, flatBonus * 6)) * scale;
-        const coneH = p.baseH * scale * (1.25 + spellEvo * 0.15);
+        const coneW = (175 + spellEvo * 52 + Math.min(70, flatBonus * 8)) * scale * resRadiusMult;
+        const coneH = p.baseH * scale * (1.55 + spellEvo * 0.22);
         const box: Rect = {
           x: p.facing === 1 ? p.x : p.x - coneW,
           y: p.y - coneH * 0.92,
@@ -7590,22 +8513,30 @@ export class GameEngine {
         const palmY = p.y - h * 0.58;
         sound.playMonkFist(2, spellEvo);
         sound.playBackdash(spellEvo);
-        this.triggerShake(7 + spellEvo * 2, 0.18);
-        this.hitstopTimer = Math.max(this.hitstopTimer, 0.045);
-        this.shockwaves.push({ x: palmX, y: palmY, radius: 6, maxRadius: 58 + spellEvo * 20, color: '#a8a29e', life: 0.2, maxLife: 0.2 });
-        for (let i = 0; i < 26 + spellEvo * 12; i++) {
-          const spread = (Math.random() - 0.5) * 0.9;
-          const spd = 260 + Math.random() * 360;
-          const ember = Math.random() < 0.35;
+        this.triggerShake(8.5 + spellEvo * 2.5, 0.22);
+        this.hitstopTimer = Math.max(this.hitstopTimer, 0.055);
+        this.shockwaves.push({
+          x: palmX,
+          y: palmY,
+          radius: 8,
+          maxRadius: (86 + spellEvo * 32) * resRadiusMult,
+          color: '#fb923c',
+          life: 0.26,
+          maxLife: 0.26,
+        });
+        for (let i = 0; i < 32 + spellEvo * 16; i++) {
+          const spread = (Math.random() - 0.5) * 1.0;
+          const spd = 320 + Math.random() * 440;
+          const ember = Math.random() < 0.48;
           this.particles.push({
             x: palmX,
-            y: palmY + (Math.random() - 0.5) * 14,
+            y: palmY + (Math.random() - 0.5) * 18,
             vx: p.facing * Math.cos(spread) * spd,
-            vy: Math.sin(spread) * spd * 0.7,
-            size: ember ? 2.5 : 3 + Math.random() * 3,
+            vy: Math.sin(spread) * spd * 0.72,
+            size: ember ? 3.0 : 3.5 + Math.random() * 3.5,
             color: ember ? '#ea580c' : Math.random() < 0.5 ? '#78716c' : '#d6d3d1',
-            life: 0.32,
-            maxLife: 0.32,
+            life: 0.38,
+            maxLife: 0.38,
             kind: ember ? 'ember' : 'dust',
             rotation: 0,
           });
@@ -7613,19 +8544,38 @@ export class GameEngine {
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           if (rectsOverlap(box, this.getEnemyRect(enemy, tuning.enemyScale))) {
-            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, {
-              kbX: 470,
-              kbY: 190,
+            this.applyBurn(enemy, 3.5 + spellEvo * 1.0);
+            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+              bonusDamage: Math.round((2 + spellEvo * 2) * resDmgMult),
+              kbX: 560 + spellEvo * 70,
+              kbY: 230,
               dirX: p.facing,
-              stun: 0.7,
+              stun: 0.9 + spellEvo * 0.25,
               guardBreak: true,
             });
           }
         }
+        // Evo I+ also fires a rolling seismic cinder wave across the ground!
+        if (spellEvo >= 1) {
+          this.projectiles.push({
+            id: this.nextProjectileId++,
+            x: palmX,
+            y: p.y - 8,
+            vx: p.facing * (480 + spellEvo * 70),
+            vy: 0,
+            radius: 18 + spellEvo * 4,
+            fromEnemy: false,
+            damage: Math.round((3 + flatBonus) * resDmgMult),
+            life: 0.85 + spellEvo * 0.16,
+            rotation: 0,
+            kind: 'player_quake',
+            slotLevel: effectiveSlotLv,
+          });
+        }
         for (let i = this.projectiles.length - 1; i >= 0; i--) {
           const proj = this.projectiles[i];
           if (proj.fromEnemy && proj.x >= box.x && proj.x <= box.x + box.w && proj.y >= box.y && proj.y <= box.y + box.h) {
-            this.spawnSparkles(proj.x, proj.y, 6, '#a8a29e', '#ffffff', 0.7);
+            this.spawnSparkles(proj.x, proj.y, 7, '#fb923c', '#ffffff', 0.8);
             this.projectiles.splice(i, 1);
           }
         }
@@ -7633,41 +8583,42 @@ export class GameEngine {
       }
 
       case 'venom_needles': {
-        // Assassin spell: a fan of poisoned needles (more every 5 levels), tinted by the active Affinity.
+        // Wide razor-fan of toxic piercing needles; Evolutions launch huge storm volleys!
         const el = this.getWizardElement();
-        const count = Math.min(7, 3 + spellEvo * 2);
-        const speed = 660;
+        const count = Math.min(11, 5 + spellEvo * 2);
+        const speed = 780 + spellEvo * 65;
         for (let i = 0; i < count; i++) {
-          const ang = (i - (count - 1) / 2) * 0.13;
+          const ang = (i - (count - 1) / 2) * 0.11;
           this.projectiles.push({
             id: this.nextProjectileId++,
             x: p.x + p.facing * 20 * scale,
             y: p.y - h * 0.6,
             vx: p.facing * Math.cos(ang) * speed,
-            vy: Math.sin(ang) * speed + (input.up ? -60 : 0),
-            radius: 5,
+            vy: Math.sin(ang) * speed + (input.up ? -70 : 0),
+            radius: 6 + spellEvo,
             fromEnemy: false,
-            damage: 1,
-            life: 0.62 + spellEvo * 0.08,
+            damage: Math.max(2, Math.round((2 + Math.floor(flatBonus * 0.6)) * resDmgMult)),
+            life: 0.92 + spellEvo * 0.15,
             rotation: 0,
             kind: 'venom_needle',
-            slotLevel,
+            slotLevel: effectiveSlotLv,
             color: el.root ? el.c1 : '#65a30d',
+            pierce: spellEvo >= 1,
             hitIds: [],
           });
         }
         p.assassinThrowTimer = 0.26;
         sound.playVenomNeedles(spellEvo);
-        this.spawnSparkles(p.x + p.facing * 22 * scale, p.y - h * 0.6, 6, '#4d7c0f', '#bef264', 0.7);
+        this.spawnSparkles(p.x + p.facing * 22 * scale, p.y - h * 0.6, 10 + spellEvo * 4, '#4d7c0f', '#bef264', 0.9);
         return false;
       }
 
       case 'chain_storm': {
-        // Lightning leaps between nearby foes, in the colour of the active Affinity.
+        // Long-range storm arc leaping across whole rooms, shocking & paralyzing foes!
         const el = this.getWizardElement();
-        const maxTargets = 3 + spellEvo + (slotLevel >= 4 ? 1 : 0);
-        const firstRange = 360 * scale;
-        const hopRange = 230 * scale;
+        const maxTargets = 4 + spellEvo * 2 + (effectiveSlotLv >= 4 ? 1 : 0);
+        const firstRange = (540 + spellEvo * 80) * scale * resRadiusMult;
+        const hopRange = (320 + spellEvo * 55) * scale * resRadiusMult;
         const eScale = tuning.enemyScale;
         const hit: Enemy[] = [];
         let px = p.x + p.facing * 20 * scale;
@@ -7695,8 +8646,8 @@ export class GameEngine {
             y2: by,
             color: el.c1,
             secondaryColor: el.c2,
-            life: 0.34,
-            maxLife: 0.34,
+            life: 0.42,
+            maxLife: 0.42,
             seed: Math.random() * 100,
           });
           hit.push(best);
@@ -7704,142 +8655,161 @@ export class GameEngine {
           py = by;
         }
         if (hit.length === 0) {
-          // Nothing in reach: refund and fizzle so the cast is never wasted.
           p.mp += def.manaCost;
           p.abilityCooldowns[abilityId] = 0.2;
           this.spawnSparkles(p.x + p.facing * 20 * scale, p.y - h * 0.82, 8, el.c1, '#e0e7ff', 0.6);
           this.spawnDamageNumber(p.x, p.y - h - 12, 'NO TARGET', el.c1, 0.8);
           return false;
         }
-        p.wizardCastTimer = 0.3;
+        p.wizardCastTimer = 0.32;
         sound.playElementalProc('storm');
         sound.playWizardBolt(spellEvo, true);
-        this.triggerShake(5 + spellEvo * 2, 0.16);
-        this.triggerImpactFlash(el.c1, 0.16, p.x, p.y - h * 0.6, 1.0, 0.14);
+        this.triggerShake(6.5 + spellEvo * 2.5, 0.2);
+        this.triggerImpactFlash(el.c1, 0.2, p.x, p.y - h * 0.6, 1.15, 0.16);
         for (const enemy of hit) {
-          this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, { kbX: 80, stun: 0.6, dirX: enemy.x >= p.x ? 1 : -1 });
+          const ey = enemy.y - (enemy.baseH * eScale) / 2;
+          if (spellEvo >= 1) {
+            this.shockwaves.push({
+              x: enemy.x,
+              y: ey,
+              radius: 8,
+              maxRadius: (66 + spellEvo * 24) * resRadiusMult,
+              color: el.c1,
+              life: 0.24,
+              maxLife: 0.24,
+            });
+          }
+          this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+            bonusDamage: Math.round((2 + spellEvo * 2) * resDmgMult),
+            kbX: 120,
+            stun: 0.85 + spellEvo * 0.25,
+            guardBreak: true,
+            dirX: enemy.x >= p.x ? 1 : -1,
+          });
         }
         return false;
       }
 
       case 'ricochet_snare': {
-        // Ranger starter spell: weighted green snare bola that pierces, binds & stuns foes in a razor burst!
+        // Long-range piercing snare volley + wide front-cone root, stun & chill!
         const ox = p.x + p.facing * 20 * scale;
         const oy = p.y - h * 0.56;
-        const count = spellEvo >= 2 ? 3 : spellEvo >= 1 ? 2 : 1;
+        const count = spellEvo >= 2 ? 5 : spellEvo >= 1 ? 3 : 2;
         for (let i = 0; i < count; i++) {
-          const spread = (i - (count - 1) / 2) * 0.16;
-          const spd = 620 + spellEvo * 55;
+          const spread = (i - (count - 1) / 2) * 0.14;
+          const spd = 720 + spellEvo * 70;
           this.projectiles.push({
             id: this.nextProjectileId++,
             x: ox,
             y: oy,
             vx: p.facing * Math.cos(spread) * spd,
             vy: Math.sin(spread) * spd + (input.up ? -90 : 0),
-            radius: 10 + spellEvo * 2,
+            radius: 11 + spellEvo * 2.5,
             fromEnemy: false,
-            damage: 2 + flatBonus,
-            life: 1.05 + spellEvo * 0.15,
+            damage: Math.round((3 + flatBonus) * resDmgMult),
+            life: 1.35 + spellEvo * 0.2,
             rotation: 0,
             kind: 'crossbow_bolt',
             color: '#10b981',
             color2: '#a7f3d0',
             pierce: true,
             hitIds: [],
-            slotLevel,
+            slotLevel: effectiveSlotLv,
           });
         }
-        // Also immediately snare-bind nearby enemies in front cone for crisp CC feel!
-        const snareRange = 220 + spellEvo * 45;
+        const snareRange = (310 + spellEvo * 70) * resRadiusMult;
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           const dx = (enemy.x - p.x) * p.facing;
           const dy = Math.abs(enemy.y - p.y);
-          if (dx >= -15 && dx <= snareRange && dy <= 95) {
-            enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, 1.1 + spellEvo * 0.25);
-            enemy.chillTimer = Math.max(enemy.chillTimer ?? 0, 2.5);
-            this.spawnSparkles(enemy.x, enemy.y - enemy.baseH * tuning.enemyScale * 0.5, 10, '#10b981', '#d1fae5', 0.9);
+          if (dx >= -25 && dx <= snareRange && dy <= 125) {
+            enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, 1.45 + spellEvo * 0.4);
+            enemy.chillTimer = Math.max(enemy.chillTimer ?? 0, 3.6 + spellEvo * 0.8);
+            this.spawnSparkles(enemy.x, enemy.y - enemy.baseH * tuning.enemyScale * 0.5, 12, '#10b981', '#d1fae5', 1.0);
           }
         }
         sound.playGrapple(spellEvo);
-        this.spawnSparkles(ox, oy, 14, '#10b981', '#fef08a', 1.0);
-        this.spawnDamageNumber(p.x, p.y - h - 14, 'SNARE BOLA!', '#34d399', 0.95);
+        this.spawnSparkles(ox, oy, 16, '#10b981', '#fef08a', 1.1);
+        this.spawnDamageNumber(p.x, p.y - h - 14, 'SNARE BOLA!', '#34d399', 1.0);
         return false;
       }
 
       case 'aegis_slam': {
-        // Vanguard starter spell: +1 Armor Shield + twin iron shockwaves left & right staggering enemies!
-        p.armorShield = Math.min(4, p.armorShield + 1 + (spellEvo >= 2 ? 1 : 0));
-        p.armorTimer = Math.max(p.armorTimer, 14 + spellEvo * 4);
-        const radius = 148 + spellEvo * 32;
+        // Battle Fortress: +2 Armor Shields + giant staggering nova + long-range twin seismic waves!
+        const shieldAdd = 2 + (spellEvo >= 1 ? 1 : 0) + (resonance >= 2 ? 1 : 0);
+        p.armorShield = Math.min(6, p.armorShield + shieldAdd);
+        p.armorTimer = Math.max(p.armorTimer, 18 + spellEvo * 5);
+        p.invulnTimer = Math.max(p.invulnTimer, 0.35 + spellEvo * 0.12);
+        const radius = (188 + spellEvo * 44) * resRadiusMult;
         const cx = p.x;
         const cy = p.y - h * 0.35;
         sound.playArmorBlock();
         sound.playHammerBoom();
-        this.triggerShake(7.5 + spellEvo * 1.5, 0.22);
+        this.triggerShake(8.5 + spellEvo * 2, 0.24);
         this.shockwaves.push({
           x: cx,
           y: cy,
           radius: 14,
           maxRadius: radius,
           color: '#38bdf8',
-          life: 0.3,
-          maxLife: 0.3,
+          life: 0.34,
+          maxLife: 0.34,
         });
         for (const dir of [-1, 1] as const) {
           this.projectiles.push({
             id: this.nextProjectileId++,
             x: cx + dir * 24,
             y: p.y - 14,
-            vx: dir * (390 + spellEvo * 50),
+            vx: dir * (460 + spellEvo * 65),
             vy: 0,
-            radius: 18 + spellEvo * 3,
+            radius: 22 + spellEvo * 5,
             fromEnemy: false,
-            damage: 2 + flatBonus,
-            life: 0.55 + spellEvo * 0.12,
+            damage: Math.round((3 + flatBonus) * resDmgMult),
+            life: 0.8 + spellEvo * 0.18,
             rotation: 0,
             kind: 'player_quake',
             color: '#38bdf8',
             color2: '#e0f2fe',
             pierce: true,
             hitIds: [],
-            slotLevel,
+            slotLevel: effectiveSlotLv,
           });
         }
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
           if (Math.hypot(enemy.x - cx, ey - cy) <= radius) {
-            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, {
-              kbX: 300,
-              kbY: 210,
-              stun: 0.85,
+            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+              bonusDamage: Math.round((2 + spellEvo * 2) * resDmgMult),
+              kbX: 360,
+              kbY: 240,
+              stun: 1.15 + spellEvo * 0.25,
               guardBreak: true,
               dirX: enemy.x >= cx ? 1 : -1,
             });
           }
         }
-        this.spawnSparkles(cx, cy, 22, '#38bdf8', '#ffffff', 1.2);
-        this.spawnDamageNumber(p.x, p.y - h - 14, 'AEGIS SLAM (+1 ARMOR)', '#38bdf8', 1.0);
+        this.spawnSparkles(cx, cy, 28, '#38bdf8', '#ffffff', 1.3);
+        this.spawnDamageNumber(p.x, p.y - h - 14, `AEGIS SLAM (+${shieldAdd} ARMOR)`, '#38bdf8', 1.08);
         return false;
       }
 
       case 'solar_bloom': {
-        // Blade-Dancer starter spell: radiant sun-ring AoE slicing & igniting nearby enemies!
+        // Huge blinding radiant sun-ring AoE + scorching fire + Evo solar flare waves!
         const cx = p.x;
         const cy = p.y - h * 0.52;
-        const radius = 158 + spellEvo * 32;
+        const radius = (210 + spellEvo * 48) * resRadiusMult;
         sound.playKatanaSlash(spellEvo);
         sound.playFireball(spellEvo);
-        this.triggerShake(6.5, 0.2);
+        this.triggerShake(8 + spellEvo * 1.5, 0.24);
         this.shockwaves.push({
           x: cx,
           y: cy,
-          radius: 12,
+          radius: 14,
           maxRadius: radius,
           color: '#fbbf24',
-          life: 0.3,
-          maxLife: 0.3,
+          life: 0.34,
+          maxLife: 0.34,
         });
         this.shockwaves.push({
           x: cx,
@@ -7847,220 +8817,266 @@ export class GameEngine {
           radius: 8,
           maxRadius: radius * 0.65,
           color: '#f97316',
-          life: 0.22,
-          maxLife: 0.22,
+          life: 0.24,
+          maxLife: 0.24,
         });
-        this.spawnSparkles(cx, cy, 28 + spellEvo * 8, '#fbbf24', '#fef08a', 1.35);
+        this.spawnSparkles(cx, cy, 36 + spellEvo * 12, '#fbbf24', '#fef08a', 1.5);
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
-          if (Math.hypot(enemy.x - cx, ey - cy) <= radius + 12) {
-            enemy.burnTimer = Math.max(enemy.burnTimer ?? 0, 3.6 + spellEvo * 0.6);
-            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, {
-              bonusDamage: 1,
-              kbX: 220,
-              kbY: 160,
-              stun: 0.45,
+          if (Math.hypot(enemy.x - cx, ey - cy) <= radius + 16) {
+            this.applyBurn(enemy, 4.5 + spellEvo * 1.0);
+            enemy.blindTimer = Math.max(enemy.blindTimer ?? 0, 1.5 + spellEvo * 0.4);
+            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+              bonusDamage: Math.round((3 + spellEvo * 2) * resDmgMult),
+              kbX: 280,
+              kbY: 200,
+              stun: 0.65 + spellEvo * 0.18,
+              guardBreak: true,
               dirX: enemy.x >= cx ? 1 : -1,
             });
           }
         }
-        this.spawnDamageNumber(p.x, p.y - h - 14, 'SOLAR BLOOM!', '#fbbf24', 1.04);
+        if (spellEvo >= 1) {
+          for (const dir of [-1, 1] as const) {
+            this.projectiles.push({
+              id: this.nextProjectileId++,
+              x: cx + dir * 24,
+              y: cy,
+              vx: dir * (560 + spellEvo * 60),
+              vy: 0,
+              radius: 16 + spellEvo * 4,
+              fromEnemy: false,
+              damage: Math.round((2 + flatBonus) * resDmgMult),
+              life: 0.72 + spellEvo * 0.14,
+              rotation: 0,
+              kind: 'katana_wave',
+              slotLevel: effectiveSlotLv,
+            });
+          }
+        }
+        this.spawnDamageNumber(p.x, p.y - h - 14, spellEvo >= 2 ? 'SUPERNOVA BLOOM!' : 'SOLAR BLOOM!', '#fbbf24', 1.12);
         return false;
       }
 
       case 'prism_beam': {
-        // Prism Striker starter spell: instant refracted cyan crystal beam piercing every foe ahead!
-        const beamLen = (420 + spellEvo * 65) * scale;
+        // Screen-spanning hyper-beam that vaporizes armor & projectiles; Evolutions split into Twin / Triple Rays!
+        const beamLen = (620 + spellEvo * 110) * scale * resRadiusMult;
         const ox = p.x + p.facing * 20 * scale;
         const oy = p.y - h * 0.56;
         const endX = ox + p.facing * beamLen;
-        this.elementalArcs.push({
-          kind: 'beam',
-          x1: ox,
-          y1: oy,
-          x2: endX,
-          y2: oy,
-          color: '#22d3ee',
-          secondaryColor: '#e879f9',
-          life: 0.34,
-          maxLife: 0.34,
-          seed: Math.random() * 100,
-        });
+        const yOffsets =
+          spellEvo >= 2 ? [-32 * scale, 0, 32 * scale] : spellEvo >= 1 ? [-18 * scale, 18 * scale] : [0];
+        for (const dy of yOffsets) {
+          this.elementalArcs.push({
+            kind: 'beam',
+            x1: ox,
+            y1: oy + dy,
+            x2: endX,
+            y2: oy + dy,
+            color: '#22d3ee',
+            secondaryColor: '#e879f9',
+            life: 0.42,
+            maxLife: 0.42,
+            seed: Math.random() * 100,
+          });
+        }
         sound.playParry(false);
         sound.playWizardBolt(spellEvo, true);
-        this.triggerShake(6.5, 0.18);
-        this.spawnSparkles(ox, oy, 16, '#22d3ee', '#ffffff', 1.15);
+        this.triggerShake(8.5 + spellEvo * 2, 0.22);
+        this.spawnSparkles(ox, oy, 22 + spellEvo * 8, '#22d3ee', '#ffffff', 1.3);
         const minX = Math.min(ox, endX);
         const maxX = Math.max(ox, endX);
-        const halfH = (34 + spellEvo * 8) * scale;
+        const halfH = (48 + spellEvo * 16) * scale * resRadiusMult;
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
           const ew = (enemy.baseW * tuning.enemyScale) / 2;
-          if (enemy.x + ew >= minX && enemy.x - ew <= maxX && Math.abs(ey - oy) <= halfH + (enemy.baseH * tuning.enemyScale) * 0.45) {
-            this.spawnSparkles(enemy.x, ey, 12, '#67e8f9', '#e879f9', 1.05);
-            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, {
-              bonusDamage: 1 + spellEvo,
-              kbX: 250,
-              stun: 0.55,
+          if (enemy.x + ew >= minX && enemy.x - ew <= maxX && Math.abs(ey - oy) <= halfH + (enemy.baseH * tuning.enemyScale) * 0.5) {
+            this.spawnSparkles(enemy.x, ey, 16, '#67e8f9', '#e879f9', 1.2);
+            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+              bonusDamage: Math.round((3 + spellEvo * 2) * resDmgMult),
+              kbX: 300,
+              stun: 0.75 + spellEvo * 0.2,
               guardBreak: true,
               dirX: p.facing,
             });
           }
         }
-        this.spawnDamageNumber(p.x, p.y - h - 14, 'PRISM BEAM!', '#22d3ee', 1.05);
+        // Vaporize enemy projectiles along beam path
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const proj = this.projectiles[i];
+          if (proj.fromEnemy && proj.x >= minX && proj.x <= maxX && Math.abs(proj.y - oy) <= halfH) {
+            this.spawnSparkles(proj.x, proj.y, 5, '#67e8f9', '#ffffff', 0.7);
+            this.projectiles.splice(i, 1);
+          }
+        }
+        this.spawnDamageNumber(p.x, p.y - h - 14, spellEvo >= 2 ? 'TRIPLE PRISM RAY!' : 'PRISM BEAM!', '#22d3ee', 1.12);
         return false;
       }
 
       case 'frost_nova': {
-        // Forge-exclusive spell: Glacial Nova freezing all nearby enemies; bonus shatter damage to chilled foes!
+        // Huge Glacial Nova deep-freezing entire rooms & shattering chilled foes!
         const cx = p.x;
         const cy = p.y - h * 0.5;
-        const radius = 172 + spellEvo * 34;
+        const radius = (225 + spellEvo * 52) * resRadiusMult;
         sound.playElementalProc('water');
-        this.triggerShake(6.5, 0.2);
+        this.triggerShake(8 + spellEvo * 1.5, 0.24);
         this.shockwaves.push({
           x: cx,
           y: cy,
-          radius: 12,
+          radius: 14,
           maxRadius: radius,
           color: '#7dd3fc',
-          life: 0.34,
-          maxLife: 0.34,
+          life: 0.38,
+          maxLife: 0.38,
         });
-        this.spawnSparkles(cx, cy, 30 + spellEvo * 10, '#7dd3fc', '#ffffff', 1.35);
+        this.spawnSparkles(cx, cy, 40 + spellEvo * 14, '#7dd3fc', '#ffffff', 1.5);
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
-          if (Math.hypot(enemy.x - cx, ey - cy) <= radius + 10) {
+          if (Math.hypot(enemy.x - cx, ey - cy) <= radius + 16) {
             const wasChilled = (enemy.chillTimer ?? 0) > 0;
-            enemy.chillTimer = Math.max(enemy.chillTimer ?? 0, 4.2 + spellEvo * 0.8);
-            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, {
-              bonusDamage: wasChilled ? 3 + spellEvo : 1,
-              kbX: 160,
-              stun: 0.75 + spellEvo * 0.2,
+            enemy.chillTimer = Math.max(enemy.chillTimer ?? 0, 5.5 + spellEvo * 1.2);
+            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+              bonusDamage: Math.round((wasChilled ? 5 + spellEvo * 3 : 2 + spellEvo) * resDmgMult),
+              kbX: 210,
+              stun: 1.2 + spellEvo * 0.35,
+              guardBreak: true,
               dirX: enemy.x >= cx ? 1 : -1,
             });
           }
         }
-        this.spawnDamageNumber(p.x, p.y - h - 14, 'GLACIAL NOVA!', '#7dd3fc', 1.08);
+        this.spawnDamageNumber(p.x, p.y - h - 14, spellEvo >= 2 ? 'ABSOLUTE ZERO!' : 'GLACIAL NOVA!', '#7dd3fc', 1.15);
         return false;
       }
 
       case 'phantom_blades': {
-        // Forge-exclusive spell: summons a fan of 5 spectral purple daggers that pierce rapidly!
-        const count = 5 + spellEvo * 2;
+        // Huge piercing fan of 7 -> 11 -> 15 spectral blades!
+        const count = 7 + spellEvo * 3;
         const ox = p.x + p.facing * 20 * scale;
         const oy = p.y - h * 0.62;
-        const spd = 720 + spellEvo * 50;
+        const spd = 820 + spellEvo * 70;
         for (let i = 0; i < count; i++) {
-          const spread = (i - (count - 1) / 2) * 0.14;
+          const spread = (i - (count - 1) / 2) * 0.11;
           this.projectiles.push({
             id: this.nextProjectileId++,
             x: ox,
-            y: oy + (i - (count - 1) / 2) * 5,
+            y: oy + (i - (count - 1) / 2) * 4,
             vx: p.facing * Math.cos(spread) * spd,
             vy: Math.sin(spread) * spd + (input.up ? -85 : 0),
-            radius: 7,
+            radius: 8 + spellEvo,
             fromEnemy: false,
-            damage: Math.max(1, 1 + Math.floor(flatBonus * 0.75)),
-            life: 0.75 + spellEvo * 0.12,
+            damage: Math.max(2, Math.round((2 + Math.floor(flatBonus * 0.85)) * resDmgMult)),
+            life: 1.05 + spellEvo * 0.16,
             rotation: Math.atan2(Math.sin(spread) * spd, p.facing * Math.cos(spread) * spd),
             kind: 'crossbow_bolt',
             color: '#c084fc',
             color2: '#f5d0fe',
             pierce: true,
             hitIds: [],
-            slotLevel,
+            slotLevel: effectiveSlotLv,
           });
         }
         sound.playVenomNeedles(spellEvo);
-        this.spawnSparkles(ox, oy, 18, '#c084fc', '#ffffff', 1.1);
-        this.spawnDamageNumber(p.x, p.y - h - 14, 'PHANTOM BLADES!', '#c084fc', 1.02);
+        this.spawnSparkles(ox, oy, 24, '#c084fc', '#ffffff', 1.25);
+        this.spawnDamageNumber(p.x, p.y - h - 14, 'PHANTOM BLADES!', '#c084fc', 1.08);
         return false;
       }
 
       case 'meteor_call': {
-        // Forge-exclusive spell: calls a blazing meteor directly onto the nearest enemy ahead!
-        let target: Enemy | null = null;
-        let bestScore = Infinity;
-        for (const e of this.enemies) {
-          if (e.dead) continue;
-          const d = Math.hypot(e.x - p.x, e.y - p.y);
-          if (d > 520) continue;
-          const frontBias = (e.x - p.x) * p.facing >= -20 ? 0.65 : 1.4;
-          if (d * frontBias < bestScore) {
-            bestScore = d * frontBias;
-            target = e;
-          }
-        }
-        const tx = target ? target.x : Math.max(60, Math.min(this.currentStage.worldWidth - 60, p.x + p.facing * 200));
-        const ty = target ? target.y - 16 : p.y - 16;
-        const blastR = 148 + spellEvo * 32;
-        this.elementalArcs.push({
-          kind: 'beam',
-          x1: tx - p.facing * 90,
-          y1: Math.max(20, ty - 340),
-          x2: tx,
-          y2: ty,
-          color: '#ef4444',
-          secondaryColor: '#fde047',
-          life: 0.4,
-          maxLife: 0.4,
-          seed: Math.random() * 100,
-        });
+        // Cataclysmic orbital meteor strike! Evolutions rain Twin -> Triple Meteors!
+        const strikeCount = spellEvo >= 2 ? 3 : spellEvo >= 1 ? 2 : 1;
+        const candidates = this.enemies
+          .filter((e) => !e.dead && Math.hypot(e.x - p.x, e.y - p.y) <= 680)
+          .sort((a, b) => {
+            const da = Math.hypot(a.x - p.x, a.y - p.y) * ((a.x - p.x) * p.facing >= -20 ? 0.6 : 1.4);
+            const db = Math.hypot(b.x - p.x, b.y - p.y) * ((b.x - p.x) * p.facing >= -20 ? 0.6 : 1.4);
+            return da - db;
+          });
+        const blastR = (182 + spellEvo * 44) * resRadiusMult;
         sound.playHammerBoom();
         sound.playFireball(Math.max(1, spellEvo));
-        this.triggerShake(9.5 + spellEvo * 2, 0.3);
-        this.shockwaves.push({
-          x: tx,
-          y: ty,
-          radius: 16,
-          maxRadius: blastR,
-          color: '#ef4444',
-          life: 0.36,
-          maxLife: 0.36,
-        });
-        this.shockwaves.push({
-          x: tx,
-          y: ty,
-          radius: 10,
-          maxRadius: blastR * 0.6,
-          color: '#fef08a',
-          life: 0.24,
-          maxLife: 0.24,
-        });
-        this.spawnSparkles(tx, ty, 38, '#ef4444', '#fde047', 1.55);
-        for (const enemy of this.enemies) {
-          if (enemy.dead) continue;
-          const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
-          if (Math.hypot(enemy.x - tx, ey - ty) <= blastR + 12) {
-            enemy.burnTimer = Math.max(enemy.burnTimer ?? 0, 4.5);
-            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, {
-              bonusDamage: 3 + spellEvo * 2,
-              kbX: 310,
-              kbY: 260,
-              stun: 0.9,
-              guardBreak: true,
-              dirX: enemy.x >= tx ? 1 : -1,
-            });
+        this.triggerShake(11 + spellEvo * 2.5, 0.34);
+
+        for (let s = 0; s < strikeCount; s++) {
+          const target = candidates[s] ?? candidates[0] ?? null;
+          const offsetX = s === 0 ? 0 : (s % 2 === 1 ? 1 : -1) * 110;
+          const tx = target
+            ? Math.max(60, Math.min(this.currentStage.worldWidth - 60, target.x + (candidates[s] ? 0 : offsetX)))
+            : Math.max(60, Math.min(this.currentStage.worldWidth - 60, p.x + p.facing * (210 + s * 95)));
+          const ty = target ? target.y - 16 : p.y - 16;
+
+          this.elementalArcs.push({
+            kind: 'beam',
+            x1: tx - p.facing * 105,
+            y1: Math.max(20, ty - 380),
+            x2: tx,
+            y2: ty,
+            color: '#ef4444',
+            secondaryColor: '#fde047',
+            life: 0.45,
+            maxLife: 0.45,
+            seed: Math.random() * 100,
+          });
+          this.shockwaves.push({
+            x: tx,
+            y: ty,
+            radius: 18,
+            maxRadius: blastR,
+            color: '#ef4444',
+            life: 0.4,
+            maxLife: 0.4,
+          });
+          this.shockwaves.push({
+            x: tx,
+            y: ty,
+            radius: 10,
+            maxRadius: blastR * 0.62,
+            color: '#fef08a',
+            life: 0.26,
+            maxLife: 0.26,
+          });
+          this.spawnSparkles(tx, ty, 44, '#ef4444', '#fde047', 1.65);
+
+          for (const enemy of this.enemies) {
+            if (enemy.dead) continue;
+            const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
+            if (Math.hypot(enemy.x - tx, ey - ty) <= blastR + 18) {
+              this.applyBurn(enemy, 5.5 + spellEvo);
+              this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+                bonusDamage: Math.round((5 + spellEvo * 3) * resDmgMult),
+                kbX: 350,
+                kbY: 290,
+                stun: 1.15 + spellEvo * 0.2,
+                guardBreak: true,
+                dirX: enemy.x >= tx ? 1 : -1,
+              });
+            }
+          }
+          if (s === 0) {
+            this.spawnDamageNumber(
+              tx,
+              ty - 44,
+              strikeCount >= 3 ? 'METEOR APOCALYPSE!' : strikeCount === 2 ? 'TWIN METEOR!' : 'METEOR CALL!',
+              '#ef4444',
+              1.28
+            );
           }
         }
-        this.spawnDamageNumber(tx, ty - 42, 'METEOR CALL!', '#ef4444', 1.2);
         return false;
       }
 
       case 'blood_siphon': {
-        // Forge-exclusive spell: crimson pulse draining nearby foes and restoring +1 HP!
+        // Wide vampiric crimson pulse draining all nearby foes to restore HP + MP!
         const cx = p.x;
         const cy = p.y - h * 0.52;
-        const radius = 165 + spellEvo * 28;
+        const radius = (220 + spellEvo * 44) * resRadiusMult;
         let drained = 0;
         for (const enemy of this.enemies) {
           if (enemy.dead) continue;
           const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
-          if (Math.hypot(enemy.x - cx, ey - cy) <= radius + 10) {
+          if (Math.hypot(enemy.x - cx, ey - cy) <= radius + 16) {
             drained++;
             this.elementalArcs.push({
               kind: 'lightning',
@@ -8070,14 +9086,15 @@ export class GameEngine {
               y2: cy,
               color: '#be123c',
               secondaryColor: '#fda4af',
-              life: 0.34,
-              maxLife: 0.34,
+              life: 0.38,
+              maxLife: 0.38,
               seed: Math.random() * 100,
             });
-            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLevel, {
-              bonusDamage: 1,
-              kbX: 110,
-              stun: 0.35,
+            this.handlePlayerHitEnemy(enemy, tuning, 'fireball', effectiveSlotLv, {
+              bonusDamage: Math.round((2 + spellEvo * 2) * resDmgMult),
+              kbX: 140,
+              stun: 0.55 + spellEvo * 0.15,
+              guardBreak: true,
               dirX: enemy.x >= cx ? 1 : -1,
             });
           }
@@ -8086,19 +9103,20 @@ export class GameEngine {
         this.shockwaves.push({
           x: cx,
           y: cy,
-          radius: 12,
+          radius: 14,
           maxRadius: radius,
           color: '#be123c',
-          life: 0.3,
-          maxLife: 0.3,
+          life: 0.34,
+          maxLife: 0.34,
         });
-        this.spawnSparkles(cx, cy, 22, '#be123c', '#fda4af', 1.2);
+        this.spawnSparkles(cx, cy, 28, '#be123c', '#fda4af', 1.35);
         if (drained > 0) {
-          const healAmt = spellEvo >= 2 && drained >= 3 ? 2 : 1;
-          p.hp = Math.min(p.maxHp, p.hp + healAmt);
-          this.spawnDamageNumber(p.x, p.y - h - 16, `SIPHON +${healAmt} HP`, '#fb7185', 1.08);
+          const healAmt = Math.min(p.maxHp - p.hp, 1 + (spellEvo >= 1 ? 1 : 0) + (drained >= 3 ? 1 : 0));
+          if (healAmt > 0) p.hp += healAmt;
+          if (spellEvo >= 1 || drained >= 2) p.mp = Math.min(p.maxMp, p.mp + 1);
+          this.spawnDamageNumber(p.x, p.y - h - 16, `SIPHON +${Math.max(1, healAmt)} HP`, '#fb7185', 1.15);
         } else {
-          this.spawnDamageNumber(p.x, p.y - h - 16, 'BLOOD SIPHON', '#be123c', 0.92);
+          this.spawnDamageNumber(p.x, p.y - h - 16, 'BLOOD SIPHON', '#be123c', 0.95);
         }
         return false;
       }
@@ -9433,7 +10451,7 @@ export class GameEngine {
     }
   }
 
-  private useItem(itemId: ItemId, tuning: TuningConfig): void {
+  private useItem(itemId: ItemId, tuning: TuningConfig, slotLevelOverride?: number): void {
     const p = this.player;
     if (p.itemCounts[itemId] <= 0) {
       this.spawnDamageNumber(p.x, p.y - p.baseH * tuning.playerScale - 12, 'EMPTY', '#94a3b8', 0.8);
@@ -9441,69 +10459,114 @@ export class GameEngine {
     }
 
     const h = p.baseH * tuning.playerScale;
+    const isItemMaster = p.characterId === 'thief';
+    const effSlotLv = Math.max(1, slotLevelOverride ?? p.itemSlotLevel);
+    const itemEvo = Math.floor(effSlotLv / 5);
+    const slotBonus = Math.floor((effSlotLv - 1) * 0.65) + itemEvo * 2;
+    const potGift = fusionGift(p.combinedElement)?.stat === 'pot' ? fusionGift(p.combinedElement)!.amount : 0;
+    const freeSipChance = Math.min(
+      0.78,
+      (isItemMaster ? 0.4 : 0) +
+        p.itemExtraUsesBonus * 0.14 +
+        (itemEvo >= 4 ? 0.42 : itemEvo >= 1 ? 0.25 : 0)
+    );
+    const masterMult = isItemMaster ? 1.5 : 1.0;
+    const masterFlat = isItemMaster ? 2 : 0;
+
+    const triggerAscendedItemBonus = () => {
+      if (freeSipChance > 0 && Math.random() < freeSipChance) {
+        p.itemCounts[itemId] += 1;
+        this.spawnDamageNumber(
+          p.x,
+          p.y - h - 30,
+          isItemMaster ? 'ITEM MASTER SAVE!' : 'FREE SIP!',
+          '#a3e635',
+          0.92
+        );
+      }
+      if (p.cursedRelics.includes('bloodglass_chalice') || itemEvo >= 2 || isItemMaster) {
+        p.armorShield += itemEvo >= 5 ? 2 : 1;
+        p.armorTimer = Math.max(p.armorTimer, 12 + itemEvo * 2);
+      }
+      if (itemEvo >= 3) {
+        const ringR = (165 + itemEvo * 32) * (isItemMaster ? 1.25 : 1);
+        this.shockwaves.push({
+          x: p.x,
+          y: p.y - h * 0.5,
+          radius: 12,
+          maxRadius: ringR,
+          color: '#f472b6',
+          life: 0.3,
+          maxLife: 0.3,
+        });
+        this.chipNearby(tuning, p.x, p.y - h * 0.5, ringR, Math.round((3 + itemEvo * 2) * masterMult));
+      }
+      if (itemEvo >= 5) {
+        p.hp = Math.min(p.maxHp, p.hp + 3);
+        p.mp = Math.min(p.maxMp, p.mp + 3);
+      }
+    };
 
     switch (itemId) {
       case 'health_potion': {
-        if (p.hp >= p.maxHp) {
+        if (p.hp >= p.maxHp && itemEvo < 5) {
           this.spawnDamageNumber(p.x, p.y - h - 12, 'HP FULL', '#f87171', 0.8);
           return;
         }
         p.itemCounts[itemId] -= 1;
-        const potGift = fusionGift(p.combinedElement)?.stat === 'pot' ? fusionGift(p.combinedElement)!.amount : 0;
-        const heal = Math.min(2 + p.potionPowerBonus + p.alchemistBeltLevel + potGift, p.maxHp - p.hp);
-        if (p.itemExtraUsesBonus > 0 && Math.random() < Math.min(0.45, p.itemExtraUsesBonus * 0.12)) {
-          p.itemCounts[itemId] += 1;
-        }
+        const rawHeal = Math.round((2 + p.potionPowerBonus + p.alchemistBeltLevel + potGift + slotBonus + masterFlat) * masterMult);
+        const heal = Math.min(rawHeal, p.maxHp - p.hp);
         p.hp += heal;
-        if (p.cursedRelics.includes('bloodglass_chalice')) {
-          p.armorShield += 1;
-          p.armorTimer = Math.max(p.armorTimer, 8);
-        }
+        triggerAscendedItemBonus();
         sound.playBuff();
-        this.spawnSparkles(p.x, p.y - h * 0.5, 12, '#ef4444', '#fecaca', 0.9);
-        this.spawnDamageNumber(p.x, p.y - h - 12, `+${heal} HP`, '#f87171', 1.05);
+        this.spawnSparkles(p.x, p.y - h * 0.5, 14 + itemEvo * 5, '#ef4444', '#fecaca', 0.95 + itemEvo * 0.14);
+        this.spawnDamageNumber(p.x, p.y - h - 12, `+${heal} HP`, '#f87171', 1.08);
         break;
       }
 
       case 'mana_potion': {
-        if (p.mp >= p.maxMp) {
+        if (p.mp >= p.maxMp && itemEvo < 5) {
           this.spawnDamageNumber(p.x, p.y - h - 12, 'MP FULL', '#60a5fa', 0.8);
           return;
         }
         p.itemCounts[itemId] -= 1;
-        const potGift = fusionGift(p.combinedElement)?.stat === 'pot' ? fusionGift(p.combinedElement)!.amount : 0;
-        const gain = Math.min(2 + p.potionPowerBonus + p.alchemistBeltLevel + potGift, p.maxMp - p.mp);
-        if (p.itemExtraUsesBonus > 0 && Math.random() < Math.min(0.45, p.itemExtraUsesBonus * 0.12)) {
-          p.itemCounts[itemId] += 1;
-        }
+        const rawGain = Math.round((2 + p.potionPowerBonus + p.alchemistBeltLevel + potGift + slotBonus + masterFlat) * masterMult);
+        const gain = Math.min(rawGain, p.maxMp - p.mp);
         p.mp = Math.min(p.maxMp, p.mp + gain);
-        if (p.cursedRelics.includes('bloodglass_chalice')) {
-          p.armorShield += 1;
-          p.armorTimer = Math.max(p.armorTimer, 8);
-        }
+        triggerAscendedItemBonus();
         sound.playBuff();
-        this.spawnSparkles(p.x, p.y - h * 0.5, 12, '#3b82f6', '#bfdbfe', 0.9);
-        this.spawnDamageNumber(p.x, p.y - h - 12, `+${gain} MP`, '#60a5fa', 1.05);
+        this.spawnSparkles(p.x, p.y - h * 0.5, 14 + itemEvo * 5, '#3b82f6', '#bfdbfe', 0.95 + itemEvo * 0.14);
+        this.spawnDamageNumber(p.x, p.y - h - 12, `+${gain} MP`, '#60a5fa', 1.08);
         break;
       }
 
       case 'armor_potion': {
         p.itemCounts[itemId] -= 1;
-        p.armorShield = 2 + (p.cursedRelics.includes('bloodglass_chalice') ? 1 : 0);
-        p.armorTimer = 14.0;
+        const shields = Math.round(
+          (2 + Math.ceil(slotBonus * 0.55) + masterFlat + (p.cursedRelics.includes('bloodglass_chalice') ? 1 : 0)) *
+            masterMult
+        );
+        p.armorShield = Math.max(p.armorShield, shields);
+        p.armorTimer = (16.0 + itemEvo * 3.5) * (isItemMaster ? 1.35 : 1);
+        triggerAscendedItemBonus();
         sound.playBuff();
-        this.spawnSparkles(p.x, p.y - h * 0.5, 14, '#cbd5e1', '#ffffff', 0.9);
-        this.spawnDamageNumber(p.x, p.y - h - 12, 'ARMOR +2', '#e2e8f0', 1.05);
+        this.spawnSparkles(p.x, p.y - h * 0.5, 16 + itemEvo * 5, '#cbd5e1', '#ffffff', 0.95 + itemEvo * 0.14);
+        this.spawnDamageNumber(p.x, p.y - h - 12, `ARMOR +${shields}`, '#e2e8f0', 1.08);
         break;
       }
     }
   }
 
-  private useSpecialItem(tuning: TuningConfig): void {
+  private useSpecialItem(
+    tuning: TuningConfig,
+    specialIdOverride?: SpecialItemId,
+    slotLevelOverride?: number
+  ): void {
     const p = this.player;
-    const id = p.specialItemSlot;
+    const id = specialIdOverride ?? p.specialItemSlot;
     const def = SPECIAL_ITEMS[id];
     const h = p.baseH * tuning.playerScale;
+    const isItemMaster = p.characterId === 'thief';
 
     if (p.specialItemCounts[id] <= 0) {
       this.spawnDamageNumber(p.x, p.y - h - 14, 'NO CHARGES', '#94a3b8', 0.85);
@@ -9520,85 +10583,119 @@ export class GameEngine {
       return;
     }
 
+    const effSpecLv = Math.max(1, slotLevelOverride ?? p.specialItemSlotLevel);
+    const specEvo = Math.floor(effSpecLv / 5);
     p.specialItemCounts[id] -= 1;
-    if (p.itemExtraUsesBonus > 0 && Math.random() < Math.min(0.45, p.itemExtraUsesBonus * 0.12)) {
+    const freeSpecChance = Math.min(0.68, (isItemMaster ? 0.4 : 0) + p.itemExtraUsesBonus * 0.14);
+    if (freeSpecChance > 0 && Math.random() < freeSpecChance) {
       p.specialItemCounts[id] += 1;
+      if (isItemMaster) {
+        this.spawnDamageNumber(p.x, p.y - h - 38, 'ITEM MASTER SAVE!', '#a3e635', 0.92);
+      }
     }
-    p.specialItemCooldown = def.cooldown;
-    const itemPower = p.specialItemPowerBonus;
+    p.specialItemCooldown =
+      (def.cooldown * (isItemMaster ? 0.75 : 1.0)) / (1 + (effSpecLv - 1) * 0.06);
+    const itemPower =
+      p.specialItemPowerBonus + Math.floor((effSpecLv - 1) * 1.1) + specEvo * 3 + (isItemMaster ? 3 : 0);
+    const masterDmgMult = isItemMaster ? 1.55 : 1.0;
+    const masterAreaMult = isItemMaster ? 1.45 : 1.0;
+    const radiusBoost = specEvo * 52;
+
+    if (specEvo >= 3) {
+      p.mp = Math.min(p.maxMp, p.mp + 2);
+    }
+    if (specEvo >= 5) {
+      p.armorShield += 2;
+      p.armorTimer = Math.max(p.armorTimer, 14);
+      p.invulnTimer = Math.max(p.invulnTimer, 0.9);
+    }
+    if (specEvo >= 4) {
+      this.shockwaves.push({
+        x: p.x,
+        y: p.y - h * 0.5,
+        radius: 10,
+        maxRadius: (250 + radiusBoost) * masterAreaMult,
+        color: '#fde047',
+        life: 0.34,
+        maxLife: 0.34,
+      });
+    }
 
     if (id === 'smoke_vial') {
-      // SHADOW SMOKE VIAL: Obscuring smoke bomb — instant 3.5s Ambush Stealth + blinds & stuns nearby foes!
-      this.chipNearby(tuning, p.x, p.y - h * 0.5, 120, 1 + itemPower);
-      p.ambushTimer = Math.max(p.ambushTimer, 3.5);
-      p.shadowChainTimer = Math.max(p.shadowChainTimer, 3.5);
-      p.invulnTimer = Math.max(p.invulnTimer, 0.55);
+      // SHADOW SMOKE VIAL: Obscuring smoke bomb — instant Ambush Stealth + blinds & stuns nearby foes!
+      const blastR = (250 + radiusBoost) * masterAreaMult;
+      this.chipNearby(tuning, p.x, p.y - h * 0.5, (150 + radiusBoost) * masterAreaMult, Math.round((3 + itemPower) * masterDmgMult));
+      p.ambushTimer = Math.max(p.ambushTimer, (4.0 + specEvo * 0.85) * (isItemMaster ? 1.35 : 1));
+      p.shadowChainTimer = Math.max(p.shadowChainTimer, (4.0 + specEvo * 0.85) * (isItemMaster ? 1.35 : 1));
+      p.invulnTimer = Math.max(p.invulnTimer, 0.65 + specEvo * 0.16);
       sound.playGasBreak();
-      this.triggerShake(6, 0.2);
+      this.triggerShake(6.5 + specEvo, 0.22);
       this.shockwaves.push({
         x: p.x,
         y: p.y - h * 0.5,
         radius: 14,
-        maxRadius: 210,
-        color: '#94a3b8',
+        maxRadius: blastR,
+        color: specEvo >= 2 ? '#c084fc' : '#94a3b8',
         life: 0.36,
         maxLife: 0.36,
       });
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 28 + specEvo * 6; i++) {
         this.particles.push({
-          x: p.x + (Math.random() - 0.5) * 90,
-          y: p.y - h * 0.5 + (Math.random() - 0.5) * 50,
-          vx: (Math.random() - 0.5) * 140,
-          vy: -30 - Math.random() * 80,
+          x: p.x + (Math.random() - 0.5) * 100,
+          y: p.y - h * 0.5 + (Math.random() - 0.5) * 54,
+          vx: (Math.random() - 0.5) * 150,
+          vy: -30 - Math.random() * 85,
           size: 8 + Math.random() * 10,
           color: i % 2 === 0 ? '#64748b' : '#334155',
-          life: 0.85,
-          maxLife: 0.85,
+          life: 0.9,
+          maxLife: 0.9,
           kind: 'gas',
           rotation: Math.random() * Math.PI,
         });
       }
       for (const enemy of this.enemies) {
         if (enemy.dead) continue;
-        if (Math.hypot(enemy.x - p.x, enemy.y - p.y) <= 230) {
-          enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, enemy.isBoss ? 0.35 : 1.5);
+        if (Math.hypot(enemy.x - p.x, enemy.y - p.y) <= blastR) {
+          enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, enemy.isBoss ? 0.5 : (1.8 + specEvo * 0.35) * masterAreaMult);
+          enemy.blindTimer = Math.max(enemy.blindTimer ?? 0, (3.4 + specEvo * 0.7) * masterAreaMult);
           if (!enemy.isBoss) enemy.alerted = false;
-          this.spawnDamageNumber(enemy.x, enemy.y - 44, 'BLINDED', '#cbd5e1', 0.9);
+          this.spawnDamageNumber(enemy.x, enemy.y - 44, 'BLINDED', '#cbd5e1', 0.92);
         }
       }
-      this.spawnDamageNumber(p.x, p.y - h - 22, 'SMOKE VIAL!', '#cbd5e1', 1.1, 'AMBUSH STEALTH');
+      this.spawnDamageNumber(p.x, p.y - h - 22, 'SMOKE VIAL!', '#cbd5e1', 1.12, specEvo > 0 ? `TIER ${specEvo} STEALTH` : 'AMBUSH STEALTH');
       return;
     }
 
     if (id === 'fire_bomb') {
-      // ALCHEMIST FIRE BOMB: Blazing AoE fire detonation with guard-break & 4s Burn!
-      sound.playExplosion(false);
-      this.triggerShake(10, 0.28);
-      this.triggerImpactFlash('#f97316', 0.42, p.x, p.y - h * 0.5, 1.35, 0.25);
+      // ALCHEMIST FIRE BOMB: Blazing AoE fire detonation with guard-break & Burn!
+      const blastR = (270 + radiusBoost) * masterAreaMult;
+      sound.playExplosion(specEvo >= 2 || isItemMaster);
+      this.triggerShake(11 + specEvo, 0.3);
+      this.triggerImpactFlash('#f97316', 0.44, p.x, p.y - h * 0.5, 1.4 + specEvo * 0.16, 0.26);
       this.shockwaves.push({
         x: p.x,
         y: p.y - h * 0.5,
         radius: 14,
-        maxRadius: 235,
+        maxRadius: blastR,
         color: '#f97316',
-        life: 0.34,
-        maxLife: 0.34,
+        life: 0.36,
+        maxLife: 0.36,
       });
-      this.spawnSparkles(p.x, p.y - h * 0.5, 28, '#f97316', '#fde047', 1.45);
-      this.spawnDamageNumber(p.x, p.y - h - 22, 'FIRE BOMB!', '#fb923c', 1.15, 'AOE BURN');
+      this.spawnSparkles(p.x, p.y - h * 0.5, 32 + specEvo * 8, '#f97316', '#fde047', 1.55 + specEvo * 0.14);
+      this.spawnDamageNumber(p.x, p.y - h - 22, isItemMaster ? 'MASTER FIRE BOMB!' : 'FIRE BOMB!', '#fb923c', 1.2, specEvo > 0 ? `TIER ${specEvo} BLAST` : 'AOE BURN');
       for (const enemy of this.enemies) {
         if (enemy.dead) continue;
-        if (Math.hypot(enemy.x - p.x, enemy.y - p.y) <= 250) {
+        if (Math.hypot(enemy.x - p.x, enemy.y - p.y) <= blastR) {
           const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
-          const dmg = 5 + itemPower + this.getWeaponFlatBonus(1 + p.weaponDamageBonus);
+          const dmg = Math.round((6 + itemPower + this.getWeaponFlatBonus(1 + p.weaponDamageBonus)) * masterDmgMult);
           enemy.shieldActive = false;
           enemy.hp = Math.max(0, enemy.hp - dmg);
           this.raidDamageDealt += dmg;
-          enemy.flashTimer = 0.22;
-          enemy.hurtStunTimer = enemy.isBoss ? 0.14 : 0.45;
-          this.applyBurn(enemy, 4.0);
-          this.spawnBloodBurst(enemy.x, ey, enemy.x >= p.x ? 1 : -1, 14, 1.05, 2);
-          this.spawnDamageNumber(enemy.x, ey - 16, `${dmg}`, '#fb923c', 1.2, 'BURN');
+          enemy.flashTimer = 0.24;
+          enemy.hurtStunTimer = enemy.isBoss ? 0.22 : 0.65;
+          this.applyBurn(enemy, (4.5 + specEvo * 1.0) * (isItemMaster ? 1.35 : 1));
+          this.spawnBloodBurst(enemy.x, ey, enemy.x >= p.x ? 1 : -1, 16, 1.1, 2);
+          this.spawnDamageNumber(enemy.x, ey - 16, `${dmg}`, '#fb923c', 1.25, 'BURN');
           if (enemy.hp <= 0) {
             this.handleEnemyKilled(enemy, enemy.x, ey);
           }
@@ -9608,10 +10705,10 @@ export class GameEngine {
     }
 
     if (id === 'hero_tag_horn') {
-      // PHANTOM TAG HORN: Summon TWO spectral companion heroes simultaneously + heal +1 HP & +2 MP!
-      p.hp = Math.min(p.maxHp, p.hp + 1);
-      p.mp = Math.min(p.maxMp, p.mp + 2);
-      p.invulnTimer = Math.max(p.invulnTimer, 0.75);
+      // PHANTOM TAG HORN: Summon TWO spectral companion heroes simultaneously + heal!
+      p.hp = Math.min(p.maxHp, p.hp + 1 + Math.floor(specEvo / 2));
+      p.mp = Math.min(p.maxMp, p.mp + 2 + Math.floor(specEvo / 2));
+      p.invulnTimer = Math.max(p.invulnTimer, 0.75 + specEvo * 0.15);
       const others = shuffle(
         (['hunter', 'brute', 'ronin', 'minstrel', 'monk', 'wizard', 'assassin'] as CharacterId[]).filter(
           (c) => c !== p.characterId
@@ -9619,16 +10716,19 @@ export class GameEngine {
       );
       this.summonPhantomAlly(others[0], tuning, p.facing * 54);
       this.summonPhantomAlly(others[1], tuning, -p.facing * 54);
+      if (specEvo >= 3 && others[2]) {
+        this.summonPhantomAlly(others[2], tuning, p.facing * 115);
+      }
       this.triggerShake(10, 0.28);
       this.triggerImpactFlash('#38bdf8', 0.45, p.x, p.y - h * 0.5, 1.5, 0.28);
-      this.spawnDamageNumber(p.x, p.y - h - 22, 'PHANTOM TAG-TEAM!', '#38bdf8', 1.25, 'TWIN ECHOES · +1 HP/+2 MP');
-      this.chipNearby(tuning, p.x, p.y - h * 0.5, 110, 1 + itemPower);
+      this.spawnDamageNumber(p.x, p.y - h - 22, 'PHANTOM TAG-TEAM!', '#38bdf8', 1.25, specEvo >= 3 ? 'TRIPLE ECHOES!' : 'TWIN ECHOES · +1 HP/+2 MP');
+      this.chipNearby(tuning, p.x, p.y - h * 0.5, 125 + radiusBoost, 2 + itemPower);
       return;
     }
 
-    // ECLIPSE HOURGLASS: 4.2s Time Freeze + Screen-Wide 8 Cataclysm DMG + Burn + +2 MP!
-    this.eclipseFreezeTimer = 4.2;
-    p.mp = Math.min(p.maxMp, p.mp + 2);
+    // ECLIPSE HOURGLASS: Time Freeze + Screen-Wide Cataclysm DMG + Burn + MP!
+    this.eclipseFreezeTimer = 4.2 + specEvo * 0.65;
+    p.mp = Math.min(p.maxMp, p.mp + 2 + Math.floor(specEvo / 2));
     p.invulnTimer = Math.max(p.invulnTimer, 0.8);
 
     sound.playBossEnergySprout(false);
@@ -9643,7 +10743,7 @@ export class GameEngine {
       x: p.x,
       y: p.y - h * 0.5,
       radius: 18,
-      maxRadius: 480,
+      maxRadius: 480 + radiusBoost,
       color: '#c084fc',
       life: 0.45,
       maxLife: 0.45,
@@ -9652,12 +10752,12 @@ export class GameEngine {
       x: p.x,
       y: p.y - h * 0.5,
       radius: 12,
-      maxRadius: 310,
+      maxRadius: 310 + radiusBoost,
       color: '#fde047',
       life: 0.34,
       maxLife: 0.34,
     });
-    this.spawnSparkles(p.x, p.y - h * 0.5, 34, '#c084fc', '#fde047', 1.75);
+    this.spawnSparkles(p.x, p.y - h * 0.5, 34 + specEvo * 6, '#c084fc', '#fde047', 1.75);
     this.spawnDamageNumber(p.x, p.y - h - 22, 'ECLIPSE HOURGLASS!', '#d8b4fe', 1.25, 'TIME SHATTERED · +2 MP');
 
     // Clear enemy projectiles in view and shatter every nearby enemy!
@@ -9670,13 +10770,13 @@ export class GameEngine {
 
     for (const enemy of this.enemies) {
       if (enemy.dead) continue;
-      if (Math.abs(enemy.x - p.x) > 760) continue;
+      if (Math.abs(enemy.x - p.x) > 760 + radiusBoost) continue;
       const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
       const dmg = 8 + itemPower;
       enemy.hp = Math.max(0, enemy.hp - dmg);
       enemy.flashTimer = 0.24;
       enemy.hurtStunTimer = enemy.isBoss ? 0.15 : 0.45;
-      this.applyBurn(enemy, 4.5);
+      this.applyBurn(enemy, 4.5 + specEvo * 0.6);
       this.spawnBloodBurst(enemy.x, ey, enemy.x >= p.x ? 1 : -1, 16, 1.15, 3);
       this.spawnSlashLine(enemy.x, ey, -0.5, 130, 7, '#c084fc', '#ffffff', 0.26);
       this.spawnDamageNumber(enemy.x, ey - 16, `${dmg}`, '#d8b4fe', 1.3, 'ECLIPSE');
@@ -9779,8 +10879,9 @@ export class GameEngine {
   /** True when a hit on this enemy right now would count as a stealth assassination. */
   private isAssassinationPosition(enemy: Enemy, tuning: TuningConfig): boolean {
     const p = this.player;
-    if (!tuning.assassinationEnabled || enemy.isBoss || enemy.dead) return false;
-    if (p.ambushTimer > 0) return true;
+    const allowBoss = this.isAssassinationMode();
+    if (!tuning.assassinationEnabled || (enemy.isBoss && !allowBoss) || enemy.dead) return false;
+    if (p.ambushTimer > 0) return !enemy.isBoss || !enemy.alerted;
     if (enemy.alerted) return false;
     const isBehindEnemy = (p.x - enemy.x) * enemy.facing < 24;
     const isDrop = !p.onGround && p.y < enemy.y - 22 && Math.abs(p.x - enemy.x) < 145;
@@ -9798,6 +10899,7 @@ export class GameEngine {
   private findMeleeAssassinationTarget(tuning: TuningConfig): Enemy | null {
     const p = this.player;
     if (this.currentStage.isCamp) return null;
+    const allowBoss = this.isAssassinationMode();
     const reach =
       p.weapon === 'spire_staff' ||
       p.weapon === 'arcane_wand' ||
@@ -9810,7 +10912,7 @@ export class GameEngine {
     let best: Enemy | null = null;
     let bestD = Infinity;
     for (const enemy of this.enemies) {
-      if (enemy.dead || enemy.isBoss) continue;
+      if (enemy.dead || (enemy.isBoss && !allowBoss)) continue;
       const ew = enemy.baseW * tuning.enemyScale * 0.5;
       const eh = enemy.baseH * tuning.enemyScale;
       const absDx = Math.abs(enemy.x - p.x) - ew;
@@ -9879,6 +10981,10 @@ export class GameEngine {
           return;
         }
       }
+      if (this.deferredUpgrades.length > 0 && this.status === 'PLAYING') {
+        this.reopenDeferredUpgrade();
+        return;
+      }
       return;
     }
 
@@ -9918,6 +11024,10 @@ export class GameEngine {
       this.selectCharacter('ranger', tuning);
       return;
     }
+    if (target.kind === 'camp_hero_thief') {
+      this.selectCharacter('thief', tuning);
+      return;
+    }
     if (target.kind === 'camp_hero_vanguard') {
       this.selectCharacter('vanguard', tuning);
       return;
@@ -9939,6 +11049,11 @@ export class GameEngine {
       this.status = 'CRAFTING';
       return;
     }
+    if (target.kind === 'camp_lore_altar') {
+      sound.playInteract();
+      this.onOpenLore?.();
+      return;
+    }
     if (target.kind === 'camp_raid_gate') {
       this.openRaidSelect();
       return;
@@ -9952,6 +11067,11 @@ export class GameEngine {
       sound.playInteract();
       const rooms = this.getCurrentRaidRooms();
       if (this.currentStage.isBigBossRoom) {
+        if (this.getCoopPartySize() > 1 && !this.arenaActive) {
+          this.arenaAutoEntryTimer = 0;
+          this.enterCoopArena(tuning);
+          return;
+        }
         this.raidsCompleted += 1;
         if (this.activeRaidId === 'eclipse_gauntlet') {
           // Conquering the End Boss Gauntlet completes the campaign cycle & unlocks all raids anew!
@@ -10093,7 +11213,7 @@ export class GameEngine {
         } else {
           this.triggerShake(5, 0.16);
           this.spawnSparkles(target.x, target.y - 44, 26, relicGlow, '#ffffff', 1.35);
-          this.openUpgradeDraft(`${this.currentStage.bossName} Weapon & Spell Relic — Choose 1 of 3`, 'boss');
+          this.openUpgradeDraft(`${this.currentStage.bossName} Weapon Relic — Choose 1 of 3`, 'boss');
         }
         break;
       }
@@ -10118,13 +11238,13 @@ export class GameEngine {
       }
       case 'upgrade_altar': {
         this.spawnSparkles(target.x, target.y - 52, 20, '#ffd166', '#ffffff', 1.2);
-        this.openUpgradeDraft('Vitality & Arcane Shrine — Choose 1 of 3', 'altar');
+        this.openUpgradeDraft('Slot Power Altar — Choose 1 of 3', 'altar');
         break;
       }
       case 'item_altar': {
         this.spawnSparkles(target.x, target.y - 52, 22, '#f472b6', '#fde047', 1.25);
         this.pendingUpgrades = this.buildItemRelicOptions();
-        this.upgradePromptTitle = 'Item Relic Altar — Choose 1 of 3';
+        this.upgradePromptTitle = 'Slot Power Altar — Choose 1 of 3';
         this.status = 'CHOOSING_UPGRADE';
         break;
       }
@@ -10556,6 +11676,42 @@ export class GameEngine {
               0.9
             );
           }
+        } else if (p.attackWeapon === 'junk_sling') {
+          // Junky Thief: Throws random scrap junk that blinds for 1.0s; deals up to 2.0x damage when standing still / moving slowly!
+          p.attackTimer = 0.08;
+          const speedRef = Math.max(80, tuning.moveSpeed * Math.max(0.15, tuning.playerSpeedMult ?? 0.64));
+          const speedRatio = Math.min(1, Math.hypot(p.vx, p.vy) / speedRef);
+          const speedBonusMult = 2.0 - speedRatio * 1.0; // 2.0x stationary -> 1.0x full sprint
+          const evoTier = this.getWeaponEvoTier();
+          const throwCount = 1 + Math.min(2, evoTier);
+          const baseSpd = 560 + p.weaponTechniqueLevel * 38 + evoTier * 45;
+          const ox = p.x + p.facing * 20 * scale;
+          const oy = p.y - h * 0.58;
+          sound.playDaggerSlash(0, evoTier);
+          for (let j = 0; j < throwCount; j++) {
+            const spread = (j - (throwCount - 1) / 2) * 0.14;
+            const variant = Math.floor(Math.random() * 6);
+            this.projectiles.push({
+              id: this.nextProjectileId++,
+              x: ox,
+              y: oy,
+              vx: p.facing * Math.cos(spread) * baseSpd,
+              vy: Math.sin(spread) * baseSpd - 115,
+              radius: 10 + evoTier * 2,
+              fromEnemy: false,
+              damage: Math.max(1, Math.round(weaponLv * speedBonusMult)),
+              life: 1.15 + p.weaponTechniqueLevel * 0.1,
+              rotation: Math.random() * Math.PI * 2,
+              kind: 'junk_throw',
+              color: '#a3e635',
+              color2: '#f59e0b',
+              junkVariant: variant,
+              blindDuration: 1.0,
+              speedBonusMult,
+              slotLevel: weaponLv,
+            });
+          }
+          this.spawnSparkles(ox, oy, 8, '#a3e635', '#f59e0b', 0.85);
         } else {
           p.attackTimer = tuning.attackActiveMs / 1000;
           const whipReach = tuning.attackRange * scale * (weaponLv >= 4 ? 1.08 : 1.0);
@@ -10597,7 +11753,8 @@ export class GameEngine {
         if (p.attackWeapon === 'shadow_daggers' && p.assassinComboStep === 2) this.attackPulsesLeft += 1;
       } else if (p.attackState === 'active') {
         p.attackState = 'recovery';
-        p.attackTimer =
+        const techSpeedDiv = 1 + p.weaponTechniqueLevel * 0.12;
+        const baseRec =
           p.attackWeapon === 'hammer' || p.attackWeapon === 'meteor_flail'
             ? Math.max(0.18, (tuning.attackRecoveryMs / 1000) * 1.48)
             : p.attackWeapon === 'greataxe' || p.attackWeapon === 'cleaver_greatsword' || p.attackWeapon === 'joust_lance'
@@ -10606,6 +11763,8 @@ export class GameEngine {
                 ? (tuning.attackRecoveryMs / 1000) * 0.58
                 : p.attackWeapon === 'short_blade'
                   ? (tuning.attackRecoveryMs / 1000) * 0.46
+                : p.attackWeapon === 'junk_sling'
+                  ? (tuning.attackRecoveryMs / 1000) * 0.62
                 : p.attackWeapon === 'shadow_daggers'
                   ? (tuning.attackRecoveryMs / 1000) * (p.assassinComboStep === 2 ? 0.95 : 0.4)
                 : p.attackWeapon === 'ash_wraps'
@@ -10625,6 +11784,7 @@ export class GameEngine {
                   : p.attackWeapon === 'sword' || p.attackWeapon === 'naginata'
                     ? (tuning.attackRecoveryMs / 1000) * 0.88
                     : tuning.attackRecoveryMs / 1000;
+        p.attackTimer = baseRec / techSpeedDiv;
       } else {
         p.attackState = 'idle';
         p.attackTimer = 0;
@@ -10920,7 +12080,12 @@ export class GameEngine {
       const isChilled = Boolean(enemy.chillTimer && enemy.chillTimer > 0);
       const enemyPace = (enemy.enraged ? pace * (et.enrageSpeed ?? 1.24) : pace) * (isChilled ? 0.58 : 1.0);
 
-      enemy.animTime += dt * (isChilled ? 0.6 : 1.0);
+      const assassinationMode = this.isAssassinationMode();
+      const offCombatSlow = assassinationMode && !enemy.alerted ? 0.55 : 1.0;
+      const enemyMoveMult = Math.max(0.1, tuning.enemyMoveSpeedMult ?? 0.8) * offCombatSlow;
+      const enemyChargeMult = Math.max(0.1, tuning.enemyChargeSpeedMult ?? 0.8);
+      const enemyAttackMoveMult = Math.max(0.1, tuning.enemyAttackMoveMult ?? 0.8);
+      enemy.animTime += dt * (isChilled ? 0.6 : 1.0) * (enemy.alerted ? 1.0 : enemyMoveMult);
       if (enemy.flashTimer > 0) enemy.flashTimer = Math.max(0, enemy.flashTimer - dt);
       if (enemy.invulnTimer > 0) enemy.invulnTimer = Math.max(0, enemy.invulnTimer - dt);
       if (enemy.alertTimer > 0) enemy.alertTimer = Math.max(0, enemy.alertTimer - dt);
@@ -10928,7 +12093,13 @@ export class GameEngine {
       if (enemy.attackSwingTimer && enemy.attackSwingTimer > 0) {
         enemy.attackSwingTimer = Math.max(0, enemy.attackSwingTimer - dt);
       }
-      if (enemy.type === 'knight' || enemy.type === 'obsidian_guard') {
+      if (
+        enemy.type === 'knight' ||
+        enemy.type === 'obsidian_guard' ||
+        enemy.type === 'riot_mech' ||
+        enemy.type === 'velvet_butler' ||
+        enemy.type === 'ice_juggernaut'
+      ) {
         enemy.shieldActive =
           enemy.attackChargeTimer <= 0 && enemy.lungeTimer <= 0 && enemy.hurtStunTimer <= 0;
       }
@@ -11028,8 +12199,8 @@ export class GameEngine {
       const distX = Math.abs(dx);
       const distY = Math.abs(dy);
 
-      // Hiding spots conceal the hunter from non-boss enemies!
-      if (p.isHidden && !enemy.isBoss) {
+      // Hiding spots conceal the hunter from non-boss enemies (and unalerted bosses in Assassination Mode)!
+      if (p.isHidden && (!enemy.isBoss || (assassinationMode && !enemy.alerted))) {
         if (enemy.alerted && Math.hypot(dx, dy) > tuning.hideBreakDistance) {
           enemy.alerted = false;
           enemy.attackChargeTimer = 0;
@@ -11048,50 +12219,98 @@ export class GameEngine {
                 (this.getRaidOrderTier() - 1) * 0.18 +
                 Math.max(0, this.currentStage.roomNumber - 1) * 0.05
             );
-        const crouchStealth = p.crouching && !enemy.isBoss ? tuning.crouchStealthMult : 1.0;
-        const chainStealth = p.shadowChainTimer > 0 && !enemy.isBoss ? tuning.chainStealthMult : 1.0;
+        const allowBossStealthMods = !enemy.isBoss || assassinationMode;
+        const crouchStealth = p.crouching && allowBossStealthMods ? tuning.crouchStealthMult : 1.0;
+        const chainStealth = p.shadowChainTimer > 0 && allowBossStealthMods ? tuning.chainStealthMult : 1.0;
         const assassinQuiet =
-          p.characterId === 'assassin' && !enemy.isBoss
+          p.characterId === 'assassin' && allowBossStealthMods
             ? Math.max(0.1, this.charTune('assassin').assassinVisionMult)
             : 1;
         const mirageStealth =
           (p.crouching || p.shadowChainTimer > 0) &&
-          !enemy.isBoss &&
+          allowBossStealthMods &&
           this.hasCharmSynergy('mycelial_mirage')
             ? 0.65
             : 1.0;
-        const effectiveVision =
-          enemy.visionRange *
-          raidVisionScale *
-          crouchStealth *
-          chainStealth *
-          mirageStealth *
-          et.visionMult *
-          tuning.stealthVisionMult *
-          assassinQuiet;
+        const baseVisionRange = enemy.isBoss && assassinationMode
+          ? Math.max(enemy.visionRange || 200, 220)
+          : enemy.visionRange;
+        // Assassination Mode: longer (+65%) vision cones that stay strictly narrow (NOT wider)!
+        const assassinationLenMult = assassinationMode ? 1.65 : 1.0;
+        const effectiveVision = Math.min(
+          assassinationMode ? 480 : 999,
+          baseVisionRange *
+            raidVisionScale *
+            assassinationLenMult *
+            crouchStealth *
+            chainStealth *
+            mirageStealth *
+            et.visionMult *
+            tuning.stealthVisionMult *
+            assassinQuiet
+        );
+        const narrowGroundH = assassinationMode
+          ? Math.min(tuning.visionHeight, 52)
+          : Math.min(tuning.visionHeight, 88);
         const canSee = enemy.isBoss
-          ? p.x >= bossStart
+          ? assassinationMode
+            ? inFront && distX < effectiveVision && distY < narrowGroundH
+            : p.x >= bossStart
           : isFlying
-            ? inFront && Math.hypot(dx, dy) < effectiveVision
-            : inFront && distX < effectiveVision && distY < Math.min(tuning.visionHeight, 88);
+            ? assassinationMode
+              ? inFront && distX < effectiveVision && distY < 58
+              : inFront && Math.hypot(dx, dy) < effectiveVision
+            : inFront && distX < effectiveVision && distY < narrowGroundH;
 
         if (canSee) {
           enemy.alerted = true;
           enemy.alertTimer = 0.7;
           enemy.attackCooldown = Math.max(enemy.attackCooldown, et.reactionSec / (pace * 1.15));
-          if (!enemy.isBoss) {
+          if (!enemy.isBoss || assassinationMode) {
             this.spawnDamageNumber(
               enemy.x,
               enemy.y - enemy.baseH * eScale - 16,
-              'SPOTTED!',
+              enemy.isBoss ? 'BOSS ALERTED!' : 'SPOTTED!',
               '#ef4444',
-              0.92
+              enemy.isBoss ? 1.08 : 0.92
             );
           }
         }
       }
 
-      // Snapshot so the generic windup / cooldown / damage tuning can be applied after the AI switch.
+      // Assassination Mode: Unaware bosses slowly patrol their chamber until they spot you or get ambushed!
+      if (assassinationMode && enemy.isBoss && !enemy.alerted) {
+        const patrolMinX = this.currentStage.bossZoneStartX + 115;
+        const patrolMaxX = this.currentStage.worldWidth - 125;
+        const bossPatrolSpeed = 48;
+        if (isFlying) {
+          enemy.x += enemy.facing * bossPatrolSpeed * offCombatSlow * Math.max(0.1, tuning.enemyMoveSpeedMult ?? 0.8) * dt;
+          enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.1) * 14;
+          if (enemy.x >= patrolMaxX) {
+            enemy.x = patrolMaxX;
+            enemy.facing = -1;
+          } else if (enemy.x <= patrolMinX) {
+            enemy.x = patrolMinX;
+            enemy.facing = 1;
+          }
+        } else {
+          enemy.vx = enemy.facing * bossPatrolSpeed;
+          if (enemy.x >= patrolMaxX) {
+            enemy.facing = -1;
+            enemy.vx = -bossPatrolSpeed;
+          } else if (enemy.x <= patrolMinX) {
+            enemy.facing = 1;
+            enemy.vx = bossPatrolSpeed;
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+        }
+        continue;
+      }
+
+      // Snapshot so the generic windup / cooldown / damage / speed tuning can be applied after the AI switch.
+      const prevX = enemy.x;
+      const prevY = enemy.y;
+      const wasAttackMoving = enemy.lungeTimer > 0;
       const prevCooldown = enemy.attackCooldown;
       const prevCharge = enemy.attackChargeTimer;
       const prevProjCount = this.projectiles.length;
@@ -11099,8 +12318,10 @@ export class GameEngine {
 
       // Alerted non-boss enemies fight with heightened Alert Fury speed!
       const alertFuryPace = !enemy.isBoss && enemy.alerted ? 1.22 : 1.0;
+      let usedStartTelegraph = false;
       const startTelegraph = (kind: string, baseDuration: number) => {
-        const dur = Math.max(0.22, baseDuration / (enemyPace * alertFuryPace));
+        usedStartTelegraph = true;
+        const dur = Math.max(0.22, baseDuration / (enemyPace * alertFuryPace * enemyChargeMult));
         enemy.pendingAttackKind = kind;
         enemy.chargeDuration = dur;
         enemy.attackChargeTimer = dur;
@@ -13964,6 +15185,957 @@ export class GameEngine {
           break;
         }
 
+        // ===== NEON SPIRE 2099 (CYBERPUNK) BESPOKE ENEMIES =====
+        case 'cyber_ronin': {
+          // Hyper-speed Neon Blink-Dash Katana Striker!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 520 * enemyPace;
+            if (Math.random() < 0.55) {
+              this.spawnSparkles(enemy.x, enemy.y - 30, 3, '#ff2a85', '#22d3ee', 0.75);
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              enemy.attackCooldown = 1.55 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.lungeTimer = 0.28;
+              sound.playKatanaSlash();
+              this.spawnSlashLine(enemy.x + enemy.facing * 26, enemy.y - 28, 0, 88, 5, '#ff2a85', '#22d3ee', 0.2);
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 240 && enemy.attackCooldown <= 0) {
+              startTelegraph('charge', 0.42);
+            } else {
+              enemy.vx = enemy.facing * 128 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 76);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'holo_sniper': {
+          // Hovering Stealth Drone: retreats if player nears, locks laser sight, fires piercing rail beam!
+          const targetY = Math.max(120, Math.min(this.currentStage.floorY - 120, enemy.homeY + Math.sin(enemy.animTime * 2.8) * 34));
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const aimA = Math.atan2((p.y - 28) - (enemy.y - 24), p.x - enemy.x);
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 20,
+                y: enemy.y - 24,
+                vx: Math.cos(aimA) * 440,
+                vy: Math.sin(aimA) * 440,
+                radius: 7,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.0,
+                rotation: aimA,
+                kind: 'rail_beam',
+                color: '#f43f5e',
+                color2: '#38bdf8',
+                element: 'arcane',
+              });
+              // Recoil kickback!
+              enemy.x -= enemy.facing * 22;
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const desiredDist = 260;
+            const moveDir = distX < 180 ? -enemy.facing : distX > desiredDist + 70 ? enemy.facing : 0;
+            enemy.x += moveDir * 105 * enemyPace * dt;
+            enemy.y += (targetY - enemy.y) * Math.min(1, dt * 3.5);
+            if (distX < 460 && enemy.attackCooldown <= 0) {
+              startTelegraph('rail', 0.62);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.4) * Math.min(95, enemy.patrolRadius);
+            enemy.y += (targetY - enemy.y) * Math.min(1, dt * 3);
+          }
+          break;
+        }
+
+        case 'riot_mech': {
+          // Exo-Shield Trooper: marches behind holographic barrier, drops shield for shock-baton lunge + zap ring!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 280 * enemyPace;
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              enemy.attackCooldown = 2.0 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.lungeTimer = 0.34;
+              sound.playHammerBoom();
+              this.shockwaves.push({
+                x: enemy.x + enemy.facing * 24,
+                y: enemy.y - 26,
+                radius: 10,
+                maxRadius: 96,
+                color: '#22d3ee',
+                life: 0.25,
+                maxLife: 0.25,
+              });
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 26,
+                y: enemy.y - 26,
+                vx: enemy.facing * 290,
+                vy: 0,
+                radius: 8,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.4,
+                rotation: 0,
+                kind: 'storm_arc',
+                color: '#22d3ee',
+                element: 'metal',
+              });
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 185 && enemy.attackCooldown <= 0) {
+              startTelegraph('lunge', 0.56);
+            } else {
+              enemy.vx = enemy.facing * 68 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 44);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // ===== SKULLTIDE COVE & ARMADA (PIRATE) BESPOKE ENEMIES =====
+        case 'corsair_duelist': {
+          // Swashbuckling Pirate: acrobatic leap-slash when mid-range OR fires flintlock shot from afar!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'leap') {
+                enemy.vy = -385;
+                enemy.vx = enemy.facing * 275 * enemyPace;
+                enemy.onGround = false;
+                sound.playSwordSlash();
+                this.spawnSlashLine(enemy.x + enemy.facing * 20, enemy.y - 34, -0.4, 72, 4, '#f59e0b', '#ffffff', 0.18);
+              } else {
+                sound.playDaggerThrow();
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 30,
+                  vx: enemy.facing * 355,
+                  vy: -12,
+                  radius: 6,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.8,
+                  rotation: 0,
+                  kind: 'goblin_arrow',
+                  color: '#fbbf24',
+                  element: 'water',
+                });
+              }
+              enemy.attackCooldown = 1.65 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 360) {
+              startTelegraph(distX < 180 ? 'leap' : 'dagger', 0.44);
+            } else {
+              enemy.vx = enemy.facing * 105 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 62);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'cannon_buccaneer': {
+          // Heavy Ship-Cannon Brute: braces and fires high-arcing fiery cannonballs!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playExplosion(false);
+              this.triggerShake(4.5, 0.12);
+              const arcScale = Math.max(0.55, Math.min(1.25, distX / 250));
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 24,
+                y: enemy.y - 38,
+                vx: enemy.facing * 225 * arcScale,
+                vy: -360,
+                radius: 10,
+                fromEnemy: true,
+                damage: 1,
+                life: 3.0,
+                rotation: 0,
+                kind: 'goblin_bomb',
+                color: '#f97316',
+                element: 'fire',
+              });
+              enemy.vx = -enemy.facing * 90;
+              enemy.attackCooldown = 2.25 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 410 && enemy.attackCooldown <= 0) {
+              startTelegraph('bomb', 0.62);
+            } else {
+              enemy.vx = distX < 130 ? -enemy.facing * 45 : enemy.facing * 58 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 40);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'reef_parrot': {
+          // Spectral Sea-Albatross: wide figure-8 sky swoop -> steep divebomb toward player!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x += enemy.chargeVx * dt;
+            enemy.y += enemy.chargeVy * dt;
+            if (enemy.y > this.currentStage.floorY - 14) {
+              enemy.y = this.currentStage.floorY - 14;
+              enemy.chargeVy = -Math.abs(enemy.chargeVy) * 0.7;
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.attackCooldown = 1.9 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.lungeTimer = 0.62;
+              sound.playJump();
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const swoopX = p.x + Math.sin(enemy.animTime * 2.4) * 185;
+            const swoopY = Math.max(115, p.y - 165 + Math.cos(enemy.animTime * 4.8) * 28);
+            enemy.x += (swoopX - enemy.x) * Math.min(1, dt * 3.0);
+            enemy.y += (swoopY - enemy.y) * Math.min(1, dt * 3.4);
+            if (distX < 310 && enemy.attackCooldown <= 0) {
+              const ang = Math.atan2((p.y - 24) - enemy.y, p.x - enemy.x);
+              enemy.chargeVx = Math.cos(ang) * 375 * enemyPace;
+              enemy.chargeVy = Math.sin(ang) * 375 * enemyPace;
+              startTelegraph('dive', 0.48);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.9) * Math.min(125, enemy.patrolRadius);
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 3.8) * 26;
+          }
+          break;
+        }
+
+        // ===== THE GHOST PARADOX BESPOKE ENEMIES =====
+        case 'rift_flicker': {
+          // Temporal Phantom: drifts ethereally -> blinks behind/above player in a violet rift shockwave!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playShadowBlink();
+              this.spawnSparkles(enemy.x, enemy.y - 24, 12, '#c084fc', '#2dd4bf', 1.0);
+              const targetX = Math.max(90, Math.min(this.currentStage.worldWidth - 90, p.x - p.facing * 78));
+              const targetY = Math.max(120, Math.min(this.currentStage.floorY - 12, p.y - 14));
+              enemy.x = targetX;
+              enemy.y = targetY;
+              enemy.facing = p.x >= enemy.x ? 1 : -1;
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 24,
+                radius: 8,
+                maxRadius: 82,
+                color: '#c084fc',
+                life: 0.24,
+                maxLife: 0.24,
+              });
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 16,
+                y: enemy.y - 26,
+                vx: enemy.facing * 260,
+                vy: 0,
+                radius: 7,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.3,
+                rotation: 0,
+                kind: 'goblin_dagger',
+                color: '#2dd4bf',
+                element: 'shadow',
+              });
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const driftY = Math.max(115, p.y - 85 + Math.sin(enemy.animTime * 4) * 26);
+            enemy.x += enemy.facing * 88 * enemyPace * dt;
+            enemy.y += (driftY - enemy.y) * Math.min(1, dt * 3.0);
+            if (distX < 360 && enemy.attackCooldown <= 0) {
+              startTelegraph('blink', 0.54);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.6) * 85;
+            enemy.y = enemy.homeY + Math.cos(enemy.animTime * 2.6) * 22;
+          }
+          break;
+        }
+
+        case 'clockwork_wisp': {
+          // Pendulum Time-Orb: rhythmic pendulum arc sway -> fires twin split-angle chrono bolts!
+          const swingX = enemy.homeX + Math.sin(enemy.animTime * 2.1) * Math.min(130, enemy.patrolRadius);
+          const swingY = enemy.homeY + Math.abs(Math.cos(enemy.animTime * 2.1)) * 42 - 18;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const baseAng = Math.atan2((p.y - 26) - (enemy.y - 24), p.x - enemy.x);
+              for (const spread of [-0.19, 0.19]) {
+                const a = baseAng + spread;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x,
+                  y: enemy.y - 24,
+                  vx: Math.cos(a) * 265,
+                  vy: Math.sin(a) * 265,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.2,
+                  rotation: a,
+                  kind: 'lich_bolt',
+                  color: '#fbbf24',
+                  color2: '#a855f7',
+                  element: 'arcane',
+                });
+              }
+              enemy.attackCooldown = 2.0 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.x += (swingX - enemy.x) * Math.min(1, dt * 2.8);
+            enemy.y += (swingY - enemy.y) * Math.min(1, dt * 3.0);
+            if (distX < 420 && enemy.attackCooldown <= 0) {
+              startTelegraph('hex', 0.56);
+            }
+          } else {
+            enemy.x += (swingX - enemy.x) * Math.min(1, dt * 2.4);
+            enemy.y += (swingY - enemy.y) * Math.min(1, dt * 2.4);
+          }
+          break;
+        }
+
+        case 'mirror_knight': {
+          // Prismatic Glass Knight: smooth skating lunge OR fires blinding light-prism shard!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 395 * enemyPace;
+            if (Math.random() < 0.45) {
+              this.spawnSparkles(enemy.x, enemy.y - 32, 3, '#e0f2fe', '#67e8f9', 0.8);
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              enemy.attackCooldown = 1.75 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'charge') {
+                enemy.lungeTimer = 0.36;
+                sound.playSwordSlash();
+              } else {
+                sound.playWizardBolt();
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 20,
+                  y: enemy.y - 34,
+                  vx: enemy.facing * 330,
+                  vy: 0,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.9,
+                  rotation: 0,
+                  kind: 'stone_shard',
+                  color: '#e0f2fe',
+                  color2: '#38bdf8',
+                  element: 'light',
+                });
+                enemy.attackCooldown = 1.9 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 340 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(distX < 210 && enemy.stateTimer % 2 === 1 ? 'charge' : 'shards', 0.5);
+            } else {
+              enemy.vx = enemy.facing * 96 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 58);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // ===== VELVET BLOOD CHATEAU (NOBLE MANSION) BESPOKE ENEMIES =====
+        case 'masquerade_fencer': {
+          // Graceful Duelist: nimble back-hop dodge if player crowds, then lightning-fast crimson rapier lunge!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 455 * enemyPace;
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              enemy.attackCooldown = 1.45 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.lungeTimer = 0.25;
+              sound.playRapierThrust();
+              this.spawnSlashLine(enemy.x + enemy.facing * 28, enemy.y - 28, 0, 95, 3.5, '#fbbf24', '#f43f5e', 0.18);
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 76 && enemy.attackCooldown > 0.4) {
+              // Nimble fencer back-hop!
+              enemy.vy = -255;
+              enemy.vx = -enemy.facing * 215;
+              enemy.onGround = false;
+              sound.playBackdash();
+            } else if (distX < 235 && enemy.attackCooldown <= 0) {
+              startTelegraph('lunge', 0.42);
+            } else {
+              enemy.vx = enemy.facing * 116 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 64);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'chandelier_imp': {
+          // Gilded Candelabra Bomber: floats high overhead tracking player's X -> drops flaming wax bombs!
+          const ceilingY = Math.max(95, p.y - 185);
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              for (const vxOff of [-45, 45]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x,
+                  y: enemy.y - 14,
+                  vx: vxOff,
+                  vy: 90,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.4,
+                  rotation: 0,
+                  kind: 'lava_orb',
+                  color: '#f97316',
+                  element: 'fire',
+                });
+              }
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const hoverX = p.x + Math.sin(enemy.animTime * 2.2) * 60;
+            enemy.x += (hoverX - enemy.x) * Math.min(1, dt * 2.8);
+            enemy.y += (ceilingY - enemy.y) * Math.min(1, dt * 3.0);
+            if (distX < 210 && enemy.attackCooldown <= 0) {
+              startTelegraph('lava', 0.52);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.5) * 95;
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 3.2) * 18;
+          }
+          break;
+        }
+
+        case 'velvet_butler': {
+          // Silver-Platter Sentinel: blocks frontal hits with tray shield -> flings 3-way fan of silver knives!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playDaggerThrow();
+              for (const vyOff of [-58, 0, 58]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 20,
+                  y: enemy.y - 34,
+                  vx: enemy.facing * 315,
+                  vy: vyOff,
+                  radius: 6,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.9,
+                  rotation: 0,
+                  kind: 'goblin_dagger',
+                  color: '#e2e8f0',
+                  element: 'metal',
+                });
+              }
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 340 && enemy.attackCooldown <= 0) {
+              startTelegraph('daggers', 0.54);
+            } else {
+              enemy.vx = distX < 140 ? 0 : enemy.facing * 64 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 46);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // ===== SUNKEN PELAGIA (UNDERWATER) BESPOKE ENEMIES =====
+        case 'coral_lancer': {
+          // Undulating Sea-Knight: swims in smooth sine wave -> locks horizontal hydro-jet trident charge!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x += enemy.facing * 430 * enemyPace * dt;
+            if (Math.random() < 0.5) {
+              this.spawnSparkles(enemy.x, enemy.y - 24, 3, '#2dd4bf', '#bae6fd', 0.8);
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.attackCooldown = 1.85 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.lungeTimer = 0.44;
+              sound.playMonkDash();
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const swimY = Math.max(120, Math.min(this.currentStage.floorY - 24, p.y - 12 + Math.sin(enemy.animTime * 4.2) * 32));
+            enemy.x += enemy.facing * 82 * enemyPace * dt;
+            enemy.y += (swimY - enemy.y) * Math.min(1, dt * 3.2);
+            if (distX < 310 && Math.abs(enemy.y - p.y) < 70 && enemy.attackCooldown <= 0) {
+              startTelegraph('charge', 0.52);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.5) * 95;
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 3.4) * 28;
+          }
+          break;
+        }
+
+        case 'abyssal_jelly': {
+          // Electric Jellyfish: rhythmic vertical jellyfish pulses -> releases 4-way storm spark ring!
+          const pulseY = enemy.homeY + Math.sin(enemy.animTime * 2.6) * 58;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardNova();
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 26,
+                radius: 10,
+                maxRadius: 112,
+                color: '#38bdf8',
+                life: 0.3,
+                maxLife: 0.3,
+              });
+              for (const [vx, vy] of [[220, 0], [-220, 0], [0, -220], [0, 220]]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x,
+                  y: enemy.y - 26,
+                  vx,
+                  vy,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.5,
+                  rotation: 0,
+                  kind: 'storm_arc',
+                  color: '#38bdf8',
+                  color2: '#fde047',
+                  element: 'storm',
+                });
+              }
+              enemy.attackCooldown = 2.25 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const driftX = p.x + Math.cos(enemy.animTime * 1.4) * 110;
+            enemy.x += (driftX - enemy.x) * Math.min(1, dt * 1.6);
+            enemy.y += (pulseY - enemy.y) * Math.min(1, dt * 2.4);
+            if (distX < 260 && enemy.attackCooldown <= 0) {
+              startTelegraph('wail', 0.62);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.1) * 65;
+            enemy.y += (pulseY - enemy.y) * Math.min(1, dt * 2.2);
+          }
+          break;
+        }
+
+        case 'nautilus_crusher': {
+          // Armored Spiral Shell-Roller: retracts into shell and rolls at high speed along the floor!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 410 * enemyPace;
+            if (enemy.x < 70 || enemy.x > this.currentStage.worldWidth - 70) {
+              enemy.facing = enemy.facing === 1 ? -1 : 1;
+              this.triggerShake(4, 0.1);
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              enemy.attackCooldown = 2.0 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.lungeTimer = 0.72;
+              sound.playHammerBoom();
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 310 && enemy.attackCooldown <= 0) {
+              startTelegraph('charge', 0.56);
+            } else {
+              enemy.vx = enemy.facing * 62 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 48);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // ===== FROSTWARDEN CITADEL BESPOKE ENEMIES =====
+        case 'glacier_valkyrie': {
+          // Frost-Winged Valkyrie: glides high on aurora wings -> steep diagonal frost-spear dive + frost ring!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x += enemy.chargeVx * dt;
+            enemy.y += enemy.chargeVy * dt;
+            if (enemy.y >= this.currentStage.floorY - 6) {
+              enemy.y = this.currentStage.floorY - 6;
+              enemy.lungeTimer = 0;
+              enemy.attackCooldown = 1.95 / pace;
+              sound.playHammerBoom();
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 10,
+                radius: 10,
+                maxRadius: 105,
+                color: '#7dd3fc',
+                life: 0.28,
+                maxLife: 0.28,
+              });
+              for (const dir of [-1, 1] as const) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + dir * 16,
+                  y: enemy.y - 16,
+                  vx: dir * 235,
+                  vy: 0,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.2,
+                  rotation: 0,
+                  kind: 'stone_shard',
+                  color: '#7dd3fc',
+                  element: 'glacial',
+                });
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.lungeTimer = 0.68;
+              sound.playSwordSlash();
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const glideX = p.x + (enemy.x >= p.x ? 165 : -165);
+            const glideY = Math.max(110, p.y - 175 + Math.sin(enemy.animTime * 3.2) * 24);
+            enemy.x += (glideX - enemy.x) * Math.min(1, dt * 2.6);
+            enemy.y += (glideY - enemy.y) * Math.min(1, dt * 3.0);
+            if (distX < 320 && enemy.attackCooldown <= 0) {
+              const ang = Math.atan2(p.y - enemy.y, p.x - enemy.x);
+              enemy.chargeVx = Math.cos(ang) * 410 * enemyPace;
+              enemy.chargeVy = Math.sin(ang) * 410 * enemyPace;
+              startTelegraph('dive', 0.52);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.5) * 105;
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 3.0) * 22;
+          }
+          break;
+        }
+
+        case 'rime_caster': {
+          // Floating Frost Mage: hovers keeping distance -> fires 3-icicle glacial fan!
+          const hoverY = Math.max(120, enemy.homeY + Math.sin(enemy.animTime * 2.8) * 26);
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const aimA = Math.atan2((p.y - 26) - (enemy.y - 26), p.x - enemy.x);
+              for (const spread of [-0.24, 0, 0.24]) {
+                const a = aimA + spread;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14,
+                  y: enemy.y - 26,
+                  vx: Math.cos(a) * 275,
+                  vy: Math.sin(a) * 275,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.1,
+                  rotation: a,
+                  kind: 'stone_shard',
+                  color: '#7dd3fc',
+                  color2: '#e0f2fe',
+                  element: 'glacial',
+                });
+              }
+              enemy.attackCooldown = 2.2 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const moveDir = distX < 175 ? -enemy.facing : distX > 310 ? enemy.facing : 0;
+            enemy.x += moveDir * 85 * enemyPace * dt;
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.2);
+            if (distX < 410 && enemy.attackCooldown <= 0) {
+              startTelegraph('shards', 0.58);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.4) * 75;
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 2.5);
+          }
+          break;
+        }
+
+        case 'ice_juggernaut': {
+          // Tower-Shield Frost Warden: advances behind shield -> hops and slams ground sending twin glacial shockwaves!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playHammerBoom();
+              this.triggerShake(6, 0.16);
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 10,
+                radius: 12,
+                maxRadius: 120,
+                color: '#7dd3fc',
+                life: 0.28,
+                maxLife: 0.28,
+              });
+              for (const dir of [-1, 1] as const) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + dir * 22,
+                  y: enemy.y - 14,
+                  vx: dir * 265,
+                  vy: 0,
+                  radius: 9,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.5,
+                  rotation: 0,
+                  kind: 'stone_shard',
+                  color: '#bae6fd',
+                  element: 'glacial',
+                });
+              }
+              enemy.attackCooldown = 2.35 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 225 && enemy.attackCooldown <= 0) {
+              startTelegraph('slam', 0.64);
+            } else {
+              enemy.vx = enemy.facing * 64 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 42);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // ===== IRONHORN BLOODLANDS (BARBARIC NATION) BESPOKE ENEMIES =====
+        case 'blood_berserker': {
+          // Relentless Dual-Axe Charger: sprints fiercely and chains leaping cleave hops!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.vy = -345;
+              enemy.vx = enemy.facing * 315 * enemyPace;
+              enemy.onGround = false;
+              sound.playGreataxeSwing();
+              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 32, 0.3, 86, 6, '#dc2626', '#fef08a', 0.2);
+              enemy.attackCooldown = 1.35 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 215 && enemy.attackCooldown <= 0) {
+              startTelegraph('leap', 0.4);
+            } else {
+              enemy.vx = enemy.facing * 138 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 68);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'tusk_javelin': {
+          // Agile Skirmisher: vaults backwards when crowded, then hurls a fast piercing bone javelin!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playDaggerThrow();
+              const aimA = Math.atan2((p.y - 28) - (enemy.y - 32), p.x - enemy.x);
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 18,
+                y: enemy.y - 32,
+                vx: Math.cos(aimA) * 380,
+                vy: Math.sin(aimA) * 380,
+                radius: 7,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.0,
+                rotation: aimA,
+                kind: 'goblin_arrow',
+                color: '#f5f5f4',
+                element: 'air',
+              });
+              enemy.attackCooldown = 1.85 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 120) {
+              enemy.vy = -295;
+              enemy.vx = -enemy.facing * 240;
+              enemy.onGround = false;
+              sound.playJump();
+            } else if (distX < 410 && enemy.attackCooldown <= 0) {
+              startTelegraph('arrow', 0.48);
+            } else {
+              enemy.vx = enemy.facing * 92 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 58);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'war_drummer': {
+          // Flaming War-Drum Shaman: slams giant hide drum releasing expanding fire shock-ring + arcing embers!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playHammerBoom();
+              this.triggerShake(5.5, 0.14);
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 22,
+                radius: 12,
+                maxRadius: 135,
+                color: '#f97316',
+                life: 0.32,
+                maxLife: 0.32,
+              });
+              for (const vx of [-145, 145]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x,
+                  y: enemy.y - 44,
+                  vx,
+                  vy: -310,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.4,
+                  rotation: 0,
+                  kind: 'lava_orb',
+                  color: '#f97316',
+                  element: 'fire',
+                });
+              }
+              enemy.attackCooldown = 2.25 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 310 && enemy.attackCooldown <= 0) {
+              startTelegraph('slam', 0.62);
+            } else {
+              enemy.vx = enemy.facing * 64 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 42);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
         case 'boss_dwarf_king': {
           // THANE BORIN · THE GILDED HOLLOW — 3-Move Subterranean Boss (Amethyst Maul Slam, Crystal Volley, Gilded Charge)!
           if (enemy.isBigBoss && enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
@@ -14079,6 +16251,25 @@ export class GameEngine {
         }
       }
 
+      // Apply global enemy charge speed to any direct attackChargeTimer assignments that bypassed startTelegraph
+      if (!usedStartTelegraph && enemy.attackChargeTimer > prevCharge + 1e-6) {
+        enemy.attackChargeTimer /= enemyChargeMult;
+        enemy.chargeDuration /= enemyChargeMult;
+      }
+
+      // Apply global movement & attack-movement multipliers to flying enemies/bosses (ground foes scale inside applyEnemyGroundPhysics)
+      if (isFlying) {
+        const movedX = enemy.x - prevX;
+        const movedY = enemy.y - prevY;
+        // Ignore instant teleports / blinks (> 60px in one frame)
+        if (Math.hypot(movedX, movedY) <= 60) {
+          const isAttackMove = wasAttackMoving || enemy.lungeTimer > 0;
+          const flyScale = isAttackMove ? enemyAttackMoveMult : enemyMoveMult;
+          enemy.x = prevX + movedX * flyScale;
+          enemy.y = prevY + movedY * flyScale;
+        }
+      }
+
       this.applyEnemyAttackTuning(enemy, et, prevCooldown, prevCharge, prevProjCount, prevHazardCount);
     }
   }
@@ -14146,7 +16337,13 @@ export class GameEngine {
       }
     }
 
-    const moveMult = getRaidOrderScaling(this.getRaidOrderTier()).moveSpeedMult;
+    const isAttackMove =
+      enemy.lungeTimer > 0 || (!enemy.onGround && enemy.alerted && Math.abs(enemy.vx) > 120);
+    const offCombatSlow = this.isAssassinationMode() && !enemy.alerted ? 0.55 : 1.0;
+    const globalMoveMult = isAttackMove
+      ? Math.max(0.1, tuning.enemyAttackMoveMult ?? 0.8)
+      : Math.max(0.1, tuning.enemyMoveSpeedMult ?? 0.8) * offCombatSlow;
+    const moveMult = getRaidOrderScaling(this.getRaidOrderTier()).moveSpeedMult * globalMoveMult;
     enemy.x += enemy.vx * moveMult * dt;
     enemy.x = Math.max(halfW + 10, Math.min(this.currentStage.worldWidth - halfW - 10, enemy.x));
 
@@ -14190,10 +16387,11 @@ export class GameEngine {
         proj.kind === 'goblin_bomb' ||
         proj.kind === 'tombstone' ||
         proj.kind === 'lava_orb' ||
-        proj.kind === 'spore_glob'
+        proj.kind === 'spore_glob' ||
+        proj.kind === 'junk_throw'
       ) {
-        proj.vy += (proj.kind === 'lava_orb' ? 480 : proj.kind === 'spore_glob' ? 620 : 740) * pdt;
-        proj.rotation += (proj.kind === 'tombstone' ? 8 : 11) * pdt;
+        proj.vy += (proj.kind === 'lava_orb' ? 480 : proj.kind === 'junk_throw' ? 520 : proj.kind === 'spore_glob' ? 620 : 740) * pdt;
+        proj.rotation += (proj.kind === 'tombstone' ? 8 : proj.kind === 'junk_throw' ? 14 : 11) * pdt;
       } else if (proj.kind === 'goblin_dagger' || proj.kind === 'bone_scythe') {
         proj.rotation += 15 * pdt;
         if (proj.kind === 'bone_scythe' && proj.returnTimer !== undefined) {
@@ -14279,6 +16477,46 @@ export class GameEngine {
         w: proj.radius * 2,
         h: proj.radius * 2,
       };
+
+      // Post-Raid PvP Arena projectile combat (player <-> bots/rivals & bot <-> bot)
+      if (this.arenaActive) {
+        if (this.arenaCountdown > 0) continue;
+        let hitArenaTarget = false;
+        if (!proj.fromEnemy && !proj.arenaOwnerId) {
+          // Local player projectile hits living arena rivals
+          for (const f of this.partyFighters) {
+            if (!f.alive) continue;
+            const fRect = this.getPartyFighterRect(f, tuning.playerScale);
+            if (rectsOverlap(projRect, fRect)) {
+              const pvpDmg = Math.max(1, Math.min(3, Math.ceil(proj.damage * 0.5)));
+              this.damageArenaFighter(f, pvpDmg, proj.x, this.localMemberId, tuning);
+              hitArenaTarget = true;
+              break;
+            }
+          }
+        } else if (proj.arenaOwnerId) {
+          // Rival/Bot projectile hits local player or other rivals
+          if (this.player.hp > 0 && rectsOverlap(projRect, pRect)) {
+            this.damagePlayer(Math.max(1, Math.min(2, proj.damage)), proj.x, false, tuning);
+            hitArenaTarget = true;
+          } else {
+            for (const f of this.partyFighters) {
+              if (!f.alive || f.id === proj.arenaOwnerId) continue;
+              const fRect = this.getPartyFighterRect(f, tuning.playerScale);
+              if (rectsOverlap(projRect, fRect)) {
+                this.damageArenaFighter(f, Math.max(1, Math.min(2, proj.damage)), proj.x, proj.arenaOwnerId, tuning);
+                hitArenaTarget = true;
+                break;
+              }
+            }
+          }
+        }
+        if (hitArenaTarget) {
+          this.spawnSparkles(proj.x, proj.y, 10, proj.color ?? '#fde047', '#ffffff', 0.9);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      }
 
       if (proj.fromEnemy) {
         // Universal Zero-Extra-Button Projectile DEFLECTION!
@@ -14685,6 +16923,49 @@ export class GameEngine {
         continue;
       }
 
+      // ===== JUNKY THIEF: SCRAP JUNK THROW (Blinds 1.0s & scales up to 2.0x when moving slowly!) =====
+      if (proj.kind === 'junk_throw') {
+        let hitFoe: Enemy | null = null;
+        for (const enemy of this.enemies) {
+          if (enemy.dead) continue;
+          if (rectsOverlap(projRect, this.getEnemyRect(enemy, tuning.enemyScale))) {
+            hitFoe = enemy;
+            break;
+          }
+        }
+        if (hitFoe) {
+          const mult = proj.speedBonusMult ?? 1.0;
+          const wLv = proj.slotLevel ?? 1;
+          const weaponFlat = this.getWeaponFlatBonus(wLv);
+          const slowBonusDmg = Math.max(0, Math.round((mult - 1) * (2 + weaponFlat)));
+          this.handlePlayerHitEnemy(hitFoe, tuning, 'weapon', wLv, {
+            bonusDamage: slowBonusDmg,
+            kbX: 110,
+            stun: 0.28,
+            dirX: proj.vx >= 0 ? 1 : -1,
+          });
+          // Blind foe for 1.0s and drop non-boss alert so Junky Thief can slip back into stealth!
+          hitFoe.blindTimer = Math.max(hitFoe.blindTimer ?? 0, proj.blindDuration ?? 1.0);
+          if (!hitFoe.isBoss) {
+            hitFoe.alerted = false;
+            hitFoe.alertTimer = 0;
+          }
+          this.spawnSparkles(proj.x, proj.y, 11, '#a3e635', '#f59e0b', 0.95);
+          this.spawnDamageNumber(
+            hitFoe.x,
+            hitFoe.y - hitFoe.baseH * tuning.enemyScale - 16,
+            mult >= 1.65 ? `STILL-THROW ${mult.toFixed(1)}x · BLIND!` : 'BLIND 1s!',
+            mult >= 1.65 ? '#fde047' : '#a3e635',
+            mult >= 1.65 ? 1.05 : 0.92
+          );
+          this.projectiles.splice(i, 1);
+        } else if (hitSolid) {
+          this.spawnSparkles(proj.x, proj.y, 7, '#a3e635', '#cbd5e1', 0.65);
+          this.projectiles.splice(i, 1);
+        }
+        continue;
+      }
+
       let hitEnemy: Enemy | null = null;
       for (const enemy of this.enemies) {
         if (enemy.dead) continue;
@@ -14712,34 +16993,37 @@ export class GameEngine {
 
         if (hitEnemy || hitSolid) {
           const slotLv = proj.slotLevel ?? 1;
-          const splashR = slotLv >= 4 ? 112 : slotLv >= 2 ? 64 : 52;
-          if (slotLv >= 4) {
-            sound.playExplosion(false);
-            this.triggerShake(Math.max(8, tuning.critShakeIntensity * 0.85), 0.22);
-          }
+          const spellEvo = this.getSpellEvoTier(slotLv);
+          const splashR = (76 + spellEvo * 34) * ((proj.resonanceTier ?? 1) >= 2 ? 1.25 : 1);
+          sound.playExplosion(spellEvo >= 1);
+          this.triggerShake(Math.max(6.5, tuning.critShakeIntensity * (0.7 + spellEvo * 0.2)), 0.22);
           this.shockwaves.push({
             x: proj.x,
             y: proj.y,
-            radius: 8,
+            radius: 10,
             maxRadius: splashR,
-            color: slotLv >= 4 ? '#ef4444' : '#f97316',
-            life: slotLv >= 4 ? 0.26 : 0.2,
-            maxLife: slotLv >= 4 ? 0.26 : 0.2,
+            color: spellEvo >= 1 ? '#ef4444' : '#f97316',
+            life: 0.24 + spellEvo * 0.04,
+            maxLife: 0.24 + spellEvo * 0.04,
           });
           this.spawnSparkles(
             proj.x,
             proj.y,
-            slotLv >= 4 ? 22 : 14,
+            18 + spellEvo * 10,
             '#f97316',
             '#fef08a',
-            slotLv >= 4 ? 1.45 : 1.15
+            1.25 + spellEvo * 0.25
           );
 
           for (const enemy of this.enemies) {
             if (enemy.dead) continue;
             const ey = enemy.y - (enemy.baseH * tuning.enemyScale) / 2;
-            if (enemy === hitEnemy || Math.hypot(enemy.x - proj.x, ey - proj.y) <= splashR + 12) {
-              this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLv);
+            if (enemy === hitEnemy || Math.hypot(enemy.x - proj.x, ey - proj.y) <= splashR + 14) {
+              this.applyBurn(enemy, 3.2 + spellEvo * 0.9);
+              this.handlePlayerHitEnemy(enemy, tuning, 'fireball', slotLv, {
+                kbX: 210 + spellEvo * 40,
+                guardBreak: true,
+              });
             }
           }
           this.projectiles.splice(i, 1);
@@ -15046,21 +17330,39 @@ export class GameEngine {
       if (seq.timer <= 0) {
         if (seq.spawnsRelic && !seq.relicSpawned) {
           seq.relicSpawned = true;
-          this.interactables.push({
-            id: `boss-relic-${this.stageIndex}`,
-            kind: seq.isBigBoss ? 'arsenal_relic' : 'boss_relic',
-            x: seq.x,
-            y: seq.floorY,
-            label: seq.isBigBoss ? 'Claim Big Boss Relic' : 'Claim Floating Boss Relic (1 of 3)',
-            used: false,
-            relicColor: seq.color,
-            isBigBossRelic: seq.isBigBoss,
-          });
+          const isCoopFinalRelic = seq.isBigBoss && this.getCoopPartySize() > 1;
+          if (isCoopFinalRelic) {
+            // In 2-4P Co-Op, the Raid Boss Relic is contested in the Post-Raid Colosseum Arena!
+            this.arenaAutoEntryTimer = 2.6;
+            this.spawnDamageNumber(
+              seq.x,
+              seq.floorY - 120,
+              'ARENA SHOWDOWN!',
+              '#fde047',
+              1.35,
+              'WINNER KEEPS THE RAID BOSS RELIC'
+            );
+            this.onCoopBossDefeated?.();
+          } else {
+            this.interactables.push({
+              id: `boss-relic-${this.stageIndex}`,
+              kind: seq.isBigBoss ? 'arsenal_relic' : 'boss_relic',
+              x: seq.x,
+              y: seq.floorY,
+              label: seq.isBigBoss ? 'Claim Big Boss Relic' : 'Claim Floating Boss Relic (1 of 3)',
+              used: false,
+              relicColor: seq.color,
+              isBigBossRelic: seq.isBigBoss,
+            });
+          }
 
           // Unlock exit door once the Floating Relic manifests!
           const door = this.interactables.find((it) => it.kind === 'exit_door');
           if (door) {
             door.locked = false;
+            if (isCoopFinalRelic) {
+              door.label = 'Enter Colosseum Arena · Fight for Raid Boss Relic!';
+            }
 
             // In 1 random room per raid (Rooms 1-3), ALSO unlock a glowing Cursed Door side-by-side!
             const rooms = this.getCurrentRaidRooms();
@@ -15530,6 +17832,31 @@ export class GameEngine {
       }
     }
 
+    // Post-Raid PvP Arena: Local player melee / skill hit detection against living rivals!
+    if (this.arenaActive && this.arenaCountdown <= 0 && p.hp > 0) {
+      const skillBodyActive =
+        p.dashAttackTimer > 0 || p.vanguardBashTimer > 0 || p.bounceActive || p.rapierLungeTimer > 0 || p.axeSpinTimer > 0;
+      const skillBox: Rect | null = skillBodyActive
+        ? { x: pRect.x - 14, y: pRect.y - 8, w: pRect.w + 28, h: pRect.h + 12 }
+        : null;
+      for (let fi = 0; fi < this.partyFighters.length; fi++) {
+        const fighter = this.partyFighters[fi];
+        if (!fighter.alive) continue;
+        const fRect = this.getPartyFighterRect(fighter, tuning.playerScale);
+        const arenaHitKey = -40000 - fi;
+        if (attackBox && !p.attackHitIds.has(arenaHitKey) && rectsOverlap(attackBox, fRect)) {
+          p.attackHitIds.add(arenaHitKey);
+          const dmg = Math.max(1, Math.min(3, 1 + Math.floor(p.weaponDamageBonus / 4)));
+          this.damageArenaFighter(fighter, dmg, p.x, this.localMemberId, tuning);
+        } else if (megaBox && !p.katanaMegaHitIds.has(arenaHitKey) && rectsOverlap(megaBox, fRect)) {
+          p.katanaMegaHitIds.add(arenaHitKey);
+          this.damageArenaFighter(fighter, 3, p.x, this.localMemberId, tuning);
+        } else if (skillBox && fighter.invulnTimer <= 0 && rectsOverlap(skillBox, fRect)) {
+          this.damageArenaFighter(fighter, 2, p.x, this.localMemberId, tuning);
+        }
+      }
+    }
+
     for (const enemy of this.enemies) {
       if (enemy.dead) continue;
       const eRect = this.getEnemyRect(enemy, tuning.enemyScale);
@@ -15656,10 +17983,12 @@ export class GameEngine {
     const weaponFlat = this.getWeaponFlatBonus(weaponLv);
     const spellFlat = this.getSpellFlatBonus(abilityPower);
 
+    const assassinationMode = this.isAssassinationMode();
+    const allowBossAssassination = assassinationMode && !enemy.alerted;
     const isBehindEnemy = (p.x - enemy.x) * enemy.facing < 24;
     const isDropAssassination =
       !enemy.alerted &&
-      !enemy.isBoss &&
+      (!enemy.isBoss || allowBossAssassination) &&
       !p.onGround &&
       p.y < enemy.y - 22 &&
       Math.abs(p.x - enemy.x) < 145;
@@ -15674,12 +18003,13 @@ export class GameEngine {
       !enemy.isBoss &&
       ((spellOrSpecial && p.characterId === 'assassin' && ((enemy.markTimer ?? 0) > 0 || underExecLine)) ||
         (shadowUnits > 0 && ((enemy.markTimer ?? 0) > 0 || underExecLine) && (this.capstone('shadow') || spellOrSpecial || !enemy.alerted)));
-    const canAssassinate = !opts?.noAssassinate && tuning.assassinationEnabled && !enemy.isBoss;
+    const canAssassinate =
+      !opts?.noAssassinate && tuning.assassinationEnabled && (!enemy.isBoss || allowBossAssassination);
     const isAssassination =
       canAssassinate &&
       (Boolean(opts?.forceAssassinate) ||
         (!enemy.alerted && (isBehindEnemy || isDropAssassination)) ||
-        p.ambushTimer > 0 ||
+        (p.ambushTimer > 0 && (!enemy.isBoss || !enemy.alerted)) ||
         assassinFinish);
 
     const isHeavyHit =
@@ -15738,7 +18068,7 @@ export class GameEngine {
       (p.weapon === 'rapier' || p.weapon === 'silk_whip' || p.weapon === 'estoc_spear') && source === 'weapon' ? 15 : 0;
     const comboCritBonus = this.comboCount >= 5 ? 10 : 0;
     const assassinCritBonus = p.assassinTrainingLevel * 6 + this.permAltarBonuses.agility * 4;
-    const weaponCritBonus = Math.max(0, weaponLv - 1);
+    const weaponCritBonus = Math.max(0, weaponLv - 1) + p.weaponTechniqueLevel * 6;
     const elementCritBonus = this.units('storm') * 3;
     const charmCritBonus =
       (this.hasBossCharm('crimson_chalice') ? 15 : 0) +
@@ -15783,7 +18113,7 @@ export class GameEngine {
       (this.hasCharmSynergy('gilded_furnace') ? 1.25 : 1) *
       (this.hasCharmSynergy('forge_of_souls') ? 1.2 : 1);
     const spellPctMult =
-      (1 + Math.max(0, abilityPower - 1) * 0.1) *
+      (1 + Math.max(0, abilityPower - 1) * 0.18 + this.getSpellEvoTier(abilityPower) * 0.35) *
       (this.hasBossCharm('phylactery_locket') ? 1.25 : 1) *
       (this.hasCharmSynergy('forge_of_souls') ? 1.2 : 1);
     if (source === 'hammer_meteor') {
@@ -15850,11 +18180,14 @@ export class GameEngine {
     }
 
     if (isAssassination) {
+      // Assassination Game Mode: +200% more assassination damage (3.0x)!
+      const assModeMult = assassinationMode ? 3.0 : 1.0;
       const assMult =
         (1 + p.assassinTrainingLevel * 0.12) *
         (1 + this.units('shadow') * 0.1) *
         this.charTune().assassinDamageMult *
-        tuning.playerDamageMult;
+        tuning.playerDamageMult *
+        assModeMult;
       damage = enemy.isBoss
         ? Math.round((8 + weaponFlat * 2) * assMult)
         : Math.max(enemy.hp, Math.round(6 * assMult));
@@ -15884,6 +18217,11 @@ export class GameEngine {
         enemy.stunTimer = Math.max(enemy.stunTimer ?? 0, 0.25);
         enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, 0.25);
       }
+    }
+
+    // Assassination Game Mode: 50% reduced normal (non-assassination) damage!
+    if (!isAssassination && assassinationMode && damage > 0) {
+      damage = Math.max(1, Math.round(damage * 0.5));
     }
 
     // Blackpowder Idol (Explosive AoE blast on Crits & Assassinations) + Singularity Core (Gravity Pull on Spells & Crits)!
@@ -16009,19 +18347,41 @@ export class GameEngine {
     enemy.hp = Math.max(0, enemy.hp - damage);
     if (enemy.hp > 0 && !enemy.isBoss && source !== 'gas') sound.playEnemyHurt(enemy.type);
     enemy.flashTimer = 0.18;
-    enemy.hurtStunTimer = enemy.isBoss ? 0.04 : source === 'gas' ? 0.05 : 0.22;
+    enemy.hurtStunTimer =
+      isAssassination && enemy.isBoss
+        ? 1.05
+        : enemy.isBoss
+          ? 0.04
+          : source === 'gas'
+            ? 0.05
+            : 0.22;
     enemy.alerted = true;
     const pushDir =
       opts?.dirX !== undefined ? (opts.dirX >= 0 ? 1 : -1) : source === 'hammer_meteor' ? (enemy.x >= p.x ? 1 : -1) : p.facing;
     if (source !== 'gas') {
       const kbMult = tuning.knockbackMult ?? 1;
-      const kb = (opts?.kbX ?? (source === 'hammer_meteor' ? 280 : isHeavyHit ? 225 : 135)) * kbMult * aMods.kbMul;
-      enemy.vx = pushDir * (enemy.isBoss ? (opts?.kbX ? Math.min(160, 48 + kb * 0.12) : 48) : kb);
+      const techKbMul = source === 'weapon' ? 1 + p.weaponTechniqueLevel * 0.18 : 1;
+      const kb = (opts?.kbX ?? (source === 'hammer_meteor' ? 280 : isHeavyHit ? 225 : 135)) * kbMult * aMods.kbMul * techKbMul;
+      enemy.vx = pushDir * (enemy.isBoss ? (opts?.kbX ? Math.min(180, 48 + kb * 0.14) : 48) : kb);
       const flying = isFlyingEnemyType(enemy.type);
+      const techStunAdd = source === 'weapon' ? p.weaponTechniqueLevel * 0.06 : 0;
+      if (source === 'weapon' && p.weaponTechniqueLevel > 0) {
+        this.shockwaves.push({
+          x: hitX,
+          y: hitY,
+          radius: 6,
+          maxRadius: 34 + p.weaponTechniqueLevel * 10,
+          color: '#fbbf24',
+          life: 0.16,
+          maxLife: 0.16,
+        });
+      }
       if (!enemy.isBoss && enemy.hp > 0) {
-        if (opts?.stun || aMods.stunAdd) enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, (opts?.stun ?? 0) + aMods.stunAdd);
+        if (opts?.stun || aMods.stunAdd || techStunAdd > 0) {
+          enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, (opts?.stun ?? 0) + aMods.stunAdd + techStunAdd);
+        }
         if (opts?.kbY && !flying) {
-          enemy.vy = Math.min(enemy.vy, -opts.kbY * kbMult);
+          enemy.vy = Math.min(enemy.vy, -opts.kbY * kbMult * techKbMul);
           enemy.onGround = false;
         }
         // Ledge shove: any hero's hit next to a pit edge sends regular foes over it.
@@ -16054,7 +18414,7 @@ export class GameEngine {
     }
 
     // Boss Anti-Combo Protection: Post-Hit Immunity + Reactive Jump-Away OR Instant Counter-Charge!
-    if (enemy.isBoss && enemy.hp > 0 && source !== 'gas') {
+    if (enemy.isBoss && enemy.hp > 0 && source !== 'gas' && !isAssassination) {
       enemy.invulnTimer = (enemy.isBigBoss ? 0.62 : 0.56) * (this.enemyTune(enemy).invulnMult ?? 1);
       enemy.bossHitCounter += 1;
       const pace = getRaidOrderScaling(this.getRaidOrderTier()).chargeSpeedMult * this.getRoomPaceMult();
@@ -16227,9 +18587,11 @@ export class GameEngine {
           : ['SURPRISE!', 'LIGHTS OUT!', 'SHADOW CHAIN!', 'CLEAN CUT!'];
       const callout = opts?.callout
         ? opts.callout
-        : p.shadowChainCount >= 2
-          ? `SHADOW CHAIN x${p.shadowChainCount}!`
-          : funnyCallouts[Math.floor(Math.random() * funnyCallouts.length)];
+        : enemy.isBoss
+          ? 'BOSS ASSASSINATION!'
+          : p.shadowChainCount >= 2
+            ? `SHADOW CHAIN x${p.shadowChainCount}!`
+            : funnyCallouts[Math.floor(Math.random() * funnyCallouts.length)];
       const mpTag = mpReward > 0 ? ` · +${mpReward} MP` : '';
       this.spawnDamageNumber(hitX, hitY - 18, `${damage}`, relationNote === 'WEAK' ? '#fde047' : '#ff334b', 1.55, withRelation(`${callout}${mpTag}`));
       if (p.cursedRelics.includes('phantom_veil_cloak')) {
@@ -16851,6 +19213,962 @@ export class GameEngine {
     }
   }
 
+  // =========================================================================
+  // CO-OP MULTIPLAYER (2-4 PLAYERS + TESTING BOTS) & POST-RAID PVP ARENA
+  // =========================================================================
+
+  public configureCoopParty(members: PartyMemberConfig[], localId?: string, localName?: string): void {
+    this.coopMembers = members.map((m, idx) => ({ ...m, slotIndex: idx }));
+    if (localId) this.localMemberId = localId;
+    if (localName) this.localPlayerName = localName;
+    if (this.currentStage.isCamp) {
+      this.spawnPartyFightersForStage(false);
+    }
+  }
+
+  public setCoopMode(mode: CoopGameMode): void {
+    this.coopMode = mode;
+  }
+
+  public isAssassinationMode(): boolean {
+    return this.coopMode === 'assassination' && !this.currentStage.isCamp;
+  }
+
+  public getCoopPartySize(): number {
+    return Math.max(1, Math.min(4, this.coopMembers.length || 1));
+  }
+
+  public getCoopDifficulty(): CoopDifficultyInfo {
+    return getCoopDifficulty(this.getCoopPartySize());
+  }
+
+  public applyRemotePlayerState(pkt: {
+    playerId: string;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    facing: 1 | -1;
+    hp: number;
+    maxHp: number;
+    alive: boolean;
+    attackState: string;
+    characterId: CharacterId;
+    weapon: WeaponId;
+    stageIndex: number;
+  }): void {
+    const f = this.partyFighters.find((m) => m.id === pkt.playerId && m.isRemote);
+    if (!f) return;
+    f.netX = pkt.x;
+    f.netY = pkt.y;
+    f.vx = pkt.vx;
+    f.vy = pkt.vy;
+    f.facing = pkt.facing;
+    f.hp = pkt.hp;
+    f.maxHp = Math.max(1, pkt.maxHp);
+    f.alive = pkt.alive;
+    f.characterId = pkt.characterId;
+    f.weapon = pkt.weapon;
+    f.stageIndex = pkt.stageIndex;
+    if (pkt.attackState === 'active' || pkt.attackState === 'startup' || pkt.attackState === 'recovery' || pkt.attackState === 'idle') {
+      f.attackState = pkt.attackState;
+    }
+  }
+
+  public applyRemoteArenaHit(attackerId: string, targetId: string, damage: number, sourceX: number, tuning: TuningConfig): void {
+    if (!this.arenaActive || this.arenaCountdown > 0) return;
+    if (targetId === this.localMemberId) {
+      this.damagePlayer(damage, sourceX, false, tuning);
+      return;
+    }
+    const fighter = this.partyFighters.find((f) => f.id === targetId);
+    if (fighter && fighter.alive) {
+      this.damageArenaFighter(fighter, damage, sourceX, attackerId, tuning, true);
+    }
+  }
+
+  public applyRemoteArenaWinner(winnerId: string, winnerName: string, tuning: TuningConfig): void {
+    if (!this.arenaActive && this.status === 'ARENA_RESULT') return;
+    this.finalizeArenaWinner(winnerId, winnerName, tuning, false);
+  }
+
+  private getPartyFighterRect(f: PartyFighter, scale: number): Rect {
+    const w = 26 * scale;
+    const h = 48 * scale;
+    return { x: f.x - w * 0.5, y: f.y - h, w, h };
+  }
+
+  private spawnPartyFightersForStage(isArena: boolean): void {
+    this.partyFighters = [];
+    if (this.coopMembers.length <= 1) return;
+    const baseHp = isArena ? Math.max(14, this.player.maxHp) : Math.max(10, this.player.maxHp);
+    const floorY = this.currentStage.floorY;
+    const arenaSpots = [260, 560, 1000, 1300];
+    for (const member of this.coopMembers) {
+      if (member.isLocal) continue;
+      const sx = isArena
+        ? arenaSpots[member.slotIndex % arenaSpots.length]
+        : Math.max(55, 110 - (member.slotIndex + 1) * 24);
+      const facing: 1 | -1 = isArena ? (sx > this.currentStage.worldWidth * 0.5 ? -1 : 1) : 1;
+      this.partyFighters.push({
+        id: member.id,
+        slotIndex: member.slotIndex,
+        name: member.name,
+        characterId: member.characterId,
+        weapon: member.weapon,
+        skin: (member.skin as HeroSkinId) || 'default',
+        isBot: member.isBot,
+        isRemote: !member.isBot,
+        color: getCoopSlotColor(member.slotIndex),
+        x: sx,
+        y: floorY,
+        vx: 0,
+        vy: 0,
+        facing,
+        onGround: true,
+        hp: baseHp,
+        maxHp: baseHp,
+        alive: true,
+        attackState: 'idle',
+        attackTimer: 0,
+        attackCooldown: 0.4 + member.slotIndex * 0.15,
+        skillCooldown: 1.5,
+        spellCooldown: 2.2,
+        jumpCooldown: 0.4,
+        invulnTimer: 0.5,
+        flashTimer: 0,
+        animTime: member.slotIndex * 0.7,
+        aiStrafeDir: member.slotIndex % 2 === 0 ? 1 : -1,
+        aiStrafeTimer: 1.1,
+        kills: 0,
+        netX: sx,
+        netY: floorY,
+        stageIndex: this.stageIndex,
+      });
+    }
+  }
+
+  public enterCoopArena(tuning: TuningConfig): void {
+    const raidName = RAIDS[this.activeRaidId]?.name ?? 'Raid';
+    this.arenaRaidName = raidName;
+    this.arenaAutoEntryTimer = 0;
+
+    const doLoadArena = () => {
+      const stage = createColosseumArenaStage(raidName);
+      this.currentStage = stage;
+      this.platforms = stage.platforms;
+      this.enemies = [];
+      this.interactables = [];
+      this.projectiles = [];
+      this.gasClouds = [];
+      this.groundHazards = [];
+      this.affinityZones = [];
+      this.hangingBraziers = [];
+      this.secretWalls = [];
+      this.glassWalls = [];
+      this.phantomAllies = [];
+      this.pickups = [];
+      this.shockwaves = [];
+      this.particles = [];
+      this.bossDeathSequences = [];
+      this.totalEnemies = 0;
+      this.bossDefeatedHandled = true;
+      this.roomTimeMax = 0;
+      this.roomTimeLeft = 0;
+      this.isCursedChamber = false;
+
+      const localMember = this.coopMembers.find((m) => m.isLocal);
+      const localSlot = localMember?.slotIndex ?? 0;
+      const arenaSpots = [260, 560, 1000, 1300];
+      const p = this.player;
+      p.maxHp = Math.max(14, p.maxHp);
+      p.hp = p.maxHp;
+      p.mp = p.maxMp;
+      p.x = arenaSpots[localSlot % arenaSpots.length];
+      p.y = stage.floorY;
+      p.vx = 0;
+      p.vy = 0;
+      p.facing = p.x > stage.worldWidth * 0.5 ? -1 : 1;
+      p.onGround = true;
+      p.attackState = 'idle';
+      p.invulnTimer = 0.8;
+      p.hitStunTimer = 0;
+      p.armorShield = Math.max(p.armorShield, 0);
+
+      this.arenaActive = true;
+      this.arenaCountdown = 3.0;
+      this.arenaWinnerId = null;
+      this.arenaWinnerName = null;
+      this.arenaLocalWon = false;
+      this.arenaRelicRewards = [];
+      this.arenaLocalKills = 0;
+      this.spawnPartyFightersForStage(true);
+      this.status = 'PLAYING';
+      this.camera = this.createCamera(this.player, tuning);
+      sound.playBossEnergySprout(true);
+    };
+
+    this.startRoomTransition(
+      'COLOSSEUM ARENA SHOWDOWN',
+      `Free-for-All · Winner Keeps the ${raidName} Boss Relic!`,
+      doLoadArena
+    );
+  }
+
+  public launchQuickArenaTest(tuning: TuningConfig): void {
+    if (this.getCoopPartySize() < 2) return;
+    this.enterCoopArena(tuning);
+  }
+
+  private isPointInUnalertedVisionCone(x: number, y: number, tuning: TuningConfig, ignoreEnemyId?: number): boolean {
+    const assMode = this.isAssassinationMode();
+    for (const e of this.enemies) {
+      if (e.dead || e.alerted || e.id === ignoreEnemyId) continue;
+      if (e.isBoss && !assMode) continue;
+      const dx = x - e.x;
+      const dy = y - e.y;
+      if (dx * e.facing <= 0) continue;
+      const baseRange = e.isBoss ? Math.max(e.visionRange || 200, 220) : e.visionRange;
+      const coneLen = assMode ? Math.min(480, baseRange * 1.65) : Math.min(340, baseRange);
+      const coneH = assMode ? Math.min(tuning.visionHeight, 60) : Math.min(tuning.visionHeight, 88);
+      if (Math.abs(dx) < coneLen + 26 && Math.abs(dy) < coneH + 10) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private botHasFloorAhead(x: number, y: number, dir: number): boolean {
+    const probeX = x + dir * 32;
+    return this.platforms.some(
+      (plat) =>
+        !plat.id.startsWith('wall-') &&
+        this.isPlatformSolid(plat) &&
+        probeX >= plat.x &&
+        probeX <= plat.x + plat.w &&
+        Math.abs(plat.y - y) <= 22
+    );
+  }
+
+  private updatePartyFighters(dt: number, tuning: TuningConfig): void {
+    if (this.arenaActive) {
+      if (this.arenaCountdown > 0) {
+        const prevCeil = Math.ceil(this.arenaCountdown);
+        this.arenaCountdown = Math.max(0, this.arenaCountdown - dt);
+        const nextCeil = Math.ceil(this.arenaCountdown);
+        if (nextCeil !== prevCeil && nextCeil > 0) {
+          sound.playInteract();
+        } else if (this.arenaCountdown <= 0 && prevCeil > 0) {
+          sound.playBossEnergySprout(false);
+          this.triggerShake(8, 0.2);
+          this.spawnDamageNumber(
+            this.currentStage.worldWidth * 0.5,
+            this.currentStage.floorY - 250,
+            'FIGHT FOR THE RELIC!',
+            '#fde047',
+            1.4
+          );
+        }
+      }
+    }
+
+    const scale = tuning.playerScale;
+    const gravity = tuning.gravity;
+    const floorY = this.currentStage.floorY;
+    const assassinationMode = this.isAssassinationMode();
+    const moveSpeed =
+      tuning.moveSpeed *
+      Math.max(0.15, tuning.playerSpeedMult ?? 0.64) *
+      0.88 *
+      (assassinationMode ? 0.5 : 1.0);
+    const p = this.player;
+
+    for (const f of this.partyFighters) {
+      f.animTime += dt;
+      if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+      if (f.flashTimer > 0) f.flashTimer = Math.max(0, f.flashTimer - dt);
+      if (f.attackCooldown > 0) f.attackCooldown = Math.max(0, f.attackCooldown - dt);
+      if (f.skillCooldown > 0) f.skillCooldown = Math.max(0, f.skillCooldown - dt);
+      if (f.spellCooldown > 0) f.spellCooldown = Math.max(0, f.spellCooldown - dt);
+      if (f.jumpCooldown > 0) f.jumpCooldown = Math.max(0, f.jumpCooldown - dt);
+      if ((f.dodgeCooldown ?? 0) > 0) f.dodgeCooldown = Math.max(0, (f.dodgeCooldown ?? 0) - dt);
+      if (f.attackTimer > 0) {
+        f.attackTimer -= dt;
+        if (f.attackTimer <= 0) f.attackState = 'idle';
+      }
+
+      if (!f.alive) continue;
+
+      if (f.isRemote) {
+        // Smooth remote player interpolation
+        const blend = Math.min(1, dt * 14);
+        f.x += (f.netX - f.x) * blend;
+        f.y += (f.netY - f.y) * blend;
+        continue;
+      }
+
+      // Autonomous Smart Bot AI (Co-Op Raid Ally, Stealth Assassin, OR Arena Free-For-All Rival!)
+      f.crouching = false;
+      f.stealthState = 'follow';
+      f.aiStrafeTimer -= dt;
+      if (f.aiStrafeTimer <= 0) {
+        f.aiStrafeTimer = 0.6 + Math.random() * 0.95;
+        f.aiStrafeDir = Math.random() < 0.5 ? -1 : 1;
+      }
+
+      const isRangedBot =
+        f.characterId === 'wizard' ||
+        f.characterId === 'ranger' ||
+        f.weapon === 'spire_staff' ||
+        f.weapon === 'arcane_wand' ||
+        f.weapon === 'orbiting_grimoire' ||
+        f.weapon === 'burst_crossbow';
+      const preferredRange = isRangedBot ? 235 : 64;
+
+      // Smart Reflex 1: Detect incoming threatening projectiles and leap over them!
+      let incomingThreatProj = false;
+      if ((f.dodgeCooldown ?? 0) <= 0) {
+        for (const proj of this.projectiles) {
+          const hostile = this.arenaActive
+            ? Boolean(proj.arenaOwnerId && proj.arenaOwnerId !== f.id)
+            : proj.fromEnemy;
+          if (!hostile) continue;
+          const pdx = proj.x - f.x;
+          const pdy = proj.y - (f.y - 26 * scale);
+          const approaching = (pdx > 0 && proj.vx < -30) || (pdx < 0 && proj.vx > 30);
+          if (approaching && Math.abs(pdx) < 135 && Math.abs(pdy) < 42) {
+            incomingThreatProj = true;
+            if (f.onGround && f.jumpCooldown <= 0) {
+              f.vy = -tuning.jumpForce * 0.92;
+              f.onGround = false;
+              f.jumpCooldown = 0.72;
+              f.dodgeCooldown = 0.95;
+            }
+            break;
+          }
+        }
+      }
+
+      if (this.arenaActive) {
+        f.stealthState = 'combat';
+        // ARENA MODE: target smartest rival (prioritize low-HP or nearest living fighter!)
+        if (this.arenaCountdown > 0) {
+          f.vx *= Math.pow(0.08, dt);
+        } else {
+          let targetX = p.x;
+          let targetY = p.y;
+          let targetDist = Infinity;
+          let bestTargetScore = Infinity;
+          let targetKind: 'player' | 'fighter' = 'player';
+          let targetFighter: PartyFighter | null = null;
+
+          if (p.hp > 0) {
+            const d = Math.hypot(p.x - f.x, p.y - f.y);
+            const lowHpBonus = p.hp <= Math.max(3, p.maxHp * 0.35) ? -140 : 0;
+            bestTargetScore = d + lowHpBonus;
+            targetDist = d;
+            targetX = p.x;
+            targetY = p.y;
+            targetKind = 'player';
+          }
+
+          for (const other of this.partyFighters) {
+            if (other.id === f.id || !other.alive) continue;
+            const d = Math.hypot(other.x - f.x, other.y - f.y);
+            const lowHpBonus = other.hp <= Math.max(3, other.maxHp * 0.35) ? -155 : 0;
+            const score = d + lowHpBonus;
+            if (score < bestTargetScore) {
+              bestTargetScore = score;
+              targetDist = d;
+              targetX = other.x;
+              targetY = other.y;
+              targetKind = 'fighter';
+              targetFighter = other;
+            }
+          }
+
+          if (targetDist < Infinity) {
+            const dx = targetX - f.x;
+            const dy = targetY - f.y;
+            const lowHp = f.hp <= Math.max(3, f.maxHp * 0.35);
+            f.facing = dx >= 0 ? 1 : -1;
+
+            // Smart Arena spacing: retreat/kite briefly if low HP or ranged, otherwise flank & pressure!
+            if (lowHp && Math.abs(dx) < 150 && !isRangedBot) {
+              f.vx = -Math.sign(dx || 1) * moveSpeed * 0.95;
+              if (f.onGround && f.jumpCooldown <= 0) {
+                f.vy = -tuning.jumpForce * 0.92;
+                f.onGround = false;
+                f.jumpCooldown = 0.95;
+              }
+            } else if (Math.abs(dx) > preferredRange + 14) {
+              f.vx = Math.sign(dx) * moveSpeed;
+            } else if (isRangedBot && Math.abs(dx) < 155) {
+              f.vx = -Math.sign(dx || 1) * moveSpeed * 0.9;
+            } else {
+              f.vx = f.aiStrafeDir * moveSpeed * 0.55;
+            }
+
+            // Smart vertical platform usage + dodge jumps
+            if (f.onGround && f.jumpCooldown <= 0 && (dy < -65 || (incomingThreatProj) || (Math.abs(dx) < 95 && Math.random() < 0.025))) {
+              f.vy = -tuning.jumpForce * 0.94;
+              f.onGround = false;
+              f.jumpCooldown = 0.85;
+            }
+
+            // Tactical Special Burst (~10s cooldown): 3-bolt fan or leaping dash strike!
+            if (f.skillCooldown <= 0 && targetDist < (isRangedBot ? 440 : 210)) {
+              f.skillCooldown = 9.5;
+              f.attackState = 'active';
+              f.attackTimer = 0.22;
+              const baseAng = Math.atan2(targetY - 28 - (f.y - 28), targetX - f.x);
+              if (isRangedBot) {
+                for (const off of [-0.18, 0, 0.18]) {
+                  const ang = baseAng + off;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: f.x + f.facing * 20,
+                    y: f.y - 28 * scale,
+                    vx: Math.cos(ang) * 470,
+                    vy: Math.sin(ang) * 470,
+                    radius: 9,
+                    fromEnemy: false,
+                    arenaOwnerId: f.id,
+                    damage: 1,
+                    life: 1.4,
+                    rotation: ang,
+                    kind: 'arcane_bolt',
+                    color: f.color,
+                    color2: '#fde047',
+                  });
+                }
+                sound.playWhip(2);
+              } else {
+                // Gap-closing dash burst!
+                f.vx = Math.sign(dx || f.facing) * Math.max(320, moveSpeed * 1.9);
+                f.vy = -180;
+                f.onGround = false;
+                f.invulnTimer = Math.max(f.invulnTimer, 0.25);
+                this.shockwaves.push({
+                  x: f.x + f.facing * 32,
+                  y: f.y - 28 * scale,
+                  radius: 10,
+                  maxRadius: 96,
+                  color: f.color,
+                  life: 0.22,
+                  maxLife: 0.22,
+                });
+                sound.playKatanaSlash(1);
+                if (targetKind === 'player' && p.hp > 0 && Math.hypot(p.x - f.x, p.y - f.y) < 125) {
+                  this.damagePlayer(1, f.x, false, tuning);
+                } else if (targetKind === 'fighter' && targetFighter && targetFighter.alive && Math.hypot(targetFighter.x - f.x, targetFighter.y - f.y) < 125) {
+                  this.damageArenaFighter(targetFighter, 1, f.x, f.id, tuning);
+                }
+              }
+            } else if (f.spellCooldown <= 0 && targetDist < 480 && Math.abs(dy) < 130) {
+              f.spellCooldown = isRangedBot ? 1.45 : 3.0;
+              f.attackState = 'active';
+              f.attackTimer = 0.18;
+              const ang = Math.atan2(targetY - 28 - (f.y - 28), targetX - f.x);
+              const spd = 450;
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: f.x + f.facing * 20,
+                y: f.y - 28 * scale,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                radius: 9,
+                fromEnemy: false,
+                arenaOwnerId: f.id,
+                damage: 1,
+                life: 1.5,
+                rotation: ang,
+                kind: 'arcane_bolt',
+                color: f.color,
+                color2: '#ffffff',
+              });
+              sound.playWhip(1);
+            } else if (!isRangedBot && f.attackCooldown <= 0 && Math.abs(dx) < 86 && Math.abs(dy) < 62) {
+              f.attackCooldown = 0.68 + Math.random() * 0.22;
+              f.attackState = 'active';
+              f.attackTimer = 0.18;
+              this.spawnSlashLine(
+                f.x + f.facing * 36 * scale,
+                f.y - 28 * scale,
+                f.facing > 0 ? -0.18 : Math.PI + 0.18,
+                84 * scale,
+                6,
+                f.color,
+                '#ffffff',
+                0.18
+              );
+              sound.playWhip(1);
+              if (targetKind === 'player' && p.hp > 0 && Math.hypot(p.x - f.x, p.y - f.y) < 92) {
+                this.damagePlayer(1, f.x, false, tuning);
+              } else if (targetKind === 'fighter' && targetFighter && targetFighter.alive && Math.hypot(targetFighter.x - f.x, targetFighter.y - f.y) < 92) {
+                this.damageArenaFighter(targetFighter, 1, f.x, f.id, tuning);
+              }
+            }
+          }
+        }
+      } else {
+        // CO-OP RAID MODE: Smart Combat AI + Sneaky Stealth Assassin AI in Assassination Mode!
+        let combatTarget: Enemy | null = null;
+        let bestCombatScore = Infinity;
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          if (assassinationMode && !e.alerted) continue;
+          const d = Math.hypot(e.x - f.x, e.y - f.y);
+          if (d > 560) continue;
+          // Prioritize enemies threatening the player or wounded foes for fast kills!
+          const distToPlayer = Math.hypot(e.x - p.x, e.y - p.y);
+          const lowHpWeight = e.hp <= Math.max(2, e.maxHp * 0.35) ? -110 : 0;
+          const threatWeight = distToPlayer < 160 ? -90 : 0;
+          const score = d + lowHpWeight + threatWeight;
+          if (score < bestCombatScore) {
+            bestCombatScore = score;
+            combatTarget = e;
+          }
+        }
+
+        // Assassination Mode Stealth Flanking: when no enemy is alerted, sneak behind unaware foes/bosses and execute!
+        let stealthTarget: Enemy | null = null;
+        if (assassinationMode && !combatTarget && !this.currentStage.isCamp) {
+          let bestStealthDist = 410;
+          for (const e of this.enemies) {
+            if (e.dead || e.alerted) continue;
+            // Only stalk an unaware boss if the player has also approached the boss chamber!
+            if (e.isBoss && p.x < this.currentStage.bossZoneStartX - 180) continue;
+            const d = Math.hypot(e.x - f.x, e.y - f.y);
+            if (d > bestStealthDist) continue;
+            // Only pick targets whose back is turned OR above/behind the bot's approach!
+            const botIsBehind = (f.x - e.x) * e.facing < 18;
+            const ambushSpotX = e.x - e.facing * 42;
+            const approachSafe = !this.isPointInUnalertedVisionCone(ambushSpotX, e.y, tuning, e.id);
+            if (botIsBehind && approachSafe && Math.abs(e.y - f.y) < 140) {
+              bestStealthDist = d;
+              stealthTarget = e;
+            }
+          }
+        }
+
+        if (combatTarget) {
+          f.stealthState = 'combat';
+          const dx = combatTarget.x - f.x;
+          const dy = combatTarget.y - f.y;
+          const bestEnemyDist = Math.hypot(dx, dy);
+          f.facing = dx >= 0 ? 1 : -1;
+
+          // Smart Reflex 2: Evade enemy attack telegraphs & lunges!
+          const enemyTelegraphing =
+            (combatTarget.attackChargeTimer > 0 || combatTarget.lungeTimer > 0) &&
+            bestEnemyDist < 125 &&
+            (f.dodgeCooldown ?? 0) <= 0;
+
+          if (enemyTelegraphing) {
+            // Backhop or leap cleanly over the charging enemy to flank behind it!
+            const evadeDir = Math.abs(dx) < 75 ? Math.sign(dx || 1) : -Math.sign(dx || 1);
+            f.vx = evadeDir * moveSpeed * 1.15;
+            if (f.onGround && f.jumpCooldown <= 0) {
+              f.vy = -tuning.jumpForce * 0.95;
+              f.onGround = false;
+              f.jumpCooldown = 0.78;
+              f.dodgeCooldown = 1.05;
+            }
+          } else if (combatTarget.shieldActive && !isRangedBot && (f.x - combatTarget.x) * combatTarget.facing > 0 && bestEnemyDist < 130) {
+            // Smart Shield Flanking: leap over shielded knights to strike their unguarded back!
+            f.vx = Math.sign(dx || 1) * moveSpeed * 1.08;
+            if (f.onGround && f.jumpCooldown <= 0) {
+              f.vy = -tuning.jumpForce * 0.96;
+              f.onGround = false;
+              f.jumpCooldown = 0.85;
+            }
+          } else if (Math.abs(dx) > preferredRange + 16) {
+            f.vx = Math.sign(dx) * moveSpeed;
+          } else if (isRangedBot && Math.abs(dx) < 145) {
+            f.vx = -Math.sign(dx || 1) * moveSpeed * 0.82;
+          } else {
+            f.vx = f.aiStrafeDir * moveSpeed * 0.42;
+          }
+
+          // Leap across pits or onto elevated platforms to reach foes!
+          if (f.onGround && f.jumpCooldown <= 0 && (dy < -70 || (Math.abs(f.vx) > 20 && !this.botHasFloorAhead(f.x, f.y, Math.sign(f.vx))))) {
+            f.vy = -tuning.jumpForce * 0.95;
+            f.onGround = false;
+            f.jumpCooldown = 0.82;
+          }
+
+          // Tactical Special Attack (~10s cooldown): strong burst on bosses or close foes!
+          if (f.skillCooldown <= 0 && (combatTarget.isBoss || bestEnemyDist < (isRangedBot ? 420 : 120))) {
+            f.skillCooldown = 10.0;
+            f.attackState = 'active';
+            f.attackTimer = 0.22;
+            const rawSpecialDmg = Math.max(2, 2 + Math.floor(p.weaponDamageBonus * 0.65));
+            if (isRangedBot) {
+              const baseAng = Math.atan2(combatTarget.y - 26 - (f.y - 28), combatTarget.x - f.x);
+              for (const off of [-0.16, 0, 0.16]) {
+                const ang = baseAng + off;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: f.x + f.facing * 18,
+                  y: f.y - 28 * scale,
+                  vx: Math.cos(ang) * 510,
+                  vy: Math.sin(ang) * 510,
+                  radius: 9,
+                  fromEnemy: false,
+                  damage: assassinationMode ? Math.max(1, Math.round(rawSpecialDmg * 0.5)) : rawSpecialDmg,
+                  life: 1.35,
+                  rotation: ang,
+                  kind: 'arcane_bolt',
+                  color: f.color,
+                  color2: '#fde047',
+                });
+              }
+              sound.playWhip(2);
+            } else if (Math.abs(dx) < 120 && Math.abs(dy) < 82) {
+              this.shockwaves.push({
+                x: f.x + f.facing * 36 * scale,
+                y: f.y - 28 * scale,
+                radius: 10,
+                maxRadius: 92,
+                color: f.color,
+                life: 0.24,
+                maxLife: 0.24,
+              });
+              this.spawnSlashLine(
+                f.x + f.facing * 42 * scale,
+                f.y - 28 * scale,
+                f.facing > 0 ? -0.22 : Math.PI + 0.22,
+                110 * scale,
+                8,
+                f.color,
+                '#fde047',
+                0.22
+              );
+              sound.playKatanaSlash(1);
+              this.handlePlayerHitEnemy(combatTarget, tuning, 'weapon', rawSpecialDmg, {
+                noAssassinate: true,
+                guardBreak: true,
+                kbX: 165,
+              });
+            }
+          } else if (isRangedBot && f.attackCooldown <= 0 && bestEnemyDist < 460) {
+            f.attackCooldown = 0.85;
+            f.attackState = 'active';
+            f.attackTimer = 0.16;
+            const ang = Math.atan2(combatTarget.y - 26 - (f.y - 28), combatTarget.x - f.x);
+            const rawBotBolt = Math.max(1, 1 + Math.floor(p.weaponDamageBonus * 0.45));
+            this.projectiles.push({
+              id: this.nextProjectileId++,
+              x: f.x + f.facing * 18,
+              y: f.y - 28 * scale,
+              vx: Math.cos(ang) * 480,
+              vy: Math.sin(ang) * 480,
+              radius: 8,
+              fromEnemy: false,
+              damage: assassinationMode ? Math.max(1, Math.round(rawBotBolt * 0.5)) : rawBotBolt,
+              life: 1.35,
+              rotation: ang,
+              kind: 'arcane_bolt',
+              color: f.color,
+              color2: '#ffffff',
+            });
+          } else if (!isRangedBot && f.attackCooldown <= 0 && Math.abs(dx) < 88 && Math.abs(dy) < 68) {
+            f.attackCooldown = 0.68;
+            f.attackState = 'active';
+            f.attackTimer = 0.16;
+            this.spawnSlashLine(
+              f.x + f.facing * 36 * scale,
+              f.y - 28 * scale,
+              f.facing > 0 ? -0.15 : Math.PI + 0.15,
+              84 * scale,
+              5,
+              f.color,
+              '#ffffff',
+              0.16
+            );
+            const botDmg = Math.max(1, 1 + Math.floor(p.weaponDamageBonus * 0.55));
+            this.handlePlayerHitEnemy(combatTarget, tuning, 'weapon', botDmg, { noAssassinate: true, kbX: 90 });
+          }
+        } else if (stealthTarget) {
+          // SNEAKY BOT ASSASSINATION FLANK! Crouch quietly behind unaware target & execute!
+          f.crouching = true;
+          f.stealthState = 'sneak_flank';
+          const behindX = stealthTarget.x - stealthTarget.facing * 38;
+          const dx = behindX - f.x;
+          const dy = stealthTarget.y - f.y;
+          const distToEnemy = Math.hypot(stealthTarget.x - f.x, dy);
+          f.facing = stealthTarget.x >= f.x ? 1 : -1;
+
+          // Double-check we don't step into a vision cone on the way!
+          const stepX = f.x + Math.sign(dx || 1) * 28;
+          if (this.isPointInUnalertedVisionCone(stepX, f.y, tuning)) {
+            f.stealthState = 'hide';
+            f.vx *= Math.pow(0.05, dt);
+          } else if (Math.abs(dx) > 18) {
+            f.vx = Math.sign(dx) * moveSpeed * 0.78;
+            if (f.onGround && f.jumpCooldown <= 0 && (dy < -65 || !this.botHasFloorAhead(f.x, f.y, Math.sign(dx)))) {
+              f.vy = -tuning.jumpForce * 0.94;
+              f.onGround = false;
+              f.jumpCooldown = 0.85;
+            }
+          } else {
+            f.vx *= Math.pow(0.05, dt);
+          }
+
+          // Execute Stealth Assassination from behind!
+          const isStillBehind = (f.x - stealthTarget.x) * stealthTarget.facing < 20;
+          if (f.attackCooldown <= 0 && distToEnemy < 86 && Math.abs(dy) < 68 && isStillBehind) {
+            f.crouching = false;
+            f.attackCooldown = 1.65;
+            f.attackState = 'active';
+            f.attackTimer = 0.22;
+            const botLabel = f.name.replace(' [BOT]', '').toUpperCase();
+            this.spawnSlashLine(
+              stealthTarget.x,
+              stealthTarget.y - 28 * scale,
+              f.facing > 0 ? -0.45 : Math.PI + 0.45,
+              130 * scale,
+              9,
+              '#ff334b',
+              '#ffffff',
+              0.28
+            );
+            const botDmg = Math.max(1, 1 + Math.floor(p.weaponDamageBonus * 0.55));
+            this.handlePlayerHitEnemy(stealthTarget, tuning, 'weapon', botDmg, {
+              forceAssassinate: true,
+              callout: stealthTarget.isBoss
+                ? `${botLabel} BOSS ASSASSINATION!`
+                : `${botLabel} STEALTH KILL!`,
+              kbX: 70,
+            });
+          }
+        } else {
+          // Follow behind local player smoothly — in Assassination Mode, crouch & dodge enemy vision cones!
+          const followOffset = -p.facing * (46 + f.slotIndex * 22);
+          const goalX = p.x + followOffset;
+          const dx = goalX - f.x;
+
+          if (assassinationMode && !this.currentStage.isCamp) {
+            f.crouching = true;
+            const inConeNow = this.isPointInUnalertedVisionCone(f.x, f.y, tuning);
+            const nextStepInCone = Math.abs(dx) > 22 && this.isPointInUnalertedVisionCone(f.x + Math.sign(dx) * 36, f.y, tuning);
+
+            if (inConeNow) {
+              // Immediately leap over the narrow vision cone OR duck back out of it!
+              f.stealthState = 'hide';
+              f.vx = Math.sign(dx || -p.facing) * moveSpeed * 0.85;
+              if (f.onGround && f.jumpCooldown <= 0) {
+                f.vy = -tuning.jumpForce * 0.92;
+                f.onGround = false;
+                f.jumpCooldown = 0.8;
+              }
+            } else if (nextStepInCone) {
+              // Hold quietly crouched just outside the enemy's vision beam!
+              f.stealthState = 'hide';
+              f.vx *= Math.pow(0.05, dt);
+            } else if (Math.abs(dx) > 28) {
+              f.facing = dx >= 0 ? 1 : -1;
+              f.vx = Math.sign(dx) * moveSpeed * (Math.abs(dx) > 240 ? 1.05 : 0.82);
+            } else {
+              f.vx *= Math.pow(0.05, dt);
+            }
+          } else {
+            if (Math.abs(dx) > 28) {
+              f.facing = dx >= 0 ? 1 : -1;
+              f.vx = Math.sign(dx) * moveSpeed * (Math.abs(dx) > 240 ? 1.2 : 0.92);
+            } else {
+              f.vx *= Math.pow(0.05, dt);
+            }
+          }
+
+          if (f.onGround && f.jumpCooldown <= 0 && (p.y < f.y - 68 || (Math.abs(f.vx) > 20 && !this.botHasFloorAhead(f.x, f.y, Math.sign(f.vx))))) {
+            f.vy = -tuning.jumpForce * 0.95;
+            f.onGround = false;
+            f.jumpCooldown = 0.85;
+          }
+          // Teleport catch-up if far behind in long raid corridors
+          if (Math.abs(p.x - f.x) > 760) {
+            f.x = p.x - p.facing * 48;
+            f.y = p.y;
+            f.vx = 0;
+            f.vy = 0;
+          }
+        }
+
+        // Enemies can hurt companion bots in raids (only alerted enemies or direct bumps when not sneaking)
+        if (f.invulnTimer <= 0) {
+          const fRect = this.getPartyFighterRect(f, scale);
+          for (const e of this.enemies) {
+            if (e.dead) continue;
+            if (assassinationMode && !e.alerted && f.stealthState === 'sneak_flank') continue;
+            if (rectsOverlap(fRect, this.getEnemyRect(e, tuning.enemyScale))) {
+              f.hp = Math.max(0, f.hp - 1);
+              f.invulnTimer = 1.05;
+              f.flashTimer = 0.18;
+              f.vx = (f.x < e.x ? -1 : 1) * 160;
+              f.vy = -150;
+              f.onGround = false;
+              this.spawnDamageNumber(f.x, f.y - 54 * scale, '-1', '#fca5a5', 0.85);
+              if (f.hp <= 0) {
+                f.alive = false;
+                this.spawnDamageNumber(f.x, f.y - 64 * scale, `${f.name} DOWN`, '#94a3b8', 0.95);
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      // Fighter physics + platform landing
+      const prevY = f.y;
+      f.vy = Math.min(920, f.vy + gravity * dt);
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      f.x = Math.max(46, Math.min(this.currentStage.worldWidth - 46, f.x));
+      f.onGround = false;
+
+      for (const plat of this.platforms) {
+        if (plat.id.startsWith('wall-')) continue;
+        if (f.x + 12 > plat.x && f.x - 12 < plat.x + plat.w) {
+          if (f.vy >= 0 && prevY <= plat.y + 10 && f.y >= plat.y) {
+            f.y = plat.y;
+            f.vy = 0;
+            f.onGround = true;
+            break;
+          }
+        }
+      }
+      if (f.y > this.currentStage.worldHeight + 40) {
+        f.y = floorY;
+        f.vy = 0;
+        f.onGround = true;
+      }
+    }
+
+    if (this.arenaActive && this.arenaCountdown <= 0) {
+      this.checkArenaLastSurvivor(tuning);
+    }
+  }
+
+  private damageArenaFighter(
+    fighter: PartyFighter,
+    damage: number,
+    sourceX: number,
+    attackerId: string,
+    tuning: TuningConfig,
+    fromRemotePacket = false
+  ): void {
+    if (!fighter.alive || fighter.invulnTimer > 0) return;
+
+    if (fighter.isRemote && !fromRemotePacket && attackerId === this.localMemberId) {
+      this.onArenaHitRemote?.(fighter.id, damage, sourceX);
+    }
+
+    fighter.hp = Math.max(0, fighter.hp - damage);
+    fighter.invulnTimer = 0.45;
+    fighter.flashTimer = 0.18;
+    const knockDir = fighter.x < sourceX ? -1 : 1;
+    fighter.vx = knockDir * 240;
+    fighter.vy = -180;
+    fighter.onGround = false;
+
+    sound.playWhip(2);
+    this.hitstopTimer = Math.max(this.hitstopTimer, 0.045);
+    this.triggerShake(5.5, 0.14);
+    this.spawnBloodBurst(fighter.x, fighter.y - 26 * tuning.playerScale, knockDir, 10, 0.9, 2);
+    this.spawnSparkles(fighter.x, fighter.y - 28 * tuning.playerScale, 12, fighter.color, '#ffffff', 1.0);
+    this.spawnDamageNumber(
+      fighter.x,
+      fighter.y - 54 * tuning.playerScale,
+      `-${damage}`,
+      '#fde047',
+      1.05
+    );
+
+    if (fighter.hp <= 0) {
+      fighter.alive = false;
+      if (attackerId === this.localMemberId) {
+        this.arenaLocalKills += 1;
+      } else {
+        const killer = this.partyFighters.find((m) => m.id === attackerId);
+        if (killer) killer.kills += 1;
+      }
+      sound.playExplosion(false);
+      this.shockwaves.push({
+        x: fighter.x,
+        y: fighter.y - 26,
+        radius: 10,
+        maxRadius: 115,
+        color: fighter.color,
+        life: 0.34,
+        maxLife: 0.34,
+      });
+      this.spawnDamageNumber(fighter.x, fighter.y - 68, `${fighter.name} K.O.!`, '#fb7185', 1.2);
+      this.checkArenaLastSurvivor(tuning);
+    }
+  }
+
+  private checkArenaLastSurvivor(tuning: TuningConfig): void {
+    if (!this.arenaActive || this.status === 'ARENA_RESULT') return;
+    const survivors: Array<{ id: string; name: string }> = [];
+    if (this.player.hp > 0) {
+      survivors.push({ id: this.localMemberId, name: this.localPlayerName || 'You' });
+    }
+    for (const f of this.partyFighters) {
+      if (f.alive) survivors.push({ id: f.id, name: f.name });
+    }
+    if (survivors.length <= 1) {
+      const champ = survivors[0] ?? { id: this.localMemberId, name: this.localPlayerName || 'You' };
+      this.finalizeArenaWinner(champ.id, champ.name, tuning, true);
+    }
+  }
+
+  private finalizeArenaWinner(
+    winnerId: string,
+    winnerName: string,
+    tuning: TuningConfig,
+    broadcast: boolean
+  ): void {
+    if (this.status === 'ARENA_RESULT') return;
+    this.arenaActive = false;
+    this.arenaWinnerId = winnerId;
+    this.arenaWinnerName = winnerName;
+    this.arenaLocalWon = winnerId === this.localMemberId;
+
+    // Credit raid completion
+    this.raidsCompleted += 1;
+    if (this.activeRaidId !== 'eclipse_gauntlet') {
+      this.raidsClearedCountInRun += 1;
+      if (!this.raidsClearedInRun.includes(this.activeRaidId)) {
+        this.raidsClearedInRun.push(this.activeRaidId);
+      }
+    }
+    this.rollOfferedRaids();
+
+    if (this.arenaLocalWon) {
+      const got = this.grantBigBossRelic(tuning);
+      this.shards += 10;
+      const goldBonus = this.payoutGold(50);
+      this.gold += goldBonus;
+      this.raidGoldEarned += goldBonus;
+      this.arenaRelicRewards = [...got, '+10 Shards', `+${goldBonus}g Champion Purse`];
+      sound.playRelicCrystallize(true);
+    } else {
+      this.arenaRelicRewards = [];
+      sound.playInteract();
+    }
+
+    // Restore player HP cleanly so returning to camp doesn't look dead
+    this.player.hp = Math.max(1, this.player.hp);
+    this.player.invulnTimer = 0.5;
+    this.status = 'ARENA_RESULT';
+
+    if (broadcast) {
+      this.onArenaWinnerDeclared?.(winnerId, winnerName);
+    }
+  }
+
   private damagePlayer(
     damage: number,
     sourceX: number,
@@ -17094,6 +20412,13 @@ export class GameEngine {
     );
 
     if (p.hp <= 0) {
+      if (this.arenaActive) {
+        // Knocked out in Post-Raid PvP Arena: no run wipe! Check who claims the Raid Boss Relic.
+        p.invulnTimer = 99;
+        this.spawnDamageNumber(p.x, p.y - 68, 'ARENA K.O.!', '#fb7185', 1.25);
+        this.checkArenaLastSurvivor(tuning);
+        return;
+      }
       if (this.oneLifeRun) {
         this.oneLifeFailed = true;
         this.failNote = 'One Life: the run is over.';
@@ -17848,6 +21173,9 @@ export class GameEngine {
       itemSlots: [...this.player.itemSlots] as [ItemId, ItemId, ItemId],
       itemCounts: { ...this.player.itemCounts },
       specialItemSlot: this.player.specialItemSlot,
+      specialItemSlots: [...this.player.specialItemSlots] as [SpecialItemId, SpecialItemId, SpecialItemId],
+      slotModes: [...this.player.slotModes] as [SlotKind, SlotKind, SlotKind],
+      surfaceWalkMode: this.player.surfaceWalkMode,
       specialItemCounts: { ...this.player.specialItemCounts },
       specialItemCooldown: this.player.specialItemCooldown,
       eclipseFreezeTimer: this.eclipseFreezeTimer,
@@ -17863,6 +21191,8 @@ export class GameEngine {
       status: this.status,
       pendingUpgrades: this.pendingUpgrades,
       upgradePromptTitle: this.upgradePromptTitle,
+      hasDeferredUpgrade: this.deferredUpgrades.length > 0,
+      deferredUpgradeTitle: this.deferredUpgradeTitle,
       assassinations: this.assassinations,
       crits: this.crits,
       parries: this.parries,
@@ -17900,8 +21230,55 @@ export class GameEngine {
       elementResonance: this.player.elementResonance,
       affinityLevel: this.player.affinityLevel,
       affinityMaxLevel: this.player.combinedElement ? 4 : 5,
+      coopPartySize: this.getCoopPartySize(),
+      coopMode: this.coopMode,
+      coopDifficultyLabel: this.getCoopDifficulty().label,
+      coopFighters: this.getCoopPartySize() > 1
+        ? [
+            {
+              id: this.localMemberId,
+              slotIndex: this.coopMembers.find((m) => m.isLocal)?.slotIndex ?? 0,
+              name: this.localPlayerName || 'You',
+              characterId: this.player.characterId,
+              isBot: false,
+              isLocal: true,
+              color: getCoopSlotColor(this.coopMembers.find((m) => m.isLocal)?.slotIndex ?? 0),
+              hp: this.player.hp,
+              maxHp: this.player.maxHp,
+              alive: this.player.hp > 0,
+              kills: this.arenaLocalKills,
+            },
+            ...this.partyFighters.map(
+              (f): ArenaFighterHud => ({
+                id: f.id,
+                slotIndex: f.slotIndex,
+                name: f.name,
+                characterId: f.characterId,
+                isBot: f.isBot,
+                isLocal: false,
+                color: f.color,
+                hp: f.hp,
+                maxHp: f.maxHp,
+                alive: f.alive,
+                kills: f.kills,
+              })
+            ),
+          ].sort((a, b) => a.slotIndex - b.slotIndex)
+        : undefined,
+      arenaActive: this.arenaActive,
+      arenaCountdown: this.arenaCountdown,
+      arenaWinnerId: this.arenaWinnerId,
+      arenaWinnerName: this.arenaWinnerName,
+      arenaLocalWon: this.arenaLocalWon,
+      arenaRelicRewards: this.arenaRelicRewards.length > 0 ? [...this.arenaRelicRewards] : undefined,
+      arenaRaidName: this.arenaRaidName || RAIDS[this.activeRaidId].name,
       weaponPowerLevel: this.player.weaponPowerLevel,
       weaponPowerEvolutionTier: Math.floor(this.player.weaponPowerLevel / 5),
+      weaponTechniqueLevel: this.player.weaponTechniqueLevel,
+      itemSlotLevel: this.player.itemSlotLevel,
+      itemSlotEvolutionTier: Math.floor(this.player.itemSlotLevel / 5),
+      specialItemSlotLevel: this.player.specialItemSlotLevel,
+      specialItemSlotEvolutionTier: Math.floor(this.player.specialItemSlotLevel / 5),
       weaponEvolutionTier: this.getWeaponEvoTier(),
       spellEvolutionTier: this.getSpellEvoTier(this.player.abilitySlotLevels[0]),
       cursedRelics: [...this.player.cursedRelics],

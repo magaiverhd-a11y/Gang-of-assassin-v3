@@ -2689,6 +2689,22 @@ export function drawAnimatedPlayer(
     ctx.restore();
   }
 
+  // Junky Thief wall-walking & upside-down ceiling orientation
+  if (player.characterId === 'thief' && player.surfaceWalkMode && player.surfaceWalkMode !== 'none') {
+    if (player.surfaceWalkMode === 'ceiling') {
+      ctx.translate(0, -h);
+      ctx.scale(1, -1);
+    } else if (player.surfaceWalkMode === 'wall_right') {
+      ctx.translate(w * 0.48, -h * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.translate(0, h * 0.42);
+    } else if (player.surfaceWalkMode === 'wall_left') {
+      ctx.translate(-w * 0.48, -h * 0.5);
+      ctx.rotate(Math.PI / 2);
+      ctx.translate(0, h * 0.42);
+    }
+  }
+
   // When wall-clinging, face the wall nicely so braced hand & boots press into the vertical edge
   const renderFacing = player.wallClingDir !== 0 ? player.wallClingDir : player.facing;
   ctx.scale(renderFacing, 1);
@@ -2753,6 +2769,8 @@ export function drawAnimatedPlayer(
     drawSunBladeDancer(ctx, w, h, scale, pose, flash, isHurt, player.weapon, player.attackState, player.animTime);
   } else if (player.characterId === 'bouncer') {
     drawPrismStriker(ctx, w, h, scale, pose, flash, isHurt, player.bounceActive, player.bouncesLeft, player.animTime);
+  } else if (player.characterId === 'thief') {
+    drawJunkyThief(ctx, w, h, scale, pose, flash, isHurt, player.weapon, player.attackState);
   } else {
     drawAnimeVampireBoy(ctx, w, h, scale, pose, flash, isHurt, player.weapon, player.attackState);
   }
@@ -2858,6 +2876,97 @@ function drawDuskRanger(
   ctx.moveTo(aimX - 4 * scale, -h * 0.74 + yOff);
   ctx.quadraticCurveTo(aimX + 8 * scale, -h * 0.6 + yOff, aimX - 4 * scale, -h * 0.46 + yOff);
   ctx.stroke();
+}
+
+function drawJunkyThief(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  scale: number,
+  pose: LimbPose,
+  flash: boolean,
+  _isHurt: boolean,
+  _weapon: WeaponId,
+  attackState: Player['attackState']
+): void {
+  const cloak = flash ? '#ffffff' : '#52525b';
+  const patch = flash ? '#ffffff' : '#84cc16';
+  const rust = flash ? '#ffffff' : '#d97706';
+  const leather = flash ? '#ffffff' : '#27272a';
+  const yOff = pose.bodyOffsetY;
+  const stride = Math.sin(pose.leftHipAngle * 2.2) * 3 * scale;
+
+  // Overflowing Scrap Satchel on back (gear + potion neck + scrap plate sticking out)
+  ctx.fillStyle = rust;
+  ctx.beginPath();
+  ctx.ellipse(-w * 0.34, -h * 0.56 + yOff, w * 0.28, h * 0.22, -0.18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 1.6 * scale;
+  ctx.beginPath();
+  ctx.arc(-w * 0.44, -h * 0.72 + yOff, 4.5 * scale, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#a3e635';
+  ctx.fillRect(-w * 0.28, -h * 0.8 + yOff, 4 * scale, 9 * scale);
+
+  // Agile sticky-grip climbing boots & legs
+  ctx.fillStyle = leather;
+  ctx.fillRect(-w * 0.24 - stride * 0.4, -h * 0.36 + yOff, w * 0.17, h * 0.36);
+  ctx.fillRect(w * 0.06 + stride * 0.4, -h * 0.36 + yOff, w * 0.17, h * 0.36);
+  ctx.fillStyle = '#a3e635';
+  ctx.fillRect(-w * 0.25 - stride * 0.4, -h * 0.06 + yOff, w * 0.2, h * 0.06);
+  ctx.fillRect(w * 0.05 + stride * 0.4, -h * 0.06 + yOff, w * 0.2, h * 0.06);
+
+  // Patched scavenger poncho with bright lime-hem trim
+  ctx.fillStyle = cloak;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.42, -h * 0.2 + yOff);
+  ctx.lineTo(-w * 0.26, -h * 0.76 + yOff);
+  ctx.lineTo(w * 0.26, -h * 0.76 + yOff);
+  ctx.lineTo(w * 0.34, -h * 0.24 + yOff);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = patch;
+  ctx.lineWidth = 1.4 * scale;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.4, -h * 0.22 + yOff);
+  ctx.lineTo(w * 0.32, -h * 0.25 + yOff);
+  ctx.stroke();
+
+  // Utility item belt with 3 glowing flasks
+  ctx.fillStyle = '#292524';
+  ctx.fillRect(-w * 0.28, -h * 0.44 + yOff, w * 0.56, h * 0.08);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(-w * 0.2, -h * 0.44 + yOff, 4 * scale, 5 * scale);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(-w * 0.02, -h * 0.44 + yOff, 4 * scale, 5 * scale);
+  ctx.fillStyle = '#a3e635';
+  ctx.fillRect(w * 0.14, -h * 0.44 + yOff, 4 * scale, 5 * scale);
+
+  // Scavenger hood, bright bandana & glowing brass-lime goggles
+  ctx.fillStyle = cloak;
+  ctx.beginPath();
+  ctx.arc(0, -h * 0.84 + yOff, w * 0.34, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = patch;
+  ctx.fillRect(-w * 0.24, -h * 0.77 + yOff, w * 0.48, h * 0.08);
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(w * 0.14, -h * 0.87 + yOff, 4.6 * scale, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#d9f99d';
+  ctx.beginPath();
+  ctx.arc(w * 0.15, -h * 0.87 + yOff, 2.8 * scale, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Throwing hand holding scrap junk
+  const throwExt = attackState === 'active' ? w * 0.62 : attackState === 'startup' ? -w * 0.15 : w * 0.36;
+  ctx.fillStyle = leather;
+  ctx.fillRect(w * 0.08, -h * 0.6 + yOff, Math.max(8 * scale, throwExt), 4.5 * scale);
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(w * 0.14 + Math.max(8 * scale, throwExt), -h * 0.58 + yOff, 3.6 * scale, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawIronVanguard(
@@ -3155,6 +3264,8 @@ export function drawCampHeroFigure(
       drawSunBladeDancer(ctx, w, h, scale, pose, false, false, 'twin_chakram', 'idle', t30);
     } else if (characterId === 'bouncer') {
       drawPrismStriker(ctx, w, h, scale, pose, false, false, false, 2, t30);
+    } else if (characterId === 'thief') {
+      drawJunkyThief(ctx, w, h, scale, pose, false, false, 'junk_sling', 'idle');
     } else {
       drawAnimeVampireBoy(ctx, w, h, scale, pose, false, false, 'whip', 'idle');
     }
