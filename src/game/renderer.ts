@@ -6,6 +6,7 @@ import { drawMobaWorld } from './mobaRenderer';
 import { drawEnfoWorld } from './enfoRenderer';
 import { drawExpeditionWorld } from './expeditionRenderer';
 import { drawEspionageWorld } from './espionageRenderer';
+import { drawVelvetChateauArchitecture, drawVelvetChateauParallax } from './velvetChateauBg';
 import {
   drawAfterimage,
   drawBossDeathSequence,
@@ -514,7 +515,7 @@ export function renderGame(
     ctx.lineTo(moonX + moonR * 0.85, moonY - moonR * 0.25);
     ctx.stroke();
     ctx.restore();
-  } else if (env !== 'frost') {
+  } else if (env !== 'frost' && env !== 'mansion') {
     const moonGlow = ctx.createRadialGradient(moonX, moonY, 14, moonX, moonY, moonR * 4.2);
     moonGlow.addColorStop(0, `${theme.moonColor}4a`);
     moonGlow.addColorStop(1, `${theme.moonColor}00`);
@@ -2305,21 +2306,8 @@ function drawRoomParallax(
   }
 
   if (env === 'mansion') {
-    // VELVET BLOOD CHATEAU PARALLAX: Tall Baroque Arched Windows, Draped Velvet Curtains & Chandelier Glow!
-    const farShift = -(camX * 0.1) % 380;
-    for (let x = farShift - 380; x < viewportW + 380; x += 380) {
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
-      ctx.beginPath();
-      ctx.arc(x + 190, viewportH * 0.34, 48, Math.PI, 0);
-      ctx.lineTo(x + 238, viewportH * 0.72);
-      ctx.lineTo(x + 142, viewportH * 0.72);
-      ctx.closePath();
-      ctx.fill();
-      // Crimson drapery panels flanking window
-      ctx.fillStyle = 'rgba(136, 19, 55, 0.42)';
-      ctx.fillRect(x + 124, viewportH * 0.2, 26, viewportH * 0.56);
-      ctx.fillRect(x + 230, viewportH * 0.2, 26, viewportH * 0.56);
-    }
+    // VELVET BLOOD CHATEAU: 6-Layer Symphony of the Night–Inspired Moving Pixel-Art Parallax Backdrop
+    drawVelvetChateauParallax(ctx, stage, camX, viewportW, viewportH, time);
     ctx.restore();
     return;
   }
@@ -5637,29 +5625,8 @@ function drawRoomArchitecture(
   }
 
   if (env === 'mansion') {
-    // Velvet Blood Chateau: Marble Columns, Crystal Chandeliers & Gilded Wall Panels!
-    for (let x = 120; x < worldW; x += 320) {
-      ctx.fillStyle = 'rgba(59, 34, 48, 0.78)';
-      ctx.fillRect(x, 148, 26, floorY - 148);
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.45)';
-      ctx.fillRect(x - 4, 148, 34, 10);
-      // Hanging crystal chandelier between columns
-      const cx = x + 160;
-      ctx.strokeStyle = 'rgba(253, 230, 138, 0.55)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, 146);
-      ctx.lineTo(cx, 228);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.48)';
-      ctx.beginPath();
-      ctx.arc(cx, 238, 24, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#1b0b16';
-    ctx.fillRect(0, 0, worldW, 146);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(0, 143, worldW, 4);
+    // Velvet Blood Chateau: Open Pixel-Art Gothic Terrace Framing & Crystal Chandeliers
+    drawVelvetChateauArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
