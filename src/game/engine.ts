@@ -44,6 +44,9 @@ import {
   getSpellMilestoneInfo,
   getWeaponMilestoneInfo,
   ITEMS,
+  PVE_HEIRLOOMS,
+  PVE_HEIRLOOM_MAX_EQUIP,
+  PVE_HEIRLOOM_ORDER,
   RAIDS,
   RAIDS_REQUIRED_FOR_END_RAID,
   SPECIAL_ITEMS,
@@ -51,7 +54,7 @@ import {
   WEAPONS,
   WEAPON_ORDER,
 } from './defaults';
-import { CAMP_HERO_SPOTS, CAMP_STAGE, ENEMY_SPECS, isFlyingEnemyType } from './level';
+import { buildEnemies, CAMP_HERO_SPOTS, CAMP_STAGE, ENEMY_SPECS, isFlyingEnemyType } from './level';
 import { fusionGift } from './fusionGifts';
 import { perkStrength } from './affinityPerks';
 import { LORE_BY_ID, LORE_BY_RAID, loadCollectedLoreIds, saveCollectedLoreIds } from './lore';
@@ -66,6 +69,79 @@ import {
 import { RAIDS_BY_ID } from './raids';
 import { RaidChallengeId, challengeReward } from './raidChallenges';
 import { createColosseumArenaStage, getCoopDifficulty, getCoopSlotColor } from './coopArena';
+import {
+  createInitialMobaNeutralCamps,
+  createInitialMobaStructures,
+  createMobaSiegeStage,
+  getMobaMapLayout,
+  isMobaStructureVulnerable,
+  MOBA_BIG_BOSS_INTERVAL,
+  MOBA_LANE_Y,
+  MOBA_SHOP_ITEMS,
+  MOBA_UNDER_JUNGLE_Y,
+  type MobaCreep,
+  type MobaHudSnapshot,
+  type MobaLane,
+  type MobaNeutralCamp,
+  type MobaNeutralMonster,
+  type MobaNeutralRelicId,
+  type MobaShopItemId,
+  type MobaState,
+  type MobaStructure,
+  type MobaTeam,
+  type MobaTeamSize,
+} from './mobaSiege';
+import {
+  createEnfoSurvivalStage,
+  ENFO_BLUE_BASE_ZONE_MAX_X,
+  ENFO_BLUE_GOAL_X,
+  ENFO_BLUE_SPAWN_X,
+  ENFO_FORTIFY_COST,
+  ENFO_FORTIFY_LIVES,
+  ENFO_MAX_LIVES,
+  ENFO_RED_GOAL_X,
+  ENFO_RED_SPAWN_X,
+  ENFO_RIFT_X,
+  ENFO_SABOTAGE_SPELLS,
+  ENFO_STARTING_LIVES,
+  ENFO_TIER_Y,
+  ENFO_WORLD_HEIGHT,
+  ENFO_WORLD_WIDTH,
+  getEnfoWaveDef,
+  type EnfoHudSnapshot,
+  type EnfoMonster,
+  type EnfoSabotageId,
+  type EnfoState,
+  type EnfoTier,
+} from './enfoSurvival';
+import {
+  createGrandExpeditionWorld,
+  EXPEDITION_BOSS_ZONE_X,
+  EXPEDITION_FLOOR_Y,
+  EXPEDITION_MAX_EMBERS,
+  EXPEDITION_NPCS,
+  EXPEDITION_REGIONS,
+  EXPEDITION_STARTING_EMBERS,
+  getExpeditionSecretWalls,
+  getRegionForX,
+  type ExpeditionHudSnapshot,
+  type ExpeditionMapLandmark,
+  type ExpeditionPartySize,
+  type ExpeditionState,
+} from './coopExpedition';
+import {
+  computeEspionageGrade,
+  createVelvetBastilleStage,
+  ESPIONAGE_INTEL_SPECS,
+  ESPIONAGE_MISSION_META,
+  ESPIONAGE_TARGET_SPECS,
+  getEspionageSecretWalls,
+  getFloorForY,
+  type EspionageHudSnapshot,
+  type EspionageMissionType,
+  type EspionagePartySize,
+  type EspionageState,
+} from './espionageContract';
 import {
   ArenaFighterHud,
   CoopDifficultyInfo,
@@ -109,6 +185,7 @@ import {
   Platform,
   Player,
   Projectile,
+  PveHeirloomId,
   RaidId,
   Rect,
   SacrificeAltarStat,
@@ -192,6 +269,12 @@ export class GameEngine {
   public arenaRelicRewards: string[] = [];
   public arenaRaidName = '';
   private arenaLocalKills = 0;
+  public moba: MobaState | null = null;
+  public enfo: EnfoState | null = null;
+  public expedition: ExpeditionState | null = null;
+  private expeditionStages: StageDef[] = [];
+  public espionage: EspionageState | null = null;
+  private espionageStage: StageDef | null = null;
   public onCoopBossDefeated: (() => void) | null = null;
   public onArenaHitRemote: ((targetId: string, damage: number, sourceX: number) => void) | null = null;
   public onArenaWinnerDeclared: ((winnerId: string, winnerName: string) => void) | null = null;
@@ -221,6 +304,21 @@ export class GameEngine {
   // Persistent Meta Progression (Permanent Artifacts & Boss Cores survive death across ALL heroes!)
   public selectedCharacter: CharacterId = 'hunter';
   public activeRaidId: RaidId = 'nocturne_castle';
+  public frostVisualStyle: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral' = 'moonlit_gothic';
+
+  public setFrostVisualStyle(style: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral'): void {
+    this.frostVisualStyle = style;
+  }
+
+  public cycleFrostVisualStyle(): void {
+    const order: Array<'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral'> = [
+      'moonlit_gothic',
+      'crimson_eclipse',
+      'astral_cathedral',
+    ];
+    const idx = order.indexOf(this.frostVisualStyle);
+    this.frostVisualStyle = order[(idx + 1) % order.length];
+  }
   public raidsClearedInRun: RaidId[] = [];
   public raidsClearedCountInRun = 0;
   public offeredRaids: RaidId[] = ['nocturne_castle', 'goblin_camp'];
@@ -228,6 +326,9 @@ export class GameEngine {
   public bossCores = 0;
   public gold = 30;
   public ownedArtifacts: ArtifactId[] = [];
+  public ownedPveHeirlooms: PveHeirloomId[] = [];
+  public equippedPveHeirlooms: PveHeirloomId[] = [];
+  private savedPveSnapshot: { player: Player; gold: number; bossCharms: BossCharmId[] } | null = null;
   public undyingUsed = false;
   public raidsCompleted = 0;
   public roomsCleared: number[] = [];
@@ -487,6 +588,7 @@ export class GameEngine {
 
   constructor(tuning: TuningConfig) {
     this.tuning = tuning;
+    this.loadPveHeirlooms();
     this.buildEffectiveTuning(tuning);
     this.player = this.createFreshPlayer(CAMP_STAGE.floorY, this.selectedCharacter);
     this.camera = this.createCamera(this.player, tuning);
@@ -494,8 +596,145 @@ export class GameEngine {
     this.enterCamp(tuning, false, false);
   }
 
+  public isCompetitivePvp(): boolean {
+    return Boolean(this.moba?.active || this.enfo?.active);
+  }
+
+  private getEffectiveAltarBonuses(): Record<SacrificeAltarStat, number> {
+    if (this.isCompetitivePvp()) {
+      return { hp: 0, mp: 0, weapon: 0, spell: 0, regen: 0, agility: 0 };
+    }
+    return this.permAltarBonuses;
+  }
+
   public hasArtifact(id: ArtifactId): boolean {
+    if (this.isCompetitivePvp()) return false;
     return this.ownedArtifacts.includes(id);
+  }
+
+  public hasPveHeirloom(id: PveHeirloomId): boolean {
+    if (this.isCompetitivePvp()) return false;
+    return this.equippedPveHeirlooms.includes(id);
+  }
+
+  private loadPveHeirlooms(): void {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return;
+      const raw = window.localStorage.getItem('ashen_pve_heirlooms_v1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { owned?: unknown; equipped?: unknown };
+      const validSet = new Set<string>(PVE_HEIRLOOM_ORDER);
+      if (Array.isArray(parsed.owned)) {
+        this.ownedPveHeirlooms = parsed.owned.filter(
+          (id): id is PveHeirloomId => typeof id === 'string' && validSet.has(id)
+        );
+      }
+      if (Array.isArray(parsed.equipped)) {
+        this.equippedPveHeirlooms = parsed.equipped
+          .filter(
+            (id): id is PveHeirloomId =>
+              typeof id === 'string' && this.ownedPveHeirlooms.includes(id as PveHeirloomId)
+          )
+          .slice(0, PVE_HEIRLOOM_MAX_EQUIP);
+      }
+    } catch {
+      /* ignore localStorage access errors */
+    }
+  }
+
+  private persistPveHeirlooms(): void {
+    try {
+      if (typeof window === 'undefined' || !window.localStorage) return;
+      window.localStorage.setItem(
+        'ashen_pve_heirlooms_v1',
+        JSON.stringify({
+          owned: this.ownedPveHeirlooms,
+          equipped: this.equippedPveHeirlooms,
+        })
+      );
+    } catch {
+      /* ignore localStorage write errors */
+    }
+  }
+
+  public grantPveHeirloom(id: PveHeirloomId): boolean {
+    if (this.ownedPveHeirlooms.includes(id)) return false;
+    this.ownedPveHeirlooms.push(id);
+    if (this.equippedPveHeirlooms.length < PVE_HEIRLOOM_MAX_EQUIP) {
+      this.equippedPveHeirlooms.push(id);
+    }
+    this.persistPveHeirlooms();
+    const def = PVE_HEIRLOOMS[id];
+    const p = this.player;
+    this.spawnDamageNumber(p.x, p.y - 84, `HEIRLOOM: ${def.name.toUpperCase()}`, def.accent, 1.15, 'PVE LEGACY UNLOCKED');
+    return true;
+  }
+
+  public craftPveHeirloom(id: PveHeirloomId, tuning: TuningConfig): boolean {
+    if (!this.currentStage.isCamp) return false;
+    if (this.ownedPveHeirlooms.includes(id)) return false;
+    const def = PVE_HEIRLOOMS[id];
+    if (this.gold < def.goldCost || this.shards < def.shardCost) return false;
+    this.gold -= def.goldCost;
+    this.shards -= def.shardCost;
+    this.ownedPveHeirlooms.push(id);
+    if (this.equippedPveHeirlooms.length < PVE_HEIRLOOM_MAX_EQUIP) {
+      this.equippedPveHeirlooms.push(id);
+      this.applyHeirloomDeltaToPlayer(id, 1);
+    }
+    this.persistPveHeirlooms();
+    sound.playRelicCrystallize(true);
+    const p = this.player;
+    this.spawnSparkles(p.x, p.y - p.baseH * tuning.playerScale * 0.5, 28, def.accent, '#ffffff', 1.4);
+    this.spawnDamageNumber(p.x, p.y - 82, `${def.name.toUpperCase()}!`, def.accent, 1.1, 'PVE HEIRLOOM FORGED');
+    return true;
+  }
+
+  public toggleEquipPveHeirloom(id: PveHeirloomId): boolean {
+    if (!this.currentStage.isCamp) return false;
+    if (!this.ownedPveHeirlooms.includes(id)) return false;
+    const idx = this.equippedPveHeirlooms.indexOf(id);
+    if (idx >= 0) {
+      this.equippedPveHeirlooms.splice(idx, 1);
+      this.applyHeirloomDeltaToPlayer(id, -1);
+      this.persistPveHeirlooms();
+      sound.playInteract();
+      return true;
+    }
+    if (this.equippedPveHeirlooms.length >= PVE_HEIRLOOM_MAX_EQUIP) {
+      const removed = this.equippedPveHeirlooms.shift();
+      if (removed) this.applyHeirloomDeltaToPlayer(removed, -1);
+    }
+    this.equippedPveHeirlooms.push(id);
+    this.applyHeirloomDeltaToPlayer(id, 1);
+    this.persistPveHeirlooms();
+    sound.playInteract();
+    return true;
+  }
+
+  private applyHeirloomDeltaToPlayer(id: PveHeirloomId, sign: 1 | -1): void {
+    const p = this.player;
+    const cDef = this.cdef(p.characterId);
+    if (id === 'pilgrim_lantern') {
+      p.maxHp = Math.max(cDef.baseHp, p.maxHp + sign * 2);
+      p.hp = Math.min(p.maxHp, Math.max(1, p.hp + sign * 2));
+      if (sign > 0) {
+        p.itemCounts.health_potion += 1;
+        p.itemCounts.mana_potion += 1;
+      }
+    } else if (id === 'wayfarer_signet') {
+      p.maxMp = Math.max(cDef.baseMp, p.maxMp + sign * 2);
+      p.mp = Math.min(p.maxMp, Math.max(0, p.mp + sign * 2));
+      p.mpRegenLevel = Math.max(1, p.mpRegenLevel + sign);
+    } else if (id === 'veteran_whetstone') {
+      p.weaponDamageBonus = Math.max(cDef.bonusWeaponDamage, p.weaponDamageBonus + sign);
+    } else if (id === 'hearth_ember') {
+      p.hpRegenLevel = Math.max(0, p.hpRegenLevel + sign);
+    } else if (id === 'sovereign_crest') {
+      p.abilitySlotLevels[0] = Math.max(1, p.abilitySlotLevels[0] + sign);
+      p.abilitySlotLevels[1] = Math.max(1, p.abilitySlotLevels[1] + sign);
+      p.abilitySlotLevels[2] = Math.max(1, p.abilitySlotLevels[2] + sign);
+    }
   }
 
   public raidsBeforeEclipse(): number {
@@ -590,6 +829,64 @@ export class GameEngine {
     this.spawnSparkles(clampX, y - spec.baseH * 0.5, 14, '#2dd4bf', '#ffffff', 1.1);
   }
 
+  private spawnGoblinHornReinforcement(
+    type: EnemyType,
+    x: number,
+    y: number,
+    allowInBossZone = false
+  ): void {
+    const liveSummons = this.enemies.filter((e) => !e.dead && e.summoned).length;
+    const totalAlive = this.enemies.filter((e) => !e.dead).length;
+    if (liveSummons >= 6 || totalAlive >= 26) return;
+    const spec = ENEMY_SPECS[type];
+    const hp = Math.max(1, spec.hp);
+    const minX = allowInBossZone ? this.currentStage.bossZoneStartX + 70 : 75;
+    const maxX = allowInBossZone
+      ? this.currentStage.worldWidth - 90
+      : Math.max(240, this.currentStage.bossZoneStartX - 75);
+    const clampX = Math.max(minX, Math.min(maxX, x));
+    this.enemies.push({
+      id: this.nextEnemyId++,
+      type,
+      name: spec.name,
+      x: clampX,
+      y,
+      vx: 0,
+      vy: 0,
+      baseW: spec.baseW,
+      baseH: spec.baseH,
+      facing: this.player.x >= clampX ? 1 : -1,
+      hp,
+      maxHp: hp,
+      isBoss: false,
+      summoned: true,
+      homeX: clampX,
+      homeY: y,
+      patrolRadius: 260,
+      visionRange: 640,
+      alerted: true,
+      alertTimer: 0.25,
+      onGround: !isFlyingEnemyType(type),
+      attackCooldown: 0.75,
+      attackChargeTimer: 0,
+      chargeDuration: 0.45,
+      pendingAttackKind: '',
+      lungeTimer: 0,
+      chargeVx: 0,
+      chargeVy: 0,
+      stateTimer: 0,
+      flashTimer: 0.14,
+      invulnTimer: 0,
+      bossHitCounter: 0,
+      hurtStunTimer: 0,
+      burnTimer: 0,
+      burnTickTimer: 0,
+      animTime: 0,
+      dead: false,
+    });
+    this.spawnSparkles(clampX, y - spec.baseH * 0.5, 10, '#f59e0b', '#fef08a', 0.95);
+  }
+
   private applyEnemyHpTuning(e: Enemy): void {
     const m = this.enemyTune(e).hpMult;
     if (m === 1) return;
@@ -640,7 +937,8 @@ export class GameEngine {
   }
 
   private payoutGold(amount: number): number {
-    return Math.max(0, Math.round(amount * (1 + this.rewardMods().goldPct / 100)));
+    const heirloomGoldPct = this.hasPveHeirloom('velvet_clasp') ? 20 : 0;
+    return Math.max(0, Math.round(amount * (1 + (this.rewardMods().goldPct + heirloomGoldPct) / 100)));
   }
 
   private addShards(amount: number): void {
@@ -649,6 +947,12 @@ export class GameEngine {
   }
 
   public getCurrentRaidRooms(): StageDef[] {
+    if (this.espionage?.active && this.espionageStage) {
+      return [this.espionageStage];
+    }
+    if (this.expedition?.active && this.expeditionStages.length > 0) {
+      return this.expeditionStages;
+    }
     return RAIDS_BY_ID[this.activeRaidId];
   }
 
@@ -661,15 +965,46 @@ export class GameEngine {
   }
 
   private getArtifactBaseBonuses() {
+    if (this.isCompetitivePvp()) {
+      return {
+        maxHp: 0,
+        maxMp: 0,
+        hpRegen: 0,
+        mpRegen: 0,
+        weaponTier: 0,
+        spellTier: 0,
+        extraPotions: 0,
+      };
+    }
     const altar = this.permAltarBonuses;
     return {
-      maxHp: (this.hasArtifact('crimson_fang') ? 1 : 0) + (this.hasArtifact('undying_heart') ? 1 : 0) + altar.hp,
-      maxMp: (this.hasArtifact('moonstone_signet') ? 2 : 0) + (this.hasArtifact('arcane_conduit') ? 2 : 0) + altar.mp,
-      hpRegen: (this.hasArtifact('crimson_fang') ? 1 : 0) + altar.regen,
-      mpRegen: (this.hasArtifact('moonstone_signet') ? 1 : 0) + altar.regen,
-      weaponTier: (this.hasArtifact('soul_anvil') ? 1 : 0) + (this.hasArtifact('bloodsteel_edge') ? 1 : 0) + altar.weapon,
-      spellTier: altar.spell,
-      extraPotions: this.hasArtifact('everflask') ? 1 : 0,
+      maxHp:
+        (this.hasArtifact('crimson_fang') ? 1 : 0) +
+        (this.hasArtifact('undying_heart') ? 1 : 0) +
+        (this.hasPveHeirloom('pilgrim_lantern') ? 2 : 0) +
+        altar.hp,
+      maxMp:
+        (this.hasArtifact('moonstone_signet') ? 2 : 0) +
+        (this.hasArtifact('arcane_conduit') ? 2 : 0) +
+        (this.hasPveHeirloom('wayfarer_signet') ? 2 : 0) +
+        altar.mp,
+      hpRegen:
+        (this.hasArtifact('crimson_fang') ? 1 : 0) +
+        (this.hasPveHeirloom('hearth_ember') ? 1 : 0) +
+        altar.regen,
+      mpRegen:
+        (this.hasArtifact('moonstone_signet') ? 1 : 0) +
+        (this.hasPveHeirloom('wayfarer_signet') ? 1 : 0) +
+        altar.regen,
+      weaponTier:
+        (this.hasArtifact('soul_anvil') ? 1 : 0) +
+        (this.hasArtifact('bloodsteel_edge') ? 1 : 0) +
+        (this.hasPveHeirloom('veteran_whetstone') ? 1 : 0) +
+        altar.weapon,
+      spellTier: (this.hasPveHeirloom('sovereign_crest') ? 1 : 0) + altar.spell,
+      extraPotions:
+        (this.hasArtifact('everflask') ? 1 : 0) +
+        (this.hasPveHeirloom('pilgrim_lantern') ? 1 : 0),
     };
   }
 
@@ -681,7 +1016,12 @@ export class GameEngine {
   private getSpellFlatBonus(slotLv: number): number {
     // Meaningful spell slot scaling: +1 flat every 2 levels + +2 flat per 5-level Spell Evolution!
     const lv = Math.max(0, slotLv - 1);
-    return Math.floor(lv / 2) + Math.floor(lv / 5) * 2;
+    const mobaSpellFlat = this.moba?.active
+      ? Math.floor(this.moba.spellPowerBonus / 2)
+      : this.enfo?.active
+        ? Math.floor(this.enfo.spellPowerBonus / 2)
+        : 0;
+    return Math.floor(lv / 2) + Math.floor(lv / 5) * 2 + mobaSpellFlat;
   }
 
   private getDefaultSlotModes(charId: CharacterId): [SlotKind, SlotKind, SlotKind] {
@@ -751,9 +1091,11 @@ export class GameEngine {
     return !p.combinedElement && p.affinityLevel >= 5 && p.baseElements[0] === el;
   }
 
-  private createFreshPlayer(floorY: number, charId: CharacterId): Player {
+  private createFreshPlayer(floorY: number, charId: CharacterId, purePvpZero = false): Player {
     const cDef = this.cdef(charId);
-    const art = this.getArtifactBaseBonuses();
+    const art = purePvpZero
+      ? { maxHp: 0, maxMp: 0, hpRegen: 0, mpRegen: 0, weaponTier: 0, spellTier: 0, extraPotions: 0 }
+      : this.getArtifactBaseBonuses();
     const unlocks = this.characterUnlocks[charId];
     const maxHp = cDef.baseHp + art.maxHp;
     const maxMp = cDef.baseMp + art.maxMp;
@@ -1081,6 +1423,10 @@ export class GameEngine {
       this.phantomAllies = [];
       this.partyFighters = [];
       this.arenaActive = false;
+      this.moba = null;
+      this.enfo = null;
+      this.expedition = null;
+      this.espionage = null;
       this.arenaCountdown = 0;
       this.arenaAutoEntryTimer = 0;
       this.arenaWinnerId = null;
@@ -1119,7 +1465,16 @@ export class GameEngine {
       const campSpawnX = heroSpot.x;
       const campSpawnY = heroSpot.y;
 
-      if (preserveRaidUpgrades && this.player) {
+      const returningFromPvp = this.savedPveSnapshot !== null;
+      if (this.savedPveSnapshot) {
+        // Restore PvE hero state, Gold & Boss Charms untouched after leaving competitive PvP!
+        this.player = this.savedPveSnapshot.player;
+        this.gold = this.savedPveSnapshot.gold;
+        this.bossCharms = [...this.savedPveSnapshot.bossCharms];
+        this.savedPveSnapshot = null;
+      }
+
+      if ((preserveRaidUpgrades || returningFromPvp) && this.player) {
         // Surviving / winning a raid carries ALL relics, spells, & gear back into Base Camp across ALL heroes!
         const p = this.player;
         const art = this.getArtifactBaseBonuses();
@@ -1276,6 +1631,8 @@ export class GameEngine {
       return;
     }
 
+    this.expedition = null;
+    this.espionage = null;
     this.activeRaidId = targetRaid;
     // Commit to the chosen hero for the duration of this run (unless Test Free Hero Switch is ON!)
     if (!this.runHeroLocked) {
@@ -1292,8 +1649,14 @@ export class GameEngine {
     this.raidDamageDealt = 0;
     this.raidElapsedSeconds = 0;
     this.raidMapRelicsCollected = 0;
-    // Choose 1 random standard room (Room 1, 2, or 3) where defeating the boss unlocks BOTH a Normal Door & a Cursed Door!
-    this.cursedDoorRoomIndex = Math.floor(Math.random() * 3);
+    // Choose 1 random non-final boss room where defeating the boss unlocks BOTH a Normal Door & a Cursed Door!
+    const cursedCandidates = rooms
+      .map((r, i) => (!r.isBigBossRoom && !r.isTraversalRoom && i + 1 < rooms.length ? i : -1))
+      .filter((i) => i >= 0);
+    this.cursedDoorRoomIndex =
+      cursedCandidates.length > 0
+        ? cursedCandidates[Math.floor(Math.random() * cursedCandidates.length)]
+        : Math.floor(Math.random() * Math.max(1, rooms.length - 1));
     this.itemAltarPlaced = false;
     if (this.raidsSinceItemAltar >= 1 && (this.raidsSinceItemAltar >= 2 || Math.random() < 0.5)) {
       this.itemAltarArmed = true;
@@ -1303,13 +1666,14 @@ export class GameEngine {
       this.raidsSinceItemAltar += 1;
     }
 
-    // Schedule at most 1 uncollected lore fragment for this raid run (in a random room 1..4)
+    // Schedule at most 1 uncollected lore fragment for this raid run (in any non-final room)
     const raidLore = LORE_BY_RAID[targetRaid] ?? [];
     const uncollected = raidLore.filter((l) => !this.collectedLoreIds.includes(l.id));
     if (uncollected.length > 0) {
       const pick = uncollected[Math.floor(Math.random() * uncollected.length)];
+      const nonFinalCount = Math.max(1, rooms.length - 1);
       this.activeRaidLorePlan = {
-        roomNumber: 1 + Math.floor(Math.random() * 4),
+        roomNumber: 1 + Math.floor(Math.random() * nonFinalCount),
         loreId: pick.id,
       };
     } else {
@@ -1789,14 +2153,17 @@ export class GameEngine {
   }
 
   public hasBossCharm(id: BossCharmId): boolean {
+    if (this.isCompetitivePvp()) return false;
     return this.bossCharms.includes(id);
   }
 
   public getActiveCharmSynergies(): CharmSynergyId[] {
+    if (this.isCompetitivePvp()) return [];
     return computeActiveCharmSynergies(this.bossCharms).map((s) => s.id);
   }
 
   public hasCharmSynergy(id: CharmSynergyId): boolean {
+    if (this.isCompetitivePvp()) return false;
     return this.getActiveCharmSynergies().includes(id);
   }
 
@@ -2226,6 +2593,16 @@ export class GameEngine {
         e.maxHp = Math.max(2, Math.round(e.maxHp * coopDiff.enemyHpMult));
         e.hp = e.maxHp;
       }
+      if (this.expedition?.active && !this.currentStage.isCamp) {
+        // Deliberate, punishing Pilgrimage durability; bespoke Mini-Bosses & Malakor use tuned customHp
+        let expMult = e.isBigBoss ? 1.0 : e.isBoss ? 1.0 : 1.32;
+        if (e.isBigBoss && this.expedition.totalRunesLit > 0) {
+          // Each awakened Sun-Seal shatters 10% of Malakor's Abyssal Armor!
+          expMult *= Math.max(0.7, 1 - this.expedition.totalRunesLit * 0.1);
+        }
+        e.maxHp = Math.max(4, Math.round(e.maxHp * expMult));
+        e.hp = e.maxHp;
+      }
       if (this.challengeOn('elite_surge') && !e.isBoss && e.id % 2 === 0) {
         e.challengeElite = true;
       }
@@ -2342,7 +2719,56 @@ export class GameEngine {
     this.eclipseFreezeTimer = 0;
 
     // Auto-populate High-Road Hanging Fire Braziers + Breakable Secret Walls in standard raid rooms!
-    if (
+    if (this.expedition?.active) {
+      // Load all 6 breakable secret walls across the single continuous 15,600px Pilgrimage!
+      const r0 = EXPEDITION_REGIONS[0];
+      this.expedition.chapterIndex = 0;
+      this.expedition.currentRegionIndex = 0;
+      this.expedition.visitedRegions = [0];
+      this.expedition.chapterTitle = `${r0.numeral} · ${r0.name}`;
+      this.expedition.chapterSubtitle = r0.subtitle;
+      this.expedition.checkpointX = 220;
+      this.expedition.checkpointY = EXPEDITION_FLOOR_Y;
+      this.expedition.checkpointName = 'Hearthwatch Outpost';
+      this.expedition.secretsFoundInChapter = 0;
+      this.expedition.secretsTotalInChapter = 8;
+      this.expedition.runesLitInChapter = 0;
+      this.expedition.runesTotalInChapter = 3;
+      this.expedition.miserableBossActive = false;
+      this.expedition.miserableBossPhase = 1;
+      this.expedition.miserableBossEnraged = false;
+      this.expedition.bossPhase2Summoned = false;
+      this.expedition.bossPhase3Triggered = false;
+      this.expedition.bossHazardTimer = 3.5;
+      this.expedition.bossHazards = [];
+      this.secretWalls = getExpeditionSecretWalls();
+      this.player.x = 220;
+      this.player.y = EXPEDITION_FLOOR_Y;
+      for (const f of this.partyFighters) {
+        f.x = 180 - f.slotIndex * 24;
+        f.y = EXPEDITION_FLOOR_Y;
+      }
+      this.setExpeditionToast(
+        `${r0.numeral} · ${r0.name.toUpperCase()}`,
+        'Speak with Elder Aldric [E] to receive the Pilgrimage Quest · Press [M] for World Map',
+        5.0
+      );
+    } else if (this.espionage?.active) {
+      this.secretWalls = getEspionageSecretWalls();
+      this.espionage.initialGuardCount = this.enemies.length;
+      this.player.x = 220;
+      this.player.y = this.currentStage.floorY;
+      for (const f of this.partyFighters) {
+        f.x = 180 - f.slotIndex * 22;
+        f.y = this.currentStage.floorY;
+      }
+      const meta = ESPIONAGE_MISSION_META[this.espionage.missionType];
+      this.setEspionageToast(
+        `THE VELVET BASTILLE · ${meta.label.toUpperCase()}`,
+        'Move slow, hide in curtains/alcoves, strike from behind. Press [M] for Blueprint.',
+        5.0
+      );
+    } else if (
       !this.currentStage.isCamp &&
       !this.currentStage.isBigBossRoom &&
       !this.currentStage.isBossGauntletRoom
@@ -2434,19 +2860,25 @@ export class GameEngine {
     if (this.itemAltarArmed && !this.itemAltarPlaced && clamped === 1 && !this.currentStage.isCamp) {
       this.itemAltarPlaced = true;
       const altarX = Math.max(280, Math.min(this.currentStage.bossZoneStartX - 280, Math.round(this.currentStage.worldWidth * 0.36)));
+      const altarPlat = this.platforms.find(
+        (pl) => !pl.oneWay && pl.style !== 'pillar' && altarX >= pl.x + 24 && altarX <= pl.x + pl.w - 24
+      );
       this.interactables.push({
         id: `item-altar-${clamped}`,
         kind: 'item_altar',
         x: altarX,
-        y: this.currentStage.floorY,
+        y: altarPlat ? altarPlat.y : this.currentStage.floorY,
         label: 'Item Relic Altar (rare)',
         used: false,
       });
     }
 
+    const startX = this.currentStage.spawnX ?? 120;
+    const startY = this.currentStage.spawnY ?? this.currentStage.floorY;
+
     if (!preservePlayer) {
-      this.player = this.createFreshPlayer(this.currentStage.floorY, this.selectedCharacter);
-      this.player.x = 120;
+      this.player = this.createFreshPlayer(startY, this.selectedCharacter);
+      this.player.x = startX;
       this.assassinations = 0;
       this.crits = 0;
       this.parries = 0;
@@ -2455,8 +2887,8 @@ export class GameEngine {
       this.levelUpDelayTimer = 0;
     } else {
       const p = this.player;
-      p.x = 120;
-      p.y = this.currentStage.floorY;
+      p.x = startX;
+      p.y = startY;
       p.vx = 0;
       p.vy = 0;
       p.facing = 1;
@@ -3095,6 +3527,85 @@ export class GameEngine {
         p.runRelicLevels.regen += 1;
         break;
       }
+      case 'moba_hp_regen': {
+        // 2x normal game HP & HP Regen over time!
+        p.runRelicLevels.hp += 2;
+        p.maxHp += 2;
+        p.hp = Math.min(p.maxHp, p.hp + 2);
+        p.hpRegenLevel += 2;
+        p.runRelicLevels.regen += 2;
+        break;
+      }
+      case 'moba_mp_regen': {
+        // 3x normal game MP & MP Regen over time + a little Spell Power!
+        p.runRelicLevels.mp += 3;
+        p.maxMp += 3;
+        p.mp = Math.min(p.maxMp, p.mp + 3);
+        p.mpRegenLevel += 3;
+        p.runRelicLevels.regen += 3;
+        if (this.moba) {
+          this.moba.spellPowerBonus += 1;
+        }
+        if (this.enfo) {
+          this.enfo.spellPowerBonus += 1;
+        }
+        break;
+      }
+      case 'moba_spell_item_upgrade': {
+        // Upgrades BOTH Spell Slot [4] AND Item Usage Slots [5]/[6]!
+        if (p.abilitySlotLevels[0] < 25) {
+          p.abilitySlotLevels[0] += 1;
+          p.runRelicLevels.spell += 1;
+          if (p.abilitySlotLevels[0] % 5 === 0) {
+            const tier = p.abilitySlotLevels[0] / 5;
+            sound.playWeaponEvolution(tier);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 44,
+              `SPELL [4] ASCENDED · ${getEvolutionTierName(tier).toUpperCase()}!`,
+              '#fde047',
+              1.25
+            );
+          }
+        }
+        if (p.itemSlotLevel < 25) {
+          p.itemSlotLevel += 1;
+          p.abilitySlotLevels[1] = p.itemSlotLevel;
+          if (p.itemSlotLevel % 5 === 0) {
+            const tier = p.itemSlotLevel / 5;
+            sound.playWeaponEvolution(tier);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 60,
+              `ITEM [5] ASCENDED · ${getEvolutionTierName(tier).toUpperCase()}!`,
+              '#f472b6',
+              1.2
+            );
+          }
+        }
+        if (p.specialItemSlotLevel < 25) {
+          p.specialItemSlotLevel += 1;
+          p.abilitySlotLevels[2] = p.specialItemSlotLevel;
+          if (p.specialItemSlotLevel % 5 === 0) {
+            const tier = p.specialItemSlotLevel / 5;
+            sound.playWeaponEvolution(tier);
+            this.spawnDamageNumber(
+              p.x,
+              p.y - p.baseH * tuning.playerScale - 76,
+              `SPECIAL [6] ASCENDED · ${getEvolutionTierName(tier).toUpperCase()}!`,
+              '#c084fc',
+              1.2
+            );
+          }
+        }
+        // Boost item usage potency & restock active consumables/specials immediately
+        p.potionPowerBonus += 1;
+        const eqItem = p.itemSlots[1] ?? p.itemSlots[0] ?? 'health_potion';
+        p.itemCounts[eqItem] = (p.itemCounts[eqItem] ?? 0) + 1;
+        const eqSpec = p.specialItemSlots[2] ?? p.specialItemSlot;
+        p.specialItemCounts[eqSpec] = (p.specialItemCounts[eqSpec] ?? 0) + 1;
+        break;
+      }
       case 'assassin_training': {
         p.assassinTrainingLevel += 1;
         p.runRelicLevels.agility += 1;
@@ -3586,7 +4097,7 @@ export class GameEngine {
   private buildElementAffinityOptions(): UpgradeOption[] {
     const p = this.player;
 
-    // 1st Elemental Affinity (Lv 5): Player chooses 1 from 6 randomly drawn out of the 10 Base Affinities!
+    // 1st Elemental Affinity (Lv 5): Player chooses 1 from 6 randomly drawn Base Affinities.
     if (p.baseElements.length === 0) {
       const offered = shuffle([...BASE_ELEMENT_ORDER]).slice(0, 6);
       return offered.map((elId) => {
@@ -3594,16 +4105,16 @@ export class GameEngine {
         return {
           id: `affinity-base-${elId}`,
           kind: 'element_affinity',
-          category: `Base Affinity · ${def.title}`,
+          category: `${def.title}`,
           title: `${def.name} Affinity`,
-          description: def.description,
+          description: def.shortDesc,
           accent: def.primaryColor,
           elementId: elId,
         };
       });
     }
 
-    // Level 10 and later: deepen the element you have, or fuse with a different one.
+    // Level 10 and later: deepen your current element, or fuse with a second one.
     if (p.baseElements.length === 1 && !p.combinedElement) {
       const firstEl = p.baseElements[0];
       const firstDef = BASE_ELEMENTS[firstEl];
@@ -3612,9 +4123,9 @@ export class GameEngine {
         cards.push({
           id: `affinity-deepen-${firstEl}-${p.affinityLevel + 1}`,
           kind: 'element_resonance',
-          category: `Deepen · ${firstDef.name} ${p.affinityLevel}/5`,
+          category: `Deepen · Lv ${p.affinityLevel + 1}/5`,
           title: `Deepen ${firstDef.name}`,
-          description: `Stay with ${firstDef.name} and raise it to level ${p.affinityLevel + 1} of 5. Strength ranks are 1, 2, 4, 6, then 10 at level 5, which unlocks the capstone. A fusion of this element never passes rank 2.`,
+          description: `${firstDef.shortDesc}`,
           accent: firstDef.primaryColor,
           elementId: firstEl,
         });
@@ -3628,11 +4139,9 @@ export class GameEngine {
         cards.push({
           id: `affinity-fuse-${elId}`,
           kind: 'element_affinity',
-          category: fusedDef ? `Fuse · ${firstDef.name} + ${baseDef.name}` : `Element · ${baseDef.name}`,
-          title: fusedDef ? `Fuse into ${fusedDef.name}` : baseDef.name,
-          description: fusedDef
-            ? `${fusedDef.description} You also keep both parent perks, each at rank 1 or 2. That is wider, and weaker, than one element at rank 10. Fusing spends this level and the fusion then maxes at 4.`
-            : baseDef.description,
+          category: fusedDef ? `Fuse · ${firstDef.name} + ${baseDef.name}` : baseDef.name,
+          title: fusedDef ? fusedDef.name : baseDef.name,
+          description: fusedDef ? fusedDef.shortDesc : baseDef.shortDesc,
           accent: fusedDef ? fusedDef.primaryColor : baseDef.primaryColor,
           elementId: elId,
           combinedElementId: fusedId ?? undefined,
@@ -3652,11 +4161,9 @@ export class GameEngine {
       cards.push({
         id: `affinity-res-${nextLv}`,
         kind: 'element_resonance',
-        category: activeDef ? `${activeDef.name} · ${p.affinityLevel}/${cap}` : `Affinity ${p.affinityLevel}/${cap}`,
-        title: activeDef ? `Deepen ${activeDef.name}` : 'Deepen affinity',
-        description: p.combinedElement
-          ? `Raise this fusion to level ${nextLv} of 4. Each parent perk stays at rank 1 or 2. The unique payoff does not get the single-element capstone.`
-          : `Raise this affinity to level ${nextLv} of 5. Rank 10 and the capstone arrive at level 5.`,
+        category: activeDef ? `${activeDef.name} · Lv ${nextLv}/${cap}` : `Affinity Lv ${nextLv}/${cap}`,
+        title: activeDef ? `Deepen ${activeDef.name}` : 'Deepen Affinity',
+        description: activeDef ? activeDef.shortDesc : `Raise affinity to level ${nextLv}/${cap}.`,
         accent: activeDef?.primaryColor ?? '#c084fc',
         combinedElementId: p.combinedElement ?? undefined,
       });
@@ -3666,7 +4173,7 @@ export class GameEngine {
       kind: 'upgrade_ability_slot',
       category: `Spell [4] · ${spInfo.tag}`,
       title: `${ABILITIES[equippedSpell].shortName} Lv ${nextSpellLv}`,
-      description: `${spInfo.summary} Spells stay the strongest hits.`,
+      description: spInfo.summary,
       accent: ABILITIES[equippedSpell].accent,
       abilityId: equippedSpell,
       slotIndex: 0,
@@ -3711,6 +4218,60 @@ export class GameEngine {
       },
     ];
     return shuffle(pool).slice(0, 3);
+  }
+
+  /** Dota-like Siege Level-Up Evolution: pick 1 of 4 distinct paths each level! */
+  private buildMobaLevelUpOptions(): UpgradeOption[] {
+    const p = this.player;
+    const curHpRate = (p.hpRegenLevel * 0.25).toFixed(2).replace(/\.?0+$/, '');
+    const nextHpRate = ((p.hpRegenLevel + 2) * 0.25).toFixed(2).replace(/\.?0+$/, '');
+    const curMpRate = (p.mpRegenLevel * 0.35).toFixed(2).replace(/\.?0+$/, '');
+    const nextMpRate = ((p.mpRegenLevel + 3) * 0.35).toFixed(2).replace(/\.?0+$/, '');
+    const nextSpPct = ((this.moba?.spellPowerBonus ?? this.enfo?.spellPowerBonus ?? 0) + 1) * 12;
+
+    // Option 3: One of the 3 Weapon Upgrades (Weapon Edge, Weapon Special [3], or Weapon Technique)
+    const weaponChoices = this.generateUpgradeChoices('boss');
+    const pickedWeapon = weaponChoices[Math.floor(Math.random() * weaponChoices.length)] ?? weaponChoices[0];
+
+    const nextSpLv = Math.min(25, p.abilitySlotLevels[0] + 1);
+    const nextItLv = Math.min(25, p.itemSlotLevel + 1);
+    const nextSpecLv = Math.min(25, p.specialItemSlotLevel + 1);
+    const anyAscends =
+      (nextSpLv % 5 === 0 && p.abilitySlotLevels[0] < 25) ||
+      (nextItLv % 5 === 0 && p.itemSlotLevel < 25) ||
+      (nextSpecLv % 5 === 0 && p.specialItemSlotLevel < 25);
+
+    return [
+      {
+        id: `moba-lvl-hp-${p.level}-${p.hpRegenLevel + 2}`,
+        kind: 'moba_hp_regen',
+        category: 'HP + Regen Over Time · 2×',
+        title: '+2 Max HP & +2 HP Regen',
+        description: `2× normal growth: +2 Max HP (heals 2) and continuous HP regen over time (${curHpRate || '0'} → ${nextHpRate} HP/s).`,
+        accent: '#ef4444',
+      },
+      {
+        id: `moba-lvl-mp-${p.level}-${p.mpRegenLevel + 3}`,
+        kind: 'moba_mp_regen',
+        category: 'MP + Regen · 3× & Spell Power',
+        title: '+3 Max MP, +3 MP Regen & Spell Power',
+        description: `3× normal growth: +3 Max MP, faster MP regen over time (${curMpRate || '0'} → ${nextMpRate} MP/s) and +12% Spell Power (+${nextSpPct}% total).`,
+        accent: '#38bdf8',
+      },
+      {
+        ...pickedWeapon,
+        id: `moba-lvl-weapon-${p.level}-${pickedWeapon.id}`,
+      },
+      {
+        id: `moba-lvl-spell-item-${p.level}-${nextSpLv}-${nextItLv}`,
+        kind: 'moba_spell_item_upgrade',
+        category: anyAscends ? 'Spell + Item · ASCENSION!' : 'Spell + Item Upgrade',
+        title: `Spell Lv ${nextSpLv} + Item Usage Lv ${nextItLv}`,
+        description: `Upgrades BOTH Spells & Items: Spell [4] → Lv ${nextSpLv}, Item [5] → Lv ${nextItLv} (+1 Potion Power & stock), Special [6] → Lv ${nextSpecLv} (+1 charge).`,
+        accent: anyAscends ? '#fde047' : '#c084fc',
+        abilityId: p.slotModes[0] === 'spell' ? p.abilitySlots[0] : undefined,
+      },
+    ];
   }
 
   private updateCrumblingPlatforms(dt: number): void {
@@ -4707,7 +5268,15 @@ export class GameEngine {
     }
 
     this.updateCrumblingPlatforms(safeDt);
-    this.updatePlayer(safeDt, input, tuning);
+    const mobaPausedControl = Boolean(
+      (this.moba?.active && (this.moba.playerRespawnTimer > 0 || this.moba.winnerTeam != null || this.moba.shopOpen)) ||
+        (this.enfo?.active && (this.enfo.playerRespawnTimer > 0 || this.enfo.winnerTeam != null || this.enfo.shopOpen)) ||
+        (this.expedition?.active && (this.expedition.completed || this.expedition.failed)) ||
+        (this.espionage?.active && (this.espionage.completed || this.espionage.failed))
+    );
+    if (!mobaPausedControl) {
+      this.updatePlayer(safeDt, input, tuning);
+    }
     this.updateTrashTraps(safeDt, tuning);
     this.fx.update(safeDt, this.player, this.enemies, tuning, this.currentStage.floorY);
     if (this.status !== 'PLAYING' && this.status !== 'CAMP' && !liveMultiplayerDraft) {
@@ -4737,7 +5306,19 @@ export class GameEngine {
       this.updateHangingBraziers(enemyDt, tuning);
       this.updateSecretWalls(safeDt);
       this.updatePhantomAllies(safeDt, tuning);
-      this.updatePartyFighters(safeDt, tuning);
+      if (this.moba?.active) {
+        this.updateMobaSiege(safeDt, tuning);
+      } else if (this.enfo?.active) {
+        this.updateEnfoSurvival(safeDt, tuning);
+      } else {
+        this.updatePartyFighters(safeDt, tuning);
+        if (this.expedition?.active) {
+          this.updateExpedition(safeDt, tuning);
+        }
+        if (this.espionage?.active) {
+          this.updateEspionage(safeDt, tuning);
+        }
+      }
       this.updatePickups(safeDt, tuning);
       this.updateBossDeathSequences(safeDt);
       this.updateAffinityZones(safeDt, tuning);
@@ -4795,8 +5376,13 @@ export class GameEngine {
                 ? `Level ${reachedLv} · Fuse 1 of 6 Combined Elements!`
                 : `Level ${reachedLv} · Elemental Resonance`;
         } else {
-          this.pendingUpgrades = this.buildLevelUpOptions();
-          this.upgradePromptTitle = `Level ${reachedLv} Reached — Choose Your Reward`;
+          const useFourPathEvo = Boolean(this.moba?.active || this.enfo?.active);
+          this.pendingUpgrades = useFourPathEvo
+            ? this.buildMobaLevelUpOptions()
+            : this.buildLevelUpOptions();
+          this.upgradePromptTitle = useFourPathEvo
+            ? `Level ${reachedLv} Evolution — Choose 1 of 4`
+            : `Level ${reachedLv} Reached — Choose Your Reward`;
         }
         this.status = 'CHOOSING_UPGRADE';
       }
@@ -4837,7 +5423,7 @@ export class GameEngine {
       p.swiftFootworkLevel * 0.05 +
       p.weaponTechniqueLevel * 0.12 +
       Math.max(0, p.abilitySlotLevels[0] - 1) * 0.04 +
-      this.permAltarBonuses.agility * 0.04 +
+      this.getEffectiveAltarBonuses().agility * 0.04 +
       (this.hasBossCharm('paradox_hourglass') ? 0.25 : 0) +
       (this.hasCharmSynergy('neon_paradox') ? 0.18 : 0) +
       (p.cursedRelics.includes('shattered_hourglass') ? 0.3 : 0) +
@@ -5927,8 +6513,10 @@ export class GameEngine {
         p.attackTotalStartup = (tuning.attackStartupMs / 1000) * 1.15;
         p.attackTimer = p.attackTotalStartup;
       } else if (p.weapon === 'junk_sling') {
-        p.attackTotalStartup = (tuning.attackStartupMs / 1000) * 0.56;
+        // Heavier charge/windup before unleashing a wide short-range scatter of junk!
+        p.attackTotalStartup = Math.max(0.24, (tuning.attackStartupMs / 1000) * 2.15);
         p.attackTimer = p.attackTotalStartup;
+        this.spawnSparkles(p.x - p.facing * 8 * scale, p.y - p.baseH * scale * 0.58, 5, '#a3e635', '#f59e0b', 0.65);
         sound.playWhip(wepEvoTier);
       } else {
         p.attackTotalStartup = tuning.attackStartupMs / 1000;
@@ -5952,7 +6540,7 @@ export class GameEngine {
     const freezeGround = isAttacking && p.onGround && tuning.freezeOnAttack;
     const lockAirDirection = isAttacking && !p.onGround && tuning.lockAirDirectionOnAttack;
 
-    const swiftMult = 1 + p.swiftFootworkLevel * 0.04 + this.permAltarBonuses.agility * 0.04;
+    const swiftMult = 1 + p.swiftFootworkLevel * 0.04 + this.getEffectiveAltarBonuses().agility * 0.04;
     const elSpeedBonus = this.units('air') * 0.04;
     const chainSpeedMult = p.shadowChainTimer > 0 ? 1.34 : 1.0;
     const chainJumpMult = p.shadowChainTimer > 0 ? 1.12 : 1.0;
@@ -5973,6 +6561,8 @@ export class GameEngine {
       chainSpeedMult;
     if (p.statusSoakedTimer > 0) effectiveMoveSpeed *= 0.62;
     if (this.isAssassinationMode()) effectiveMoveSpeed *= 0.5;
+    if (this.expedition?.active) effectiveMoveSpeed *= 0.84;
+    if (this.espionage?.active) effectiveMoveSpeed *= 0.62;
     const effectiveJumpForce =
       tuning.jumpForce * cDef.jumpMult * chainJumpMult * charmJumpMult * (1 + this.units('water') * 0.06);
     const maxHeroAirJumps =
@@ -6189,6 +6779,10 @@ export class GameEngine {
         p.coyoteTimer = 0;
         p.jumpBufferTimer = 0;
         p.jumpCutApplied = false;
+        // Junky Thief: Up + Jump passes cleanly straight through overhead platforms instead of grabbing their underside!
+        if (p.characterId === 'thief' && input.up) {
+          p.surfaceDetachCooldown = Math.max(p.surfaceDetachCooldown, 0.52);
+        }
         if (p.attackState === 'recovery') p.attackState = 'idle';
         sound.playJump();
         for (let i = 0; i < 4; i++) {
@@ -6238,7 +6832,7 @@ export class GameEngine {
       }
     }
 
-    // Variable jump height cut (skipped during a Monk charged jump or Wizard float)
+    // Variable jump height cut (gentler for Thief's floaty jump; skipped during Monk charged jump or Wizard float)
     if (
       !input.jumpHeld &&
       p.vy < -140 &&
@@ -6247,7 +6841,8 @@ export class GameEngine {
       p.wizardFloatTimer <= 0 &&
       tuning.jumpCutMultiplier < 0.99
     ) {
-      p.vy *= tuning.jumpCutMultiplier;
+      const cutMult = p.characterId === 'thief' ? Math.max(0.74, tuning.jumpCutMultiplier) : tuning.jumpCutMultiplier;
+      p.vy *= cutMult;
       p.jumpCutApplied = true;
     }
 
@@ -6375,18 +6970,19 @@ export class GameEngine {
     const halfW = (p.baseW * scale) / 2;
     const h = (p.crouching ? p.crouchBaseH : p.baseH) * scale;
 
-    // 1. Ceiling / Underside of a solid platform (when airborne rising or holding Up near underside)
-    if (!p.onGround && (p.vy <= 120 || input.up)) {
+    // 1. Ceiling / Underside of ANY platform (including one-way bridges, rafters & ledges!)
+    // Holding Up while jumping passes straight UP through platforms; normal Jump without Up latches upside down!
+    if (!p.onGround && p.dropThroughTimer <= 0 && !input.down && !input.up && p.vy <= 150) {
       for (const plat of this.platforms) {
-        if (plat.oneWay || !this.isPlatformSolid(plat) || plat.id === 'wall-left' || plat.id === 'wall-right') continue;
-        if (plat.w < 44) continue;
+        if (!this.isPlatformSolid(plat) || plat.id === 'wall-left' || plat.id === 'wall-right') continue;
+        if (plat.w < 36 || plat.y >= this.currentStage.floorY - 12) continue;
         const undersideY = plat.y + plat.h;
         const headY = p.y - h;
         if (
-          p.x > plat.x + 6 &&
-          p.x < plat.x + plat.w - 6 &&
+          p.x > plat.x + 4 &&
+          p.x < plat.x + plat.w - 4 &&
           headY <= undersideY + 14 &&
-          headY >= undersideY - 22
+          headY >= undersideY - 32
         ) {
           p.surfaceWalkMode = 'ceiling';
           p.surfaceWalkPlatId = plat.id;
@@ -6473,41 +7069,74 @@ export class GameEngine {
         p.vx = 0;
       }
 
-      // Drop off ceiling with Jump or Down
+      // Up + Jump while clinging upside-down on a one-way platform: vault straight UP through it!
+      if (input.up && (p.jumpBufferTimer > 0 || input.jumpJustPressed) && plat.oneWay) {
+        p.surfaceWalkMode = 'none';
+        p.surfaceWalkPlatId = null;
+        p.surfaceDetachCooldown = 0.52;
+        p.jumpBufferTimer = 0;
+        p.jumpCutApplied = false;
+        p.y = plat.y + 4;
+        p.vy = -effectiveJumpForce * 0.86;
+        p.onGround = false;
+        sound.playJump();
+        this.spawnSparkles(p.x, plat.y - 4, 8, '#a3e635', '#fef08a', 0.78);
+        return;
+      }
+
+      // Drop off ceiling with normal Jump (without Up) or Down
       if (p.jumpBufferTimer > 0 || input.dropJustPressed || (input.down && !input.up)) {
         p.surfaceWalkMode = 'none';
         p.surfaceWalkPlatId = null;
-        p.surfaceDetachCooldown = 0.22;
+        p.surfaceDetachCooldown = 0.28;
         p.jumpBufferTimer = 0;
-        p.vy = 110;
+        p.vy = 95;
         sound.playJump();
         return;
       }
 
-      // Wrap around corners onto the side walls of the same platform if tall enough, otherwise detach
-      if (p.x < plat.x + 2) {
-        if (plat.h >= 42) {
+      // Move to either edge of the platform to climb smoothly UP onto the top (or wrap onto thick side walls)!
+      if (p.x <= plat.x + 4) {
+        if (!plat.oneWay && plat.h >= 42) {
           p.surfaceWalkMode = 'wall_right';
           p.x = plat.x - halfW;
           p.y = Math.min(plat.y + plat.h, undersideY + h * 0.5);
           p.facing = 1;
         } else {
+          // Swing right up over the left edge onto the top of the platform!
           p.surfaceWalkMode = 'none';
           p.surfaceWalkPlatId = null;
-          p.surfaceDetachCooldown = 0.16;
+          p.surfaceDetachCooldown = 0.28;
+          p.x = Math.min(plat.x + plat.w - halfW - 2, plat.x + halfW + 4);
+          p.y = plat.y;
+          p.vx = 0;
+          p.vy = 0;
+          p.facing = 1;
+          p.onGround = true;
+          sound.playJump();
+          this.spawnSparkles(p.x, plat.y - 4, 7, '#a3e635', '#fef08a', 0.7);
         }
         return;
       }
-      if (p.x > plat.x + plat.w - 2) {
-        if (plat.h >= 42) {
+      if (p.x >= plat.x + plat.w - 4) {
+        if (!plat.oneWay && plat.h >= 42) {
           p.surfaceWalkMode = 'wall_left';
           p.x = plat.x + plat.w + halfW;
           p.y = Math.min(plat.y + plat.h, undersideY + h * 0.5);
           p.facing = -1;
         } else {
+          // Swing right up over the right edge onto the top of the platform!
           p.surfaceWalkMode = 'none';
           p.surfaceWalkPlatId = null;
-          p.surfaceDetachCooldown = 0.16;
+          p.surfaceDetachCooldown = 0.28;
+          p.x = Math.max(plat.x + halfW + 2, plat.x + plat.w - halfW - 4);
+          p.y = plat.y;
+          p.vx = 0;
+          p.vy = 0;
+          p.facing = -1;
+          p.onGround = true;
+          sound.playJump();
+          this.spawnSparkles(p.x, plat.y - 4, 7, '#a3e635', '#fef08a', 0.7);
         }
         return;
       }
@@ -8294,7 +8923,12 @@ export class GameEngine {
     const effectiveSlotLv = slotLevel + (resonance - 1) * 5;
     const flatBonus = this.getSpellFlatBonus(effectiveSlotLv);
     const spellEvo = this.getSpellEvoTier(effectiveSlotLv);
-    const resDmgMult = resonance >= 3 ? 1.55 : resonance === 2 ? 1.25 : 1.0;
+    const mobaSpellMult = this.moba?.active
+      ? 1 + this.moba.spellPowerBonus * 0.12
+      : this.enfo?.active
+        ? 1 + this.enfo.spellPowerBonus * 0.12
+        : 1;
+    const resDmgMult = (resonance >= 3 ? 1.55 : resonance === 2 ? 1.25 : 1.0) * mobaSpellMult;
     const resRadiusMult = resonance >= 3 ? 1.4 : resonance === 2 ? 1.2 : 1.0;
 
     p.mp -= def.manaCost;
@@ -10971,6 +11605,66 @@ export class GameEngine {
   }
 
   private tryInteract(tuning: TuningConfig): void {
+    // In MOBA Siege, [0] claims unlocked Neutral Item Altars & dropped Mini-Boss Relics!
+    if (this.moba?.active && !this.moba.winnerTeam && this.moba.playerRespawnTimer <= 0) {
+      const camp = this.getNearbyMobaCamp();
+      if (camp && camp.unlocked && !camp.claimed) {
+        this.claimMobaCampReward(camp, 'blue', tuning);
+        return;
+      }
+    }
+
+    // In Co-Op Fantasy Expedition, [E]/[0] closes an open NPC dialogue card first, or revives a Downed Ally!
+    if (this.expedition?.active && !this.expedition.completed && !this.expedition.failed) {
+      if (this.expedition.activeDialogue) {
+        this.expedition.activeDialogue = null;
+        sound.playInteract();
+        return;
+      }
+      const p = this.player;
+      const downedAlly = this.partyFighters.find(
+        (f) => !f.alive && Math.hypot(f.x - p.x, f.y - p.y) < 98
+      );
+      if (downedAlly) {
+        downedAlly.alive = true;
+        downedAlly.hp = Math.max(4, Math.round(downedAlly.maxHp * 0.75));
+        downedAlly.invulnTimer = 2.0;
+        this.expedition.allyRevives += 1;
+        sound.playRelicCrystallize(false);
+        this.spawnSparkles(downedAlly.x, downedAlly.y - 32, 24, '#fde047', '#38bdf8', 1.3);
+        this.spawnDamageNumber(downedAlly.x, downedAlly.y - 64, 'ALLY REVIVED!', '#fde047', 1.2);
+        this.setExpeditionToast(
+          `${downedAlly.name.replace(' [BOT]', '')} REVIVED!`,
+          'Fellowship restored — press onward together.',
+          2.6
+        );
+        return;
+      }
+    }
+
+    // In Shadow Contract (Espionage), [E]/[0] near a Downed Ally revives them silently!
+    if (this.espionage?.active && !this.espionage.completed && !this.espionage.failed) {
+      const p = this.player;
+      const downedAlly = this.partyFighters.find(
+        (f) => !f.alive && Math.hypot(f.x - p.x, f.y - p.y) < 98
+      );
+      if (downedAlly) {
+        downedAlly.alive = true;
+        downedAlly.hp = Math.max(4, Math.round(downedAlly.maxHp * 0.75));
+        downedAlly.invulnTimer = 2.0;
+        this.espionage.allyRevives += 1;
+        sound.playRelicCrystallize(false);
+        this.spawnSparkles(downedAlly.x, downedAlly.y - 32, 20, '#38bdf8', '#fde68a', 1.2);
+        this.spawnDamageNumber(downedAlly.x, downedAlly.y - 64, 'AGENT REVIVED!', '#38bdf8', 1.15);
+        this.setEspionageToast(
+          `${downedAlly.name.replace(' [BOT]', '')} BACK IN ACTION`,
+          'Stay low and stick to the shadows.',
+          2.6
+        );
+        return;
+      }
+    }
+
     const target = this.getNearbyInteractable();
     if (!target) {
       // Allow [0] near a Hanging Brazier to snap its chain and drop fire onto foes below!
@@ -11054,6 +11748,14 @@ export class GameEngine {
       this.onOpenLore?.();
       return;
     }
+    if (target.kind === 'moba_shop') {
+      this.toggleMobaShop();
+      return;
+    }
+    if (target.kind === 'enfo_shop') {
+      this.toggleEnfoShop();
+      return;
+    }
     if (target.kind === 'camp_raid_gate') {
       this.openRaidSelect();
       return;
@@ -11067,12 +11769,17 @@ export class GameEngine {
       sound.playInteract();
       const rooms = this.getCurrentRaidRooms();
       if (this.currentStage.isBigBossRoom) {
+        if (this.expedition?.active) {
+          this.completeExpedition();
+          return;
+        }
         if (this.getCoopPartySize() > 1 && !this.arenaActive) {
           this.arenaAutoEntryTimer = 0;
           this.enterCoopArena(tuning);
           return;
         }
         this.raidsCompleted += 1;
+        this.grantPveHeirloom('pilgrim_lantern');
         if (this.activeRaidId === 'eclipse_gauntlet') {
           // Conquering the End Boss Gauntlet completes the campaign cycle & unlocks all raids anew!
           this.raidsClearedInRun = [];
@@ -11100,6 +11807,10 @@ export class GameEngine {
           }
         }
       } else if (this.stageIndex + 1 < rooms.length) {
+        if (this.currentStage.isTraversalRoom && !this.roomsCleared.includes(this.currentStage.roomNumber)) {
+          this.roomsCleared.push(this.currentStage.roomNumber);
+          this.addShards(2);
+        }
         const nextIdx = this.stageIndex + 1;
         const nextRoom = rooms[nextIdx];
         const regenSummary =
@@ -11129,6 +11840,106 @@ export class GameEngine {
       return;
     }
 
+    if (target.kind === 'expedition_npc' && this.expedition?.active) {
+      const exp = this.expedition;
+      const npc = EXPEDITION_NPCS.find((n) => n.id === target.id);
+      if (npc) {
+        const firstTalk = !exp.talkedNpcIds.includes(npc.id);
+        const isTorinTurnIn = npc.id === 'exp-npc-torin' && exp.hasAstralOre && !exp.astralOreTurnedIn;
+        let body = firstTalk ? npc.greetingBody : npc.followupBody;
+        let rewardText = firstTalk ? npc.rewardSummary : '';
+
+        if (firstTalk) {
+          exp.talkedNpcIds.push(npc.id);
+          sound.playRelicCrystallize(true);
+          this.spawnSparkles(target.x, target.y - 42, 28, '#fde047', '#38bdf8', 1.35);
+          if (npc.id === 'exp-npc-aldric') {
+            exp.questAccepted = true;
+            p.maxHp += 2;
+            p.hp = p.maxHp;
+            p.mp = p.maxMp;
+            if (exp.embersLeft < exp.maxEmbers) exp.embersLeft += 1;
+            for (const f of this.partyFighters) {
+              f.alive = true;
+              f.hp = f.maxHp;
+            }
+            this.spawnDamageNumber(target.x, target.y - 84, 'QUEST ACCEPTED!', '#fde047', 1.25);
+          } else if (npc.id === 'exp-npc-mira') {
+            p.weaponDamageBonus += 1;
+            p.maxMp += 2;
+            p.mp = p.maxMp;
+            p.hp = p.maxHp;
+            this.spawnDamageNumber(target.x, target.y - 84, '+1 EDGE · +2 MP', '#34d399', 1.2);
+          } else if (npc.id === 'exp-npc-torin') {
+            p.weaponDamageBonus += 2;
+            p.abilitySlotLevels[0] = (p.abilitySlotLevels[0] || 0) + 1;
+            for (const f of this.partyFighters) {
+              f.maxHp += 4;
+              f.hp = f.maxHp;
+            }
+            this.spawnDamageNumber(target.x, target.y - 84, 'BLADES TEMPERED!', '#fb923c', 1.25);
+          } else if (npc.id === 'exp-npc-isolde') {
+            if (exp.embersLeft < exp.maxEmbers) exp.embersLeft += 1;
+            p.maxHp += 2;
+            p.hp = p.maxHp;
+            p.mp = p.maxMp;
+            for (const f of this.partyFighters) {
+              if (!f.alive) exp.allyRevives += 1;
+              f.alive = true;
+              f.hp = f.maxHp;
+            }
+            this.spawnDamageNumber(target.x, target.y - 84, '+1 EMBER · +2 HP', '#c084fc', 1.25);
+          }
+        } else {
+          sound.playInteract();
+        }
+
+        if (isTorinTurnIn) {
+          exp.astralOreTurnedIn = true;
+          p.weaponDamageBonus += 3;
+          if (exp.embersLeft < exp.maxEmbers) exp.embersLeft += 1;
+          p.hp = p.maxHp;
+          p.mp = p.maxMp;
+          for (const f of this.partyFighters) {
+            f.maxHp += 5;
+            f.hp = f.maxHp;
+          }
+          body = npc.questTurnInBody ?? npc.greetingBody;
+          rewardText = 'Masterwork Astral Edge: +3 Weapon Power · +1 Soul Ember · Full Party Restore';
+          sound.playBossEnergySprout(false);
+          this.spawnSparkles(target.x, target.y - 44, 38, '#38bdf8', '#fde047', 1.5);
+          this.spawnDamageNumber(target.x, target.y - 96, 'MASTERWORK FORGED!', '#38bdf8', 1.35);
+          this.setExpeditionToast(
+            'ASTRAL ORE FORGED!',
+            '+3 Weapon Power · +1 Soul Ember · Your blades can now cleave Malakor!',
+            4.5
+          );
+        }
+
+        exp.activeDialogue = {
+          npcId: npc.id,
+          npcName: npc.name,
+          npcRole: npc.role,
+          title: npc.greetingTitle,
+          body,
+          rewardText,
+        };
+      }
+      return;
+    }
+
+    if (target.kind === 'expedition_reward') {
+      if (target.locked || !this.expedition?.rewardChestUnlocked) {
+        sound.playInteract();
+        this.spawnDamageNumber(target.x, target.y - 104, 'SLAY MALAKOR FIRST!', '#fb7185', 1.1);
+        return;
+      }
+      target.used = true;
+      this.spawnSparkles(target.x, target.y - 54, 48, '#fde047', '#f59e0b', 1.65);
+      this.completeExpedition();
+      return;
+    }
+
     target.used = true;
     sound.playInteract();
 
@@ -11141,6 +11952,172 @@ export class GameEngine {
         this.status = 'CHOOSING_UPGRADE';
         break;
       }
+      case 'expedition_bonfire': {
+        sound.playRelicCrystallize(false);
+        p.hp = p.maxHp;
+        p.mp = p.maxMp;
+        for (const f of this.partyFighters) {
+          if (!f.alive && this.expedition) {
+            this.expedition.allyRevives += 1;
+          }
+          f.alive = true;
+          f.hp = f.maxHp;
+          f.x = target.x - 42 - f.slotIndex * 22;
+          f.y = target.y;
+          f.invulnTimer = 1.5;
+        }
+        if (this.expedition) {
+          this.expedition.checkpointX = target.x;
+          this.expedition.checkpointY = target.y;
+          const shortName = target.label.replace(/^Kindle\s+/i, '').replace(/\s*\(.*\)$/, '');
+          this.expedition.checkpointName = shortName;
+          this.setExpeditionToast(
+            'BONFIRE KINDLED',
+            `Checkpoint set: ${shortName} · Full Party Healed & Revived!`,
+            3.6
+          );
+        }
+        this.spawnSparkles(target.x, target.y - 36, 30, '#fb923c', '#fde047', 1.4);
+        this.spawnDamageNumber(target.x, target.y - 72, 'CHECKPOINT KINDLED!', '#fde047', 1.25);
+        break;
+      }
+      case 'expedition_quest_item': {
+        sound.playRelicCrystallize(true);
+        this.spawnSparkles(target.x, target.y - 34, 34, '#38bdf8', '#c084fc', 1.45);
+        this.spawnDamageNumber(target.x, target.y - 76, 'ASTRAL ORE MINED!', '#7dd3fc', 1.3);
+        if (this.expedition?.active) {
+          this.expedition.hasAstralOre = true;
+          this.setExpeditionToast(
+            'PURE ASTRAL ORE RECOVERED!',
+            'Return to Forgemaster Torin on the High Crags for a Masterwork Temper!',
+            4.5
+          );
+        }
+        break;
+      }
+      case 'expedition_rune': {
+        sound.playRelicCrystallize(true);
+        this.spawnSparkles(target.x, target.y - 44, 32, '#34d399', '#a7f3d0', 1.4);
+        if (this.expedition && !this.expedition.creditedRuneIds.includes(target.id)) {
+          this.expedition.creditedRuneIds.push(target.id);
+          this.expedition.runesLitInChapter += 1;
+          this.expedition.totalRunesLit += 1;
+          this.grantXp(4, target.x, target.y - 68, 'SUN-SEAL AWAKENED');
+
+          // Immediately strip -10% off the live Malakor Final Boss in the Sanctum!
+          const malakor = this.enemies.find((e) => e.isBoss && e.isBigBoss && !e.dead);
+          if (malakor) {
+            malakor.maxHp = Math.max(45, Math.round(malakor.maxHp * 0.9));
+            malakor.hp = Math.min(malakor.hp, malakor.maxHp);
+          }
+
+          if (this.expedition.totalRunesLit >= this.expedition.totalRunesPossible) {
+            // All 3 Sun-Seals awakened -> Sun-Breaker Blessing + Relic Draft!
+            p.maxHp += 2;
+            p.hp = p.maxHp;
+            p.mp = p.maxMp;
+            p.weaponDamageBonus += 2;
+            for (const f of this.partyFighters) {
+              f.alive = true;
+              f.maxHp += 5;
+              f.hp = f.maxHp;
+            }
+            this.setExpeditionToast(
+              'ALL 3 SUN-SEALS AWAKENED · SUN-BREAKER BLESSING!',
+              '+2 Max HP · +2 Weapon Edge · Malakor’s Abyssal Armor Shattered (-30%)!',
+              5.0
+            );
+            this.spawnDamageNumber(target.x, target.y - 88, 'SUN-BREAKER BLESSING!', '#6ee7b7', 1.4);
+            this.openUpgradeDraft('Sun-Breaker Blessing — Choose 1 of 3', 'altar');
+          } else {
+            this.setExpeditionToast(
+              `SUN-SEAL AWAKENED (${this.expedition.totalRunesLit}/${this.expedition.totalRunesPossible})`,
+              'Malakor’s Abyssal Armor weakened by -10%. Seek the remaining Sun-Seals!',
+              3.8
+            );
+          }
+        }
+        break;
+      }
+      case 'espionage_intel': {
+        target.used = true;
+        sound.playRelicCrystallize(true);
+        sound.playCoin();
+        this.spawnSparkles(target.x, target.y - 30, 28, '#fbbf24', '#fef3c7', 1.35);
+        this.spawnDamageNumber(target.x, target.y - 66, 'INTEL STOLEN!', '#fbbf24', 1.25);
+        if (this.espionage?.active) {
+          const entry = this.espionage.intel.find((item) => item.id === target.id);
+          if (entry && !entry.collected) {
+            entry.collected = true;
+            const stolen = this.espionage.intel.filter((i) => i.collected).length;
+            this.setEspionageToast(
+              `INTEL RECOVERED (${stolen}/${this.espionage.intel.length})`,
+              `${entry.name} secured from ${entry.floorCode}.`,
+              3.4
+            );
+            this.checkEspionageExtractionUnlock();
+          }
+        }
+        break;
+      }
+      case 'espionage_sabotage': {
+        target.used = true;
+        sound.playInteract();
+        this.spawnSparkles(target.x, target.y - 34, 24, '#38bdf8', '#e0f2fe', 1.25);
+        this.spawnDamageNumber(target.x, target.y - 64, 'ALARM SABOTAGED!', '#38bdf8', 1.2);
+        if (this.espionage?.active) {
+          this.espionage.sabotagesDone += 1;
+          this.espionage.alarmLevel = Math.max(0, this.espionage.alarmLevel - 45);
+          // Calm any alerted palace guards within earshot
+          for (const e of this.enemies) {
+            if (!e.dead && e.alerted && Math.hypot(e.x - target.x, e.y - target.y) < 750) {
+              e.alerted = false;
+              e.attackChargeTimer = 0;
+              e.lungeTimer = 0;
+            }
+          }
+          this.setEspionageToast(
+            `PALACE ALARM SABOTAGED (${this.espionage.sabotagesDone}/${this.espionage.sabotagesTotal})`,
+            'Guard vision cones narrowed by -15% and palace alert calmed.',
+            3.6
+          );
+        }
+        break;
+      }
+      case 'espionage_extract': {
+        if (!this.espionage?.active) break;
+        if (!this.espionage.extractionUnlocked || target.locked) {
+          sound.playInteract();
+          const tRem = this.espionage.requireTargets
+            ? this.espionage.targets.filter((t) => !t.eliminated).length
+            : 0;
+          const iRem = this.espionage.requireIntel
+            ? this.espionage.intel.filter((i) => !i.collected).length
+            : 0;
+          this.setEspionageToast(
+            'EXTRACTION LOCKED',
+            `Remaining: ${tRem > 0 ? `${tRem} Target(s)` : ''}${tRem > 0 && iRem > 0 ? ' · ' : ''}${iRem > 0 ? `${iRem} Intel Relic(s)` : ''}`,
+            3.0
+          );
+          break;
+        }
+        target.used = true;
+        this.espionage.completed = true;
+        this.espionage.extractedAtName = target.y < 600 ? '4F Belfry Rope-Line' : 'B1 West Shadow Skiff';
+        this.espionage.grade = computeEspionageGrade(this.espionage);
+        this.gold += 280;
+        this.addShards(10);
+        this.raidsCompleted += 1;
+        this.grantPveHeirloom('velvet_clasp');
+        sound.playBossEnergySprout(true);
+        this.spawnSparkles(target.x, target.y - 44, 40, '#34d399', '#fef08a', 1.5);
+        this.setEspionageToast(
+          'SHADOW CONTRACT FULFILLED!',
+          `Grade: ${this.espionage.grade} · Clean extraction complete.`,
+          6.0
+        );
+        break;
+      }
       case 'secret_cache': {
         sound.playRelicCrystallize(Boolean(target.isBigBossRelic));
         sound.playCoin();
@@ -11149,6 +12126,22 @@ export class GameEngine {
         p.mp = Math.min(p.maxMp, p.mp + 2);
         this.grantXp(2, target.x, target.y - 68, 'SECRET CACHE');
         this.spawnSparkles(target.x, target.y - 26, 26, '#ffd166', '#c084fc', 1.35);
+        if (this.expedition?.active) {
+          const isNewCache = !this.expedition.creditedSecretIds.includes(target.id);
+          if (isNewCache && !target.id.startsWith('secret-cache-')) {
+            this.expedition.creditedSecretIds.push(target.id);
+            this.expedition.secretsFoundInChapter += 1;
+            this.expedition.totalSecretsFound += 1;
+          }
+          if (this.expedition.embersLeft < this.expedition.maxEmbers) {
+            this.expedition.embersLeft += 1;
+            this.setExpeditionToast(
+              'HIDDEN RELIQUARY DISCOVERED!',
+              `+1 Soul Ember (${this.expedition.embersLeft}/${this.expedition.maxEmbers}) · Secret Treasure Claimed!`,
+              3.6
+            );
+          }
+        }
         if (target.isBigBossRelic) {
           this.openUpgradeDraft('Hidden Alcove Relic — Choose 1 of 3', 'altar');
         } else {
@@ -11190,6 +12183,19 @@ export class GameEngine {
             'boss'
           );
         }
+        break;
+      }
+      case 'captive_cage': {
+        sound.playChest();
+        this.addShards(4);
+        if (!this.challengeOn('no_healing')) {
+          p.hp = Math.min(p.maxHp, p.hp + 1);
+        }
+        p.mp = Math.min(p.maxMp, p.mp + 2);
+        this.triggerShake(4, 0.14);
+        this.spawnSparkles(target.x, target.y - 34, 24, '#fde047', '#ffffff', 1.25);
+        this.grantXp(2, target.x, target.y - 68, 'CAPTIVE FREED');
+        this.spawnDamageNumber(target.x, target.y - 46, '+4 SHARDS · +1 HP', '#fde047', 1.1, 'VILLAGER RESCUED!');
         break;
       }
       case 'boss_relic':
@@ -11677,41 +12683,58 @@ export class GameEngine {
             );
           }
         } else if (p.attackWeapon === 'junk_sling') {
-          // Junky Thief: Throws random scrap junk that blinds for 1.0s; deals up to 2.0x damage when standing still / moving slowly!
-          p.attackTimer = 0.08;
+          // Junky Thief: Shorter-range, wide-area fan of random scrap junk with heavier charge & cooldown!
+          // Blinds every foe in the spray for 1.0s & deals up to 2.0x damage when moving slowly/still.
+          p.attackTimer = 0.12;
           const speedRef = Math.max(80, tuning.moveSpeed * Math.max(0.15, tuning.playerSpeedMult ?? 0.64));
           const speedRatio = Math.min(1, Math.hypot(p.vx, p.vy) / speedRef);
           const speedBonusMult = 2.0 - speedRatio * 1.0; // 2.0x stationary -> 1.0x full sprint
           const evoTier = this.getWeaponEvoTier();
-          const throwCount = 1 + Math.min(2, evoTier);
-          const baseSpd = 560 + p.weaponTechniqueLevel * 38 + evoTier * 45;
-          const ox = p.x + p.facing * 20 * scale;
-          const oy = p.y - h * 0.58;
-          sound.playDaggerSlash(0, evoTier);
+          const throwCount = 6 + Math.min(3, evoTier);
+          const baseSpd = 310 + p.weaponTechniqueLevel * 22 + evoTier * 20;
+          const shortLife = 0.34 + p.weaponTechniqueLevel * 0.032 + evoTier * 0.025;
+          const ox = p.x + p.facing * 18 * scale;
+          const oy = p.surfaceWalkMode === 'ceiling' ? p.y - h * 0.32 : p.y - h * 0.56;
+          const baseTilt = p.surfaceWalkMode === 'ceiling' ? 0.24 : -0.08;
+          const sharedHitIds: number[] = [];
+          sound.playDaggerSlash(2, evoTier);
+          // Visual wide-spray shockwave ring in front of the Thief
+          this.shockwaves.push({
+            x: ox + p.facing * 26 * scale,
+            y: oy,
+            radius: 10,
+            maxRadius: (58 + evoTier * 8 + p.weaponTechniqueLevel * 4) * scale,
+            color: '#a3e635',
+            life: 0.22,
+            maxLife: 0.22,
+          });
           for (let j = 0; j < throwCount; j++) {
-            const spread = (j - (throwCount - 1) / 2) * 0.14;
+            const frac = throwCount > 1 ? j / (throwCount - 1) - 0.5 : 0;
+            const spread = baseTilt + frac * (1.18 + p.weaponTechniqueLevel * 0.04); // Wide ~68° fan!
+            const speedJitter = 0.86 + (j % 3) * 0.12;
             const variant = Math.floor(Math.random() * 6);
             this.projectiles.push({
               id: this.nextProjectileId++,
               x: ox,
-              y: oy,
-              vx: p.facing * Math.cos(spread) * baseSpd,
-              vy: Math.sin(spread) * baseSpd - 115,
-              radius: 10 + evoTier * 2,
+              y: oy + frac * 14 * scale,
+              vx: p.facing * Math.cos(spread) * baseSpd * speedJitter,
+              vy: Math.sin(spread) * baseSpd * speedJitter - 42,
+              radius: 13 + evoTier * 2,
               fromEnemy: false,
               damage: Math.max(1, Math.round(weaponLv * speedBonusMult)),
-              life: 1.15 + p.weaponTechniqueLevel * 0.1,
+              life: shortLife,
               rotation: Math.random() * Math.PI * 2,
               kind: 'junk_throw',
               color: '#a3e635',
               color2: '#f59e0b',
+              hitIds: sharedHitIds,
               junkVariant: variant,
               blindDuration: 1.0,
               speedBonusMult,
               slotLevel: weaponLv,
             });
           }
-          this.spawnSparkles(ox, oy, 8, '#a3e635', '#f59e0b', 0.85);
+          this.spawnSparkles(ox + p.facing * 12, oy, 14, '#a3e635', '#f59e0b', 1.05);
         } else {
           p.attackTimer = tuning.attackActiveMs / 1000;
           const whipReach = tuning.attackRange * scale * (weaponLv >= 4 ? 1.08 : 1.0);
@@ -11764,7 +12787,7 @@ export class GameEngine {
                 : p.attackWeapon === 'short_blade'
                   ? (tuning.attackRecoveryMs / 1000) * 0.46
                 : p.attackWeapon === 'junk_sling'
-                  ? (tuning.attackRecoveryMs / 1000) * 0.62
+                  ? Math.max(0.62, (tuning.attackRecoveryMs / 1000) * 3.25)
                 : p.attackWeapon === 'shadow_daggers'
                   ? (tuning.attackRecoveryMs / 1000) * (p.assassinComboStep === 2 ? 0.95 : 0.4)
                 : p.attackWeapon === 'ash_wraps'
@@ -11834,13 +12857,16 @@ export class GameEngine {
           : this.currentStage.environment === 'alien'
             ? 0.80
             : 1.0;
-      let effectiveGravity = tuning.gravity * realmGravMult;
+      const thiefGravMult = p.characterId === 'thief' ? 0.46 : 1.0;
+      let effectiveGravity = tuning.gravity * realmGravMult * thiefGravMult;
       if (!p.onGround && Math.abs(p.vy) < 95) {
-        effectiveGravity = tuning.gravity * tuning.apexHangGravityMult * realmGravMult;
+        effectiveGravity = tuning.gravity * tuning.apexHangGravityMult * realmGravMult * thiefGravMult;
       } else if (p.vy > 0) {
-        effectiveGravity = tuning.gravity * tuning.fallGravityMult * realmGravMult;
+        const fallMul = p.characterId === 'thief' ? 0.72 : tuning.fallGravityMult;
+        effectiveGravity = tuning.gravity * fallMul * realmGravMult * thiefGravMult;
       }
-      p.vy = Math.min(tuning.maxFallSpeed, p.vy + effectiveGravity * dt);
+      const maxFall = p.characterId === 'thief' ? Math.min(tuning.maxFallSpeed, 275) : tuning.maxFallSpeed;
+      p.vy = Math.min(maxFall, p.vy + effectiveGravity * dt);
     }
     p.y += p.vy * dt;
     p.onGround = false;
@@ -11894,9 +12920,179 @@ export class GameEngine {
             this.spawnDamageNumber(p.x, plat.y - 16, 'UPDRAFT!', '#5eead4', 0.9);
             continue;
           }
+          if (plat.style === 'cyber_jump_pad') {
+            // Neo-Tokyo Anti-Grav Mag-Lift Pad — launches hero skyward up towering skyscraper walls!
+            p.y = plat.y - 2;
+            p.vy = -825;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 10,
+              maxRadius: 84,
+              color: '#22d3ee',
+              life: 0.26,
+              maxLife: 0.26,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 16, '#22d3ee', '#ec4899', 1.2);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'MAG-LIFT!', '#22d3ee', 0.92);
+            continue;
+          }
+          if (plat.style === 'gothic_blood_fount') {
+            // Nocturne Sanguine Updraft Glyph Pad — launches hero skyward in crimson mist up to cathedral rafters!
+            p.y = plat.y - 2;
+            p.vy = -805;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 10,
+              maxRadius: 82,
+              color: '#f43f5e',
+              life: 0.26,
+              maxLife: 0.26,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 16, '#f43f5e', '#e5a93c', 1.2);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'NIGHT LIFT!', '#fb7185', 0.92);
+            continue;
+          }
+          if (plat.style === 'necro_soul_geyser') {
+            // Weeping Necropolis Spectral Soul-Vent — blasts hero skyward in ethereal teal-violet spirit mist!
+            p.y = plat.y - 2;
+            p.vy = -795;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 10,
+              maxRadius: 84,
+              color: '#2dd4bf',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 16, '#2dd4bf', '#c084fc', 1.2);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'SOUL LIFT!', '#5eead4', 0.92);
+            continue;
+          }
+          if (plat.style === 'brimstone_thermal_vent') {
+            // Brimstone Volcanic Thermal Vent — blasts hero skyward on a superheated caldera updraft!
+            p.y = plat.y - 2;
+            p.vy = -825;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: 92,
+              color: '#f97316',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 18, '#fb923c', '#fef08a', 1.25);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'THERMAL UPDRAFT!', '#fdba74', 0.94);
+            continue;
+          }
+          if (plat.style === 'frost_gale_spire') {
+            // Frostwarden Borealis Updraft Pedestal — launches hero skyward on an icy northern-light wind spire!
+            p.y = plat.y - 2;
+            p.vy = -820;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: 92,
+              color: '#38bdf8',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 18, '#bae6fd', '#34d399', 1.25);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'BOREALIS LIFT!', '#bae6fd', 0.94);
+            continue;
+          }
           p.y = plat.y;
           p.vy = 0;
           p.onGround = true;
+          if (
+            plat.style === 'cyber_conveyor' ||
+            plat.style === 'gothic_gear_belt' ||
+            plat.style === 'brimstone_slag_conveyor'
+          ) {
+            const cDir = plat.conveyorDir ?? 1;
+            const speed =
+              plat.style === 'gothic_gear_belt'
+                ? 136
+                : plat.style === 'brimstone_slag_conveyor'
+                  ? 144
+                  : 148;
+            p.x = Math.max(24, Math.min(this.currentStage.worldWidth - 24, p.x + cDir * speed * dt));
+          }
+          if (plat.style === 'necro_miasma_bog') {
+            // Cursed Grave-Mire drags footwork and bubbles necrotic soul-mist underfoot!
+            p.vx *= 0.72;
+            if (Math.random() < dt * 11) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 26,
+                y: plat.y + 2,
+                vx: (Math.random() - 0.5) * 24,
+                vy: -32 - Math.random() * 40,
+                size: 3.2,
+                color: Math.random() < 0.5 ? '#34d399' : '#c084fc',
+                life: 0.42,
+                maxLife: 0.42,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+          }
+          if (plat.style === 'brimstone_magma_grate') {
+            // Searing Magma Grate drags grounded steps & kicks up blistering embers underfoot!
+            p.vx *= 0.78;
+            if (Math.random() < dt * 14) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 24,
+                y: plat.y + 1,
+                vx: (Math.random() - 0.5) * 32,
+                vy: -45 - Math.random() * 55,
+                size: 3,
+                color: Math.random() < 0.45 ? '#fef08a' : '#f97316',
+                life: 0.36,
+                maxLife: 0.36,
+                kind: 'ember',
+                rotation: 0,
+              });
+            }
+          }
+          if (plat.style === 'frost_glacier_slide') {
+            // Mirror-Glazed Glacier Deck boosts dash-glide momentum & sprays frost crystals underfoot!
+            if (Math.abs(p.vx) > 25) {
+              p.vx = Math.max(-440, Math.min(440, p.vx * 1.055));
+              if (Math.random() < dt * 16) {
+                this.particles.push({
+                  x: p.x + (Math.random() - 0.5) * 18,
+                  y: plat.y - 1,
+                  vx: -Math.sign(p.vx) * (35 + Math.random() * 45),
+                  vy: -22 - Math.random() * 35,
+                  size: 2.8,
+                  color: Math.random() < 0.5 ? '#e0f2fe' : '#38bdf8',
+                  life: 0.34,
+                  maxLife: 0.34,
+                  kind: 'sparkle',
+                  rotation: 0,
+                });
+              }
+            }
+          }
           if (plat.crumbling && !this.crumbleStates.has(plat.id)) {
             this.crumbleStates.set(plat.id, { state: 'shaking', timer: 0.68 });
             for (let d = 0; d < 5; d++) {
@@ -11920,6 +13116,71 @@ export class GameEngine {
           p.y = plat.y;
           p.vy = 0;
           p.onGround = true;
+          if (
+            plat.style === 'cyber_conveyor' ||
+            plat.style === 'gothic_gear_belt' ||
+            plat.style === 'brimstone_slag_conveyor'
+          ) {
+            const cDir = plat.conveyorDir ?? 1;
+            const speed =
+              plat.style === 'gothic_gear_belt'
+                ? 136
+                : plat.style === 'brimstone_slag_conveyor'
+                  ? 144
+                  : 148;
+            p.x = Math.max(24, Math.min(this.currentStage.worldWidth - 24, p.x + cDir * speed * dt));
+          }
+          if (plat.style === 'necro_miasma_bog') {
+            p.vx *= 0.72;
+            if (Math.random() < dt * 11) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 26,
+                y: plat.y + 2,
+                vx: (Math.random() - 0.5) * 24,
+                vy: -32 - Math.random() * 40,
+                size: 3.2,
+                color: Math.random() < 0.5 ? '#34d399' : '#c084fc',
+                life: 0.42,
+                maxLife: 0.42,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+          }
+          if (plat.style === 'brimstone_magma_grate') {
+            p.vx *= 0.78;
+            if (Math.random() < dt * 14) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 24,
+                y: plat.y + 1,
+                vx: (Math.random() - 0.5) * 32,
+                vy: -45 - Math.random() * 55,
+                size: 3,
+                color: Math.random() < 0.45 ? '#fef08a' : '#f97316',
+                life: 0.36,
+                maxLife: 0.36,
+                kind: 'ember',
+                rotation: 0,
+              });
+            }
+          }
+          if (plat.style === 'frost_glacier_slide' && Math.abs(p.vx) > 25) {
+            p.vx = Math.max(-440, Math.min(440, p.vx * 1.055));
+            if (Math.random() < dt * 16) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 18,
+                y: plat.y - 1,
+                vx: -Math.sign(p.vx) * (35 + Math.random() * 45),
+                vy: -22 - Math.random() * 35,
+                size: 2.8,
+                color: Math.random() < 0.5 ? '#e0f2fe' : '#38bdf8',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'sparkle',
+                rotation: 0,
+              });
+            }
+          }
         } else if (p.vy < 0 && prevY - h >= plat.y + plat.h - 10 && p.y - h <= plat.y + plat.h) {
           p.y = plat.y + plat.h + h;
           p.vy = 0;
@@ -12081,7 +13342,8 @@ export class GameEngine {
       const enemyPace = (enemy.enraged ? pace * (et.enrageSpeed ?? 1.24) : pace) * (isChilled ? 0.58 : 1.0);
 
       const assassinationMode = this.isAssassinationMode();
-      const offCombatSlow = assassinationMode && !enemy.alerted ? 0.55 : 1.0;
+      const espMode = Boolean(this.espionage?.active);
+      const offCombatSlow = assassinationMode && !enemy.alerted ? 0.55 : espMode && !enemy.alerted ? 0.58 : 1.0;
       const enemyMoveMult = Math.max(0.1, tuning.enemyMoveSpeedMult ?? 0.8) * offCombatSlow;
       const enemyChargeMult = Math.max(0.1, tuning.enemyChargeSpeedMult ?? 0.8);
       const enemyAttackMoveMult = Math.max(0.1, tuning.enemyAttackMoveMult ?? 0.8);
@@ -12097,6 +13359,7 @@ export class GameEngine {
         enemy.type === 'knight' ||
         enemy.type === 'obsidian_guard' ||
         enemy.type === 'riot_mech' ||
+        enemy.type === 'boss_cyber_enforcer' ||
         enemy.type === 'velvet_butler' ||
         enemy.type === 'ice_juggernaut'
       ) {
@@ -12219,7 +13482,7 @@ export class GameEngine {
                 (this.getRaidOrderTier() - 1) * 0.18 +
                 Math.max(0, this.currentStage.roomNumber - 1) * 0.05
             );
-        const allowBossStealthMods = !enemy.isBoss || assassinationMode;
+        const allowBossStealthMods = !enemy.isBoss || assassinationMode || espMode;
         const crouchStealth = p.crouching && allowBossStealthMods ? tuning.crouchStealthMult : 1.0;
         const chainStealth = p.shadowChainTimer > 0 && allowBossStealthMods ? tuning.chainStealthMult : 1.0;
         const assassinQuiet =
@@ -12235,12 +13498,16 @@ export class GameEngine {
         const baseVisionRange = enemy.isBoss && assassinationMode
           ? Math.max(enemy.visionRange || 200, 220)
           : enemy.visionRange;
-        // Assassination Mode: longer (+65%) vision cones that stay strictly narrow (NOT wider)!
-        const assassinationLenMult = assassinationMode ? 1.65 : 1.0;
-        const effectiveVision = Math.min(
-          assassinationMode ? 480 : 999,
+        // Shadow Contract: SHORTER (-42%, plus -15% per sabotage) wall-clipped vision cones!
+        // Assassination Raid Mode: longer (+65%) vision cones that stay strictly narrow!
+        const espSabotageMult = espMode
+          ? Math.max(0.65, 1 - (this.espionage?.sabotagesDone ?? 0) * 0.15)
+          : 1.0;
+        const assassinationLenMult = espMode ? 0.58 * espSabotageMult : assassinationMode ? 1.65 : 1.0;
+        let effectiveVision = Math.min(
+          espMode ? 195 : assassinationMode ? 480 : 999,
           baseVisionRange *
-            raidVisionScale *
+            (espMode ? 1.0 : raidVisionScale) *
             assassinationLenMult *
             crouchStealth *
             chainStealth *
@@ -12249,24 +13516,38 @@ export class GameEngine {
             tuning.stealthVisionMult *
             assassinQuiet
         );
-        const narrowGroundH = assassinationMode
-          ? Math.min(tuning.visionHeight, 52)
-          : Math.min(tuning.visionHeight, 88);
+        if (espMode) {
+          effectiveVision = this.getEspionageVisionClipDist(enemy, Math.max(72, effectiveVision));
+        }
+        const narrowGroundH = espMode
+          ? 48
+          : assassinationMode
+            ? Math.min(tuning.visionHeight, 52)
+            : Math.min(tuning.visionHeight, 88);
         const canSee = enemy.isBoss
-          ? assassinationMode
+          ? assassinationMode || espMode
             ? inFront && distX < effectiveVision && distY < narrowGroundH
             : p.x >= bossStart
           : isFlying
-            ? assassinationMode
-              ? inFront && distX < effectiveVision && distY < 58
+            ? assassinationMode || espMode
+              ? inFront && distX < effectiveVision && distY < 54
               : inFront && Math.hypot(dx, dy) < effectiveVision
             : inFront && distX < effectiveVision && distY < narrowGroundH;
 
         if (canSee) {
           enemy.alerted = true;
-          enemy.alertTimer = 0.7;
+          enemy.alertTimer = espMode ? 6.0 : 0.7;
           enemy.attackCooldown = Math.max(enemy.attackCooldown, et.reactionSec / (pace * 1.15));
-          if (!enemy.isBoss || assassinationMode) {
+          if (this.espionage?.active) {
+            this.espionage.timesSpotted += 1;
+            this.espionage.alarmLevel = Math.min(100, this.espionage.alarmLevel + 38);
+            this.setEspionageToast(
+              'COMPROMISED · GUARD SPOTTED YOU!',
+              'Eliminate quickly or break line of sight into curtains/alcoves!',
+              2.6
+            );
+          }
+          if (!enemy.isBoss || assassinationMode || espMode) {
             this.spawnDamageNumber(
               enemy.x,
               enemy.y - enemy.baseH * eScale - 16,
@@ -12275,6 +13556,18 @@ export class GameEngine {
               enemy.isBoss ? 1.08 : 0.92
             );
           }
+        }
+      } else if (espMode && enemy.alerted) {
+        // In Shadow Contract, guards lose track if you slip onto another floor or flee out of sight!
+        if (distY > 145 || distX > 420) {
+          if (enemy.alertTimer <= 0) {
+            enemy.alerted = false;
+            enemy.attackChargeTimer = 0;
+            enemy.pendingAttackKind = '';
+            enemy.lungeTimer = 0;
+          }
+        } else {
+          enemy.alertTimer = Math.max(enemy.alertTimer, 2.2);
         }
       }
 
@@ -12372,6 +13665,236 @@ export class GameEngine {
             }
           } else {
             this.patrolHorizontal(enemy, 30);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'cyber_turret': {
+          // Kuro-Tech Auto-Turret: Anchored rooftop gun emplacement firing predictive 3-shot laser salvos!
+          enemy.vx = 0;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const leadX = p.x + p.vx * 0.12;
+              const aim = Math.atan2((p.y - 28) - (enemy.y - 28), leadX - enemy.x);
+              for (const off of [-0.09, 0, 0.09]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 20,
+                  y: enemy.y - 28,
+                  vx: Math.cos(aim + off) * 430,
+                  vy: Math.sin(aim + off) * 430,
+                  radius: 6,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.9,
+                  rotation: aim + off,
+                  kind: 'rail_beam',
+                  color: '#f43f5e',
+                  color2: '#22d3ee',
+                  element: 'metal',
+                });
+              }
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 440 && enemy.attackCooldown <= 0) {
+              startTelegraph('turret_salvo', 0.58);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'drone_swarm': {
+          // CorpSec Hunter-Drone: Agile quad-rotor patrol drone diving across skyscraper gaps & firing twin stun-arcs!
+          const desiredY = enemy.alerted
+            ? Math.max(110, Math.min(this.currentStage.floorY - 95, p.y - 125 + Math.sin(enemy.animTime * 4.2) * 28))
+            : enemy.homeY + Math.sin(enemy.animTime * 3.0) * 26;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const aim = Math.atan2((p.y - 28) - (enemy.y - 16), p.x - enemy.x);
+              for (const off of [-0.11, 0.11]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14,
+                  y: enemy.y - 16,
+                  vx: Math.cos(aim + off) * 355,
+                  vy: Math.sin(aim + off) * 355,
+                  radius: 6,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.65,
+                  rotation: aim + off,
+                  kind: 'storm_arc',
+                  color: '#38bdf8',
+                  element: 'arcane',
+                });
+              }
+              // Swift upward strafe after firing!
+              enemy.y = Math.max(100, enemy.y - 18);
+              enemy.attackCooldown = 1.75 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const moveDir = distX < 145 ? -enemy.facing : distX > 250 ? enemy.facing : 0;
+            enemy.x += moveDir * 155 * enemyPace * dt;
+            enemy.y += (desiredY - enemy.y) * Math.min(1, dt * 4.5);
+            if (distX < 390 && enemy.attackCooldown <= 0) {
+              startTelegraph('drone_burst', 0.44);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.9) * Math.min(125, enemy.patrolRadius);
+            enemy.y += (desiredY - enemy.y) * Math.min(1, dt * 3.5);
+          }
+          break;
+        }
+
+        case 'plasma_heavy': {
+          // Kuro-Corp Incinerator Mech: Lobs arcing incendiary plasma charges & fires wide close-range flame shockwaves!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'flame_wave') {
+                sound.playHammerBoom();
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 26,
+                  y: enemy.y - 32,
+                  radius: 12,
+                  maxRadius: 112,
+                  color: '#f97316',
+                  life: 0.28,
+                  maxLife: 0.28,
+                });
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 28,
+                  y: enemy.y - 32,
+                  vx: enemy.facing * 320,
+                  vy: 0,
+                  radius: 13,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.55,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                  color: '#f97316',
+                  element: 'fire',
+                });
+              } else {
+                sound.playFireball();
+                for (let b = 0; b < 2; b++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 44,
+                    vx: enemy.facing * (225 + b * 95),
+                    vy: -310 - b * 45,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#f97316',
+                    element: 'fire',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 185 && enemy.attackCooldown <= 0) {
+              startTelegraph('flame_wave', 0.58);
+            } else if (distX < 365 && enemy.attackCooldown <= 0) {
+              startTelegraph('plasma_lob', 0.62);
+            } else {
+              enemy.vx = enemy.facing * 64 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 52);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'net_runner': {
+          // Syndicate Phantom Hacker: Phase-blinks away when cornered & hacks EMP laser pillars beneath the hero!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'phase_escape') {
+                this.spawnSparkles(enemy.x, enemy.y - 30, 14, '#ec4899', '#22d3ee', 1.1);
+                const escapeX = Math.max(
+                  enemy.homeX - Math.max(120, enemy.patrolRadius),
+                  Math.min(enemy.homeX + Math.max(120, enemy.patrolRadius), enemy.x - enemy.facing * 155)
+                );
+                enemy.x = escapeX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 30, 14, '#22d3ee', '#ec4899', 1.1);
+                sound.playBackdash();
+                enemy.attackCooldown = 1.4 / pace;
+              } else {
+                // Hack EMP hex_pillar beneath player + throw neon data-shard!
+                sound.playWizardBolt();
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: p.x + p.vx * 0.22,
+                  y: p.y,
+                  width: 42,
+                  height: 190,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+                const aim = Math.atan2((p.y - 28) - (enemy.y - 30), p.x - enemy.x);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 30,
+                  vx: Math.cos(aim) * 370,
+                  vy: Math.sin(aim) * 370,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.7,
+                  rotation: aim,
+                  kind: 'thrown_dagger',
+                  color: '#ec4899',
+                  element: 'arcane',
+                });
+                enemy.attackCooldown = 2.25 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 125 && enemy.attackCooldown <= 0) {
+              startTelegraph('phase_escape', 0.26);
+            } else if (distX < 385 && enemy.attackCooldown <= 0) {
+              startTelegraph('emp_hack', 0.56);
+            } else if (distX > 290) {
+              enemy.vx = enemy.facing * 118 * enemyPace;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 75);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
@@ -12597,7 +14120,7 @@ export class GameEngine {
         }
 
         case 'goblin_grunt': {
-          // Goblin Raider (2 Attacks): (1) Close Dagger Lunge & (2) Mid-Range Spinning Dagger Throw!
+          // Goblin Gnawer (2 Attacks): (1) Close Shiv Lunge & (2) Mid-Range Spinning Shiv Throw!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
@@ -12637,12 +14160,50 @@ export class GameEngine {
               }
               enemy.vx = 0;
             } else if (distX > 22 && distX < 370) {
-              enemy.vx = enemy.facing * 58;
+              enemy.vx = enemy.facing * 64;
             } else {
               enemy.vx = 0;
             }
           } else {
-            this.patrolHorizontal(enemy, 36);
+            this.patrolHorizontal(enemy, 38);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'goblin_skulker': {
+          // Feral Skulker: Fast knuckle-crawling tunnel-fiend that pounces in low erratic lunges!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'pounce' && enemy.onGround) {
+                enemy.vy = -310;
+                enemy.vx = enemy.facing * 275;
+                enemy.onGround = false;
+                enemy.attackCooldown = 1.35 / pace;
+              } else {
+                enemy.lungeTimer = 0.26;
+                enemy.chargeVx = enemy.facing * 265;
+                enemy.attackCooldown = 1.25 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 235 && distY < 95 && enemy.onGround) {
+              startTelegraph(distX > 110 ? 'pounce' : 'claw_dash', 0.42);
+              enemy.vx = 0;
+            } else if (distX > 18 && distX < 410) {
+              enemy.vx = enemy.facing * 92;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 52);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
@@ -12713,6 +14274,95 @@ export class GameEngine {
           break;
         }
 
+        case 'goblin_hornblower': {
+          // Goblin Horn-Caller: cowardly lookout who sounds a loud War-Horn to rally nearby goblins & call rushing reinforcements from afar!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'war_horn') {
+                sound.playBossIntro();
+                this.triggerShake(6, 0.22);
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - enemy.baseH * eScale * 0.72,
+                  radius: 14,
+                  maxRadius: 210,
+                  color: '#f59e0b',
+                  life: 0.42,
+                  maxLife: 0.42,
+                });
+                this.spawnDamageNumber(
+                  enemy.x,
+                  enemy.y - enemy.baseH * eScale - 22,
+                  'WAR HORN!',
+                  '#fde047',
+                  1.15,
+                  'REINFORCEMENTS!'
+                );
+                // Alert every living goblin across a huge radius so distant raiders sprint in!
+                for (const ally of this.enemies) {
+                  if (!ally.dead && !ally.isBoss && Math.abs(ally.x - enemy.x) < 950) {
+                    ally.alerted = true;
+                  }
+                }
+                // Summon 2-3 fragile low-HP goblin raiders rushing from afar (up to 3 calls per Horn-Caller)
+                if (enemy.stateTimer < 3) {
+                  enemy.stateTimer += 1;
+                  const spawnOffsets = [-290, 290, 380];
+                  const count = enemy.stateTimer === 1 ? 3 : 2;
+                  for (let k = 0; k < count; k++) {
+                    const rx = enemy.x + spawnOffsets[k];
+                    const rType: EnemyType = k === 2 ? 'goblin_archer' : 'goblin_grunt';
+                    this.spawnGoblinHornReinforcement(rType, rx, this.currentStage.floorY, false);
+                  }
+                }
+                enemy.attackCooldown = 4.6 / pace;
+              } else {
+                // Desperate panic-shiv toss when cornered
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14 * eScale,
+                  y: enemy.y - enemy.baseH * eScale * 0.56,
+                  vx: enemy.facing * 285,
+                  vy: -20,
+                  radius: 6,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.9,
+                  rotation: 0,
+                  kind: 'goblin_dagger',
+                });
+                sound.playWhip();
+                enemy.attackCooldown = 1.65 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 470 && enemy.onGround) {
+              if (enemy.stateTimer < 3 && distX > 95) {
+                startTelegraph('war_horn', 0.92);
+                enemy.vx = 0;
+              } else if (distX < 250) {
+                startTelegraph('panic_dagger', 0.48);
+                enemy.vx = 0;
+              }
+            } else if (distX < 165) {
+              // Cowardly goblin backs away from melee range
+              enemy.vx = -enemy.facing * 92;
+            } else if (distX > 360) {
+              enemy.vx = enemy.facing * 52;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 38);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
         case 'goblin_bomber': {
           // Goblin Sapper (2 Attacks): (1) High-Arc Powder Bomb & (2) Fast Low-Arc Toss Bomb!
           if (enemy.attackChargeTimer > 0) {
@@ -12757,6 +14407,142 @@ export class GameEngine {
             this.patrolHorizontal(enemy, 28);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'goblin_jailer': {
+          // Goblin Jailer: Armored prison turnkey -> Chained Flail Smash Shockwave OR Heavy Iron Shackle Throw!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'shackle') {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 16 * eScale,
+                  y: enemy.y - enemy.baseH * eScale * 0.56,
+                  vx: enemy.facing * 245,
+                  vy: -22,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.2,
+                  rotation: 0,
+                  kind: 'goblin_dagger',
+                });
+                sound.playWhip();
+                enemy.attackCooldown = 1.85 / pace;
+              } else {
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * 215;
+                sound.playHammerBoom();
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 22,
+                  y: enemy.y - 10,
+                  radius: 10,
+                  maxRadius: 72,
+                  color: '#94a3b8',
+                  life: 0.22,
+                  maxLife: 0.22,
+                });
+                enemy.attackCooldown = 1.75 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 290 && distY < 90 && enemy.onGround) {
+              if (distX < 145) {
+                startTelegraph('flail_lunge', 0.58);
+              } else {
+                startTelegraph('shackle', 0.62);
+              }
+              enemy.vx = 0;
+            } else if (distX > 36 && distX < 380) {
+              enemy.vx = enemy.facing * 52;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 32);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'goblin_acolyte': {
+          // Maw Acolyte: Floating Old God cultist -> Twin Blood-Hex Bolts OR Erupting Ritual Floor Pillar!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.4) * 14;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'ritual_pillar') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(90, Math.min(this.currentStage.worldWidth - 90, p.x)),
+                  y: this.currentStage.floorY,
+                  width: 44,
+                  height: 150,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.4,
+                  maxActive: 0.4,
+                  damage: 1,
+                  kind: 'eclipse_pillar',
+                  hitPlayer: false,
+                });
+                sound.playFireball();
+                enemy.attackCooldown = 2.25 / pace;
+              } else {
+                const baseAngle = Math.atan2(enemy.chargeVy, enemy.chargeVx);
+                for (const off of [-0.16, 0.16]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 14 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.6,
+                    vx: Math.cos(baseAngle + off) * 205,
+                    vy: Math.sin(baseAngle + off) * 205,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: 0,
+                    kind: 'goblin_hex',
+                  });
+                }
+                enemy.attackCooldown = 1.95 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = enemy.homeX + Math.sin(enemy.animTime * 0.85) * Math.min(90, enemy.patrolRadius * 0.7);
+            enemy.x += Math.max(-46, Math.min(46, (targetX - enemy.x) * 1.5)) * dt;
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.0) * 16;
+
+            if (enemy.attackCooldown <= 0 && Math.hypot(dx, dy) < 420) {
+              enemy.stateTimer += 1;
+              const angle = Math.atan2(
+                p.y - p.baseH * tuning.playerScale * 0.5 - (enemy.y - enemy.baseH * eScale * 0.6),
+                p.x - enemy.x
+              );
+              enemy.chargeVx = Math.cos(angle) * 205;
+              enemy.chargeVy = Math.sin(angle) * 205;
+              if (enemy.stateTimer % 3 === 0) {
+                startTelegraph('ritual_pillar', 0.74);
+              } else {
+                startTelegraph('blood_hex', 0.62);
+              }
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 0.75) * (enemy.patrolRadius * 0.45);
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 1.6) * 14;
+            enemy.facing = Math.cos(enemy.animTime * 0.75) >= 0 ? 1 : -1;
+          }
           break;
         }
 
@@ -12897,19 +14683,26 @@ export class GameEngine {
         }
 
         case 'boss_valerius': {
-          // Lord Valerius (Nocturne Castle Big Boss): Multi-Phase Crimson Spread, Vampire Leap, Phase II Crimson Waves + Bat Summon!
+          // Lord Valerius · Crimson Sovereign (3-Phase Blood-Moon Opera Finale: Orb Spread, Mist-Blink Flank, Blood-Moon Eclipse Pillars & Crimson Waves!)
           if (!enemy.alerted) {
             enemy.vx = 0;
             this.applyEnemyGroundPhysics(enemy, dt, tuning);
             break;
           }
+          const isPhase3 = enemy.hp <= enemy.maxHp * 0.34;
+          const phaseMult = isPhase3 ? 1.28 : enemy.enraged ? 1.14 : 1.0;
+
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               if (enemy.pendingAttackKind === 'orbs') {
-                const speed = enemy.enraged ? 240 : 215;
-                const angles = enemy.enraged ? [-0.32, -0.16, 0, 0.16, 0.32] : [-0.18, 0, 0.18];
+                const speed = isPhase3 ? 275 : enemy.enraged ? 245 : 215;
+                const angles = isPhase3
+                  ? [-0.42, -0.25, -0.1, 0.1, 0.25, 0.42]
+                  : enemy.enraged
+                    ? [-0.32, -0.16, 0, 0.16, 0.32]
+                    : [-0.18, 0, 0.18];
                 for (const a of angles) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
@@ -12926,34 +14719,92 @@ export class GameEngine {
                   });
                 }
                 sound.playFireball();
-                enemy.attackCooldown = 1.65 / enemyPace;
+                enemy.attackCooldown = 1.55 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'pillars') {
+                // Blood-Moon Cataclysm: Calls down crimson eclipse beams across the cathedral floor (use Night-Lifts & chandeliers!)
+                sound.playBossIntro();
+                this.triggerShake(9, 0.24);
+                const count = isPhase3 ? 5 : 3;
+                const spacing = isPhase3 ? 185 : 230;
+                for (let k = 0; k < count; k++) {
+                  const px = p.x + (k - (count - 1) / 2) * spacing;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(460, Math.min(this.currentStage.worldWidth - 180, px)),
+                    y: this.currentStage.floorY,
+                    width: 54,
+                    height: 220,
+                    warnTimer: isPhase3 ? 0.62 : 0.74,
+                    maxWarn: isPhase3 ? 0.62 : 0.74,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.spawnDamageNumber(enemy.x, enemy.y - 130, 'BLOOD-MOON ECLIPSE!', '#ff3b5c', 1.1);
+                enemy.attackCooldown = 1.9 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'blink') {
+                // Sovereign Mist-Step: Dissolves into scarlet mist, flanks behind hero & unleashes crimson dagger fan!
+                this.spawnSparkles(enemy.x, enemy.y - 58, 18, '#dc2626', '#fda4af', 1.25);
+                sound.playBackdash();
+                const side = dx >= 0 ? 1 : -1;
+                const destX = Math.max(540, Math.min(this.currentStage.worldWidth - 220, p.x + side * 145));
+                enemy.x = destX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 58, 18, '#ff3b5c', '#fde047', 1.25);
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 68), p.x - enemy.x);
+                for (const off of [-0.22, 0, 0.22]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 68,
+                    vx: Math.cos(aim + off) * 395,
+                    vy: Math.sin(aim + off) * 395,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'thrown_dagger',
+                    color: '#ff2e55',
+                    color2: '#fde047',
+                    element: 'blood',
+                  });
+                }
+                enemy.attackCooldown = 1.55 / (enemyPace * phaseMult);
               } else if (enemy.pendingAttackKind === 'eclipse') {
-                // Phase II Crimson Blade Wave!
-                for (const dy of [-26, 18]) {
+                // Crimson Sovereign Blade Waves + Bat / Gargoyle Reinforcement!
+                for (const dy of [-32, 16]) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 28 * eScale,
                     y: enemy.y - enemy.baseH * eScale * 0.5 + dy,
-                    vx: enemy.facing * 310,
+                    vx: enemy.facing * (isPhase3 ? 355 : 315),
                     vy: 0,
                     radius: 16,
                     fromEnemy: true,
                     damage: 2,
-                    life: 2.3,
+                    life: 2.5,
                     rotation: 0,
                     kind: 'crimson_wave',
                   });
                 }
                 if (enemy.enraged) {
-                  this.spawnBossMinion('bat', enemy.x - enemy.facing * 60, this.currentStage.floorY - 140);
+                  this.spawnBossMinion(
+                    isPhase3 ? 'stone_sentinel' : 'bat',
+                    enemy.x - enemy.facing * 75,
+                    this.currentStage.floorY - 175
+                  );
                 }
                 sound.playSwordSlash();
-                enemy.attackCooldown = 1.75 / enemyPace;
+                enemy.attackCooldown = 1.7 / (enemyPace * phaseMult);
               } else {
-                enemy.vy = -445;
-                enemy.vx = enemy.facing * 230;
+                enemy.vy = -495;
+                enemy.vx = enemy.facing * 265 * phaseMult;
                 enemy.onGround = false;
-                enemy.attackCooldown = 1.5 / enemyPace;
+                enemy.attackCooldown = 1.45 / (enemyPace * phaseMult);
               }
               enemy.pendingAttackKind = '';
             }
@@ -12961,16 +14812,21 @@ export class GameEngine {
             enemy.facing = dx >= 0 ? 1 : -1;
             if (enemy.attackCooldown <= 0) {
               enemy.stateTimer += 1;
-              if (enemy.enraged && enemy.stateTimer % 3 === 0) {
-                startTelegraph('eclipse', 0.62);
-              } else if (distX > 175 || enemy.stateTimer % 2 === 1) {
-                startTelegraph('orbs', 0.62);
+              const cycle = enemy.stateTimer % 5;
+              if ((enemy.enraged || isPhase3) && cycle === 0) {
+                startTelegraph('pillars', isPhase3 ? 0.56 : 0.64);
+              } else if ((enemy.enraged || isPhase3) && cycle === 2) {
+                startTelegraph('blink', isPhase3 ? 0.44 : 0.52);
+              } else if (enemy.enraged && cycle === 3) {
+                startTelegraph('eclipse', isPhase3 ? 0.52 : 0.6);
+              } else if (distX > 185 || cycle === 1) {
+                startTelegraph('orbs', isPhase3 ? 0.52 : 0.6);
               } else {
-                startTelegraph('leap', 0.56);
+                startTelegraph('leap', 0.54);
               }
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * (distX > 110 ? 68 : 30);
+              enemy.vx = enemy.facing * (distX > 125 ? 86 * phaseMult : 36);
             }
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
@@ -13162,43 +15018,343 @@ export class GameEngine {
           break;
         }
 
+        case 'boss_goblin_drillmaster': {
+          // Drillmaster Gnaw-Spine (Stage 3 Barracks Boss): Whip-Lunge, Leap Slam & Iron Alarm-Bell Skulker Swarm Call!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.triggerShake(10, 0.25);
+            sound.playBossIntro();
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 54,
+              radius: 16,
+              maxRadius: 220,
+              color: '#f97316',
+              life: 0.4,
+              maxLife: 0.4,
+            });
+            this.spawnDamageNumber(enemy.x, enemy.y - 110, 'BARRACKS ALARM!', '#fb923c', 1.2, 'KENNELS UNLEASHED!');
+            this.spawnGoblinHornReinforcement('goblin_skulker', bossStart + 110, this.currentStage.floorY, true);
+            this.spawnGoblinHornReinforcement('goblin_skulker', this.currentStage.worldWidth - 130, this.currentStage.floorY, true);
+          }
+          const wasAirborne = !enemy.onGround;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'bell_call') {
+                sound.playBossIntro();
+                this.triggerShake(7, 0.2);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 58,
+                  radius: 14,
+                  maxRadius: 195,
+                  color: '#f59e0b',
+                  life: 0.36,
+                  maxLife: 0.36,
+                });
+                this.spawnDamageNumber(enemy.x, enemy.y - 108, 'RING THE BELL!', '#fde047', 1.1);
+                this.spawnGoblinHornReinforcement('goblin_skulker', bossStart + 120, this.currentStage.floorY, true);
+                this.spawnGoblinHornReinforcement('goblin_grunt', this.currentStage.worldWidth - 130, this.currentStage.floorY, true);
+                enemy.attackCooldown = 1.65 / pace;
+              } else if (enemy.pendingAttackKind === 'whip_fan') {
+                for (const vy of [-36, 0, 34]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.56,
+                    vx: enemy.facing * 270,
+                    vy,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'goblin_dagger',
+                  });
+                }
+                sound.playWhip();
+                enemy.attackCooldown = 1.55 / pace;
+              } else if (enemy.pendingAttackKind === 'leap_slam') {
+                enemy.vy = -440;
+                enemy.vx = enemy.facing * 225;
+                enemy.onGround = false;
+                enemy.attackCooldown = 1.5 / pace;
+              } else {
+                enemy.lungeTimer = 0.4;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 320 : 275);
+                sound.playHammerCharge();
+                enemy.attackCooldown = 1.45 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const mod = enemy.stateTimer % 4;
+              if (mod === 1) startTelegraph('lunge', 0.56);
+              else if (mod === 2) startTelegraph('whip_fan', 0.58);
+              else if (mod === 3) startTelegraph('leap_slam', 0.62);
+              else startTelegraph('bell_call', 0.72);
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 110 ? (enemy.enraged ? 78 : 62) : 28);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            sound.playHammerBoom();
+            this.triggerShake(7, 0.2);
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 20,
+                y: enemy.y - 4,
+                vx: dir * 235,
+                vy: 0,
+                radius: 11,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.5,
+                rotation: 0,
+                kind: 'shockwave',
+              });
+            }
+          }
+          break;
+        }
+
+        case 'boss_goblin_warden': {
+          // Warden Bone-Rattle (Stage 4 Hanging Prisons Boss): Spiked Cage-Flail Slam, Shackle Barrage, Charge & Prison Whistle!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.triggerShake(11, 0.26);
+            sound.playBossIntro();
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 62,
+              radius: 18,
+              maxRadius: 235,
+              color: '#4ade80',
+              life: 0.42,
+              maxLife: 0.42,
+            });
+            this.spawnDamageNumber(enemy.x, enemy.y - 120, 'LOCKDOWN!', '#4ade80', 1.2, 'JAILERS SUMMONED!');
+            this.spawnGoblinHornReinforcement('goblin_jailer', bossStart + 115, this.currentStage.floorY, true);
+            this.spawnGoblinHornReinforcement('goblin_grunt', this.currentStage.worldWidth - 135, this.currentStage.floorY, true);
+          }
+          const wasAirborne = !enemy.onGround;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'cage_slam') {
+                enemy.vy = -465;
+                enemy.vx = enemy.facing * 170;
+                enemy.onGround = false;
+                enemy.attackCooldown = 1.65 / pace;
+              } else if (enemy.pendingAttackKind === 'prison_call') {
+                sound.playBossIntro();
+                this.triggerShake(7, 0.22);
+                this.spawnDamageNumber(enemy.x, enemy.y - 118, 'CELL BLOCK ALERT!', '#fde047', 1.15);
+                this.spawnGoblinHornReinforcement('goblin_grunt', bossStart + 110, this.currentStage.floorY, true);
+                this.spawnGoblinHornReinforcement('goblin_skulker', this.currentStage.worldWidth - 120, this.currentStage.floorY, true);
+                enemy.attackCooldown = 1.7 / pace;
+              } else if (enemy.pendingAttackKind === 'shackle_barrage') {
+                for (const vxMag of [150, 225, 300]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.6,
+                    vx: enemy.facing * vxMag,
+                    vy: -260,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                  });
+                }
+                enemy.attackCooldown = 1.7 / pace;
+              } else {
+                enemy.lungeTimer = 0.52;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 305 : 255);
+                sound.playHammerCharge();
+                enemy.attackCooldown = 1.55 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const mod = enemy.stateTimer % 4;
+              if (mod === 1) startTelegraph('cage_slam', 0.64);
+              else if (mod === 2) startTelegraph('charge', 0.62);
+              else if (mod === 3) startTelegraph('shackle_barrage', 0.64);
+              else startTelegraph('prison_call', 0.72);
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 120 ? (enemy.enraged ? 64 : 52) : 26);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            sound.playHammerBoom();
+            this.triggerShake(9, 0.24);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 8,
+              radius: 16,
+              maxRadius: 122,
+              color: '#4ade80',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 24,
+                y: enemy.y - 4,
+                vx: dir * (enemy.enraged ? 275 : 230),
+                vy: 0,
+                radius: 13,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.9,
+                rotation: 0,
+                kind: 'shockwave',
+              });
+            }
+          }
+          break;
+        }
+
         case 'boss_goblin_shaman': {
-          // Hexlord Zog (Goblin Camp Mini-Boss): Slow hovering totem-shaman -> 3-Hex Spread OR Twin Powder Bombs
+          // High Shaman Malgrok · Herald of the Maw (COLOSSAL FINAL BOSS OF THE GOBLIN FORTRESS!)
+          // Hovering Old God Ritualist: 5-Way Eldritch Hex Fan, Blood-Ritual Pillars, Cursed Bomb Rain & Macabre Ritual Reinforcements!
           if (!enemy.alerted) break;
+          const isFinalRitual = Boolean(enemy.isBigBoss);
+
+          if (isFinalRitual && !enemy.enraged && enemy.hp <= enemy.maxHp * 0.6) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.09);
+            this.triggerShake(14, 0.34);
+            sound.playBossIntro();
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 54,
+              radius: 20,
+              maxRadius: 300,
+              color: '#dc2626',
+              life: 0.52,
+              maxLife: 0.52,
+            });
+            this.spawnDamageNumber(enemy.x, enemy.y - 135, 'THE OLD GOD AWAKENS!', '#ff334b', 1.32, 'MACABRE RITE BEGINS!');
+            this.spawnGoblinHornReinforcement('goblin_acolyte', bossStart + 180, this.currentStage.floorY - 130, true);
+            this.spawnGoblinHornReinforcement('goblin_skulker', bossStart + 120, this.currentStage.floorY, true);
+            this.spawnGoblinHornReinforcement('goblin_skulker', this.currentStage.worldWidth - 130, this.currentStage.floorY, true);
+          }
+
           enemy.facing = dx >= 0 ? 1 : -1;
-          const hoverY = this.currentStage.floorY - 120 + Math.sin(enemy.animTime * 1.75) * 38;
-          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 2.5);
+          const hoverY = this.currentStage.floorY - (isFinalRitual ? 135 : 120) + Math.sin(enemy.animTime * (enemy.enraged ? 2.2 : 1.7)) * 42;
+          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 2.6);
           const anchorX =
             bossStart +
             (this.currentStage.worldWidth - bossStart) * 0.52 +
-            Math.sin(enemy.animTime * 0.65) * 140;
-          enemy.x += Math.max(-55, Math.min(55, (anchorX - enemy.x) * 1.4)) * dt;
+            Math.sin(enemy.animTime * (enemy.enraged ? 0.92 : 0.68)) * (isFinalRitual ? 260 : 145);
+          enemy.x += Math.max(-78, Math.min(78, (anchorX - enemy.x) * 1.5)) * dt;
 
           if (enemy.attackChargeTimer > 0) {
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               if (enemy.pendingAttackKind === 'hex_fan') {
-                const baseAngle = Math.atan2(p.y - 30 - (enemy.y - 45), p.x - enemy.x);
-                const speed = 185;
-                for (const offset of [-0.26, 0, 0.26]) {
+                const baseAngle = Math.atan2(p.y - 30 - (enemy.y - 48), p.x - enemy.x);
+                const speed = enemy.enraged ? 215 : 190;
+                const offsets = isFinalRitual && enemy.enraged ? [-0.42, -0.21, 0, 0.21, 0.42] : [-0.28, 0, 0.28];
+                for (const offset of offsets) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
-                    x: enemy.x + enemy.facing * 18,
-                    y: enemy.y - 45,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 48,
                     vx: Math.cos(baseAngle + offset) * speed,
                     vy: Math.sin(baseAngle + offset) * speed,
                     radius: 8,
                     fromEnemy: true,
                     damage: 2,
-                    life: 2.8,
+                    life: 2.9,
                     rotation: 0,
                     kind: 'goblin_hex',
                   });
                 }
                 sound.playFireball();
-                enemy.attackCooldown = 1.75 / pace;
+                enemy.attackCooldown = (enemy.enraged ? 1.45 : 1.7) / pace;
+              } else if (enemy.pendingAttackKind === 'ritual_pillars') {
+                // Summon erupting Old God blood-ritual pillars from the sanctum floor!
+                const offsets = enemy.enraged ? [-260, -130, 0, 130, 260] : [-150, 0, 150];
+                for (const off of offsets) {
+                  const px = Math.max(bossStart + 70, Math.min(this.currentStage.worldWidth - 95, p.x + off));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 185,
+                    warnTimer: enemy.enraged ? 0.64 : 0.76,
+                    maxWarn: enemy.enraged ? 0.64 : 0.76,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                sound.playHammerBoom();
+                this.triggerShake(8, 0.24);
+                this.spawnDamageNumber(enemy.x, enemy.y - 120, 'MAW ERUPTION!', '#ff334b', 1.15);
+                enemy.attackCooldown = (enemy.enraged ? 1.55 : 1.8) / pace;
+              } else if (enemy.pendingAttackKind === 'ritual_summon') {
+                // Chants to the Old God, summoning grotesque goblin ritual reinforcements!
+                sound.playBossIntro();
+                this.triggerShake(9, 0.24);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 54,
+                  radius: 16,
+                  maxRadius: 230,
+                  color: '#dc2626',
+                  life: 0.42,
+                  maxLife: 0.42,
+                });
+                this.spawnDamageNumber(enemy.x, enemy.y - 125, 'OLD GOD SUMMONS!', '#4ade80', 1.18, 'REINFORCEMENTS!');
+                this.spawnGoblinHornReinforcement('goblin_skulker', bossStart + 125, this.currentStage.floorY, true);
+                this.spawnGoblinHornReinforcement('goblin_grunt', this.currentStage.worldWidth - 135, this.currentStage.floorY, true);
+                if (enemy.enraged) {
+                  this.spawnGoblinHornReinforcement('goblin_acolyte', this.currentStage.worldWidth - 240, this.currentStage.floorY - 140, true);
+                }
+                enemy.attackCooldown = 1.7 / pace;
               } else {
-                for (const vxMag of [145, 240]) {
+                const speeds = enemy.enraged ? [125, 205, 290, 360] : [145, 240];
+                for (const vxMag of speeds) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 16,
@@ -13213,27 +15369,55 @@ export class GameEngine {
                     kind: 'goblin_bomb',
                   });
                 }
-                enemy.attackCooldown = 1.85 / pace;
+                enemy.attackCooldown = (enemy.enraged ? 1.55 : 1.8) / pace;
               }
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.attackCooldown <= 0) {
             enemy.stateTimer += 1;
-            if (enemy.stateTimer % 2 === 1) {
-              startTelegraph('hex_fan', 0.66);
+            if (isFinalRitual) {
+              const mod = enemy.stateTimer % 4;
+              if (mod === 1) startTelegraph('hex_fan', enemy.enraged ? 0.56 : 0.64);
+              else if (mod === 2) startTelegraph('ritual_pillars', enemy.enraged ? 0.62 : 0.72);
+              else if (mod === 3) startTelegraph('ritual_summon', 0.76);
+              else startTelegraph('bomb_rain', 0.62);
             } else {
-              startTelegraph('bomb_rain', 0.68);
+              if (enemy.stateTimer % 2 === 1) {
+                startTelegraph('hex_fan', 0.66);
+              } else {
+                startTelegraph('bomb_rain', 0.68);
+              }
             }
           }
           break;
         }
 
         case 'boss_goblin_warlord': {
-          // Warchief Kragmash (Goblin Camp Final Boss): Slow heavy stride -> Shockwave Axe Slam / Warlord Bull Charge / Twin Powder Bombs
+          // Warchief Kragmash · Goblin King (Upgraded War-Horn Swarm Commander!):
+          // Heavy stride -> Shockwave Axe Slam / Warlord Bull Charge / Twin Powder Bombs / Warchief War-Horn Pack Call!
           if (!enemy.alerted) {
             enemy.vx = 0;
             this.applyEnemyGroundPhysics(enemy, dt, tuning);
             break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.6) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(12, 0.28);
+            sound.playBossIntro();
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 72,
+              radius: 18,
+              maxRadius: 250,
+              color: '#f97316',
+              life: 0.45,
+              maxLife: 0.45,
+            });
+            this.spawnDamageNumber(enemy.x, enemy.y - 135, 'WARCHIEF WAR-HORN!', '#fb923c', 1.25, 'SWARM SUMMONED!');
+            this.spawnGoblinHornReinforcement('goblin_grunt', this.currentStage.bossZoneStartX + 120, this.currentStage.floorY, true);
+            this.spawnGoblinHornReinforcement('goblin_grunt', this.currentStage.worldWidth - 130, this.currentStage.floorY, true);
+            this.spawnGoblinHornReinforcement('goblin_archer', this.currentStage.worldWidth - 220, this.currentStage.floorY, true);
           }
           const wasAirborne = !enemy.onGround;
           if (enemy.attackChargeTimer > 0) {
@@ -13244,14 +15428,31 @@ export class GameEngine {
                 enemy.vy = -485;
                 enemy.vx = enemy.facing * 175;
                 enemy.onGround = false;
-                enemy.attackCooldown = 1.75 / pace;
+                enemy.attackCooldown = (enemy.enraged ? 1.55 : 1.75) / pace;
               } else if (enemy.pendingAttackKind === 'charge') {
-                enemy.lungeTimer = 0.52;
-                enemy.chargeVx = enemy.facing * 270;
-                enemy.attackCooldown = 1.65 / pace;
+                enemy.lungeTimer = 0.54;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 320 : 270);
+                enemy.attackCooldown = (enemy.enraged ? 1.45 : 1.65) / pace;
                 sound.playHammerCharge();
+              } else if (enemy.pendingAttackKind === 'war_horn') {
+                sound.playBossIntro();
+                this.triggerShake(8, 0.22);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 72,
+                  radius: 16,
+                  maxRadius: 210,
+                  color: '#f59e0b',
+                  life: 0.38,
+                  maxLife: 0.38,
+                });
+                this.spawnDamageNumber(enemy.x, enemy.y - 130, 'HORN CALL!', '#fde047', 1.15);
+                this.spawnGoblinHornReinforcement('goblin_grunt', this.currentStage.bossZoneStartX + 115, this.currentStage.floorY, true);
+                this.spawnGoblinHornReinforcement('goblin_grunt', this.currentStage.worldWidth - 125, this.currentStage.floorY, true);
+                enemy.attackCooldown = 1.6 / pace;
               } else {
-                for (const vxMag of [155, 260]) {
+                const speeds = enemy.enraged ? [140, 235, 320] : [155, 260];
+                for (const vxMag of speeds) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 20 * eScale,
@@ -13266,7 +15467,7 @@ export class GameEngine {
                     kind: 'goblin_bomb',
                   });
                 }
-                enemy.attackCooldown = 1.8 / pace;
+                enemy.attackCooldown = (enemy.enraged ? 1.55 : 1.8) / pace;
               }
               enemy.pendingAttackKind = '';
             }
@@ -13277,17 +15478,20 @@ export class GameEngine {
             enemy.facing = dx >= 0 ? 1 : -1;
             if (enemy.attackCooldown <= 0) {
               enemy.stateTimer += 1;
-              const pattern = enemy.stateTimer % 3;
+              const mod = enemy.enraged ? 4 : 3;
+              const pattern = enemy.stateTimer % mod;
               if (pattern === 1) {
-                startTelegraph('slam', 0.68);
+                startTelegraph('slam', enemy.enraged ? 0.6 : 0.68);
               } else if (pattern === 2) {
-                startTelegraph('charge', 0.66);
+                startTelegraph('charge', enemy.enraged ? 0.58 : 0.66);
+              } else if (pattern === 3) {
+                startTelegraph('war_horn', 0.72);
               } else {
-                startTelegraph('bombs', 0.64);
+                startTelegraph('bombs', enemy.enraged ? 0.56 : 0.64);
               }
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * (distX > 115 ? 54 : 26);
+              enemy.vx = enemy.facing * (distX > 115 ? (enemy.enraged ? 68 : 54) : 28);
             }
           }
 
@@ -13677,13 +15881,15 @@ export class GameEngine {
                 enemy.vx = Math.cos(baseAngle) * 285;
                 enemy.vy = Math.sin(baseAngle) * 285;
               } else if (isBanshee) {
-                for (const off of [-0.22, 0, 0.22]) {
+                const isChorus = enemy.stateTimer % 3 === 0;
+                const offsets = isChorus ? [-0.46, -0.23, 0, 0.23, 0.46] : [-0.24, 0, 0.24];
+                for (const off of offsets) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 18,
                     y: enemy.y - 45,
-                    vx: Math.cos(baseAngle + off) * 215,
-                    vy: Math.sin(baseAngle + off) * 215,
+                    vx: Math.cos(baseAngle + off) * (isChorus ? 235 : 215),
+                    vy: Math.sin(baseAngle + off) * (isChorus ? 235 : 215),
                     radius: 13,
                     fromEnemy: true,
                     damage: 2,
@@ -13692,7 +15898,16 @@ export class GameEngine {
                     kind: 'banshee_wail',
                   });
                 }
-                sound.playFireball();
+                if (isChorus) {
+                  // Ethereal mist-blink across the belfry dome after a full Choir shriek!
+                  this.spawnSparkles(enemy.x, enemy.y - 44, 14, '#c084fc', '#5eead4', 1.15);
+                  const mid = bossStart + (this.currentStage.worldWidth - bossStart) * 0.5;
+                  enemy.x = enemy.x < mid ? mid + 210 : mid - 210;
+                  this.spawnSparkles(enemy.x, enemy.y - 44, 14, '#c084fc', '#5eead4', 1.15);
+                  sound.playBackdash();
+                } else {
+                  sound.playFireball();
+                }
               } else {
                 for (const off of [-0.28, 0, 0.28]) {
                   this.projectiles.push({
@@ -13972,40 +16187,93 @@ export class GameEngine {
         }
 
         case 'boss_necromancer': {
-          // Malgrim the Grave-King (Weeping Necropolis HUGE Big Boss):
-          // Soul Skull Swarm, Boomerang Bone Scythes, Undead Summon, Phase II Teleport Barrage!
+          // VESPERA · ARCH-LICH OF THE WEEPING OSSUARY (3-Phase Necromantic Sovereign):
+          // Phase 1: Soul Skull Swarm, Boomerang Bone Scythe, Cultist/Ghoul Offerings
+          // Phase 2 (<=62% HP · Phylactery Unsealed): Banshee Chorus Wails, Violet Soul-Blink, Lantern Reaper Summons
+          // Phase 3 (<=34% HP · Awakening of the Ancient Dead): Soul-Pillar Barrages forcing Soul-Geyser acrobatics + Awakened Ancient Undead!
           if (!enemy.alerted) break;
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.62) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(9, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 26, '#c084fc', '#5eead4', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 125, 'PHYLACTERY UNSEALED!', '#e879f9', 1.15);
+          }
+          const isPhase3 = enemy.hp <= enemy.maxHp * 0.34;
           enemy.facing = dx >= 0 ? 1 : -1;
-          const hoverY = this.currentStage.floorY - 122 + Math.sin(enemy.animTime * 1.65) * 34;
+          const hoverY = this.currentStage.floorY - (isPhase3 ? 165 : 132) + Math.sin(enemy.animTime * (isPhase3 ? 2.1 : 1.65)) * 40;
           const anchorX =
             bossStart +
             (this.currentStage.worldWidth - bossStart) * 0.52 +
-            Math.sin(enemy.animTime * 0.58) * 165;
-          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 2.4);
-          enemy.x += Math.max(-55, Math.min(55, (anchorX - enemy.x) * 1.4)) * dt;
+            Math.sin(enemy.animTime * (isPhase3 ? 0.85 : 0.6)) * 220;
+          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 2.5);
+          enemy.x += Math.max(-72, Math.min(72, (anchorX - enemy.x) * 1.5)) * dt;
 
           if (enemy.attackChargeTimer > 0) {
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               const baseA = Math.atan2(p.y - 36 - (enemy.y - 62), p.x - enemy.x);
               if (enemy.pendingAttackKind === 'summon') {
-                this.spawnBossMinion('skeleton', enemy.x - 95, this.currentStage.floorY);
+                const groundMinion = isPhase3 ? 'bone_colossus' : 'tomb_crawler';
+                this.spawnBossMinion(groundMinion, enemy.x - 110, this.currentStage.floorY);
                 if (enemy.enraged) {
-                  this.spawnBossMinion('wraith', enemy.x + 95, this.currentStage.floorY - 120);
+                  this.spawnBossMinion(isPhase3 ? 'lantern_reaper' : 'plague_censer', enemy.x + 110, isPhase3 ? this.currentStage.floorY - 140 : this.currentStage.floorY);
                 }
+                this.spawnSparkles(enemy.x, enemy.y - 52, 18, '#5eead4', '#a855f7', 1.3);
                 sound.playBuff();
+              } else if (enemy.pendingAttackKind === 'soul_pillars') {
+                // Necromantic Soul-Pillar Barrage forcing players onto Soul-Geysers & Bell-Beams!
+                sound.playHammerBoom();
+                this.triggerShake(8, 0.28);
+                const offsets = isPhase3 ? [-320, -160, 0, 160, 320] : [-175, 0, 175];
+                for (const ox of offsets) {
+                  const hx = Math.max(bossStart + 85, Math.min(this.currentStage.worldWidth - 115, p.x + ox));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: hx,
+                    y: this.currentStage.floorY,
+                    width: 64,
+                    height: 225,
+                    warnTimer: isPhase3 ? 0.72 : 0.82,
+                    maxWarn: isPhase3 ? 0.72 : 0.82,
+                    activeTimer: 0.52,
+                    maxActive: 0.52,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+              } else if (enemy.pendingAttackKind === 'banshee_chorus') {
+                // Phase 2/3 Trapped Abbey Banshee Wail Fan!
+                sound.playFireball();
+                const wailFan = isPhase3 ? [-0.46, -0.23, 0, 0.23, 0.46] : [-0.3, 0, 0.3];
+                for (const off of wailFan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 54,
+                    vx: Math.cos(baseA + off) * 240,
+                    vy: Math.sin(baseA + off) * 240,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.7,
+                    rotation: 0,
+                    kind: 'banshee_wail',
+                  });
+                }
               } else if (enemy.pendingAttackKind === 'scythe') {
-                for (const dy of enemy.enraged ? [-32, 18] : [0]) {
+                for (const dy of enemy.enraged ? [-38, 22] : [0]) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 26,
                     y: enemy.y - 54 + dy,
-                    vx: enemy.facing * 320,
+                    vx: enemy.facing * (isPhase3 ? 355 : 320),
                     vy: 0,
                     radius: 16,
                     fromEnemy: true,
                     damage: 2,
-                    life: 2.6,
+                    life: 2.7,
                     rotation: 0,
                     kind: 'bone_scythe',
                     returnTimer: 0.96,
@@ -14013,21 +16281,25 @@ export class GameEngine {
                 }
                 sound.playSwordSlash();
               } else if (enemy.pendingAttackKind === 'teleport') {
-                this.spawnSparkles(enemy.x, enemy.y - 56, 18, '#2dd4bf', '#ffffff', 1.2);
-                const leftX = bossStart + 180;
-                const rightX = this.currentStage.worldWidth - 180;
+                this.spawnSparkles(enemy.x, enemy.y - 56, 20, '#2dd4bf', '#c084fc', 1.3);
+                const leftX = bossStart + 210;
+                const rightX = this.currentStage.worldWidth - 230;
                 enemy.x = Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX) ? rightX : leftX;
-                this.spawnSparkles(enemy.x, enemy.y - 56, 18, '#2dd4bf', '#ffffff', 1.2);
+                this.spawnSparkles(enemy.x, enemy.y - 56, 20, '#2dd4bf', '#c084fc', 1.3);
                 sound.playBackdash();
               } else {
-                const fan = enemy.enraged ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.24, 0, 0.24];
+                const fan = isPhase3
+                  ? [-0.45, -0.27, -0.09, 0.09, 0.27, 0.45]
+                  : enemy.enraged
+                    ? [-0.36, -0.18, 0, 0.18, 0.36]
+                    : [-0.24, 0, 0.24];
                 for (const off of fan) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 22,
                     y: enemy.y - 58,
-                    vx: Math.cos(baseA + off) * 195,
-                    vy: Math.sin(baseA + off) * 195,
+                    vx: Math.cos(baseA + off) * (isPhase3 ? 225 : 200),
+                    vy: Math.sin(baseA + off) * (isPhase3 ? 225 : 200),
                     radius: 8,
                     fromEnemy: true,
                     damage: 2,
@@ -14038,112 +16310,227 @@ export class GameEngine {
                 }
                 sound.playFireball();
               }
-              enemy.attackCooldown = 1.65 / enemyPace;
+              enemy.attackCooldown = (isPhase3 ? 1.38 : enemy.enraged ? 1.52 : 1.68) / enemyPace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.attackCooldown <= 0) {
             enemy.stateTimer += 1;
-            const pat = enemy.stateTimer % 4;
+            const pat = enemy.stateTimer % 6;
             if (pat === 0) {
               startTelegraph('summon', 0.68);
             } else if (pat === 1) {
-              startTelegraph('hex_fan', 0.62);
+              startTelegraph('hex_fan', 0.58);
             } else if (pat === 2) {
-              startTelegraph('scythe', 0.64);
+              startTelegraph(enemy.enraged ? 'soul_pillars' : 'scythe', 0.64);
+            } else if (pat === 3) {
+              startTelegraph('teleport', 0.48);
+            } else if (pat === 4) {
+              startTelegraph(enemy.enraged ? 'banshee_chorus' : 'hex_fan', 0.6);
             } else {
-              startTelegraph('teleport', 0.52);
+              startTelegraph('scythe', 0.6);
             }
           }
           break;
         }
 
         case 'boss_forge_lord': {
-          // Ignis the Forge Lord (Brimstone Sanctum HUGE Big Boss):
-          // Colossal Quake Slam + Lava Eruption, Molten Bull Charge, Phase II Ember Imp Summon!
+          // IGNIS · COLOSSAL MAGMA-CORE GOLEM (3-Phase Gargantuan Volcanic Core Boss!):
+          // Phase 1: Quake Leap-Slam, Volcanic Boulder Shower, Colossal Magma Charge
+          // Phase 2 (<=65%): 'THE VOLCANIC CORE IGNITES!' — 3-Column Magma Eruptions (flame_pillar) + Magma Hound/Seraph summons
+          // Phase 3 (<=32%): 'CORE MELTDOWN!' — 5-Column Cataclysmic Eruptions, 6-Boulder Volcanic Rain & Slag-Golem reinforcements!
           if (!enemy.alerted) {
             enemy.vx = 0;
             this.applyEnemyGroundPhysics(enemy, dt, tuning);
             break;
           }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.65) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.35);
+            this.spawnSparkles(enemy.x, enemy.y - 90, 28, '#f97316', '#fef08a', 1.5);
+            this.spawnDamageNumber(enemy.x, enemy.y - 165, 'THE VOLCANIC CORE IGNITES!', '#fde047', 1.3);
+          }
+          const isPhase3 = enemy.hp <= enemy.maxHp * 0.32;
+          const phasePace = isPhase3 ? 1.32 : enemy.enraged ? 1.16 : 1.0;
+
           const wasAirborne = !enemy.onGround;
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               if (enemy.pendingAttackKind === 'slam') {
-                enemy.vy = -510;
-                enemy.vx = enemy.facing * 190;
+                // Colossal Volcanic Quake Leap!
+                enemy.vy = isPhase3 ? -565 : -520;
+                enemy.vx = enemy.facing * (isPhase3 ? 255 : 210);
                 enemy.onGround = false;
-              } else if (enemy.pendingAttackKind === 'lava') {
-                const arcs = enemy.enraged ? [140, 210, 280, 340] : [165, 255];
-                for (const vxMag of arcs) {
-                  this.projectiles.push({
-                    id: this.nextProjectileId++,
-                    x: enemy.x + enemy.facing * 26 * eScale,
-                    y: enemy.y - enemy.baseH * eScale * 0.68,
-                    vx: enemy.facing * vxMag,
-                    vy: -360,
-                    radius: 10,
-                    fromEnemy: true,
+                sound.playHammerCharge();
+              } else if (enemy.pendingAttackKind === 'eruption') {
+                // Magma Geyser Eruption: Vertical flame_pillar columns bursting out of the Molten Core floor!
+                sound.playHammerBoom();
+                this.triggerShake(isPhase3 ? 13 : 9, 0.32);
+                const offsets = isPhase3 ? [-420, -210, 0, 210, 420] : [-230, 0, 230];
+                for (const off of offsets) {
+                  const hx = Math.max(
+                    this.currentStage.bossZoneStartX + 40,
+                    Math.min(this.currentStage.worldWidth - 90, p.x + off)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: hx,
+                    y: this.currentStage.floorY,
+                    width: isPhase3 ? 72 : 64,
+                    height: 270,
+                    warnTimer: isPhase3 ? 0.74 : 0.86,
+                    maxWarn: isPhase3 ? 0.74 : 0.86,
+                    activeTimer: 0.56,
+                    maxActive: 0.56,
                     damage: 2,
-                    life: 2.6,
-                    rotation: 0,
-                    kind: 'lava_orb',
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
                   });
                 }
+                this.spawnDamageNumber(
+                  enemy.x,
+                  enemy.y - 155,
+                  isPhase3 ? 'CATACLYSMIC ERUPTION!' : 'MAGMA ERUPTION!',
+                  '#fb923c',
+                  1.1
+                );
+              } else if (enemy.pendingAttackKind === 'lava') {
+                // Volcanic Boulder Rain: Arcing lava_orbs across both directions of the arena!
+                const arcs = isPhase3
+                  ? [-260, -140, 140, 230, 320, 405]
+                  : enemy.enraged
+                    ? [-180, 150, 235, 325]
+                    : [165, 255, 335];
+                for (const vxMag of arcs) {
+                  const signedVx = vxMag < 0 ? -enemy.facing * Math.abs(vxMag) : enemy.facing * vxMag;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.72,
+                    vx: signedVx,
+                    vy: -395 - Math.abs(vxMag) * 0.14,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: 0,
+                    kind: 'lava_orb',
+                    color: isPhase3 ? '#fde047' : '#f97316',
+                  });
+                }
+                // Phase 2/3 Volcanic Core Reinforcements (capped at 2 living adds)
                 if (enemy.enraged) {
-                  this.spawnBossMinion('ember_imp', enemy.x - enemy.facing * 70, this.currentStage.floorY - 150);
+                  const livingAdds = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+                  if (livingAdds < 2) {
+                    const addType = isPhase3 ? 'cinder_seraph' : 'magma_hound';
+                    const spawnY = addType === 'cinder_seraph' ? this.currentStage.floorY - 190 : this.currentStage.floorY;
+                    this.spawnBossMinion(addType, enemy.x - enemy.facing * 120, spawnY);
+                    if (isPhase3 && livingAdds < 1) {
+                      this.spawnBossMinion('slag_golem', enemy.x + enemy.facing * 135, this.currentStage.floorY);
+                    }
+                  }
                 }
                 sound.playFireball();
               } else {
-                enemy.lungeTimer = 0.54;
-                enemy.chargeVx = enemy.facing * (enemy.enraged ? 305 : 270);
+                // Colossal Magma Bull-Charge leaving trailing fiery shockwaves!
+                enemy.lungeTimer = isPhase3 ? 0.62 : 0.56;
+                enemy.chargeVx = enemy.facing * (isPhase3 ? 355 : enemy.enraged ? 315 : 275);
                 sound.playHammerCharge();
               }
-              enemy.attackCooldown = 1.65 / enemyPace;
+              enemy.attackCooldown = (isPhase3 ? 1.28 : 1.58) / (enemyPace * phasePace);
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.lungeTimer > 0) {
             enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
             enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 20) {
+              this.particles.push({
+                x: enemy.x,
+                y: enemy.y - 18,
+                vx: -enemy.facing * (45 + Math.random() * 55),
+                vy: -35 - Math.random() * 55,
+                size: 4,
+                color: Math.random() < 0.45 ? '#fef08a' : '#f97316',
+                life: 0.4,
+                maxLife: 0.4,
+                kind: 'ember',
+                rotation: 0,
+              });
+            }
           } else if (enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
             if (enemy.attackCooldown <= 0) {
               enemy.stateTimer += 1;
-              const pat = enemy.stateTimer % 3;
-              startTelegraph(pat === 1 ? 'slam' : pat === 2 ? 'lava' : 'charge', 0.64);
+              const pat = enemy.stateTimer % 4;
+              const nextKind =
+                pat === 1
+                  ? 'slam'
+                  : pat === 2
+                    ? enemy.enraged
+                      ? 'eruption'
+                      : 'lava'
+                    : pat === 3
+                      ? 'charge'
+                      : 'lava';
+              startTelegraph(nextKind, isPhase3 ? 0.54 : 0.64);
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * (distX > 120 ? 54 : 26);
+              enemy.vx = enemy.facing * (distX > 140 ? 64 : 28) * phasePace;
             }
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           if (wasAirborne && enemy.onGround) {
             sound.playHammerBoom();
-            this.triggerShake(11, 0.28);
+            this.triggerShake(isPhase3 ? 15 : 12, 0.34);
             this.shockwaves.push({
               x: enemy.x,
-              y: enemy.y - 8,
-              radius: 18,
-              maxRadius: 150,
-              color: '#f97316',
-              life: 0.3,
-              maxLife: 0.3,
+              y: enemy.y - 10,
+              radius: 22,
+              maxRadius: isPhase3 ? 215 : 175,
+              color: isPhase3 ? '#fde047' : '#f97316',
+              life: 0.34,
+              maxLife: 0.34,
             });
             for (const dir of [-1, 1] as const) {
               this.projectiles.push({
                 id: this.nextProjectileId++,
-                x: enemy.x + dir * 28,
-                y: enemy.y - 4,
-                vx: dir * (enemy.enraged ? 295 : 245),
+                x: enemy.x + dir * 34,
+                y: enemy.y - 8,
+                vx: dir * (isPhase3 ? 340 : enemy.enraged ? 305 : 255),
                 vy: 0,
-                radius: 14,
+                radius: 16,
                 fromEnemy: true,
                 damage: 2,
-                life: 2.0,
+                life: 2.3,
                 rotation: 0,
                 kind: 'shockwave',
+                color: isPhase3 ? '#fde047' : '#f97316',
               });
+            }
+            // In Phase 2+, every Quake Leap-Slam also triggers twin magma geysers flanking the impact!
+            if (enemy.enraged) {
+              for (const gOff of [-220, 220]) {
+                const gx = Math.max(
+                  this.currentStage.bossZoneStartX + 40,
+                  Math.min(this.currentStage.worldWidth - 90, enemy.x + gOff)
+                );
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: gx,
+                  y: this.currentStage.floorY,
+                  width: 60,
+                  height: 240,
+                  warnTimer: 0.78,
+                  maxWarn: 0.78,
+                  activeTimer: 0.48,
+                  maxActive: 0.48,
+                  damage: 2,
+                  kind: 'flame_pillar',
+                  hitPlayer: false,
+                });
+              }
             }
           }
           break;
@@ -14380,79 +16767,194 @@ export class GameEngine {
         }
 
         case 'boss_sand_pharaoh': {
-          // Pharaoh-Khan Sethra · Dune Sovereign (Sand Fortress Big Boss)
+          // Pharaoh-Khan Sethra · Solar Zenith Sovereign (Empowered 3-Phase Blazing Hot-Sun Climax!)
           if (!enemy.alerted) {
             enemy.vx = 0;
             this.applyEnemyGroundPhysics(enemy, dt, tuning);
             break;
           }
+          const pharaohPhase3 = enemy.hp <= enemy.maxHp * 0.38;
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.66) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(13, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 38, '#fde047', '#f97316', 1.7);
+            this.spawnDamageNumber(enemy.x, enemy.y - 135, 'BLAZING SUNRISE!', '#fef08a', 1.3);
+            this.spawnBossMinion('sand_thief', enemy.x + enemy.facing * 125, this.currentStage.floorY);
+            this.spawnBossMinion('sun_acolyte', enemy.x - enemy.facing * 135, this.currentStage.floorY - 210);
+            sound.playBossIntro();
+          }
+          if (pharaohPhase3 && !enemy.mirrorSplitDone) {
+            enemy.mirrorSplitDone = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.1);
+            this.triggerShake(16, 0.38);
+            this.spawnSparkles(enemy.x, enemy.y - 72, 54, '#ffffff', '#fde047', 2.0);
+            this.spawnDamageNumber(enemy.x, enemy.y - 148, 'SOLAR ZENITH OVERDRIVE!', '#ffffff', 1.45);
+            this.spawnBossMinion('scarab_swarmer', enemy.x + enemy.facing * 110, this.currentStage.floorY);
+            this.spawnBossMinion('scarab_swarmer', enemy.x - enemy.facing * 110, this.currentStage.floorY);
+            sound.playBossIntro();
+          }
           if (enemy.lungeTimer > 0) {
             enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
-            enemy.vx = enemy.facing * (enemy.enraged ? 430 : 355);
+            enemy.vx = enemy.facing * (pharaohPhase3 ? 520 : enemy.enraged ? 450 : 385);
+            if (Math.random() < 0.48) {
+              this.spawnSparkles(enemy.x, enemy.y - 20, 3, '#fde047', '#ffffff', 0.85);
+            }
           } else if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               if (enemy.pendingAttackKind === 'mirage_blink') {
-                this.spawnSparkles(enemy.x, enemy.y - 60, 22, '#eab308', '#fef08a', 1.3);
-                const leftX = bossStart + 185;
-                const rightX = this.currentStage.worldWidth - 185;
-                enemy.x = Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX) ? rightX : leftX;
+                // Tactical Mirage-Blink flanking behind or across the player + predictive solar volley!
+                this.spawnSparkles(enemy.x, enemy.y - 62, 30, '#facc15', '#ffffff', 1.5);
+                const leftX = bossStart + 180;
+                const rightX = this.currentStage.worldWidth - 180;
+                const behindX = Math.max(leftX, Math.min(rightX, p.x - p.facing * 230));
+                enemy.x = pharaohPhase3
+                  ? behindX
+                  : Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX)
+                    ? rightX
+                    : leftX;
                 enemy.facing = p.x >= enemy.x ? 1 : -1;
-                this.spawnSparkles(enemy.x, enemy.y - 60, 22, '#eab308', '#fef08a', 1.3);
-                const fan = enemy.enraged ? [-0.28, -0.14, 0, 0.14, 0.28] : [-0.18, 0, 0.18];
+                this.spawnSparkles(enemy.x, enemy.y - 62, 32, '#fde047', '#fb923c', 1.5);
+                const leadX = p.x + p.vx * 0.22;
+                const baseAim = Math.atan2(p.y - 38 - (enemy.y - 68), leadX - enemy.x);
+                const fan = pharaohPhase3
+                  ? [-0.42, -0.28, -0.14, 0, 0.14, 0.28, 0.42]
+                  : enemy.enraged
+                    ? [-0.3, -0.15, 0, 0.15, 0.3]
+                    : [-0.22, 0, 0.22];
                 for (const a of fan) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 26,
                     y: enemy.y - 68,
-                    vx: Math.cos(a) * 285 * enemy.facing,
-                    vy: Math.sin(a) * 285,
+                    vx: Math.cos(baseAim + a) * (pharaohPhase3 ? 355 : 315),
+                    vy: Math.sin(baseAim + a) * (pharaohPhase3 ? 355 : 315),
                     radius: 10,
                     fromEnemy: true,
                     damage: 2,
                     life: 2.6,
                     rotation: 0,
                     kind: 'orb',
-                    color: '#facc15',
+                    color: pharaohPhase3 ? '#ffffff' : '#fde047',
                   });
                 }
                 sound.playBackdash();
               } else if (enemy.pendingAttackKind === 'khopesh_charge') {
-                enemy.lungeTimer = 0.56;
+                enemy.lungeTimer = pharaohPhase3 ? 0.64 : 0.56;
+                // Launches a scorching golden sand-slash ahead of the charge!
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 32,
+                  y: enemy.y - 42,
+                  vx: enemy.facing * (pharaohPhase3 ? 425 : 365),
+                  vy: 0,
+                  radius: 17,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.0,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                  color: '#fde047',
+                });
                 sound.playSwordSlash();
+              } else if (enemy.pendingAttackKind === 'solar_pillars') {
+                // Scorching Zenith Sun-Beams erupting from the floor across the throne hall!
+                const pillars = pharaohPhase3 ? 6 : enemy.enraged ? 5 : 3;
+                const leadCenter = p.x + p.vx * 0.28;
+                for (let k = 0; k < pillars; k++) {
+                  const px = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 90, leadCenter + (k - Math.floor(pillars / 2)) * 145)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 54,
+                    height: 245,
+                    warnTimer: pharaohPhase3 ? 0.58 : enemy.enraged ? 0.66 : 0.74,
+                    maxWarn: pharaohPhase3 ? 0.58 : enemy.enraged ? 0.66 : 0.74,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.hitstopTimer = Math.max(this.hitstopTimer, 0.04);
+                this.triggerShake(9, 0.24);
+                this.spawnDamageNumber(enemy.x, enemy.y - 130, 'ZENITH BEAMS!', '#fde047', 1.1);
+                sound.playFireball();
+              } else if (enemy.pendingAttackKind === 'solar_nova') {
+                // Blinding Radial Solar Flare Nova + optional Scarab reinforcement!
+                const count = pharaohPhase3 ? 12 : 9;
+                for (let k = 0; k < count; k++) {
+                  const a = (k * Math.PI * 2) / count + this.time * 0.45;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 68,
+                    vx: Math.cos(a) * (pharaohPhase3 ? 305 : 275),
+                    vy: Math.sin(a) * (pharaohPhase3 ? 305 : 275),
+                    radius: 11,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: pharaohPhase3 ? '#ffffff' : '#fde047',
+                  });
+                }
+                if (pharaohPhase3 && Math.random() < 0.42) {
+                  this.spawnBossMinion('sand_thief', enemy.x + enemy.facing * 105, this.currentStage.floorY);
+                }
+                this.triggerShake(8, 0.22);
+                sound.playFireball();
               } else {
-                // Twin Golden Dune Waves
-                for (let k = 0; k < (enemy.enraged ? 3 : 2); k++) {
+                // Triple Blazing Golden Dune Waves + Ground Shockwave!
+                const waveCount = pharaohPhase3 ? 4 : enemy.enraged ? 3 : 2;
+                for (let k = 0; k < waveCount; k++) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 32,
-                    y: enemy.y - (32 + k * 46),
-                    vx: enemy.facing * (enemy.enraged ? 350 : 295),
+                    y: enemy.y - (30 + k * 42),
+                    vx: enemy.facing * (pharaohPhase3 ? 415 : enemy.enraged ? 370 : 320),
                     vy: 0,
                     radius: 16,
                     fromEnemy: true,
                     damage: 2,
-                    life: 2.3,
+                    life: 2.4,
                     rotation: 0,
                     kind: 'crimson_wave',
-                    color: '#eab308',
+                    color: '#fde047',
                   });
                 }
                 sound.playSwordSlash();
               }
-              enemy.attackCooldown = 1.55 / enemyPace;
+              enemy.attackCooldown = (pharaohPhase3 ? 0.96 : enemy.enraged ? 1.15 : 1.38) / enemyPace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
             if (enemy.attackCooldown <= 0) {
               enemy.stateTimer += 1;
-              const pat = enemy.stateTimer % 3;
-              startTelegraph(pat === 1 ? 'khopesh_charge' : pat === 2 ? 'mirage_blink' : 'solar_wave', 0.56);
+              const pat = enemy.stateTimer % (pharaohPhase3 ? 5 : 4);
+              const atk =
+                pat === 1
+                  ? 'solar_pillars'
+                  : pat === 2
+                    ? 'mirage_blink'
+                    : pat === 3
+                      ? 'khopesh_charge'
+                      : pat === 4
+                        ? 'solar_nova'
+                        : 'solar_wave';
+              startTelegraph(atk, pharaohPhase3 ? 0.42 : enemy.enraged ? 0.48 : 0.54);
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * (distX > 150 ? 78 : 30);
+              enemy.vx = enemy.facing * (distX > 150 ? 122 : 46);
             }
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
@@ -14529,57 +17031,175 @@ export class GameEngine {
         }
 
         case 'boss_dragon_crane': {
-          // Longhe · Celestial Crane-Wyrm (Soaring Dragon Crane Big Boss)
+          // Longhe · The Slumbering Elder Wyrm (3-Phase Legendary Dragon-Cove Final Boss!)
+          // Phase I (100-65%): Swoop Dive, 5-Wave Dragon Breath, 3 Sky-Pillars, 8-Bolt Vortex Nova
+          // Phase II (<=65%): Awakens + Wyrmling Escort, 7-Wave Jade/Fire Breath, 10-Bolt Nova, 4 Pillars
+          // Phase III (<=32%): Elder Cataclysm — Hyper-fast Dive+Burst, 12-Bolt Spiral, 5 Cascading Pillars!
           if (!enemy.alerted) break;
           enemy.facing = dx >= 0 ? 1 : -1;
+          const isCataclysm = enemy.hp <= enemy.maxHp * 0.32;
+          if (enemy.hp <= enemy.maxHp * 0.65 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.38);
+            this.spawnDamageNumber(enemy.x, enemy.y - 132, 'LONGHE AWAKENS FROM SLUMBER!', '#fde047', 1.3);
+            this.spawnBossMinion('cloud_wyrmling', enemy.x - 140, enemy.y - 40);
+            this.spawnSparkles(enemy.x, enemy.y - 60, 26, '#34d399', '#fbbf24', 1.4);
+          }
+          const phaseMult = isCataclysm ? 1.38 : enemy.enraged ? 1.2 : 1.0;
+
           if (enemy.lungeTimer > 0) {
+            const prevLunge = enemy.lungeTimer;
             enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
             enemy.x = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, enemy.x + enemy.chargeVx * dt));
-            enemy.y = Math.max(420, Math.min(this.currentStage.floorY - 12, enemy.y + enemy.chargeVy * dt));
+            enemy.y = Math.max(410, Math.min(this.currentStage.floorY - 14, enemy.y + enemy.chargeVy * dt));
+            if (prevLunge > 0 && enemy.lungeTimer <= 0) {
+              // Dive ends in a jade-gold impact shockwave (plus 4-way burst in Cataclysm!)
+              this.triggerShake(9, 0.22);
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 18,
+                radius: 18,
+                maxRadius: 165,
+                color: isCataclysm ? '#fbbf24' : '#34d399',
+                life: 0.32,
+                maxLife: 0.32,
+              });
+              if (isCataclysm) {
+                for (let k = 0; k < 4; k++) {
+                  const a = (k * Math.PI) / 2 + Math.PI / 4;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 36,
+                    vx: Math.cos(a) * 290,
+                    vy: Math.sin(a) * 290,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: a,
+                    kind: 'jade_bolt',
+                    color: '#fbbf24',
+                  });
+                }
+              }
+            }
           } else if (enemy.attackChargeTimer > 0) {
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              if (enemy.pendingAttackKind === 'crane_dive') {
-                const angle = Math.atan2(p.y - 30 - enemy.y, p.x - enemy.x);
-                const spd = enemy.enraged ? 520 : 440;
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'crane_dive') {
+                const angle = Math.atan2(p.y - 26 - enemy.y, p.x - enemy.x);
+                const spd = (isCataclysm ? 610 : enemy.enraged ? 540 : 455);
                 enemy.chargeVx = Math.cos(angle) * spd;
                 enemy.chargeVy = Math.sin(angle) * spd;
-                enemy.lungeTimer = 0.52;
+                enemy.lungeTimer = 0.54;
                 sound.playSwordSlash();
-              } else {
-                // Jade Gale Blade Waves + Celestial Feather Fan
-                const baseA = Math.atan2(p.y - 36 - (enemy.y - 52), p.x - enemy.x);
-                const fan = enemy.enraged ? [-0.34, -0.17, 0, 0.17, 0.34] : [-0.22, 0, 0.22];
-                for (const a of fan) {
-                  this.projectiles.push({
-                    id: this.nextProjectileId++,
-                    x: enemy.x + enemy.facing * 28,
-                    y: enemy.y - 52,
-                    vx: Math.cos(baseA + a) * 320,
-                    vy: Math.sin(baseA + a) * 320,
-                    radius: 12,
-                    fromEnemy: true,
+                this.spawnSparkles(enemy.x, enemy.y - 45, 16, '#34d399', '#fef08a', 1.2);
+              } else if (kind === 'sky_pillars') {
+                // Cove-Shatter Draconic Geyser Pillars across the arena!
+                const count = isCataclysm ? 5 : enemy.enraged ? 4 : 3;
+                const spread = isCataclysm ? 155 : 175;
+                for (let k = 0; k < count; k++) {
+                  const px = p.x + (k - (count - 1) / 2) * spread;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 100, px)),
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 190,
+                    warnTimer: 0.72 / phaseMult,
+                    maxWarn: 0.72 / phaseMult,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
                     damage: 2,
-                    life: 2.7,
-                    rotation: 0,
-                    kind: 'crimson_wave',
-                    color: '#34d399',
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
                   });
                 }
+                this.triggerShake(10, 0.26);
+                sound.playHammerBoom();
+              } else if (kind === 'vortex_nova') {
+                // Coiled 360° Jade-Gold Spirit Bolt Spiral Nova!
+                const bolts = isCataclysm ? 12 : enemy.enraged ? 10 : 8;
+                const offset = this.time * 1.4;
+                for (let b = 0; b < bolts; b++) {
+                  const a = offset + (b * Math.PI * 2) / bolts;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 56,
+                    vx: Math.cos(a) * (255 * phaseMult),
+                    vy: Math.sin(a) * (255 * phaseMult),
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: a,
+                    kind: 'jade_bolt',
+                    color: b % 2 === 0 ? '#34d399' : '#fbbf24',
+                  });
+                }
+                sound.playFireball();
+                this.spawnSparkles(enemy.x, enemy.y - 56, 22, '#34d399', '#fbbf24', 1.3);
+              } else if (kind === 'elder_summon') {
+                this.spawnBossMinion('cloud_wyrmling', enemy.x - 130, enemy.y - 40);
+                if (isCataclysm) {
+                  this.spawnBossMinion('jade_sentinel', enemy.x + 130, enemy.y - 60);
+                }
+                sound.playBuff();
+                this.spawnDamageNumber(enemy.x, enemy.y - 120, 'COVE SPIRITS RISE!', '#34d399', 1.1);
+              } else {
+                // Sweeping Elder Dragon Breath Fan (Jade Gale Waves + Molten Amber Fireballs!)
+                const baseA = Math.atan2(p.y - 36 - (enemy.y - 54), p.x - enemy.x);
+                const fan = isCataclysm
+                  ? [-0.46, -0.3, -0.15, 0, 0.15, 0.3, 0.46]
+                  : enemy.enraged
+                    ? [-0.36, -0.18, 0, 0.18, 0.36]
+                    : [-0.26, -0.13, 0, 0.13, 0.26];
+                fan.forEach((a, idx) => {
+                  const isAmber = enemy.enraged && idx % 2 === 1;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 30,
+                    y: enemy.y - 54,
+                    vx: Math.cos(baseA + a) * (310 * phaseMult),
+                    vy: Math.sin(baseA + a) * (310 * phaseMult),
+                    radius: isAmber ? 11 : 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: baseA + a,
+                    kind: isAmber ? 'fireball' : 'crimson_wave',
+                    color: isAmber ? '#f59e0b' : '#34d399',
+                  });
+                });
                 sound.playSwordSlash();
               }
-              enemy.attackCooldown = 1.48 / enemyPace;
+              enemy.attackCooldown = (isCataclysm ? 1.15 : enemy.enraged ? 1.32 : 1.52) / enemyPace;
               enemy.pendingAttackKind = '';
             }
           } else {
-            const hoverY = this.currentStage.floorY - 220 + Math.sin(this.time * 3.1) * 52;
-            const targetX = p.x + (enemy.x >= p.x ? 250 : -250);
-            const clampedX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, targetX));
-            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.5);
-            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.2);
+            const hoverY = this.currentStage.floorY - 245 + Math.sin(this.time * 2.9) * 62;
+            const targetX = p.x + (enemy.x >= p.x ? 270 : -270);
+            const clampedX = Math.max(bossStart + 140, Math.min(this.currentStage.worldWidth - 140, targetX));
+            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.6 * phaseMult);
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.1 * phaseMult);
             if (enemy.attackCooldown <= 0) {
               enemy.stateTimer += 1;
-              startTelegraph(enemy.stateTimer % 2 === 1 ? 'crane_dive' : 'gale_blades', 0.54);
+              const pat = enemy.stateTimer % 5;
+              if (pat === 0) {
+                startTelegraph('sky_pillars', 0.58 / phaseMult);
+              } else if (pat === 1) {
+                startTelegraph('crane_dive', 0.54 / phaseMult);
+              } else if (pat === 2) {
+                startTelegraph('gale_blades', 0.56 / phaseMult);
+              } else if (pat === 3) {
+                startTelegraph('vortex_nova', 0.62 / phaseMult);
+              } else {
+                startTelegraph(enemy.enraged ? 'elder_summon' : 'crane_dive', 0.6 / phaseMult);
+              }
             }
           }
           break;
@@ -14722,100 +17342,769 @@ export class GameEngine {
           break;
         }
 
-        // ===== SAND FORTRESS BESPOKE ENEMIES =====
+        // ===== SAND FORTRESS SMART & EMPOWERED SAND PEOPLE =====
         case 'dune_stalker': {
+          // Smart Mirage-Blade Stalker: blinks behind the player through heat-shimmer, slashes at high speed, then back-hops throwing a golden sand-wave!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              enemy.lungeTimer = 0.34;
-              enemy.chargeVx = enemy.facing * 350;
-              enemy.attackCooldown = 1.45 / pace;
+              if (enemy.pendingAttackKind === 'mirage_flank') {
+                this.spawnSparkles(enemy.x, enemy.y - 26, 14, '#fde047', '#fef3c7', 1.1);
+                const flankX = Math.max(
+                  80,
+                  Math.min(this.currentStage.worldWidth - 80, p.x - p.facing * 92)
+                );
+                enemy.x = flankX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 26, 14, '#f59e0b', '#ffffff', 1.1);
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * 425;
+                sound.playBackdash();
+              } else {
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * 410;
+                sound.playSwordSlash();
+              }
+              enemy.attackCooldown = 1.25 / pace;
               enemy.pendingAttackKind = '';
-              sound.playWhip();
             }
           } else if (enemy.lungeTimer > 0) {
             enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
             enemy.vx = enemy.chargeVx;
             if (enemy.lungeTimer <= 0 && enemy.onGround) {
-              // Quick desert back-hop after slash!
-              enemy.vy = -255;
-              enemy.vx = -enemy.facing * 145;
+              // Tactical desert back-flip leaving a golden sand-crescent behind!
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 14,
+                y: enemy.y - 26,
+                vx: enemy.facing * 290,
+                vy: 0,
+                radius: 9,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.35,
+                rotation: 0,
+                kind: 'crimson_wave',
+                color: '#fde047',
+              });
+              enemy.vy = -275;
+              enemy.vx = -enemy.facing * 185;
               enemy.onGround = false;
             }
           } else if (enemy.alerted && enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (enemy.attackCooldown <= 0 && distX < 250) {
-              startTelegraph('dune_dash', 0.44);
+            if (enemy.attackCooldown <= 0 && distX < 300) {
+              enemy.stateTimer += 1;
+              const doMirage = enemy.stateTimer % 2 === 0 && distX > 115 && Math.abs(dy) < 95;
+              startTelegraph(doMirage ? 'mirage_flank' : 'dune_dash', doMirage ? 0.38 : 0.36);
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * (distX > 130 ? 115 : 55);
+              enemy.vx = enemy.facing * (distX > 135 ? 148 : 65);
             }
           } else if (!enemy.alerted) {
-            this.patrolHorizontal(enemy, 74);
+            this.patrolHorizontal(enemy, 84);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'scarab_swarmer': {
+          // High-speed Solar-Brass Scarab: aggressive rolling blitz + sparks on leap!
           if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            enemy.vx = enemy.facing * 185;
-            if (enemy.onGround && enemy.attackCooldown <= 0 && distX < 185) {
-              enemy.vy = -340;
-              enemy.vx = enemy.facing * 245;
+            enemy.vx = enemy.facing * 225;
+            if (enemy.onGround && enemy.attackCooldown <= 0 && distX < 215) {
+              enemy.vy = -365;
+              enemy.vx = enemy.facing * 285;
               enemy.onGround = false;
-              enemy.attackCooldown = 1.05 / pace;
+              enemy.attackCooldown = 0.92 / pace;
+              this.spawnSparkles(enemy.x, enemy.y - 12, 8, '#fde047', '#f59e0b', 0.9);
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 14,
+                y: enemy.y - 14,
+                vx: enemy.facing * 280,
+                vy: -40,
+                radius: 7,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.1,
+                rotation: 0,
+                kind: 'orb',
+                color: '#fde047',
+              });
             }
           } else {
-            this.patrolHorizontal(enemy, 92);
+            this.patrolHorizontal(enemy, 108);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'sun_acolyte': {
+          // Tactical Solar Mirror Priest: kites away when rushed, alternates 3-way predictive solar bursts & erupting ground flame_pillars!
           if (enemy.attackChargeTimer > 0) {
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
-            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 4) * 8;
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 4.5) * 9;
             if (enemy.attackChargeTimer <= 0) {
-              const aim = Math.atan2(
-                p.y - p.baseH * tuning.playerScale * 0.5 - (enemy.y - enemy.baseH * eScale * 0.55),
-                p.x - enemy.x
-              );
-              for (const spread of [-0.18, 0.18]) {
-                this.projectiles.push({
-                  id: this.nextProjectileId++,
-                  x: enemy.x + enemy.facing * 14,
-                  y: enemy.y - enemy.baseH * eScale * 0.55,
-                  vx: Math.cos(aim + spread) * 235,
-                  vy: Math.sin(aim + spread) * 235,
-                  radius: 8,
-                  fromEnemy: true,
+              if (enemy.pendingAttackKind === 'mirror_pillar') {
+                const targetX = Math.max(
+                  90,
+                  Math.min(this.currentStage.worldWidth - 90, p.x + p.vx * 0.25)
+                );
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: targetX,
+                  y: this.currentStage.floorY,
+                  width: 46,
+                  height: 180,
+                  warnTimer: 0.68,
+                  maxWarn: 0.68,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
                   damage: 1,
-                  life: 2.5,
-                  rotation: 0,
-                  kind: 'orb',
-                  color: '#fbbf24',
+                  kind: 'flame_pillar',
+                  hitPlayer: false,
                 });
+                sound.playFireball();
+              } else {
+                const leadX = p.x + p.vx * 0.22;
+                const aim = Math.atan2(
+                  p.y - p.baseH * tuning.playerScale * 0.5 - (enemy.y - enemy.baseH * eScale * 0.55),
+                  leadX - enemy.x
+                );
+                for (const spread of [-0.22, 0, 0.22]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 14,
+                    y: enemy.y - enemy.baseH * eScale * 0.55,
+                    vx: Math.cos(aim + spread) * 270,
+                    vy: Math.sin(aim + spread) * 270,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fde047',
+                  });
+                }
+                sound.playFireball();
               }
-              sound.playFireball();
-              enemy.attackCooldown = 2.0 / pace;
+              enemy.attackCooldown = 1.72 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            const hoverX = enemy.homeX + Math.sin(enemy.animTime * 0.9) * 88;
-            enemy.x += (hoverX - enemy.x) * Math.min(1, dt * 2.2);
-            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.1) * 18;
-            if (enemy.attackCooldown <= 0 && Math.hypot(dx, dy) < 420) {
-              startTelegraph('sun_flare', 0.6);
+            const keepDist = distX < 180 ? (enemy.x >= p.x ? 240 : -240) : 0;
+            const hoverX = Math.max(
+              enemy.homeX - 180,
+              Math.min(enemy.homeX + 180, keepDist !== 0 ? p.x + keepDist : enemy.homeX + Math.sin(enemy.animTime * 1.1) * 95)
+            );
+            enemy.x += (hoverX - enemy.x) * Math.min(1, dt * 2.8);
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.3) * 18;
+            if (enemy.attackCooldown <= 0 && Math.hypot(dx, dy) < 460) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'mirror_pillar' : 'sun_flare', 0.52);
             }
           } else {
-            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 0.8) * 55;
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 0.85) * 60;
             enemy.y = enemy.homeY + Math.sin(enemy.animTime * 1.7) * 14;
-            enemy.facing = Math.cos(enemy.animTime * 0.8) >= 0 ? 1 : -1;
+            enemy.facing = Math.cos(enemy.animTime * 0.85) >= 0 ? 1 : -1;
+          }
+          break;
+        }
+
+        case 'sand_thief': {
+          // Smart Elite Dune Sand-Thief: mirage back-vaults firing twin daggers if rushed, leads mid-range throws, and lunges with twin scimitars!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'sand_dagger') {
+                const leadX = p.x + p.vx * 0.22;
+                const aim = Math.atan2(
+                  p.y - p.baseH * tuning.playerScale * 0.48 - (enemy.y - enemy.baseH * eScale * 0.58),
+                  leadX - enemy.x
+                );
+                for (const sp of [-0.1, 0.1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - enemy.baseH * eScale * 0.58,
+                    vx: Math.cos(aim + sp) * 365,
+                    vy: Math.sin(aim + sp) * 365,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: 0,
+                    kind: 'thrown_dagger',
+                    color: '#fde047',
+                  });
+                }
+                sound.playWhip();
+              } else {
+                // Blazing Sand-Puff Twin-Scimitar Ambush Vault!
+                this.spawnSparkles(enemy.x, enemy.y - 20, 14, '#f59e0b', '#ffffff', 1.0);
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * 440;
+                if (enemy.onGround) {
+                  enemy.vy = -225;
+                  enemy.onGround = false;
+                }
+                sound.playSwordSlash();
+              }
+              enemy.attackCooldown = 1.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 92 && enemy.attackCooldown <= 0.35) {
+              // Tactical Mirage Back-Vault firing twin fanning daggers!
+              this.spawnSparkles(enemy.x, enemy.y - 20, 10, '#fde047', '#f59e0b', 0.9);
+              enemy.vy = -285;
+              enemy.vx = -enemy.facing * 235;
+              enemy.onGround = false;
+              const aim = Math.atan2(p.y - 32 - (enemy.y - 28), p.x - enemy.x);
+              for (const sp of [-0.14, 0.14]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 12,
+                  y: enemy.y - 28,
+                  vx: Math.cos(aim + sp) * 340,
+                  vy: Math.sin(aim + sp) * 340,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.7,
+                  rotation: 0,
+                  kind: 'thrown_dagger',
+                  color: '#fde047',
+                });
+              }
+              enemy.attackCooldown = 0.95 / pace;
+              sound.playBackdash();
+            } else if (enemy.attackCooldown <= 0 && distX < 215) {
+              startTelegraph('scimitar_lunge', 0.32);
+              enemy.vx = 0;
+            } else if (enemy.attackCooldown <= 0 && distX < 385 && distX >= 215) {
+              startTelegraph('sand_dagger', 0.36);
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 125 ? 175 : 85);
+            }
+          } else if (!enemy.alerted) {
+            this.patrolHorizontal(enemy, 108);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'sand_archer': {
+          // Smart Desert Sun-Marksman: leads moving targets with twin blazing sun-arrows & back-vaults firing if rushed!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const leadX = p.x + p.vx * 0.26;
+              const aim = Math.atan2(
+                p.y - p.baseH * tuning.playerScale * 0.5 - (enemy.y - enemy.baseH * eScale * 0.6),
+                leadX - enemy.x
+              );
+              for (const sp of [0, -0.14]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - enemy.baseH * eScale * 0.6,
+                  vx: Math.cos(aim + sp) * 410,
+                  vy: Math.sin(aim + sp) * 410,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.4,
+                  rotation: aim + sp,
+                  kind: 'goblin_arrow',
+                  color: '#fef08a',
+                });
+              }
+              sound.playWhip();
+              enemy.attackCooldown = 1.48 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 145 && enemy.attackCooldown <= 0.45) {
+              enemy.vy = -295;
+              enemy.vx = -enemy.facing * 230;
+              enemy.onGround = false;
+              const aim = Math.atan2(p.y - 34 - (enemy.y - 30), p.x - enemy.x);
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 14,
+                y: enemy.y - 30,
+                vx: Math.cos(aim) * 380,
+                vy: Math.sin(aim) * 380,
+                radius: 7,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.0,
+                rotation: aim,
+                kind: 'goblin_arrow',
+                color: '#fde047',
+              });
+              enemy.attackCooldown = 0.85 / pace;
+              sound.playWhip();
+            } else if (enemy.attackCooldown <= 0 && distX < 510) {
+              startTelegraph('sun_arrow', 0.44);
+              enemy.vx = 0;
+            } else {
+              enemy.vx = distX > 360 ? enemy.facing * 105 : 0;
+            }
+          } else if (!enemy.alerted) {
+            this.patrolHorizontal(enemy, 72);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_sand_thief': {
+          // Boss 1 · Mirage-Blade Tariq · Sand Thief Captain (Empowered Tactical Mirage Assassin!)
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.07);
+            this.triggerShake(11, 0.26);
+            this.spawnSparkles(enemy.x, enemy.y - 44, 34, '#f59e0b', '#ffffff', 1.5);
+            this.spawnDamageNumber(enemy.x, enemy.y - 96, 'MIRAGE OVERDRIVE!', '#fde047', 1.2);
+            this.spawnBossMinion('sand_thief', enemy.x + enemy.facing * 115, this.currentStage.floorY);
+            sound.playBossIntro();
+          }
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * (enemy.enraged ? 525 : 445);
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'mirage_ambush') {
+                this.spawnSparkles(enemy.x, enemy.y - 38, 24, '#f59e0b', '#fef3c7', 1.25);
+                const behindX = Math.max(
+                  bossStart + 100,
+                  Math.min(this.currentStage.worldWidth - 100, p.x - p.facing * 110)
+                );
+                enemy.x = behindX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 38, 26, '#ef4444', '#fde047', 1.3);
+                enemy.lungeTimer = 0.38;
+                // Emits a blazing crescent slash upon materializing!
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 36,
+                  vx: enemy.facing * (enemy.enraged ? 395 : 330),
+                  vy: 0,
+                  radius: 13,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.7,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                  color: '#fde047',
+                });
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'dagger_fan') {
+                const leadX = p.x + p.vx * 0.2;
+                const aim = Math.atan2(p.y - 36 - (enemy.y - 46), leadX - enemy.x);
+                const fan = enemy.enraged ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.24, 0, 0.24];
+                for (const a of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 46,
+                    vx: Math.cos(aim + a) * (enemy.enraged ? 395 : 355),
+                    vy: Math.sin(aim + a) * (enemy.enraged ? 395 : 355),
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.2,
+                    rotation: 0,
+                    kind: 'thrown_dagger',
+                    color: '#fef08a',
+                  });
+                }
+                sound.playWhip();
+              } else {
+                // Whirling Sand-Vault Slash + Twin Dagger Trail!
+                enemy.lungeTimer = 0.48;
+                enemy.vy = -335;
+                enemy.onGround = false;
+                this.spawnSparkles(enemy.x, enemy.y - 24, 20, '#fbbf24', '#ffffff', 1.2);
+                sound.playSwordSlash();
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.0 : 1.28) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const pat = enemy.stateTimer % 3;
+              startTelegraph(
+                pat === 1 ? 'mirage_ambush' : pat === 2 ? 'dagger_fan' : 'whirl_dash',
+                enemy.enraged ? 0.36 : 0.44
+              );
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 135 ? 185 : 80);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_dune_warlord': {
+          // Boss 2 · Qadir the Dust-Breaker · Canyon Warlord (Empowered Desert Juggernaut!)
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.07);
+            this.triggerShake(13, 0.28);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 36, '#f97316', '#fde047', 1.5);
+            this.spawnDamageNumber(enemy.x, enemy.y - 110, 'DESERT FURY!', '#fb923c', 1.25);
+            this.spawnBossMinion('dune_stalker', enemy.x + enemy.facing * 110, this.currentStage.floorY);
+            sound.playBossIntro();
+          }
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * (enemy.enraged ? 465 : 395);
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'sand_quake') {
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 14,
+                    vx: dir * (enemy.enraged ? 395 : 330),
+                    vy: 0,
+                    radius: 21,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: 0,
+                    kind: 'shockwave',
+                    color: '#f59e0b',
+                  });
+                }
+                // Erupting solar sand fissures on quake slam!
+                const fissures = enemy.enraged ? 3 : 2;
+                for (let f = 0; f < fissures; f++) {
+                  const fx = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 90, p.x + (f - Math.floor(fissures / 2)) * 160)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: fx,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 195,
+                    warnTimer: enemy.enraged ? 0.62 : 0.72,
+                    maxWarn: enemy.enraged ? 0.62 : 0.72,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.hitstopTimer = Math.max(this.hitstopTimer, 0.05);
+                this.triggerShake(11, 0.25);
+                sound.playHammerBoom();
+              } else if (enemy.pendingAttackKind === 'boulder_lob') {
+                const rocks = enemy.enraged ? 4 : 3;
+                for (let r = 0; r < rocks; r++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 68,
+                    vx: enemy.facing * (185 + r * 82),
+                    vy: -(415 + r * 42),
+                    radius: 15,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.7,
+                    rotation: 0,
+                    kind: 'stone_shard',
+                    color: '#f59e0b',
+                  });
+                }
+                sound.playHammerBoom();
+              } else {
+                // Vaulting Cleaver Charge!
+                enemy.lungeTimer = 0.56;
+                if (distX > 180) {
+                  enemy.vy = -310;
+                  enemy.onGround = false;
+                }
+                this.spawnSparkles(enemy.x, enemy.y - 24, 22, '#d97706', '#fef08a', 1.3);
+                sound.playSwordSlash();
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.12 : 1.42) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const pat = enemy.stateTimer % 3;
+              startTelegraph(
+                pat === 1 ? 'sand_quake' : pat === 2 ? 'boulder_lob' : 'cleaver_charge',
+                enemy.enraged ? 0.44 : 0.54
+              );
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 140 ? 128 : 54);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_sand_colossus': {
+          // Boss 3 · Khepri-Stone · Sandstone Colossus (Empowered Solar Monolith!)
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(14, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 64, 40, '#fde047', '#ffffff', 1.6);
+            this.spawnDamageNumber(enemy.x, enemy.y - 125, 'SOLAR CORE IGNITED!', '#fde047', 1.25);
+            this.spawnBossMinion('scarab_swarmer', enemy.x + enemy.facing * 95, this.currentStage.floorY);
+            this.spawnBossMinion('scarab_swarmer', enemy.x - enemy.facing * 95, this.currentStage.floorY);
+            sound.playBossIntro();
+          }
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'geyser_pillars') {
+                const count = enemy.enraged ? 5 : 3;
+                const leadCenter = p.x + p.vx * 0.25;
+                for (let k = 0; k < count; k++) {
+                  const gx = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 90, leadCenter + (k - Math.floor(count / 2)) * 155)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: gx,
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 225,
+                    warnTimer: enemy.enraged ? 0.62 : 0.72,
+                    maxWarn: enemy.enraged ? 0.62 : 0.72,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.hitstopTimer = Math.max(this.hitstopTimer, 0.05);
+                this.triggerShake(10, 0.24);
+                sound.playHammerBoom();
+              } else if (enemy.pendingAttackKind === 'solar_sweep') {
+                for (let k = 0; k < (enemy.enraged ? 4 : 3); k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 36,
+                    y: enemy.y - (30 + k * 42),
+                    vx: enemy.facing * (enemy.enraged ? 385 : 325),
+                    vy: 0,
+                    radius: 16,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                    color: '#fde047',
+                  });
+                }
+                sound.playFireball();
+              } else {
+                // Crushing Colossus Tremor Slam + Solar Orb Eruption!
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 28,
+                    y: enemy.y - 16,
+                    vx: dir * (enemy.enraged ? 415 : 345),
+                    vy: 0,
+                    radius: 23,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'shockwave',
+                    color: '#fde047',
+                  });
+                }
+                this.hitstopTimer = Math.max(this.hitstopTimer, 0.06);
+                this.triggerShake(13, 0.28);
+                sound.playHammerBoom();
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.22 : 1.54) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const pat = enemy.stateTimer % 3;
+              startTelegraph(
+                pat === 1 ? 'geyser_pillars' : pat === 2 ? 'solar_sweep' : 'colossus_slam',
+                enemy.enraged ? 0.5 : 0.6
+              );
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 165 ? 92 : 30);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_solar_vizier': {
+          // Boss 4 · Royal Vizier Khem · Solar Hierophant (Tactical High-Power Sun Tactician!)
+          if (!enemy.alerted) break;
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.07);
+            this.triggerShake(12, 0.26);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 38, '#fde047', '#ffffff', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 115, 'SOLAR CONVERGENCE!', '#fef08a', 1.25);
+            this.spawnBossMinion('sand_thief', enemy.x + enemy.facing * 115, this.currentStage.floorY);
+            this.spawnBossMinion('sun_acolyte', enemy.x - enemy.facing * 125, this.currentStage.floorY - 210);
+            sound.playBossIntro();
+          }
+          enemy.facing = dx >= 0 ? 1 : -1;
+          const targetHoverY = this.currentStage.floorY - 200 + Math.sin(this.time * 2.9) * 38;
+          const desiredX = p.x + (enemy.x >= p.x ? 280 : -280);
+          const clampedX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, desiredX));
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            enemy.y += (targetHoverY - enemy.y) * Math.min(1, dt * 2.8);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'sun_pillars') {
+                const count = enemy.enraged ? 5 : 4;
+                const leadCenter = p.x + p.vx * 0.26;
+                for (let k = 0; k < count; k++) {
+                  const px = Math.max(
+                    bossStart + 95,
+                    Math.min(this.currentStage.worldWidth - 95, leadCenter + (k - Math.floor(count / 2)) * 150)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 50,
+                    height: 230,
+                    warnTimer: enemy.enraged ? 0.6 : 0.7,
+                    maxWarn: enemy.enraged ? 0.6 : 0.7,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.triggerShake(8, 0.2);
+                sound.playFireball();
+              } else if (enemy.pendingAttackKind === 'vizier_blink') {
+                this.spawnSparkles(enemy.x, enemy.y - 45, 26, '#fde047', '#f59e0b', 1.35);
+                const leftX = bossStart + 180;
+                const rightX = this.currentStage.worldWidth - 180;
+                enemy.x = Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX) ? rightX : leftX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 45, 26, '#ffffff', '#fde047', 1.35);
+                const leadX = p.x + p.vx * 0.22;
+                const aim = Math.atan2(p.y - 36 - (enemy.y - 45), leadX - enemy.x);
+                const spreads = enemy.enraged
+                  ? [-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36]
+                  : [-0.26, -0.13, 0, 0.13, 0.26];
+                for (const s of spreads) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 45,
+                    vx: Math.cos(aim + s) * (enemy.enraged ? 340 : 305),
+                    vy: Math.sin(aim + s) * (enemy.enraged ? 340 : 305),
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fef08a',
+                  });
+                }
+                sound.playBackdash();
+              } else {
+                // High-Power Radial Solar Burst!
+                const bolts = enemy.enraged ? 12 : 8;
+                for (let b = 0; b < bolts; b++) {
+                  const a = (b * Math.PI * 2) / bolts + this.time * 0.5;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * (enemy.enraged ? 290 : 255),
+                    vy: Math.sin(a) * (enemy.enraged ? 290 : 255),
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fde047',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.08 : 1.38) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.8);
+            enemy.y += (targetHoverY - enemy.y) * Math.min(1, dt * 3.4);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const pat = enemy.stateTimer % 3;
+              startTelegraph(
+                pat === 1 ? 'sun_pillars' : pat === 2 ? 'vizier_blink' : 'solar_burst',
+                enemy.enraged ? 0.44 : 0.54
+              );
+            }
           }
           break;
         }
@@ -15054,6 +18343,624 @@ export class GameEngine {
             enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.2) * 110;
             enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.5) * 26;
             enemy.facing = Math.cos(enemy.animTime * 1.2) >= 0 ? 1 : -1;
+          }
+          break;
+        }
+
+        case 'cult_ritualist': {
+          // Wyrm-Cult Bell-Chanter: Mid-range ritualist with backward blink + twin jade orbs & erupting bell pillars!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'bell_pillar') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(90, Math.min(this.currentStage.worldWidth - 90, p.x)),
+                  y: p.y,
+                  width: 44,
+                  height: 140,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.4,
+                  maxActive: 0.4,
+                  damage: 1,
+                  kind: 'eclipse_pillar',
+                  hitPlayer: false,
+                });
+                sound.playBuff();
+              } else {
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 36), p.x - enemy.x);
+                for (const off of [-0.14, 0.14]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 36,
+                    vx: Math.cos(aim + off) * 240,
+                    vy: Math.sin(aim + off) * 240,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: aim + off,
+                    kind: 'jade_bolt',
+                    color: (enemy.corruptionTier ?? 2) >= 4 ? '#fbbf24' : '#34d399',
+                  });
+                }
+                sound.playWizardBolt();
+              }
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 125 && enemy.attackCooldown <= 0.3) {
+              // Defensive step-back blink away from melee rush
+              this.spawnSparkles(enemy.x, enemy.y - 30, 10, '#34d399', '#fbbf24', 0.9);
+              enemy.vx = -enemy.facing * 260;
+              enemy.vy = -210;
+              enemy.onGround = false;
+              enemy.attackCooldown = 0.85;
+              sound.playBackdash();
+            } else if (enemy.attackCooldown <= 0 && distX < 430) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'bell_pillar' : 'bell_orbs', 0.56);
+            } else if (distX > 260) {
+              enemy.vx = enemy.facing * 68;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 42);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'bone_drake_brute': {
+          // Ossuary Bone-Hulk: Heavy skeletal frontline bruiser with Jawbone Shockwave Slam & Ferocious Charge!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 340 * enemyPace;
+            if (enemy.lungeTimer <= 0) enemy.vx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'bone_slam') {
+                sound.playHammerBoom();
+                this.triggerShake(7, 0.2);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 10,
+                  radius: 14,
+                  maxRadius: 120,
+                  color: '#34d399',
+                  life: 0.28,
+                  maxLife: 0.28,
+                });
+                for (const dir of [-1, 1] as const) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 20,
+                    y: enemy.y - 14,
+                    vx: dir * 245,
+                    vy: 0,
+                    radius: 11,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 1.65,
+                    rotation: 0,
+                    kind: 'shockwave',
+                    color: '#34d399',
+                  });
+                }
+              } else {
+                enemy.lungeTimer = 0.42;
+                enemy.vy = -175;
+                enemy.onGround = false;
+                sound.playSwordSlash();
+                this.spawnSparkles(enemy.x + enemy.facing * 18, enemy.y - 28, 12, '#e7e5e4', '#34d399', 1.0);
+              }
+              enemy.attackCooldown = 1.9 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 210 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'bone_slam' : 'bone_charge', 0.58);
+            } else {
+              enemy.vx = enemy.facing * 88 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 48);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_cult_warden': {
+          // BOSS 1: Cult Warden Zhen · Cove Gatekeeper
+          // 4-Move Kit: Gale-Step Blink Ambush, Twin/Triple Crescent Gale Waves, Vaulting Sky-Drop Slam, Phase II Enrage!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(9, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 95, 'CRIMSON WIND UNLEASHED!', '#fbbf24', 1.2);
+          }
+          const phaseMult = enemy.enraged ? 1.24 : 1.0;
+          const wasAir = !enemy.onGround;
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 465 * phaseMult;
+            if (enemy.lungeTimer <= 0) enemy.vx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'gale_blink') {
+                // Blink behind player & unleash a swift horizontal blade lunge!
+                this.spawnSparkles(enemy.x, enemy.y - 36, 16, '#34d399', '#ef4444', 1.1);
+                const behindX = p.x + (p.x > enemy.x ? 135 : -135);
+                enemy.x = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 110, behindX));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                enemy.lungeTimer = 0.42;
+                sound.playBackdash();
+                sound.playSwordSlash();
+              } else if (kind === 'sky_drop') {
+                // Vault high toward player; slamming on landing spawns twin shockwaves!
+                enemy.vy = -590;
+                enemy.vx = enemy.facing * Math.min(340, Math.max(150, distX * 0.9));
+                enemy.onGround = false;
+                enemy.pendingAttackKind = 'sky_drop_landing';
+                sound.playJump();
+                enemy.attackCooldown = 1.55 / enemyPace;
+                break;
+              } else {
+                // Crescent Gale Slash Waves (2 -> 3 enraged)
+                const baseA = Math.atan2(p.y - 36 - (enemy.y - 42), p.x - enemy.x);
+                const angles = enemy.enraged ? [-0.22, 0, 0.22] : [-0.12, 0.12];
+                for (const off of angles) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 42,
+                    vx: Math.cos(baseA + off) * 335 * phaseMult,
+                    vy: Math.sin(baseA + off) * 335 * phaseMult,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: baseA + off,
+                    kind: 'crimson_wave',
+                    color: enemy.enraged ? '#fbbf24' : '#34d399',
+                  });
+                }
+                sound.playSwordSlash();
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.25 : 1.58) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const pat = enemy.stateTimer % 3;
+              if (pat === 0) {
+                startTelegraph('gale_blink', 0.48 / phaseMult);
+              } else if (pat === 1) {
+                startTelegraph('crescent_gale', 0.5 / phaseMult);
+              } else {
+                startTelegraph('sky_drop', 0.52 / phaseMult);
+              }
+            } else if (enemy.onGround) {
+              enemy.vx = distX > 150 ? enemy.facing * 155 * phaseMult : -enemy.facing * 95;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAir && enemy.onGround && enemy.pendingAttackKind === 'sky_drop_landing') {
+            enemy.pendingAttackKind = '';
+            this.triggerShake(9, 0.24);
+            sound.playHammerBoom();
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 24,
+                y: enemy.y - 16,
+                vx: dir * 290 * phaseMult,
+                vy: 0,
+                radius: 12,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.9,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#34d399',
+              });
+            }
+            if (enemy.enraged) {
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 100, p.x)),
+                y: this.currentStage.floorY,
+                width: 48,
+                height: 165,
+                warnTimer: 0.65,
+                maxWarn: 0.65,
+                activeTimer: 0.42,
+                maxActive: 0.42,
+                damage: 2,
+                kind: 'eclipse_pillar',
+                hitPlayer: false,
+              });
+            }
+          }
+          break;
+        }
+
+        case 'boss_ash_chanter': {
+          // BOSS 2: Cantor Mulan · Ash-Chanter (Floating Ritualist Boss)
+          // 4-Move Kit: Bell-Chime Radial Nova, Funeral Pyre Pillars (forces wind-pad flight!), Phantom Blink + Dirge, Censer Summon!
+          if (!enemy.alerted) break;
+          enemy.facing = dx >= 0 ? 1 : -1;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 105, 'THE OSSUARY SINGS!', '#fbbf24', 1.25);
+            this.spawnBossMinion('jade_sentinel', enemy.x - 110, enemy.y - 30);
+          }
+          const phaseMult = enemy.enraged ? 1.24 : 1.0;
+          const hoverY = this.currentStage.floorY - 210 + Math.sin(enemy.animTime * 2.2) * 48;
+          const anchorX =
+            bossStart + (this.currentStage.worldWidth - bossStart) * 0.5 + Math.sin(enemy.animTime * 0.75) * 240;
+          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 2.6 * phaseMult);
+          enemy.x += (anchorX - enemy.x) * Math.min(1, dt * 1.9 * phaseMult);
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'bell_nova') {
+                const count = enemy.enraged ? 10 : 6;
+                const rot = this.time * 1.2;
+                for (let b = 0; b < count; b++) {
+                  const a = rot + (b * Math.PI * 2) / count;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * 245 * phaseMult,
+                    vy: Math.sin(a) * 245 * phaseMult,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.7,
+                    rotation: a,
+                    kind: 'jade_bolt',
+                    color: b % 2 === 0 ? '#34d399' : '#fbbf24',
+                  });
+                }
+                sound.playBuff();
+              } else if (kind === 'pyre_pillars') {
+                const cols = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < cols; k++) {
+                  const px = p.x + (k - (cols - 1) / 2) * 165;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 100, px)),
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 175,
+                    warnTimer: 0.72 / phaseMult,
+                    maxWarn: 0.72 / phaseMult,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                sound.playHammerBoom();
+              } else if (kind === 'incense_blink') {
+                this.spawnSparkles(enemy.x, enemy.y - 45, 18, '#fbbf24', '#34d399', 1.2);
+                const leftX = bossStart + 190;
+                const rightX = this.currentStage.worldWidth - 190;
+                enemy.x = Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX) ? rightX : leftX;
+                const baseA = Math.atan2(p.y - 36 - (enemy.y - 48), p.x - enemy.x);
+                for (const off of enemy.enraged ? [-0.28, -0.14, 0, 0.14, 0.28] : [-0.2, 0, 0.2]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 48,
+                    vx: Math.cos(baseA + off) * 215 * phaseMult,
+                    vy: Math.sin(baseA + off) * 215 * phaseMult,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: 0,
+                    kind: 'soul_skull',
+                  });
+                }
+                sound.playBackdash();
+                sound.playFireball();
+              } else {
+                this.spawnBossMinion('jade_sentinel', enemy.x + enemy.facing * 90, enemy.y - 20);
+                sound.playBuff();
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.3 : 1.62) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.attackCooldown <= 0) {
+            enemy.stateTimer += 1;
+            const pat = enemy.stateTimer % 4;
+            if (pat === 0) {
+              startTelegraph('pyre_pillars', 0.6 / phaseMult);
+            } else if (pat === 1) {
+              startTelegraph('bell_nova', 0.56 / phaseMult);
+            } else if (pat === 2) {
+              startTelegraph('incense_blink', 0.52 / phaseMult);
+            } else {
+              startTelegraph(enemy.enraged ? 'censer_summon' : 'bell_nova', 0.62 / phaseMult);
+            }
+          }
+          break;
+        }
+
+        case 'boss_ossuary_drake': {
+          // BOSS 3: Ossuary Colossus · Bone-Winged Drake (Massive Skeletal Dragon Boss!)
+          // 4-Move Kit: Swooping Rib-Dive, Cataclysm Tail-Slam (shockwave + bone pillars!), Bone-Shard Breath Fan, Phase II Wyrmling Escort!
+          if (!enemy.alerted) break;
+          enemy.facing = dx >= 0 ? 1 : -1;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.34);
+            this.spawnDamageNumber(enemy.x, enemy.y - 115, 'ANCIENT BONES REKINDLED!', '#34d399', 1.25);
+            this.spawnBossMinion('cloud_wyrmling', enemy.x - 120, enemy.y - 40);
+          }
+          const phaseMult = enemy.enraged ? 1.25 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const wasLunge = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, enemy.x + enemy.chargeVx * dt));
+            enemy.y = Math.max(460, Math.min(this.currentStage.floorY - 8, enemy.y + enemy.chargeVy * dt));
+            if (wasLunge > 0 && enemy.lungeTimer <= 0 && enemy.pendingAttackKind === 'tail_slam_drop') {
+              enemy.pendingAttackKind = '';
+              this.triggerShake(11, 0.28);
+              sound.playHammerBoom();
+              this.shockwaves.push({
+                x: enemy.x,
+                y: this.currentStage.floorY - 12,
+                radius: 18,
+                maxRadius: 175,
+                color: '#10b981',
+                life: 0.34,
+                maxLife: 0.34,
+              });
+              for (const dir of [-1, 1] as const) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + dir * 28,
+                  y: this.currentStage.floorY - 16,
+                  vx: dir * 305 * phaseMult,
+                  vy: 0,
+                  radius: 13,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.0,
+                  rotation: 0,
+                  kind: 'shockwave',
+                  color: '#34d399',
+                });
+              }
+              const cols = enemy.enraged ? 3 : 2;
+              for (let k = 0; k < cols; k++) {
+                const px = p.x + (k - (cols - 1) / 2) * 155;
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 100, px)),
+                  y: this.currentStage.floorY,
+                  width: 50,
+                  height: 170,
+                  warnTimer: 0.7 / phaseMult,
+                  maxWarn: 0.7 / phaseMult,
+                  activeTimer: 0.45,
+                  maxActive: 0.45,
+                  damage: 2,
+                  kind: 'eclipse_pillar',
+                  hitPlayer: false,
+                });
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'rib_dive') {
+                const ang = Math.atan2(p.y - 26 - enemy.y, p.x - enemy.x);
+                const spd = enemy.enraged ? 545 : 460;
+                enemy.chargeVx = Math.cos(ang) * spd;
+                enemy.chargeVy = Math.sin(ang) * spd;
+                enemy.lungeTimer = 0.54;
+                sound.playSwordSlash();
+                enemy.pendingAttackKind = '';
+              } else if (kind === 'tail_slam') {
+                enemy.chargeVx = (p.x - enemy.x) * 1.1;
+                enemy.chargeVy = Math.max(320, (this.currentStage.floorY - enemy.y) * 2.2);
+                enemy.lungeTimer = 0.44;
+                enemy.pendingAttackKind = 'tail_slam_drop';
+                sound.playHammerCharge();
+                enemy.attackCooldown = (enemy.enraged ? 1.38 : 1.7) / enemyPace;
+                break;
+              } else {
+                // Ossuary Bone-Shard Breath Fan (5 -> 7 shards!)
+                const baseA = Math.atan2(p.y - 36 - (enemy.y - 54), p.x - enemy.x);
+                const fan = enemy.enraged ? [-0.42, -0.28, -0.14, 0, 0.14, 0.28, 0.42] : [-0.3, -0.15, 0, 0.15, 0.3];
+                for (const off of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 54,
+                    vx: Math.cos(baseA + off) * 315 * phaseMult,
+                    vy: Math.sin(baseA + off) * 315 * phaseMult,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: baseA + off,
+                    kind: 'stone_shard',
+                    color: '#e7e5e4',
+                  });
+                }
+                sound.playWhip();
+                enemy.pendingAttackKind = '';
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.28 : 1.62) / enemyPace;
+            }
+          } else {
+            const hoverY = this.currentStage.floorY - 230 + Math.sin(this.time * 2.7) * 52;
+            const targetX = p.x + (enemy.x >= p.x ? 255 : -255);
+            const clampedX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, targetX));
+            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.5 * phaseMult);
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.0 * phaseMult);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const pat = enemy.stateTimer % 3;
+              if (pat === 0) {
+                startTelegraph('tail_slam', 0.62 / phaseMult);
+              } else if (pat === 1) {
+                startTelegraph('rib_dive', 0.54 / phaseMult);
+              } else {
+                startTelegraph('bone_breath', 0.58 / phaseMult);
+              }
+            }
+          }
+          break;
+        }
+
+        case 'boss_wyrm_prophet': {
+          // BOSS 4: High Hierophant Shen · Wyrm-Prophet (Master Cultist Summoner & Ley-Line Boss!)
+          // 5-Move Kit: Awakening Rite Summon, Boomerang Dragon-Scythes, Ley-Line Cataclysm Columns, Sanctum Blink, Soul-Skull Barrage!
+          if (!enemy.alerted) break;
+          enemy.facing = dx >= 0 ? 1 : -1;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.34);
+            this.spawnDamageNumber(enemy.x, enemy.y - 115, 'BEHOLD THE ELDER WYRM!', '#fbbf24', 1.28);
+            this.spawnBossMinion('cloud_wyrmling', enemy.x + 110, enemy.y - 40);
+          }
+          const phaseMult = enemy.enraged ? 1.25 : 1.0;
+          const hoverY = this.currentStage.floorY - 175 + Math.sin(enemy.animTime * 1.9) * 42;
+          const anchorX =
+            bossStart + (this.currentStage.worldWidth - bossStart) * 0.52 + Math.sin(enemy.animTime * 0.65) * 210;
+          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 2.5 * phaseMult);
+          enemy.x += (anchorX - enemy.x) * Math.min(1, dt * 1.7 * phaseMult);
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'rite_summon') {
+                this.spawnBossMinion('crane_disciple', enemy.x - 105, this.currentStage.floorY);
+                if (enemy.enraged) {
+                  this.spawnBossMinion('cloud_wyrmling', enemy.x + 105, this.currentStage.floorY - 150);
+                }
+                sound.playBuff();
+              } else if (kind === 'dragon_scythe') {
+                for (const dy of enemy.enraged ? [-46, 0, 44] : [-24, 24]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28,
+                    y: enemy.y - 54 + dy,
+                    vx: enemy.facing * 335 * phaseMult,
+                    vy: 0,
+                    radius: 16,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.7,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                    returnTimer: 0.94,
+                  });
+                }
+                sound.playSwordSlash();
+              } else if (kind === 'ley_columns') {
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = bossStart + 160 + (k * (this.currentStage.worldWidth - bossStart - 320)) / Math.max(1, cols - 1);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 190,
+                    warnTimer: 0.74 / phaseMult,
+                    maxWarn: 0.74 / phaseMult,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.triggerShake(10, 0.25);
+                sound.playHammerBoom();
+              } else if (kind === 'sanctum_blink') {
+                this.spawnSparkles(enemy.x, enemy.y - 56, 20, '#fbbf24', '#ef4444', 1.25);
+                const leftX = bossStart + 185;
+                const rightX = this.currentStage.worldWidth - 185;
+                enemy.x = Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX) ? rightX : leftX;
+                this.spawnSparkles(enemy.x, enemy.y - 56, 20, '#fbbf24', '#34d399', 1.25);
+                sound.playBackdash();
+              } else {
+                const baseA = Math.atan2(p.y - 36 - (enemy.y - 58), p.x - enemy.x);
+                const fan = enemy.enraged ? [-0.42, -0.28, -0.14, 0, 0.14, 0.28, 0.42] : [-0.3, -0.15, 0, 0.15, 0.3];
+                for (const off of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 58,
+                    vx: Math.cos(baseA + off) * 220 * phaseMult,
+                    vy: Math.sin(baseA + off) * 220 * phaseMult,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.1,
+                    rotation: 0,
+                    kind: 'soul_skull',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.28 : 1.56) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.attackCooldown <= 0) {
+            enemy.stateTimer += 1;
+            const pat = enemy.stateTimer % 5;
+            if (pat === 0) {
+              startTelegraph('ley_columns', 0.62 / phaseMult);
+            } else if (pat === 1) {
+              startTelegraph('dragon_scythe', 0.6 / phaseMult);
+            } else if (pat === 2) {
+              startTelegraph('rite_summon', 0.66 / phaseMult);
+            } else if (pat === 3) {
+              startTelegraph('sanctum_blink', 0.48 / phaseMult);
+            } else {
+              startTelegraph('prophet_skulls', 0.58 / phaseMult);
+            }
           }
           break;
         }
@@ -15317,6 +19224,1044 @@ export class GameEngine {
             }
           } else {
             this.patrolHorizontal(enemy, 44);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'corp_enforcer': {
+          // CorpSec Cyber-Agent: predictive 2-shot plasma carbine burst; tactical back-roll + stun-orb if rushed!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = -enemy.facing * 265 * enemyPace;
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              enemy.attackCooldown = 1.65 / pace;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'evade') {
+                enemy.lungeTimer = 0.24;
+                enemy.vy = -210;
+                enemy.onGround = false;
+                sound.playBackdash();
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 16,
+                  y: enemy.y - 28,
+                  vx: enemy.facing * 235,
+                  vy: -135,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.6,
+                  rotation: 0,
+                  kind: 'goblin_bomb',
+                  color: '#f43f5e',
+                  element: 'storm',
+                });
+              } else {
+                sound.playWizardBolt();
+                const leadX = p.x + p.vx * 0.14;
+                const aim = Math.atan2((p.y - 28) - (enemy.y - 30), leadX - enemy.x);
+                for (const spread of [-0.07, 0.07]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 18,
+                    y: enemy.y - 30,
+                    vx: Math.cos(aim + spread) * 380,
+                    vy: Math.sin(aim + spread) * 380,
+                    radius: 6,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.75,
+                    rotation: aim + spread,
+                    kind: 'rail_beam',
+                    color: '#22d3ee',
+                    color2: '#f43f5e',
+                    element: 'storm',
+                  });
+                }
+                enemy.attackCooldown = 1.9 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 105 && enemy.attackCooldown <= 0) {
+              startTelegraph('evade', 0.28);
+            } else if (distX < 360 && enemy.attackCooldown <= 0) {
+              startTelegraph('burst', 0.5);
+            } else if (distX > 250) {
+              enemy.vx = enemy.facing * 112 * enemyPace;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 64);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'spider_bot': {
+          // Kuro-Tech Stalker-Bot: fast rooftop skitter, high vertical pounce leap & crimson zap bolts!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'pounce') {
+                enemy.vy = -440;
+                enemy.vx = enemy.facing * 320 * enemyPace;
+                enemy.onGround = false;
+                sound.playJump();
+                this.spawnSparkles(enemy.x, enemy.y - 14, 10, '#f43f5e', '#38bdf8', 0.9);
+                enemy.attackCooldown = 1.45 / pace;
+              } else {
+                sound.playWizardBolt();
+                const aim = Math.atan2((p.y - 26) - (enemy.y - 18), p.x - enemy.x);
+                for (const off of [-0.12, 0.12]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 18,
+                    vx: Math.cos(aim + off) * 340,
+                    vy: Math.sin(aim + off) * 340,
+                    radius: 6,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.5,
+                    rotation: aim + off,
+                    kind: 'storm_arc',
+                    color: '#f43f5e',
+                    element: 'metal',
+                  });
+                }
+                enemy.attackCooldown = 1.8 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.onGround) {
+              if (distX < 210 && enemy.attackCooldown <= 0) {
+                startTelegraph('pounce', 0.36);
+              } else if (distX < 320 && enemy.attackCooldown <= 0) {
+                startTelegraph('zap', 0.44);
+              } else {
+                enemy.vx = enemy.facing * 155 * enemyPace;
+              }
+            }
+          } else {
+            this.patrolHorizontal(enemy, 85);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_cyber_enforcer': {
+          // STAGE 1 BOSS: Chief Enforcer Kuroda · CorpSec Captain (Riot-Shield Charge, Plasma Scatter & EMP Grenades!)
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(11, 0.28);
+            this.spawnSparkles(enemy.x, enemy.y - 46, 30, '#22d3ee', '#f43f5e', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 102, 'CORPSEC LOCKDOWN!', '#38bdf8', 1.25);
+            this.spawnBossMinion('holo_sniper', enemy.x - enemy.facing * 130, this.currentStage.floorY - 190);
+            sound.playBossIntro();
+          }
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * (enemy.enraged ? 430 : 355);
+            if (Math.random() < 0.45) {
+              this.spawnSparkles(enemy.x, enemy.y - 26, 3, '#22d3ee', '#f43f5e', 0.8);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'shield_charge') {
+                enemy.lungeTimer = enemy.enraged ? 0.56 : 0.48;
+                sound.playHammerBoom();
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 34,
+                  radius: 14,
+                  maxRadius: 115,
+                  color: '#22d3ee',
+                  life: 0.26,
+                  maxLife: 0.26,
+                });
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 28,
+                  y: enemy.y - 34,
+                  vx: enemy.facing * 340,
+                  vy: 0,
+                  radius: 11,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.5,
+                  rotation: 0,
+                  kind: 'storm_arc',
+                  color: '#38bdf8',
+                  element: 'metal',
+                });
+              } else if (enemy.pendingAttackKind === 'scatter_shot') {
+                sound.playWizardBolt();
+                const aim = Math.atan2((p.y - 30) - (enemy.y - 44), p.x - enemy.x);
+                const fan = enemy.enraged ? [-0.34, -0.17, 0, 0.17, 0.34] : [-0.24, 0, 0.24];
+                for (const a of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 44,
+                    vx: Math.cos(aim + a) * 370,
+                    vy: Math.sin(aim + a) * 370,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.85,
+                    rotation: aim + a,
+                    kind: 'rail_beam',
+                    color: '#f43f5e',
+                    color2: '#22d3ee',
+                    element: 'storm',
+                  });
+                }
+              } else {
+                // EMP Stun-Grenade Salvo
+                sound.playFireball();
+                const bombs = enemy.enraged ? 3 : 2;
+                for (let b = 0; b < bombs; b++) {
+                  const spread = (b - (bombs - 1) * 0.5) * 95;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 52,
+                    vx: enemy.facing * (240 + b * 65) + spread * 0.3,
+                    vy: -310 - b * 45,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#22d3ee',
+                    element: 'storm',
+                  });
+                }
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.35 : 1.7) / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              const roll = Math.random();
+              if (distX < 210 || roll < 0.36) {
+                startTelegraph('shield_charge', enemy.enraged ? 0.44 : 0.56);
+              } else if (roll < 0.72) {
+                startTelegraph('scatter_shot', enemy.enraged ? 0.46 : 0.58);
+              } else {
+                startTelegraph('emp_grenade', enemy.enraged ? 0.46 : 0.58);
+              }
+            } else {
+              enemy.vx = enemy.facing * (enemy.enraged ? 115 : 88) * enemyPace;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_cyber_mech': {
+          // STAGE 2 BOSS: Aegis-X9 · Rooftop Siege-Mech (Rail-Cannon, Missile-Pod Salvo & Jetpack Stomp Quake!)
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(13, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 58, 36, '#f97316', '#38bdf8', 1.6);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'AEGIS OVERDRIVE!', '#f97316', 1.3);
+            this.spawnBossMinion('spider_bot', enemy.x + enemy.facing * 120, this.currentStage.floorY);
+            this.spawnBossMinion('spider_bot', enemy.x - enemy.facing * 120, this.currentStage.floorY);
+            sound.playBossIntro();
+          }
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'rail_barrage') {
+                sound.playWizardBolt();
+                const leadX = p.x + p.vx * 0.16;
+                const aim = Math.atan2((p.y - 34) - (enemy.y - 56), leadX - enemy.x);
+                const fan = enemy.enraged ? [-0.24, -0.12, 0, 0.12, 0.24] : [-0.16, 0, 0.16];
+                for (const a of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 36,
+                    y: enemy.y - 56,
+                    vx: Math.cos(aim + a) * 440,
+                    vy: Math.sin(aim + a) * 440,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.0,
+                    rotation: aim + a,
+                    kind: 'rail_beam',
+                    color: '#f43f5e',
+                    color2: '#facc15',
+                    element: 'metal',
+                  });
+                }
+              } else if (enemy.pendingAttackKind === 'missile_salvo') {
+                sound.playFireball();
+                const missiles = enemy.enraged ? 5 : 3;
+                for (let m = 0; m < missiles; m++) {
+                  const spread = (m - Math.floor(missiles / 2)) * 80;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + (m % 2 === 0 ? -24 : 24),
+                    y: enemy.y - 88,
+                    vx: enemy.facing * (210 + Math.abs(spread)) + spread * 0.45,
+                    vy: -380 - m * 25,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#f97316',
+                    element: 'metal',
+                  });
+                }
+              } else {
+                // Jetpack Stomp Quake + Twin Laser Pillars!
+                sound.playHammerBoom();
+                this.triggerShake(12, 0.3);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 8,
+                  radius: 18,
+                  maxRadius: 175,
+                  color: '#38bdf8',
+                  life: 0.34,
+                  maxLife: 0.34,
+                });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 32,
+                    y: this.currentStage.floorY - 18,
+                    vx: dir * (enemy.enraged ? 350 : 290),
+                    vy: 0,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.9,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                    color: '#38bdf8',
+                    element: 'metal',
+                  });
+                }
+                const pillars = enemy.enraged ? 3 : 2;
+                for (let k = 0; k < pillars; k++) {
+                  const px = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 90, p.x + (k - Math.floor(pillars / 2)) * 165)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 225,
+                    warnTimer: enemy.enraged ? 0.66 : 0.78,
+                    maxWarn: enemy.enraged ? 0.66 : 0.78,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.45 : 1.8) / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              const roll = Math.random();
+              if (distX < 210 || roll < 0.34) {
+                startTelegraph('stomp_quake', enemy.enraged ? 0.5 : 0.64);
+              } else if (roll < 0.68) {
+                startTelegraph('rail_barrage', enemy.enraged ? 0.5 : 0.62);
+              } else {
+                startTelegraph('missile_salvo', enemy.enraged ? 0.52 : 0.64);
+              }
+            } else {
+              enemy.vx = enemy.facing * (enemy.enraged ? 84 : 64) * enemyPace;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_cyber_hacker': {
+          // STAGE 3 BOSS: Viper-09 · Syndicate Net-Assassin (Flying Glitch-Blink, Cyber-Shuriken Fan & Firewall EMP!)
+          if (!enemy.alerted) {
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.4) * 20;
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(11, 0.28);
+            this.spawnSparkles(enemy.x, enemy.y - 40, 34, '#ec4899', '#22d3ee', 1.5);
+            this.spawnDamageNumber(enemy.x, enemy.y - 98, 'FIREWALL BREACH!', '#f472b6', 1.28);
+            this.spawnBossMinion('cyber_ronin', enemy.x + enemy.facing * 120, this.currentStage.floorY);
+            this.spawnBossMinion('holo_sniper', enemy.x - enemy.facing * 140, this.currentStage.floorY - 210);
+            sound.playBossIntro();
+          }
+          const hoverY = this.currentStage.floorY - 195 + Math.sin(enemy.animTime * 3.1) * 32;
+          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 4.2);
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'glitch_blink') {
+                this.spawnSparkles(enemy.x, enemy.y - 36, 24, '#22d3ee', '#ec4899', 1.3);
+                const leftX = bossStart + 165;
+                const rightX = this.currentStage.worldWidth - 165;
+                enemy.x = Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX) ? rightX : leftX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 36, 26, '#ec4899', '#22d3ee', 1.35);
+                sound.playBackdash();
+                const aim = Math.atan2((p.y - 32) - (enemy.y - 36), p.x - enemy.x);
+                const fan = enemy.enraged ? [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45] : [-0.34, -0.17, 0, 0.17, 0.34];
+                for (const a of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 36,
+                    vx: Math.cos(aim + a) * 375,
+                    vy: Math.sin(aim + a) * 375,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: aim + a,
+                    kind: 'thrown_dagger',
+                    color: '#22d3ee',
+                    element: 'arcane',
+                  });
+                }
+              } else if (enemy.pendingAttackKind === 'firewall_emp') {
+                sound.playFireball();
+                const pillars = enemy.enraged ? 5 : 3;
+                const leadCenter = p.x + p.vx * 0.24;
+                for (let k = 0; k < pillars; k++) {
+                  const px = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 90, leadCenter + (k - Math.floor(pillars / 2)) * 145)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 46,
+                    height: 240,
+                    warnTimer: enemy.enraged ? 0.62 : 0.74,
+                    maxWarn: enemy.enraged ? 0.62 : 0.74,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.spawnDamageNumber(enemy.x, enemy.y - 88, 'EMP FIREWALL!', '#22d3ee', 1.05);
+              } else {
+                // Neural Rail-Snipe Twin Burst
+                sound.playWizardBolt();
+                const leadX = p.x + p.vx * 0.18;
+                const aim = Math.atan2((p.y - 30) - (enemy.y - 34), leadX - enemy.x);
+                for (const off of [-0.08, 0, 0.08]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 34,
+                    vx: Math.cos(aim + off) * 465,
+                    vy: Math.sin(aim + off) * 465,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'rail_beam',
+                    color: '#ec4899',
+                    color2: '#22d3ee',
+                    element: 'arcane',
+                  });
+                }
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.25 : 1.6) / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 230;
+            const clampedX = Math.max(bossStart + 110, Math.min(this.currentStage.worldWidth - 110, targetX));
+            enemy.x += Math.sign(clampedX - enemy.x) * Math.min(Math.abs(clampedX - enemy.x), (enemy.enraged ? 185 : 145) * dt);
+            if (enemy.attackCooldown <= 0) {
+              const roll = Math.random();
+              if (roll < 0.38) {
+                startTelegraph('glitch_blink', enemy.enraged ? 0.4 : 0.52);
+              } else if (roll < 0.72) {
+                startTelegraph('firewall_emp', enemy.enraged ? 0.46 : 0.58);
+              } else {
+                startTelegraph('rail_snipe', enemy.enraged ? 0.42 : 0.54);
+              }
+            }
+          }
+          break;
+        }
+
+        case 'boss_cyber_warden': {
+          // STAGE 4 BOSS: Director Vex · Foundry Overseer (Hovering Quad-Servo Plasma Welder, Arc-Nova & Laser Grid!)
+          if (!enemy.alerted) {
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.1) * 18;
+            break;
+          }
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.55) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(12, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 46, 36, '#38bdf8', '#facc15', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 112, 'FACTORY PROTOCOL!', '#38bdf8', 1.3);
+            this.spawnBossMinion('spider_bot', enemy.x + enemy.facing * 125, this.currentStage.floorY);
+            this.spawnBossMinion('corp_enforcer', enemy.x - enemy.facing * 135, this.currentStage.floorY);
+            sound.playBossIntro();
+          }
+          const hoverY = this.currentStage.floorY - 175 + Math.sin(enemy.animTime * 2.5) * 26;
+          enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.6);
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'plasma_sweep') {
+                sound.playWizardBolt();
+                const aim = Math.atan2((p.y - 32) - (enemy.y - 44), p.x - enemy.x);
+                const fan = enemy.enraged ? [-0.36, -0.22, -0.08, 0.08, 0.22, 0.36] : [-0.26, -0.09, 0.09, 0.26];
+                for (const a of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 44,
+                    vx: Math.cos(aim + a) * 410,
+                    vy: Math.sin(aim + a) * 410,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.1,
+                    rotation: aim + a,
+                    kind: 'rail_beam',
+                    color: '#22d3ee',
+                    color2: '#facc15',
+                    element: 'arcane',
+                  });
+                }
+              } else if (enemy.pendingAttackKind === 'arc_nova') {
+                sound.playHammerBoom();
+                const bolts = enemy.enraged ? 12 : 8;
+                for (let b = 0; b < bolts; b++) {
+                  const ang = (b / bolts) * Math.PI * 2 + enemy.animTime * 0.4;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(ang) * (enemy.enraged ? 315 : 275),
+                    vy: Math.sin(ang) * (enemy.enraged ? 315 : 275),
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: ang,
+                    kind: 'storm_arc',
+                    color: b % 2 === 0 ? '#22d3ee' : '#f43f5e',
+                    element: 'arcane',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 44,
+                  radius: 16,
+                  maxRadius: 145,
+                  color: '#22d3ee',
+                  life: 0.3,
+                  maxLife: 0.3,
+                });
+              } else {
+                // Foundry Assembly Laser Grid
+                sound.playFireball();
+                const pillars = enemy.enraged ? 5 : 4;
+                const arenaSpan = this.currentStage.worldWidth - bossStart - 220;
+                const step = arenaSpan / Math.max(1, pillars - 1);
+                for (let k = 0; k < pillars; k++) {
+                  const px = bossStart + 110 + k * step + (Math.random() - 0.5) * 32;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 250,
+                    warnTimer: enemy.enraged ? 0.62 : 0.74,
+                    maxWarn: enemy.enraged ? 0.62 : 0.74,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.spawnDamageNumber(enemy.x, enemy.y - 98, 'LASER ASSEMBLY GRID!', '#facc15', 1.1);
+              }
+              enemy.attackCooldown = (enemy.enraged ? 1.32 : 1.68) / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const centerX = (bossStart + this.currentStage.worldWidth) * 0.5 + Math.sin(enemy.animTime * 1.1) * 240;
+            enemy.x += Math.sign(centerX - enemy.x) * Math.min(Math.abs(centerX - enemy.x), (enemy.enraged ? 155 : 120) * dt);
+            if (enemy.attackCooldown <= 0) {
+              const roll = Math.random();
+              if (roll < 0.36) {
+                startTelegraph('plasma_sweep', enemy.enraged ? 0.44 : 0.56);
+              } else if (roll < 0.7) {
+                startTelegraph('arc_nova', enemy.enraged ? 0.48 : 0.6);
+              } else {
+                startTelegraph('laser_grid', enemy.enraged ? 0.48 : 0.6);
+              }
+            }
+          }
+          break;
+        }
+
+        case 'boss_cyber_shogun': {
+          // STAGE 5 FINAL BIG BOSS: Chairman Zero · Synth-Shogun CEO (3-Phase Neo-Tokyo Sky-Penthouse Climax!)
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          const shogunPhase3 = enemy.hp <= enemy.maxHp * 0.36;
+          if (!enemy.enraged && enemy.hp <= enemy.maxHp * 0.65) {
+            enemy.enraged = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.08);
+            this.triggerShake(13, 0.32);
+            this.spawnSparkles(enemy.x, enemy.y - 64, 40, '#22d3ee', '#f43f5e', 1.7);
+            this.spawnDamageNumber(enemy.x, enemy.y - 135, 'CORPORATE OVERCLOCK!', '#22d3ee', 1.32);
+            this.spawnBossMinion('cyber_ronin', enemy.x + enemy.facing * 130, this.currentStage.floorY);
+            this.spawnBossMinion('holo_sniper', enemy.x - enemy.facing * 145, this.currentStage.floorY - 215);
+            sound.playBossIntro();
+          }
+          if (shogunPhase3 && !enemy.mirrorSplitDone) {
+            enemy.mirrorSplitDone = true;
+            this.hitstopTimer = Math.max(this.hitstopTimer, 0.11);
+            this.triggerShake(17, 0.4);
+            this.spawnSparkles(enemy.x, enemy.y - 70, 56, '#f43f5e', '#facc15', 2.0);
+            this.spawnDamageNumber(enemy.x, enemy.y - 150, 'PROTOCOL: ZERO JUSTICE!', '#facc15', 1.45);
+            this.spawnBossMinion('spider_bot', enemy.x + enemy.facing * 115, this.currentStage.floorY);
+            this.spawnBossMinion('spider_bot', enemy.x - enemy.facing * 115, this.currentStage.floorY);
+            sound.playBossIntro();
+          }
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * (shogunPhase3 ? 620 : enemy.enraged ? 540 : 460);
+            if (Math.random() < 0.65) {
+              this.spawnSparkles(enemy.x, enemy.y - 42, 4, '#f43f5e', '#22d3ee', 0.95);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'iaijutsu_blink') {
+                // Hyper-Speed Neon Blink-Slash across or behind player + Plasma Katana Wave!
+                this.spawnSparkles(enemy.x, enemy.y - 56, 30, '#22d3ee', '#f43f5e', 1.45);
+                const leftX = bossStart + 165;
+                const rightX = this.currentStage.worldWidth - 165;
+                const behindX = Math.max(leftX, Math.min(rightX, p.x - p.facing * 205));
+                enemy.x = shogunPhase3
+                  ? behindX
+                  : Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX)
+                    ? rightX
+                    : leftX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                enemy.lungeTimer = shogunPhase3 ? 0.42 : 0.36;
+                sound.playKatanaSlash();
+                this.spawnSlashLine(enemy.x + enemy.facing * 36, enemy.y - 48, 0, 140, 7, '#f43f5e', '#22d3ee', 0.24);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 34,
+                  y: enemy.y - 46,
+                  vx: enemy.facing * (shogunPhase3 ? 470 : 395),
+                  vy: 0,
+                  radius: 18,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.0,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                  color: '#f43f5e',
+                  element: 'storm',
+                });
+              } else if (enemy.pendingAttackKind === 'plasma_fan') {
+                sound.playKatanaSlash();
+                const leadX = p.x + p.vx * 0.2;
+                const aim = Math.atan2((p.y - 36) - (enemy.y - 62), leadX - enemy.x);
+                const fan = shogunPhase3
+                  ? [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45]
+                  : enemy.enraged
+                    ? [-0.32, -0.16, 0, 0.16, 0.32]
+                    : [-0.24, 0, 0.24];
+                for (const a of fan) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 30,
+                    y: enemy.y - 62,
+                    vx: Math.cos(aim + a) * (shogunPhase3 ? 430 : 375),
+                    vy: Math.sin(aim + a) * (shogunPhase3 ? 430 : 375),
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: aim + a,
+                    kind: 'rail_beam',
+                    color: '#22d3ee',
+                    color2: '#f43f5e',
+                    element: 'storm',
+                  });
+                }
+              } else if (enemy.pendingAttackKind === 'orbital_lasers') {
+                sound.playFireball();
+                const pillars = shogunPhase3 ? 5 : enemy.enraged ? 4 : 3;
+                const leadCenter = p.x + p.vx * 0.25;
+                for (let k = 0; k < pillars; k++) {
+                  const px = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 90, leadCenter + (k - Math.floor(pillars / 2)) * 150)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 265,
+                    warnTimer: shogunPhase3 ? 0.56 : enemy.enraged ? 0.64 : 0.74,
+                    maxWarn: shogunPhase3 ? 0.56 : enemy.enraged ? 0.64 : 0.74,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.triggerShake(10, 0.25);
+                this.spawnDamageNumber(enemy.x, enemy.y - 134, 'ORBITAL STRIKE!', '#22d3ee', 1.15);
+              } else {
+                // Overclock Plasma Nova
+                sound.playHammerBoom();
+                const count = shogunPhase3 ? 12 : 8;
+                for (let b = 0; b < count; b++) {
+                  const ang = (b / count) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 62,
+                    vx: Math.cos(ang) * (shogunPhase3 ? 345 : 295),
+                    vy: Math.sin(ang) * (shogunPhase3 ? 345 : 295),
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: ang,
+                    kind: 'storm_arc',
+                    color: b % 2 === 0 ? '#f43f5e' : '#22d3ee',
+                    element: 'storm',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 58,
+                  radius: 18,
+                  maxRadius: 170,
+                  color: '#f43f5e',
+                  life: 0.34,
+                  maxLife: 0.34,
+                });
+              }
+              enemy.attackCooldown = (shogunPhase3 ? 0.96 : enemy.enraged ? 1.22 : 1.55) / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              const roll = Math.random();
+              if (roll < 0.34) {
+                startTelegraph('iaijutsu_blink', shogunPhase3 ? 0.34 : enemy.enraged ? 0.42 : 0.52);
+              } else if (roll < 0.62) {
+                startTelegraph('plasma_fan', shogunPhase3 ? 0.38 : enemy.enraged ? 0.46 : 0.56);
+              } else if (roll < 0.84) {
+                startTelegraph('orbital_lasers', shogunPhase3 ? 0.42 : enemy.enraged ? 0.5 : 0.6);
+              } else {
+                startTelegraph('overclock_nova', shogunPhase3 ? 0.42 : enemy.enraged ? 0.5 : 0.6);
+              }
+            } else {
+              enemy.vx = enemy.facing * (shogunPhase3 ? 175 : enemy.enraged ? 142 : 112) * enemyPace;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'cyber_turret': {
+          // Kuro-Tech Auto-Turret: Anchored rooftop gun emplacement firing predictive 3-shot laser salvos!
+          enemy.vx = 0;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const leadX = p.x + p.vx * 0.12;
+              const aim = Math.atan2((p.y - 28) - (enemy.y - 28), leadX - enemy.x);
+              for (const off of [-0.09, 0, 0.09]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 20,
+                  y: enemy.y - 28,
+                  vx: Math.cos(aim + off) * 430,
+                  vy: Math.sin(aim + off) * 430,
+                  radius: 6,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.9,
+                  rotation: aim + off,
+                  kind: 'rail_beam',
+                  color: '#f43f5e',
+                  color2: '#22d3ee',
+                  element: 'metal',
+                });
+              }
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 440 && enemy.attackCooldown <= 0) {
+              startTelegraph('turret_salvo', 0.58);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'drone_swarm': {
+          // CorpSec Hunter-Drone: Agile quad-rotor patrol drone diving across skyscraper gaps & firing twin stun-arcs!
+          const desiredY = enemy.alerted
+            ? Math.max(110, Math.min(this.currentStage.floorY - 95, p.y - 125 + Math.sin(enemy.animTime * 4.2) * 28))
+            : enemy.homeY + Math.sin(enemy.animTime * 3.0) * 26;
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const aim = Math.atan2((p.y - 28) - (enemy.y - 16), p.x - enemy.x);
+              for (const off of [-0.11, 0.11]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14,
+                  y: enemy.y - 16,
+                  vx: Math.cos(aim + off) * 355,
+                  vy: Math.sin(aim + off) * 355,
+                  radius: 6,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.65,
+                  rotation: aim + off,
+                  kind: 'storm_arc',
+                  color: '#38bdf8',
+                  element: 'arcane',
+                });
+              }
+              // Swift upward strafe after firing!
+              enemy.y = Math.max(100, enemy.y - 18);
+              enemy.attackCooldown = 1.75 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const moveDir = distX < 145 ? -enemy.facing : distX > 250 ? enemy.facing : 0;
+            enemy.x += moveDir * 155 * enemyPace * dt;
+            enemy.y += (desiredY - enemy.y) * Math.min(1, dt * 4.5);
+            if (distX < 390 && enemy.attackCooldown <= 0) {
+              startTelegraph('drone_burst', 0.44);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.9) * Math.min(125, enemy.patrolRadius);
+            enemy.y += (desiredY - enemy.y) * Math.min(1, dt * 3.5);
+          }
+          break;
+        }
+
+        case 'plasma_heavy': {
+          // Kuro-Corp Incinerator Mech: Lobs arcing incendiary plasma charges & fires wide close-range flame shockwaves!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'flame_wave') {
+                sound.playHammerBoom();
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 26,
+                  y: enemy.y - 32,
+                  radius: 12,
+                  maxRadius: 112,
+                  color: '#f97316',
+                  life: 0.28,
+                  maxLife: 0.28,
+                });
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 28,
+                  y: enemy.y - 32,
+                  vx: enemy.facing * 320,
+                  vy: 0,
+                  radius: 13,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.55,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                  color: '#f97316',
+                  element: 'fire',
+                });
+              } else {
+                sound.playFireball();
+                for (let b = 0; b < 2; b++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 44,
+                    vx: enemy.facing * (225 + b * 95),
+                    vy: -310 - b * 45,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#f97316',
+                    element: 'fire',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 185 && enemy.attackCooldown <= 0) {
+              startTelegraph('flame_wave', 0.58);
+            } else if (distX < 365 && enemy.attackCooldown <= 0) {
+              startTelegraph('plasma_lob', 0.62);
+            } else {
+              enemy.vx = enemy.facing * 64 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 52);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'net_runner': {
+          // Syndicate Phantom Hacker: Phase-blinks away when cornered & hacks EMP laser pillars beneath the hero!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'phase_escape') {
+                this.spawnSparkles(enemy.x, enemy.y - 30, 14, '#ec4899', '#22d3ee', 1.1);
+                const escapeX = Math.max(
+                  enemy.homeX - Math.max(120, enemy.patrolRadius),
+                  Math.min(enemy.homeX + Math.max(120, enemy.patrolRadius), enemy.x - enemy.facing * 155)
+                );
+                enemy.x = escapeX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 30, 14, '#22d3ee', '#ec4899', 1.1);
+                sound.playBackdash();
+                enemy.attackCooldown = 1.4 / pace;
+              } else {
+                // Hack EMP hex_pillar beneath player + throw neon data-shard!
+                sound.playWizardBolt();
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: p.x + p.vx * 0.22,
+                  y: p.y,
+                  width: 42,
+                  height: 190,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+                const aim = Math.atan2((p.y - 28) - (enemy.y - 30), p.x - enemy.x);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 30,
+                  vx: Math.cos(aim) * 370,
+                  vy: Math.sin(aim) * 370,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.7,
+                  rotation: aim,
+                  kind: 'thrown_dagger',
+                  color: '#ec4899',
+                  element: 'arcane',
+                });
+                enemy.attackCooldown = 2.25 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 125 && enemy.attackCooldown <= 0) {
+              startTelegraph('phase_escape', 0.26);
+            } else if (distX < 385 && enemy.attackCooldown <= 0) {
+              startTelegraph('emp_hack', 0.56);
+            } else if (distX > 290) {
+              enemy.vx = enemy.facing * 118 * enemyPace;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 75);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
@@ -16136,6 +21081,928 @@ export class GameEngine {
           break;
         }
 
+        case 'blood_acolyte': {
+          // Crimson Canticle-Priest: Chants predictive blood-sigil hex pillars + twin crimson bolts, shadow-steps away if cornered!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playWizardBolt();
+              const leadX = Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x + p.vx * 0.22));
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: leadX,
+                y: this.currentStage.floorY,
+                width: 48,
+                height: 150,
+                warnTimer: 0.62,
+                maxWarn: 0.62,
+                activeTimer: 0.4,
+                maxActive: 0.4,
+                damage: 1,
+                kind: 'hex_pillar',
+                hitPlayer: false,
+              });
+              const aim = Math.atan2(p.y - 30 - (enemy.y - 32), p.x - enemy.x);
+              for (const off of [-0.14, 0.14]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 32,
+                  vx: Math.cos(aim + off) * 320,
+                  vy: Math.sin(aim + off) * 320,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.1,
+                  rotation: aim + off,
+                  kind: 'arcane_bolt',
+                  color: '#f43f5e',
+                  color2: '#e5a93c',
+                  element: 'arcane',
+                });
+              }
+              this.spawnSparkles(enemy.x, enemy.y - 34, 10, '#f43f5e', '#fde047', 1.0);
+              enemy.attackCooldown = 2.35 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 92 && enemy.attackCooldown <= 0.35) {
+              // Crimson mist escape blink backward!
+              this.spawnSparkles(enemy.x, enemy.y - 26, 12, '#be123c', '#fda4af', 1.0);
+              sound.playBackdash();
+              enemy.x = Math.max(70, Math.min(this.currentStage.worldWidth - 70, enemy.x - enemy.facing * 155));
+              this.spawnSparkles(enemy.x, enemy.y - 26, 12, '#be123c', '#fda4af', 1.0);
+              enemy.attackCooldown = 1.15 / pace;
+            } else if (distX < 380 && enemy.attackCooldown <= 0) {
+              startTelegraph('hex', 0.58);
+            } else if (distX > 260) {
+              enemy.vx = enemy.facing * 58 * enemyPace;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 38);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'bell_automaton': {
+          // Clockwork Pendulum-Knight: Heavy armored automaton slamming toothed halberd shockwaves & charging forward!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 265 * enemyPace;
+            if (enemy.lungeTimer <= 0) enemy.vx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playHammerBoom();
+              this.triggerShake(6, 0.16);
+              enemy.lungeTimer = 0.24;
+              this.shockwaves.push({
+                x: enemy.x + enemy.facing * 18,
+                y: enemy.y - 12,
+                radius: 10,
+                maxRadius: 95,
+                color: '#f59e0b',
+                life: 0.28,
+                maxLife: 0.28,
+              });
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 24,
+                y: enemy.y - 18,
+                vx: enemy.facing * 315,
+                vy: 0,
+                radius: 11,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.7,
+                rotation: 0,
+                kind: 'crimson_wave',
+                color: '#f59e0b',
+                color2: '#fef08a',
+                element: 'metal',
+              });
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 250 && enemy.attackCooldown <= 0) {
+              startTelegraph('slam', 0.64);
+            } else {
+              enemy.vx = enemy.facing * 72 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 45);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'crimson_bride': {
+          // Nocturne Blood-Maiden: Shadow-blinks behind hero for rapid blood-claw lunge or leaps back tossing crimson needles!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.facing * 365 * enemyPace;
+            if (enemy.lungeTimer <= 0) enemy.vx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'blink') {
+                this.spawnSparkles(enemy.x, enemy.y - 28, 14, '#e11d48', '#fda4af', 1.0);
+                sound.playBackdash();
+                const flankDir = dx >= 0 ? 1 : -1;
+                const destX = Math.max(70, Math.min(this.currentStage.worldWidth - 70, p.x + flankDir * 82));
+                enemy.x = destX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                enemy.lungeTimer = 0.28;
+                this.spawnSparkles(enemy.x, enemy.y - 28, 14, '#e11d48', '#ffffff', 1.1);
+                enemy.attackCooldown = 1.9 / pace;
+              } else {
+                // Fan of 3 crimson blood-needles + backhop
+                sound.playBackdash();
+                const aim = Math.atan2(p.y - 30 - (enemy.y - 32), p.x - enemy.x);
+                for (const off of [-0.18, 0, 0.18]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 14,
+                    y: enemy.y - 32,
+                    vx: Math.cos(aim + off) * 380,
+                    vy: Math.sin(aim + off) * 380,
+                    radius: 6,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.8,
+                    rotation: aim + off,
+                    kind: 'thrown_dagger',
+                    color: '#f43f5e',
+                    color2: '#fecdd3',
+                    element: 'blood',
+                  });
+                }
+                enemy.vx = -enemy.facing * 155;
+                enemy.vy = -210;
+                enemy.onGround = false;
+                enemy.attackCooldown = 1.95 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX > 135 && distX < 340 && enemy.attackCooldown <= 0) {
+              startTelegraph('blink', 0.44);
+            } else if (distX <= 155 && enemy.attackCooldown <= 0) {
+              startTelegraph('lunge', 0.42);
+            } else {
+              enemy.vx = enemy.facing * 108 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 64);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'stone_sentinel': {
+          // Weeping Belfry Gargoyle: Hovering cathedral ambush sentinel swooping from high rafters & launching obsidian shards!
+          const desiredY = enemy.alerted
+            ? Math.max(115, Math.min(this.currentStage.floorY - 95, p.y - 135 + Math.sin(enemy.animTime * 3.6) * 26))
+            : enemy.homeY + Math.sin(enemy.animTime * 2.6) * 22;
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x += enemy.chargeVx * dt;
+            enemy.y += enemy.chargeVy * dt;
+            enemy.y = Math.max(95, Math.min(this.currentStage.floorY - 12, enemy.y));
+            if (enemy.lungeTimer <= 0) {
+              enemy.chargeVx = 0;
+              enemy.chargeVy = 0;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'dive') {
+                sound.playBackdash();
+                const a = Math.atan2(p.y - 26 - (enemy.y - 22), p.x - enemy.x);
+                enemy.chargeVx = Math.cos(a) * 390;
+                enemy.chargeVy = Math.sin(a) * 390;
+                enemy.lungeTimer = 0.42;
+              } else {
+                sound.playWizardBolt();
+                const aim = Math.atan2(p.y - 28 - (enemy.y - 24), p.x - enemy.x);
+                for (const off of [-0.14, 0.14]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 24,
+                    vx: Math.cos(aim + off) * 355,
+                    vy: Math.sin(aim + off) * 355,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'stone_shard',
+                    color: '#9ca3af',
+                    color2: '#f43f5e',
+                    element: 'earth',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.1 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 150;
+            enemy.vx = Math.max(-165, Math.min(165, (targetX - enemy.x) * 1.45));
+            enemy.vy = Math.max(-140, Math.min(140, (desiredY - enemy.y) * 2.1));
+            enemy.x = Math.max(50, Math.min(this.currentStage.worldWidth - 50, enemy.x + enemy.vx * dt));
+            enemy.y = Math.max(95, Math.min(this.currentStage.floorY - 22, enemy.y + enemy.vy * dt));
+            if (distX < 340 && enemy.attackCooldown <= 0) {
+              if (Math.random() < 0.55) {
+                const a = Math.atan2(p.y - 26 - (enemy.y - 22), p.x - enemy.x);
+                enemy.chargeVx = Math.cos(a) * 390;
+                enemy.chargeVy = Math.sin(a) * 390;
+                startTelegraph('dive', 0.54);
+              } else {
+                startTelegraph('shards', 0.52);
+              }
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.4) * Math.min(enemy.patrolRadius, 110);
+            enemy.y = desiredY;
+            enemy.facing = Math.cos(enemy.animTime * 1.4) >= 0 ? 1 : -1;
+          }
+          break;
+        }
+
+        case 'plague_censer': {
+          // Plague Censer-Monk: Swings chained brass plague censer releasing necrotic jade-violet clouds & predictive grave-miasma pillars!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (enemy.lungeTimer <= 0) enemy.chargeVx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'censer_arc') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * 240;
+                enemy.lungeTimer = 0.24;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 24,
+                  vx: enemy.facing * 290,
+                  vy: 0,
+                  radius: 11,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.45,
+                  rotation: enemy.facing === 1 ? 0 : Math.PI,
+                  kind: 'banshee_wail',
+                  color: '#34d399',
+                  color2: '#a855f7',
+                  element: 'venom',
+                });
+              } else {
+                sound.playWizardBolt();
+                const leadX = Math.max(70, Math.min(this.currentStage.worldWidth - 70, p.x + p.vx * 0.2));
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: leadX,
+                  y: this.currentStage.floorY,
+                  width: 54,
+                  height: 145,
+                  warnTimer: 0.65,
+                  maxWarn: 0.65,
+                  activeTimer: 0.45,
+                  maxActive: 0.45,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+                const aim = Math.atan2(p.y - 28 - (enemy.y - 30), p.x - enemy.x);
+                for (const off of [-0.15, 0.15]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 18,
+                    y: enemy.y - 30,
+                    vx: Math.cos(aim + off) * 265,
+                    vy: Math.sin(aim + off) * 265,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'banshee_wail',
+                    color: '#34d399',
+                    color2: '#2dd4bf',
+                    element: 'venom',
+                  });
+                }
+              }
+              this.spawnSparkles(enemy.x + enemy.facing * 14, enemy.y - 28, 10, '#34d399', '#c084fc', 1.0);
+              enemy.attackCooldown = 2.25 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 115 && enemy.attackCooldown <= 0) {
+              startTelegraph('censer_arc', 0.44);
+            } else if (distX < 365 && enemy.attackCooldown <= 0) {
+              startTelegraph('plague_cloud', 0.58);
+            } else if (distX > 240) {
+              enemy.vx = enemy.facing * 64 * enemyPace;
+            } else if (distX < 130) {
+              enemy.vx = -enemy.facing * 52 * enemyPace;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 42);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'bone_colossus': {
+          // Ossuary Tomb-Juggernaut: Marches relentlessly behind a cracked granite tombstone, delivering earth-shattering bone shockwaves!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (enemy.lungeTimer <= 0) enemy.chargeVx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playHammerBoom();
+              this.triggerShake(7, 0.22);
+              enemy.chargeVx = enemy.facing * 260;
+              enemy.lungeTimer = 0.24;
+              // Dual ground-hugging ossuary tombstone shockwaves!
+              for (const dir of [-1, 1] as const) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 22,
+                  y: enemy.y - 12,
+                  vx: dir * (dir === enemy.facing ? 315 : 210),
+                  vy: 0,
+                  radius: 11,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.35,
+                  rotation: dir === 1 ? 0 : Math.PI,
+                  kind: 'shockwave',
+                  color: '#c084fc',
+                  color2: '#2dd4bf',
+                  element: 'earth',
+                });
+              }
+              this.shockwaves.push({
+                x: enemy.x + enemy.facing * 22,
+                y: enemy.y - 4,
+                radius: 12,
+                maxRadius: 96,
+                color: '#a855f7',
+                life: 0.28,
+                maxLife: 0.28,
+              });
+              enemy.attackCooldown = 2.4 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 185 && Math.abs(dy) < 95 && enemy.attackCooldown <= 0) {
+              startTelegraph('tomb_slam', 0.62);
+            } else {
+              enemy.vx = enemy.facing * 56 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 36);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'lantern_reaper': {
+          // Lantern Psychopomp: Hovering scythe-bearing spectral ferryman that swoop-reaps & flares 3-way soul-lantern wails!
+          const desiredY = enemy.alerted
+            ? Math.max(115, Math.min(this.currentStage.floorY - 95, p.y - 125 + Math.sin(enemy.animTime * 3.4) * 24))
+            : enemy.homeY + Math.sin(enemy.animTime * 2.4) * 20;
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x += enemy.chargeVx * dt;
+            enemy.y += enemy.chargeVy * dt;
+            enemy.y = Math.max(95, Math.min(this.currentStage.floorY - 12, enemy.y));
+            if (enemy.lungeTimer <= 0) {
+              enemy.chargeVx = 0;
+              enemy.chargeVy = 0;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'scythe_swoop') {
+                sound.playSwordSlash();
+                const a = Math.atan2(p.y - 24 - (enemy.y - 24), p.x - enemy.x);
+                enemy.chargeVx = Math.cos(a) * 385;
+                enemy.chargeVy = Math.sin(a) * 385;
+                enemy.lungeTimer = 0.4;
+              } else {
+                sound.playWizardBolt();
+                const aim = Math.atan2(p.y - 28 - (enemy.y - 26), p.x - enemy.x);
+                for (const off of [-0.22, 0, 0.22]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 18,
+                    y: enemy.y - 26,
+                    vx: Math.cos(aim + off) * 315,
+                    vy: Math.sin(aim + off) * 315,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: aim + off,
+                    kind: 'banshee_wail',
+                    color: '#2dd4bf',
+                    color2: '#c084fc',
+                    element: 'shadow',
+                  });
+                }
+                this.spawnSparkles(enemy.x + enemy.facing * 20, enemy.y - 26, 12, '#2dd4bf', '#c084fc', 1.1);
+              }
+              enemy.attackCooldown = 2.2 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 165;
+            enemy.vx = Math.max(-155, Math.min(155, (targetX - enemy.x) * 1.4));
+            enemy.vy = Math.max(-135, Math.min(135, (desiredY - enemy.y) * 2.0));
+            enemy.x = Math.max(50, Math.min(this.currentStage.worldWidth - 50, enemy.x + enemy.vx * dt));
+            enemy.y = Math.max(95, Math.min(this.currentStage.floorY - 22, enemy.y + enemy.vy * dt));
+            if (distX < 360 && enemy.attackCooldown <= 0) {
+              if (distX < 210 && Math.random() < 0.5) {
+                startTelegraph('scythe_swoop', 0.48);
+              } else {
+                startTelegraph('lantern_flare', 0.56);
+              }
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.35) * Math.min(enemy.patrolRadius, 115);
+            enemy.y = desiredY;
+            enemy.facing = Math.cos(enemy.animTime * 1.35) >= 0 ? 1 : -1;
+          }
+          break;
+        }
+
+        case 'tomb_crawler': {
+          // Shroud Tomb-Crawler: Low-profile feral coffin-ghoul that sprints fast and springs into an ambush aerial claw-pounce!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (enemy.lungeTimer <= 0) enemy.chargeVx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playBackdash();
+              enemy.chargeVx = enemy.facing * 395;
+              enemy.vy = -370;
+              enemy.onGround = false;
+              enemy.lungeTimer = 0.38;
+              this.spawnSparkles(enemy.x, enemy.y - 16, 8, '#5eead4', '#94a3b8', 0.9);
+              enemy.attackCooldown = 1.65 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 210 && Math.abs(dy) < 120 && enemy.onGround && enemy.attackCooldown <= 0) {
+              startTelegraph('pounce', 0.36);
+            } else {
+              enemy.vx = enemy.facing * 124 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 76);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'magma_hound': {
+          // Magma Hellhound: Fast volcanic predator that telegraphs a blazing ember-pounce leaving trailing cinders!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 22) {
+              this.particles.push({
+                x: enemy.x,
+                y: enemy.y - 12,
+                vx: -enemy.facing * (35 + Math.random() * 45),
+                vy: -25 - Math.random() * 45,
+                size: 3.2,
+                color: Math.random() < 0.45 ? '#fef08a' : '#f97316',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'ember',
+                rotation: 0,
+              });
+            }
+            if (enemy.lungeTimer <= 0) enemy.chargeVx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playBackdash();
+              enemy.chargeVx = enemy.facing * 430;
+              enemy.vy = -340;
+              enemy.onGround = false;
+              enemy.lungeTimer = 0.4;
+              this.spawnSparkles(enemy.x, enemy.y - 14, 10, '#fb923c', '#fef08a', 0.95);
+              enemy.attackCooldown = 1.65 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 235 && Math.abs(dy) < 120 && enemy.onGround && enemy.attackCooldown <= 0) {
+              startTelegraph('pounce', 0.38);
+            } else {
+              enemy.vx = enemy.facing * 134 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 84);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'forge_smith': {
+          // Infernal Forge-Smith: Heavy brass-aproned demon smith slamming its crucible warhammer to launch twin lava shockwaves!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (enemy.lungeTimer <= 0) enemy.chargeVx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playHammerBoom();
+              this.triggerShake(6, 0.2);
+              this.shockwaves.push({
+                x: enemy.x + enemy.facing * 18,
+                y: enemy.y - 8,
+                radius: 10,
+                maxRadius: 112,
+                color: '#f97316',
+                life: 0.28,
+                maxLife: 0.28,
+              });
+              for (const dir of [-1, 1] as const) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + dir * 20,
+                  y: enemy.y - 16,
+                  vx: dir * 270,
+                  vy: 0,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.5,
+                  rotation: 0,
+                  kind: 'shockwave',
+                  color: '#fb923c',
+                });
+              }
+              this.spawnSparkles(enemy.x + enemy.facing * 16, enemy.y - 10, 14, '#fb923c', '#fef08a', 1.05);
+              enemy.lungeTimer = 0.22;
+              enemy.chargeVx = enemy.facing * 120;
+              enemy.attackCooldown = 2.25 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 200 && Math.abs(dy) < 120 && enemy.attackCooldown <= 0) {
+              startTelegraph('slam', 0.56);
+            } else {
+              enemy.vx = enemy.facing * 72 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 52);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'cinder_seraph': {
+          // Cinder Seraph: Swooping blazing bronze seraph unleashing 3-way Ember Feather Volleys from overhead!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.88;
+            enemy.vy *= 0.88;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              const baseAng = Math.atan2(dy - 14, dx);
+              for (const spread of [-0.24, 0, 0.24]) {
+                const a = baseAng + spread;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14,
+                  y: enemy.y - 30,
+                  vx: Math.cos(a) * 265,
+                  vy: Math.sin(a) * 265,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.3,
+                  rotation: a,
+                  kind: 'fireball',
+                  color: '#fb923c',
+                });
+              }
+              this.spawnSparkles(enemy.x, enemy.y - 30, 12, '#fef08a', '#f97316', 1.0);
+              enemy.attackCooldown = 2.45 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 165;
+            const targetY = p.y - 140 + Math.sin(this.time * 3.1 + enemy.id) * 28;
+            enemy.vx = Math.max(-135, Math.min(135, (targetX - enemy.x) * 2.2)) * enemyPace;
+            enemy.vy = Math.max(-105, Math.min(105, (targetY - enemy.y) * 2.1));
+            if (Math.hypot(dx, dy) < 365 && enemy.attackCooldown <= 0) {
+              startTelegraph('fireball', 0.48);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.45 + enemy.id) * 58;
+            enemy.vy = Math.sin(this.time * 2.4 + enemy.id) * 28;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(30, Math.min(this.currentStage.worldWidth - 30, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(150, Math.min(this.currentStage.floorY - 45, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'slag_golem': {
+          // Crucible Slag-Golem: Walking blast-furnace juggernaut lobbing arcing molten slag globs or unleashing a close-range furnace quake!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'slam') {
+                sound.playHammerBoom();
+                this.triggerShake(7, 0.22);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 10,
+                  radius: 12,
+                  maxRadius: 132,
+                  color: '#ef4444',
+                  life: 0.3,
+                  maxLife: 0.3,
+                });
+                for (const dir of [-1, 1] as const) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 20,
+                    y: enemy.y - 16,
+                    vx: dir * 255,
+                    vy: 0,
+                    radius: 11,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.45,
+                    rotation: 0,
+                    kind: 'shockwave',
+                    color: '#f97316',
+                  });
+                }
+              } else {
+                sound.playFireball();
+                const lobVx = Math.max(-290, Math.min(290, dx * 0.92));
+                for (const vyOff of [-285, -355]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 18,
+                    y: enemy.y - 40,
+                    vx: lobVx * (vyOff < -310 ? 0.78 : 1.05),
+                    vy: vyOff,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'lava_orb',
+                    color: '#fb923c',
+                  });
+                }
+              }
+              this.spawnSparkles(enemy.x, enemy.y - 36, 14, '#f97316', '#fde047', 1.1);
+              enemy.attackCooldown = 2.45 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 135 && Math.abs(dy) < 105 && enemy.attackCooldown <= 0) {
+              startTelegraph('slam', 0.58);
+            } else if (distX < 330 && enemy.attackCooldown <= 0) {
+              startTelegraph('lava', 0.54);
+            } else {
+              enemy.vx = enemy.facing * 56 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 44);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'frost_reaper': {
+          // Rime Scythe-Wraith: Hovering winter specter drifting gracefully above the player and hurling twin crescent frost-scythe arcs!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.88;
+            enemy.vy *= 0.88;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              const baseAng = Math.atan2(dy - 14, dx);
+              for (const spread of [-0.15, 0.15]) {
+                const a = baseAng + spread;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 32,
+                  vx: Math.cos(a) * 285,
+                  vy: Math.sin(a) * 285,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.2,
+                  rotation: a,
+                  kind: 'arcane_bolt',
+                  color: '#7dd3fc',
+                });
+              }
+              this.spawnSparkles(enemy.x + enemy.facing * 16, enemy.y - 32, 12, '#e0f2fe', '#38bdf8', 1.05);
+              enemy.attackCooldown = 2.35 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 175;
+            const targetY = p.y - 115 + Math.sin(this.time * 2.8 + enemy.id) * 26;
+            enemy.vx = Math.max(-135, Math.min(135, (targetX - enemy.x) * 2.0)) * enemyPace;
+            enemy.vy = Math.max(-100, Math.min(100, (targetY - enemy.y) * 2.0));
+            if (Math.hypot(dx, dy) < 360 && enemy.attackCooldown <= 0) {
+              startTelegraph('slash', 0.48);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.3 + enemy.id) * 56;
+            enemy.vy = Math.sin(this.time * 2.1 + enemy.id) * 26;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(30, Math.min(this.currentStage.worldWidth - 30, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(150, Math.min(this.currentStage.floorY - 45, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'ice_lancer': {
+          // Citadel Frost-Lancer: Ornate gothic knight that telegraphs a swift frost-glide lance thrust firing a glacial ground shockwave!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playBackdash();
+              enemy.lungeTimer = 0.34;
+              enemy.chargeVx = enemy.facing * 365;
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 26,
+                y: enemy.y - 24,
+                vx: enemy.facing * 310,
+                vy: 0,
+                radius: 9,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.45,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#7dd3fc',
+              });
+              this.spawnSparkles(enemy.x + enemy.facing * 22, enemy.y - 28, 12, '#e0f2fe', '#38bdf8', 1.0);
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 250 && Math.abs(dy) < 105 && enemy.attackCooldown <= 0) {
+              startTelegraph('charge', 0.46);
+            } else {
+              enemy.vx = enemy.facing * 88 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 58);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'crystal_gargoyle': {
+          // Glacial Spire-Gargoyle: Winged crystalline cathedral gargoyle swooping overhead to unleash a 3-way frozen shard fan!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.86;
+            enemy.vy *= 0.86;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              const baseAng = Math.atan2(dy - 10, dx);
+              for (const spread of [-0.26, 0, 0.26]) {
+                const a = baseAng + spread;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14,
+                  y: enemy.y - 28,
+                  vx: Math.cos(a) * 265,
+                  vy: Math.sin(a) * 265,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.25,
+                  rotation: a,
+                  kind: 'stone_shard',
+                  color: '#bae6fd',
+                });
+              }
+              this.spawnSparkles(enemy.x, enemy.y - 28, 12, '#e0f2fe', '#38bdf8', 1.05);
+              enemy.attackCooldown = 2.45 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 155;
+            const targetY = p.y - 148 + Math.sin(this.time * 3.4 + enemy.id) * 24;
+            enemy.vx = Math.max(-145, Math.min(145, (targetX - enemy.x) * 2.2)) * enemyPace;
+            enemy.vy = Math.max(-110, Math.min(110, (targetY - enemy.y) * 2.2));
+            if (Math.hypot(dx, dy) < 365 && enemy.attackCooldown <= 0) {
+              startTelegraph('barrage', 0.48);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.55 + enemy.id) * 62;
+            enemy.vy = Math.sin(this.time * 2.5 + enemy.id) * 26;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(30, Math.min(this.currentStage.worldWidth - 30, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(150, Math.min(this.currentStage.floorY - 45, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'snow_warg': {
+          // Tundra Frost-Warg: Fast winter direwolf sprinting across frozen decks and leaping in a glacial fang-pounce!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.82;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playBackdash();
+              enemy.lungeTimer = 0.42;
+              enemy.chargeVx = enemy.facing * 380;
+              if (enemy.onGround) {
+                enemy.vy = -410;
+                enemy.onGround = false;
+              }
+              this.spawnSparkles(enemy.x, enemy.y - 16, 10, '#e0f2fe', '#7dd3fc', 0.95);
+              enemy.attackCooldown = 1.85 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 235 && Math.abs(dy) < 120 && enemy.attackCooldown <= 0) {
+              startTelegraph('pounce', 0.36);
+            } else {
+              enemy.vx = enemy.facing * 145 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 82);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
         case 'boss_dwarf_king': {
           // THANE BORIN · THE GILDED HOLLOW — 3-Move Subterranean Boss (Amethyst Maul Slam, Crystal Volley, Gilded Charge)!
           if (enemy.isBigBoss && enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
@@ -16513,6 +22380,144 @@ export class GameEngine {
         }
         if (hitArenaTarget) {
           this.spawnSparkles(proj.x, proj.y, 10, proj.color ?? '#fde047', '#ffffff', 0.9);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      // Dota-like PvP Siege projectile hits (Blue vs Red creeps, bots, neutrals/Big Boss, towers, crystal & player)
+      if (this.moba?.active && !this.moba.winnerTeam) {
+        const projTeam: MobaTeam = proj.mobaTeam ?? (proj.fromEnemy ? 'red' : 'blue');
+        const enemyTeam: MobaTeam = projTeam === 'blue' ? 'red' : 'blue';
+        const fromLocalPlayer = projTeam === 'blue' && !proj.arenaOwnerId && !proj.fromEnemy;
+        const attackerId = fromLocalPlayer ? 'local' : proj.arenaOwnerId ?? null;
+        let hitMoba = false;
+
+        // 1. Hit enemy creeps
+        for (const creep of this.moba.creeps) {
+          if (creep.dead || creep.team !== enemyTeam) continue;
+          const cRect: Rect = { x: creep.x - creep.w * 0.5, y: creep.y - creep.h, w: creep.w, h: creep.h };
+          if (rectsOverlap(projRect, cRect)) {
+            this.damageMobaCreep(creep, Math.max(1, Math.round(proj.damage)), fromLocalPlayer);
+            hitMoba = true;
+            break;
+          }
+        }
+        // 2. Hit Neutral Jungle Monsters, Mini-Bosses & World Big Boss
+        if (!hitMoba && (fromLocalPlayer || proj.arenaOwnerId)) {
+          for (const monster of this.moba.neutrals) {
+            if (monster.dead) continue;
+            const mRect: Rect = {
+              x: monster.x - monster.w * 0.5,
+              y: monster.y - monster.h,
+              w: monster.w,
+              h: monster.h,
+            };
+            if (rectsOverlap(projRect, mRect)) {
+              this.damageMobaNeutral(monster, Math.max(1, Math.round(proj.damage)), fromLocalPlayer, projTeam, tuning);
+              hitMoba = true;
+              break;
+            }
+          }
+        }
+        // 3. Hit enemy bot heroes (triggers Tower Aggro if close to an enemy tower!)
+        if (!hitMoba) {
+          for (const f of this.partyFighters) {
+            if (!f.alive || f.team !== enemyTeam) continue;
+            const fRect = this.getPartyFighterRect(f, tuning.playerScale);
+            if (rectsOverlap(projRect, fRect)) {
+              const dmg = Math.max(1, Math.min(4, Math.ceil(proj.damage * 0.55)));
+              if (attackerId) {
+                const ax = fromLocalPlayer ? this.player.x : proj.x;
+                const ay = fromLocalPlayer ? this.player.y : proj.y;
+                this.triggerMobaTowerAggro(attackerId, projTeam, f.x, f.y, ax, ay);
+              }
+              this.damageMobaBot(f, dmg, proj.x, fromLocalPlayer, tuning);
+              hitMoba = true;
+              break;
+            }
+          }
+        }
+        // 4. Red projectiles hit local Blue player (triggers Blue Tower Aggro if from a Red hero!)
+        if (!hitMoba && projTeam === 'red' && this.moba.playerRespawnTimer <= 0 && this.player.hp > 0) {
+          if (rectsOverlap(projRect, pRect)) {
+            if (proj.arenaOwnerId) {
+              this.triggerMobaTowerAggro(proj.arenaOwnerId, 'red', this.player.x, this.player.y, proj.x, proj.y);
+            }
+            this.damagePlayer(Math.max(1, Math.min(3, Math.round(proj.damage))), proj.x, false, tuning);
+            hitMoba = true;
+          }
+        }
+        // 5. Hit vulnerable enemy Towers & Main Crystal
+        if (!hitMoba) {
+          for (const s of this.moba.structures) {
+            if (s.destroyed || s.team !== enemyTeam) continue;
+            const sRect: Rect = { x: s.x - s.w * 0.55, y: s.y - s.h, w: s.w * 1.1, h: s.h };
+            if (rectsOverlap(projRect, sRect)) {
+              this.damageMobaStructure(s, Math.max(1, Math.round(proj.damage)), fromLocalPlayer);
+              hitMoba = true;
+              break;
+            }
+          }
+        }
+        if (hitMoba) {
+          this.spawnSparkles(proj.x, proj.y, 9, proj.color ?? (projTeam === 'blue' ? '#38bdf8' : '#f43f5e'), '#ffffff', 0.85);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      // Enfo's Team Survival projectile hits (Twin mirrored arenas separated by Arcane Rift at ENFO_RIFT_X)
+      if (this.enfo?.active && !this.enfo.winnerTeam) {
+        // Projectiles cannot cross the central Arcane Rift Barrier
+        if (Math.abs(proj.x - ENFO_RIFT_X) < 18) {
+          this.spawnSparkles(proj.x, proj.y, 6, '#a855f7', '#e9d5ff', 0.7);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+        const laneTeam: MobaTeam = proj.x < ENFO_RIFT_X ? 'blue' : 'red';
+        const fromLocalPlayer = !proj.fromEnemy && !proj.arenaOwnerId && laneTeam === 'blue';
+        let hitEnfo = false;
+
+        if (!proj.fromEnemy) {
+          // Hero / Bot projectile hitting monsters in their own lane!
+          for (const m of this.enfo.monsters) {
+            if (m.dead || m.laneTeam !== laneTeam) continue;
+            const mRect: Rect = { x: m.x - m.w * 0.5, y: m.y - m.h, w: m.w, h: m.h };
+            if (rectsOverlap(projRect, mRect)) {
+              const spellBoost = fromLocalPlayer ? 1 + this.enfo.spellPowerBonus * 0.12 : 1;
+              const blindPenalty =
+                (laneTeam === 'blue' && this.enfo.blueBlindTimer > 0) ||
+                (laneTeam === 'red' && this.enfo.redBlindTimer > 0)
+                  ? 0.75
+                  : 1.0;
+              const dmg = Math.max(1, Math.round(proj.damage * spellBoost * blindPenalty));
+              this.damageEnfoMonster(m, dmg, fromLocalPlayer, laneTeam, tuning);
+              hitEnfo = true;
+              break;
+            }
+          }
+        } else {
+          // Monster ranged projectile hitting local player or bots in that lane!
+          if (laneTeam === 'blue' && this.enfo.playerRespawnTimer <= 0 && this.player.hp > 0 && rectsOverlap(projRect, pRect)) {
+            this.damagePlayer(Math.max(1, Math.round(proj.damage)), proj.x, false, tuning);
+            hitEnfo = true;
+          }
+          if (!hitEnfo) {
+            for (const f of this.partyFighters) {
+              if (!f.alive || (f.team ?? 'red') !== laneTeam) continue;
+              const fRect = this.getPartyFighterRect(f, tuning.playerScale);
+              if (rectsOverlap(projRect, fRect)) {
+                this.damageEnfoBot(f, Math.max(1, Math.round(proj.damage)), proj.x, tuning);
+                hitEnfo = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if (hitEnfo) {
+          this.spawnSparkles(proj.x, proj.y, 8, proj.color ?? '#a855f7', '#ffffff', 0.85);
           this.projectiles.splice(i, 1);
           continue;
         }
@@ -16923,25 +22928,27 @@ export class GameEngine {
         continue;
       }
 
-      // ===== JUNKY THIEF: SCRAP JUNK THROW (Blinds 1.0s & scales up to 2.0x when moving slowly!) =====
+      // ===== JUNKY THIEF: WIDE-AREA SCRAP JUNK SCATTER (Blinds 1.0s & scales up to 2.0x when moving slowly!) =====
       if (proj.kind === 'junk_throw') {
+        const hitList = proj.hitIds ?? (proj.hitIds = []);
         let hitFoe: Enemy | null = null;
         for (const enemy of this.enemies) {
-          if (enemy.dead) continue;
+          if (enemy.dead || hitList.includes(enemy.id)) continue;
           if (rectsOverlap(projRect, this.getEnemyRect(enemy, tuning.enemyScale))) {
             hitFoe = enemy;
             break;
           }
         }
         if (hitFoe) {
+          hitList.push(hitFoe.id);
           const mult = proj.speedBonusMult ?? 1.0;
           const wLv = proj.slotLevel ?? 1;
           const weaponFlat = this.getWeaponFlatBonus(wLv);
           const slowBonusDmg = Math.max(0, Math.round((mult - 1) * (2 + weaponFlat)));
           this.handlePlayerHitEnemy(hitFoe, tuning, 'weapon', wLv, {
             bonusDamage: slowBonusDmg,
-            kbX: 110,
-            stun: 0.28,
+            kbX: 115,
+            stun: 0.3,
             dirX: proj.vx >= 0 ? 1 : -1,
           });
           // Blind foe for 1.0s and drop non-boss alert so Junky Thief can slip back into stealth!
@@ -16960,7 +22967,7 @@ export class GameEngine {
           );
           this.projectiles.splice(i, 1);
         } else if (hitSolid) {
-          this.spawnSparkles(proj.x, proj.y, 7, '#a3e635', '#cbd5e1', 0.65);
+          this.spawnSparkles(proj.x, proj.y, 6, '#a3e635', '#cbd5e1', 0.6);
           this.projectiles.splice(i, 1);
         }
         continue;
@@ -17216,10 +23223,13 @@ export class GameEngine {
         return { primary: '#ff334b', secondary: '#ffd166' };
       case 'boss_goblin_chief':
       case 'boss_goblin_sapper':
-      case 'boss_goblin_shaman':
+      case 'boss_goblin_drillmaster':
+      case 'boss_goblin_warden':
       case 'boss_goblin_behemoth':
       case 'boss_goblin_warlord':
         return { primary: '#4ade80', secondary: '#fbbf24' };
+      case 'boss_goblin_shaman':
+        return { primary: '#ff334b', secondary: '#4ade80' };
       case 'boss_gravedigger':
       case 'boss_banshee':
       case 'boss_bone_reaver':
@@ -17232,6 +23242,13 @@ export class GameEngine {
       case 'boss_infernal_knight':
       case 'boss_forge_lord':
         return { primary: '#f97316', secondary: '#fef08a' };
+      case 'boss_cyber_enforcer':
+      case 'boss_cyber_mech':
+      case 'boss_cyber_hacker':
+      case 'boss_cyber_warden':
+        return { primary: '#22d3ee', secondary: '#ec4899' };
+      case 'boss_cyber_shogun':
+        return { primary: '#f43f5e', secondary: '#22d3ee' };
       default:
         return { primary: '#ffd166', secondary: '#ff4d6d' };
     }
@@ -17330,7 +23347,7 @@ export class GameEngine {
       if (seq.timer <= 0) {
         if (seq.spawnsRelic && !seq.relicSpawned) {
           seq.relicSpawned = true;
-          const isCoopFinalRelic = seq.isBigBoss && this.getCoopPartySize() > 1;
+          const isCoopFinalRelic = seq.isBigBoss && this.getCoopPartySize() > 1 && !this.expedition?.active;
           if (isCoopFinalRelic) {
             // In 2-4P Co-Op, the Raid Boss Relic is contested in the Post-Raid Colosseum Arena!
             this.arenaAutoEntryTimer = 2.6;
@@ -17367,6 +23384,7 @@ export class GameEngine {
             // In 1 random room per raid (Rooms 1-3), ALSO unlock a glowing Cursed Door side-by-side!
             const rooms = this.getCurrentRaidRooms();
             if (
+              !this.expedition?.active &&
               !seq.isBigBoss &&
               !this.currentStage.isBigBossRoom &&
               this.stageIndex === this.cursedDoorRoomIndex &&
@@ -17534,7 +23552,62 @@ export class GameEngine {
     if ((enemy.markTimer ?? 0) > 0 && !enemy.isBoss) this.onMarkedFoeDied(enemy);
     enemy.markTimer = 0;
     enemy.dead = true;
+    if (this.espionage?.active) {
+      this.espionage.totalKills += 1;
+      if (wasAssassination || !enemy.alerted) {
+        this.espionage.silentKills += 1;
+      }
+      const targetEntry = this.espionage.targets.find((t) => !t.eliminated && t.name === enemy.name);
+      if (targetEntry) {
+        targetEntry.eliminated = true;
+        targetEntry.eliminatedSilently = wasAssassination || !enemy.alerted;
+        targetEntry.hp = 0;
+        const done = this.espionage.targets.filter((t) => t.eliminated).length;
+        this.spawnSparkles(hitX, hitY, 32, '#fb7185', '#fde047', 1.45);
+        this.spawnDamageNumber(hitX, hitY - 46, 'TARGET ELIMINATED!', '#fb7185', 1.35);
+        this.setEspionageToast(
+          `CONTRACT TARGET ELIMINATED (${done}/${this.espionage.targets.length})`,
+          `${targetEntry.title} neutralized${targetEntry.eliminatedSilently ? ' silently' : ''}.`,
+          3.8
+        );
+        this.checkEspionageExtractionUnlock();
+      }
+    }
     const isBig = Boolean(enemy.isBigBoss);
+    if (this.expedition?.active && enemy.isBoss) {
+      if (!isBig) {
+        if (!this.expedition.miniBossesSlain.includes(enemy.name)) {
+          this.expedition.miniBossesSlain.push(enemy.name);
+        }
+        if (this.expedition.embersLeft < this.expedition.maxEmbers) {
+          this.expedition.embersLeft += 1;
+        }
+        for (const f of this.partyFighters) {
+          if (f.alive) f.hp = f.maxHp;
+        }
+        this.setExpeditionToast(
+          `GATEKEEPER SLAIN · ${enemy.name.toUpperCase()}`,
+          `+1 Soul Ember (${this.expedition.embersLeft}/${this.expedition.maxEmbers}) · Choose a Pilgrimage Relic!`,
+          4.5
+        );
+        this.openUpgradeDraft(`${enemy.name} Spoils — Choose 1 of 3`, 'boss');
+      } else {
+        this.expedition.miserableBossSlain = true;
+        this.expedition.miserableBossActive = false;
+        this.expedition.miserableBossHp = 0;
+        this.expedition.bossHazards = [];
+        this.expedition.rewardChestUnlocked = true;
+        const grandReward = this.interactables.find((it) => it.kind === 'expedition_reward');
+        if (grandReward) {
+          grandReward.locked = false;
+        }
+        this.setExpeditionToast(
+          'MALAKOR THE UNFORGIVEN HAS FALLEN!',
+          'Proceed east to claim the Sovereign Crown & Grand Reward Vault [E]!',
+          7.0
+        );
+      }
+    }
     this.leechKills += 1;
     const killGift = fusionGift(this.player.combinedElement);
     const leechEvery = killGift?.stat === 'leech' ? killGift.amount : 0;
@@ -17857,6 +23930,120 @@ export class GameEngine {
       }
     }
 
+    // Dota-like PvP Siege: Local player melee & weapon skill hits against Red creeps, Neutrals/Big Boss, Red bots (with Tower Aggro!), and Red Towers/Crystal!
+    if (this.moba?.active && !this.moba.winnerTeam && this.moba.playerRespawnTimer <= 0 && p.hp > 0) {
+      const skillBodyActive =
+        p.dashAttackTimer > 0 || p.vanguardBashTimer > 0 || p.bounceActive || p.rapierLungeTimer > 0 || p.axeSpinTimer > 0;
+      const skillBox: Rect | null = skillBodyActive
+        ? { x: pRect.x - 16, y: pRect.y - 10, w: pRect.w + 32, h: pRect.h + 14 }
+        : null;
+      const baseMeleeDmg = Math.max(2, 2 + Math.floor(p.weaponDamageBonus * 0.75) + Math.floor((p.weaponPowerLevel - 1) * 0.6));
+
+      // Hit Red Creeps
+      for (const creep of this.moba.creeps) {
+        if (creep.dead || creep.team !== 'red') continue;
+        const cRect: Rect = { x: creep.x - creep.w * 0.5, y: creep.y - creep.h, w: creep.w, h: creep.h };
+        const key = -50000 - creep.id;
+        if (attackBox && !p.attackHitIds.has(key) && rectsOverlap(attackBox, cRect)) {
+          p.attackHitIds.add(key);
+          this.damageMobaCreep(creep, baseMeleeDmg, true);
+        } else if (megaBox && !p.katanaMegaHitIds.has(key) && rectsOverlap(megaBox, cRect)) {
+          p.katanaMegaHitIds.add(key);
+          this.damageMobaCreep(creep, baseMeleeDmg + 3, true);
+        } else if (skillBox && creep.flashTimer <= 0 && rectsOverlap(skillBox, cRect)) {
+          this.damageMobaCreep(creep, baseMeleeDmg + 1, true);
+        }
+      }
+
+      // Hit Neutral Jungle Monsters, Mini-Bosses & World Big Boss
+      for (const monster of this.moba.neutrals) {
+        if (monster.dead) continue;
+        const mRect: Rect = {
+          x: monster.x - monster.w * 0.5,
+          y: monster.y - monster.h,
+          w: monster.w,
+          h: monster.h,
+        };
+        const key = -80000 - monster.id;
+        if (attackBox && !p.attackHitIds.has(key) && rectsOverlap(attackBox, mRect)) {
+          p.attackHitIds.add(key);
+          this.damageMobaNeutral(monster, baseMeleeDmg, true, 'blue', tuning);
+        } else if (megaBox && !p.katanaMegaHitIds.has(key) && rectsOverlap(megaBox, mRect)) {
+          p.katanaMegaHitIds.add(key);
+          this.damageMobaNeutral(monster, baseMeleeDmg + 3, true, 'blue', tuning);
+        } else if (skillBox && monster.flashTimer <= 0 && rectsOverlap(skillBox, mRect)) {
+          this.damageMobaNeutral(monster, baseMeleeDmg + 1, true, 'blue', tuning);
+        }
+      }
+
+      // Hit Red Enemy Bots (draws Red Tower Aggro if fighting near a Red Tower!)
+      for (let fi = 0; fi < this.partyFighters.length; fi++) {
+        const fighter = this.partyFighters[fi];
+        if (!fighter.alive || fighter.team !== 'red') continue;
+        const fRect = this.getPartyFighterRect(fighter, tuning.playerScale);
+        const key = -60000 - fi;
+        const pvpDmg = Math.max(1, Math.min(4, Math.ceil(baseMeleeDmg * 0.55)));
+        if (attackBox && !p.attackHitIds.has(key) && rectsOverlap(attackBox, fRect)) {
+          p.attackHitIds.add(key);
+          this.triggerMobaTowerAggro('local', 'blue', fighter.x, fighter.y, p.x, p.y);
+          this.damageMobaBot(fighter, pvpDmg, p.x, true, tuning);
+        } else if (megaBox && !p.katanaMegaHitIds.has(key) && rectsOverlap(megaBox, fRect)) {
+          p.katanaMegaHitIds.add(key);
+          this.triggerMobaTowerAggro('local', 'blue', fighter.x, fighter.y, p.x, p.y);
+          this.damageMobaBot(fighter, pvpDmg + 2, p.x, true, tuning);
+        } else if (skillBox && fighter.invulnTimer <= 0 && rectsOverlap(skillBox, fRect)) {
+          this.triggerMobaTowerAggro('local', 'blue', fighter.x, fighter.y, p.x, p.y);
+          this.damageMobaBot(fighter, pvpDmg + 1, p.x, true, tuning);
+        }
+      }
+
+      // Hit Vulnerable Red Towers & Main Crystal
+      for (let si = 0; si < this.moba.structures.length; si++) {
+        const s = this.moba.structures[si];
+        if (s.destroyed || s.team !== 'red') continue;
+        const sRect: Rect = { x: s.x - s.w * 0.55, y: s.y - s.h, w: s.w * 1.1, h: s.h };
+        const key = -70000 - si;
+        if (attackBox && !p.attackHitIds.has(key) && rectsOverlap(attackBox, sRect)) {
+          p.attackHitIds.add(key);
+          this.damageMobaStructure(s, baseMeleeDmg, true);
+        } else if (megaBox && !p.katanaMegaHitIds.has(key) && rectsOverlap(megaBox, sRect)) {
+          p.katanaMegaHitIds.add(key);
+          this.damageMobaStructure(s, baseMeleeDmg + 3, true);
+        } else if (skillBox && s.flashTimer <= 0 && rectsOverlap(skillBox, sRect)) {
+          this.damageMobaStructure(s, baseMeleeDmg + 1, true);
+        }
+      }
+    }
+
+    // Enfo's Team Survival: Local player melee & weapon skill hits against West (Blue) Lane monsters!
+    if (this.enfo?.active && !this.enfo.winnerTeam && this.enfo.playerRespawnTimer <= 0 && p.hp > 0) {
+      const skillBodyActive =
+        p.dashAttackTimer > 0 || p.vanguardBashTimer > 0 || p.bounceActive || p.rapierLungeTimer > 0 || p.axeSpinTimer > 0;
+      const skillBox: Rect | null = skillBodyActive
+        ? { x: pRect.x - 16, y: pRect.y - 10, w: pRect.w + 32, h: pRect.h + 14 }
+        : null;
+      const blindMult = this.enfo.blueBlindTimer > 0 ? 0.72 : 1.0;
+      const baseMeleeDmg = Math.max(
+        2,
+        Math.round((2 + Math.floor(p.weaponDamageBonus * 0.85) + Math.floor((p.weaponPowerLevel - 1) * 0.7)) * blindMult)
+      );
+
+      for (const m of this.enfo.monsters) {
+        if (m.dead || m.laneTeam !== 'blue') continue;
+        const mRect: Rect = { x: m.x - m.w * 0.5, y: m.y - m.h, w: m.w, h: m.h };
+        const key = -90000 - m.id;
+        if (attackBox && !p.attackHitIds.has(key) && rectsOverlap(attackBox, mRect)) {
+          p.attackHitIds.add(key);
+          this.damageEnfoMonster(m, baseMeleeDmg, true, 'blue', tuning);
+        } else if (megaBox && !p.katanaMegaHitIds.has(key) && rectsOverlap(megaBox, mRect)) {
+          p.katanaMegaHitIds.add(key);
+          this.damageEnfoMonster(m, baseMeleeDmg + 4, true, 'blue', tuning);
+        } else if (skillBox && m.flashTimer <= 0 && rectsOverlap(skillBox, mRect)) {
+          this.damageEnfoMonster(m, baseMeleeDmg + 2, true, 'blue', tuning);
+        }
+      }
+    }
+
     for (const enemy of this.enemies) {
       if (enemy.dead) continue;
       const eRect = this.getEnemyRect(enemy, tuning.enemyScale);
@@ -18067,7 +24254,7 @@ export class GameEngine {
     const rapierCritBonus =
       (p.weapon === 'rapier' || p.weapon === 'silk_whip' || p.weapon === 'estoc_spear') && source === 'weapon' ? 15 : 0;
     const comboCritBonus = this.comboCount >= 5 ? 10 : 0;
-    const assassinCritBonus = p.assassinTrainingLevel * 6 + this.permAltarBonuses.agility * 4;
+    const assassinCritBonus = p.assassinTrainingLevel * 6 + this.getEffectiveAltarBonuses().agility * 4;
     const weaponCritBonus = Math.max(0, weaponLv - 1) + p.weaponTechniqueLevel * 6;
     const elementCritBonus = this.units('storm') * 3;
     const charmCritBonus =
@@ -18111,9 +24298,15 @@ export class GameEngine {
       (this.hasBossCharm('ironhorn_war_tusk') ? 1.25 : 1) *
       (this.hasCharmSynergy('iron_glacier') ? 1.25 : 1) *
       (this.hasCharmSynergy('gilded_furnace') ? 1.25 : 1) *
-      (this.hasCharmSynergy('forge_of_souls') ? 1.2 : 1);
+      (this.hasCharmSynergy('forge_of_souls') ? 1.2 : 1) *
+      (this.hasPveHeirloom('veteran_whetstone') ? 1.08 : 1);
     const spellPctMult =
       (1 + Math.max(0, abilityPower - 1) * 0.18 + this.getSpellEvoTier(abilityPower) * 0.35) *
+      (this.moba?.active
+        ? 1 + this.moba.spellPowerBonus * 0.12
+        : this.enfo?.active
+          ? 1 + this.enfo.spellPowerBonus * 0.12
+          : 1) *
       (this.hasBossCharm('phylactery_locket') ? 1.25 : 1) *
       (this.hasCharmSynergy('forge_of_souls') ? 1.2 : 1);
     if (source === 'hammer_meteor') {
@@ -18167,6 +24360,9 @@ export class GameEngine {
       damage = Math.max(1, Math.round(damage * (1 + this.units('light') * 0.06)));
       if (this.capstone('light')) damage += 2;
     }
+    if (enemy.isBoss && this.hasPveHeirloom('sovereign_crest')) {
+      damage = Math.max(damage + 1, Math.round(damage * 1.15));
+    }
 
     if (tuning.playerDamageMult !== 1 && !isAssassination) {
       damage = tuning.playerDamageMult <= 0 ? 0 : Math.max(1, Math.round(damage * tuning.playerDamageMult));
@@ -18180,11 +24376,12 @@ export class GameEngine {
     }
 
     if (isAssassination) {
-      // Assassination Game Mode: +200% more assassination damage (3.0x)!
-      const assModeMult = assassinationMode ? 3.0 : 1.0;
+      // Shadow Contract: 3.5x lethal stealth assassinations! Assassination Raid Mode: 3.0x!
+      const assModeMult = this.espionage?.active ? 3.5 : assassinationMode ? 3.0 : 1.0;
       const assMult =
         (1 + p.assassinTrainingLevel * 0.12) *
         (1 + this.units('shadow') * 0.1) *
+        (this.hasPveHeirloom('velvet_clasp') ? 1.25 : 1) *
         this.charTune().assassinDamageMult *
         tuning.playerDamageMult *
         assModeMult;
@@ -18217,6 +24414,11 @@ export class GameEngine {
         enemy.stunTimer = Math.max(enemy.stunTimer ?? 0, 0.25);
         enemy.hurtStunTimer = Math.max(enemy.hurtStunTimer, 0.25);
       }
+    }
+
+    // Shadow Contract: Extra lethal +50% damage even in direct duels!
+    if (!isAssassination && this.espionage?.active && damage > 0) {
+      damage = Math.max(damage + 1, Math.round(damage * 1.5));
     }
 
     // Assassination Game Mode: 50% reduced normal (non-assassination) damage!
@@ -18470,8 +24672,12 @@ export class GameEngine {
             counterKind = 'lunge';
           } else if (enemy.type === 'boss_goblin_sapper') {
             counterKind = 'bomb_rain';
+          } else if (enemy.type === 'boss_goblin_drillmaster') {
+            counterKind = distToPlayer < 210 ? 'lunge' : 'whip_fan';
+          } else if (enemy.type === 'boss_goblin_warden') {
+            counterKind = distToPlayer < 220 ? 'cage_slam' : 'shackle_barrage';
           } else if (enemy.type === 'boss_goblin_shaman') {
-            counterKind = 'hex_fan';
+            counterKind = enemy.isBigBoss && distToPlayer > 170 ? 'ritual_pillars' : 'hex_fan';
           } else if (enemy.type === 'boss_goblin_warlord' || enemy.type === 'boss_forge_lord') {
             counterKind = distToPlayer < 230 ? 'charge' : 'slam';
           } else if (enemy.type === 'boss_gravedigger') {
@@ -18489,13 +24695,39 @@ export class GameEngine {
           } else if (enemy.type === 'boss_mushroom_sovereign') {
             counterKind = distToPlayer < 220 ? 'slam' : 'spore_volley';
           } else if (enemy.type === 'boss_sand_pharaoh') {
-            counterKind = distToPlayer < 220 ? 'khopesh_charge' : 'mirage_blink';
+            counterKind = distToPlayer < 220 ? 'khopesh_charge' : 'solar_pillars';
+          } else if (enemy.type === 'boss_sand_thief') {
+            counterKind = distToPlayer < 190 ? 'mirage_ambush' : 'dagger_fan';
+          } else if (enemy.type === 'boss_dune_warlord') {
+            counterKind = distToPlayer < 210 ? 'sand_quake' : 'boulder_lob';
+          } else if (enemy.type === 'boss_sand_colossus') {
+            counterKind = distToPlayer < 220 ? 'colossus_slam' : 'geyser_pillars';
+          } else if (enemy.type === 'boss_solar_vizier') {
+            counterKind = distToPlayer < 210 ? 'vizier_blink' : 'sun_pillars';
           } else if (enemy.type === 'boss_alien_archon') {
             counterKind = distToPlayer < 230 ? 'warp_ring' : 'plasma_fan';
           } else if (enemy.type === 'boss_dragon_crane') {
-            counterKind = distToPlayer < 260 ? 'crane_dive' : 'gale_blades';
+            counterKind = distToPlayer < 260 ? 'vortex_nova' : 'sky_pillars';
+          } else if (enemy.type === 'boss_cult_warden') {
+            counterKind = distToPlayer < 200 ? 'gale_blink' : 'crescent_gale';
+          } else if (enemy.type === 'boss_ash_chanter') {
+            counterKind = distToPlayer < 220 ? 'incense_blink' : 'bell_nova';
+          } else if (enemy.type === 'boss_ossuary_drake') {
+            counterKind = distToPlayer < 240 ? 'tail_slam' : 'bone_breath';
+          } else if (enemy.type === 'boss_wyrm_prophet') {
+            counterKind = distToPlayer < 220 ? 'sanctum_blink' : 'dragon_scythe';
           } else if (enemy.type === 'boss_dwarf_king') {
             counterKind = distToPlayer < 230 ? 'slam' : 'charge';
+          } else if (enemy.type === 'boss_cyber_enforcer') {
+            counterKind = distToPlayer < 210 ? 'shield_charge' : 'scatter_shot';
+          } else if (enemy.type === 'boss_cyber_mech') {
+            counterKind = distToPlayer < 220 ? 'stomp_quake' : 'rail_barrage';
+          } else if (enemy.type === 'boss_cyber_hacker') {
+            counterKind = distToPlayer < 210 ? 'glitch_blink' : 'firewall_emp';
+          } else if (enemy.type === 'boss_cyber_warden') {
+            counterKind = distToPlayer < 220 ? 'arc_nova' : 'plasma_sweep';
+          } else if (enemy.type === 'boss_cyber_shogun') {
+            counterKind = distToPlayer < 220 ? 'iaijutsu_blink' : 'orbital_lasers';
           }
           enemy.pendingAttackKind = counterKind;
           enemy.chargeDuration = counterDur;
@@ -19051,6 +25283,16 @@ export class GameEngine {
         used: false,
         isBigBossRelic: sw.rewardRelic,
       });
+      if (this.expedition?.active && !this.expedition.creditedSecretIds.includes(sw.id)) {
+        this.expedition.creditedSecretIds.push(sw.id);
+        this.expedition.secretsFoundInChapter += 1;
+        this.expedition.totalSecretsFound += 1;
+        this.setExpeditionToast(
+          `SECRET WALL UNCOVERED (${this.expedition.secretsFoundInChapter}/${this.expedition.secretsTotalInChapter})`,
+          'Loot the hidden reliquary inside for a Relic & +1 Soul Ember!',
+          3.4
+        );
+      }
     }
   }
 
@@ -19302,13 +25544,14 @@ export class GameEngine {
     this.partyFighters = [];
     if (this.coopMembers.length <= 1) return;
     const baseHp = isArena ? Math.max(14, this.player.maxHp) : Math.max(10, this.player.maxHp);
-    const floorY = this.currentStage.floorY;
+    const spawnFloorY = isArena ? this.currentStage.floorY : (this.currentStage.spawnY ?? this.currentStage.floorY);
+    const baseStartX = this.currentStage.spawnX ?? 110;
     const arenaSpots = [260, 560, 1000, 1300];
     for (const member of this.coopMembers) {
       if (member.isLocal) continue;
       const sx = isArena
         ? arenaSpots[member.slotIndex % arenaSpots.length]
-        : Math.max(55, 110 - (member.slotIndex + 1) * 24);
+        : Math.max(55, baseStartX - (member.slotIndex + 1) * 24);
       const facing: 1 | -1 = isArena ? (sx > this.currentStage.worldWidth * 0.5 ? -1 : 1) : 1;
       this.partyFighters.push({
         id: member.id,
@@ -19321,7 +25564,7 @@ export class GameEngine {
         isRemote: !member.isBot,
         color: getCoopSlotColor(member.slotIndex),
         x: sx,
-        y: floorY,
+        y: spawnFloorY,
         vx: 0,
         vy: 0,
         facing,
@@ -19342,7 +25585,7 @@ export class GameEngine {
         aiStrafeTimer: 1.1,
         kills: 0,
         netX: sx,
-        netY: floorY,
+        netY: spawnFloorY,
         stageIndex: this.stageIndex,
       });
     }
@@ -19420,18 +25663,3829 @@ export class GameEngine {
     this.enterCoopArena(tuning);
   }
 
+  // ============================================================================
+  // 2v2 DOTA-LIKE PVP SIEGE (3 Lanes: Superior/Mid/Inferior · 6 Towers + Crystal each)
+  // ============================================================================
+
+  public enterMobaSiege(
+    tuning: TuningConfig,
+    teamSize: MobaTeamSize = 5,
+    allyChars?: CharacterId[],
+    enemyChars?: CharacterId[]
+  ): void {
+    const clampedSize: MobaTeamSize =
+      teamSize === 5 ? 5 : teamSize === 4 ? 4 : teamSize === 3 ? 3 : 2;
+    const layout = getMobaMapLayout(clampedSize);
+    const defaultPool: CharacterId[] = [
+      'vanguard',
+      'wizard',
+      'assassin',
+      'minstrel',
+      'monk',
+      'hunter',
+      'thief',
+      'bouncer',
+      'ronin',
+      'ranger',
+    ];
+    const filtered = defaultPool.filter((c) => c !== this.player.characterId);
+    const chosenAllies: CharacterId[] = [];
+    for (let i = 0; i < clampedSize - 1; i++) {
+      chosenAllies.push(allyChars?.[i] ?? filtered[i % filtered.length] ?? 'vanguard');
+    }
+    const chosenEnemies: CharacterId[] = [];
+    for (let i = 0; i < clampedSize; i++) {
+      chosenEnemies.push(enemyChars?.[i] ?? filtered[(i + 2) % filtered.length] ?? 'assassin');
+    }
+
+    const doLoad = () => {
+      const stage = createMobaSiegeStage(clampedSize);
+      this.currentStage = stage;
+      this.platforms = stage.platforms;
+      this.enemies = [];
+      this.interactables = stage.interactables.map((it) => ({ ...it, used: false }));
+      this.projectiles = [];
+      this.gasClouds = [];
+      this.groundHazards = [];
+      this.affinityZones = [];
+      this.hangingBraziers = [];
+      this.secretWalls = [];
+      this.glassWalls = [];
+      this.trashTraps = [];
+      this.phantomAllies = [];
+      this.pickups = [];
+      this.shockwaves = [];
+      this.particles = [];
+      this.bossDeathSequences = [];
+      this.totalEnemies = 0;
+      this.bossDefeatedHandled = true;
+      this.roomTimeMax = 0;
+      this.roomTimeLeft = 0;
+      this.isCursedChamber = false;
+      this.arenaActive = false;
+      this.arenaAutoEntryTimer = 0;
+      this.expedition = null;
+      this.espionage = null;
+      this.coopMode = 'dota_pvp';
+
+      // PvP ALWAYS starts from pure ZERO (0) — snapshot PvE progression to restore safely on return to Base Camp!
+      if (!this.savedPveSnapshot) {
+        this.savedPveSnapshot = {
+          player: this.player,
+          gold: this.gold,
+          bossCharms: [...this.bossCharms],
+        };
+      }
+      this.bossCharms = [];
+      this.player = this.createFreshPlayer(MOBA_LANE_Y.bot, this.selectedCharacter, true);
+      const p = this.player;
+      p.maxHp = Math.max(14, p.maxHp);
+      p.hp = p.maxHp;
+      p.mp = p.maxMp;
+      p.hpRegenAccum = 0;
+      p.mpRegenAccum = 0;
+      p.x = layout.blueBaseX + 60;
+      p.y = MOBA_LANE_Y.bot;
+      p.vx = 0;
+      p.vy = 0;
+      p.facing = 1;
+      p.onGround = true;
+      p.crouching = false;
+      p.attackState = 'idle';
+      p.invulnTimer = 1.0;
+      p.hitStunTimer = 0;
+      p.surfaceWalkMode = 'none';
+      p.surfaceWalkPlatId = null;
+      // Fixed match starting gold (never carries PvE Gold into PvP!)
+      this.gold = 200;
+
+      const heroHp = Math.max(16, p.maxHp + 2);
+      const laneOrder: MobaLane[] = ['top', 'mid', 'bot', 'top', 'mid'];
+      const makeBot = (
+        id: string,
+        slotIndex: number,
+        name: string,
+        charId: CharacterId,
+        team: MobaTeam,
+        lane: MobaLane,
+        sx: number
+      ): PartyFighter => ({
+        id,
+        slotIndex,
+        name,
+        characterId: charId,
+        weapon: CHARACTERS[charId]?.defaultWeapon ?? 'whip',
+        skin: 'default',
+        isBot: true,
+        isRemote: false,
+        color: team === 'blue' ? '#38bdf8' : '#f43f5e',
+        x: sx,
+        y: MOBA_LANE_Y[lane],
+        vx: 0,
+        vy: 0,
+        facing: team === 'blue' ? 1 : -1,
+        onGround: true,
+        hp: heroHp,
+        maxHp: heroHp,
+        alive: true,
+        attackState: 'idle',
+        attackTimer: 0,
+        attackCooldown: 0.5,
+        skillCooldown: 1.5,
+        spellCooldown: 2.0,
+        jumpCooldown: 0.4,
+        invulnTimer: 0.6,
+        flashTimer: 0,
+        animTime: slotIndex * 0.7,
+        aiStrafeDir: team === 'blue' ? 1 : -1,
+        aiStrafeTimer: 1.0,
+        kills: 0,
+        netX: sx,
+        netY: MOBA_LANE_Y[lane],
+        stageIndex: 100,
+        team,
+        respawnTimer: 0,
+        mobaLane: lane,
+      });
+
+      const bots: PartyFighter[] = [];
+      chosenAllies.forEach((cid, idx) => {
+        const lane = laneOrder[idx % laneOrder.length];
+        bots.push(
+          makeBot(
+            `moba-blue-ally-${idx + 1}`,
+            idx + 1,
+            `${CHARACTERS[cid]?.name ?? cid} [BOT]`,
+            cid,
+            'blue',
+            lane,
+            layout.blueBaseX + 70 + idx * 28
+          )
+        );
+      });
+      chosenEnemies.forEach((cid, idx) => {
+        const lane = laneOrder[idx % laneOrder.length];
+        bots.push(
+          makeBot(
+            `moba-red-${idx + 1}`,
+            clampedSize + idx,
+            `${CHARACTERS[cid]?.name ?? cid} [BOT]`,
+            cid,
+            'red',
+            lane,
+            layout.redBaseX - 70 - idx * 28
+          )
+        );
+      });
+      this.partyFighters = bots;
+
+      const camps = createInitialMobaNeutralCamps(layout);
+      this.moba = {
+        active: true,
+        teamSize: clampedSize,
+        layout,
+        spellPowerBonus: 0,
+        matchTime: 0,
+        waveNumber: 0,
+        waveTimer: 2.0,
+        nextCreepId: 1,
+        nextNeutralId: 1,
+        structures: createInitialMobaStructures(layout),
+        creeps: [],
+        camps,
+        neutrals: [],
+        bigBossTimer: MOBA_BIG_BOSS_INTERVAL,
+        bigBossSpawnCount: 0,
+        bigBossDefeatedCount: 0,
+        enemyStrengthLevel: 0,
+        neutralRelicsCollected: 0,
+        bigBossRelicsCollected: 0,
+        blueRelicStacks: { ferocity: 0, arcana: 0, juggernaut: 0, bigBoss: 0 },
+        redRelicStacks: { ferocity: 0, arcana: 0, juggernaut: 0, bigBoss: 0 },
+        heroAggroTimers: {},
+        blueKills: 0,
+        redKills: 0,
+        playerKills: 0,
+        playerDeaths: 0,
+        playerCreepKills: 0,
+        playerTowerKills: 0,
+        playerRespawnTimer: 0,
+        inBlueBase: true,
+        shopOpen: false,
+        siegeDamageStacks: 0,
+        gearStacks: {},
+        winnerTeam: null,
+        bannerText: `${clampedSize}v${clampedSize} CITADEL SIEGE${layout.isHalfMap ? ' (½ MAP)' : ''} — 4-CHOICE EVOLUTION & TEAM RELICS!`,
+        bannerTimer: 5.0,
+        allyCharacterIds: chosenAllies,
+        enemyCharacterIds: chosenEnemies,
+      };
+
+      // Populate all 6 Off-Lane Neutral Camps immediately at match start
+      for (const camp of this.moba.camps) {
+        this.spawnMobaCampMonsters(camp);
+      }
+
+      this.status = 'PLAYING';
+      this.camera = this.createCamera(this.player, tuning);
+      sound.playBossEnergySprout(true);
+    };
+
+    this.startRoomTransition(
+      `TWIN CITADELS · ${clampedSize}v${clampedSize} SIEGE${layout.isHalfMap ? ' (½ MAP)' : ''}`,
+      '4-Choice Level Evolution · HP/MP Regen Over Time · Whole-Team Relics · 2-Min Big Boss!',
+      doLoad
+    );
+  }
+
+  public toggleMobaShop(): void {
+    if (!this.moba?.active || this.moba.winnerTeam) return;
+    this.moba.shopOpen = !this.moba.shopOpen;
+    sound.playInteract();
+  }
+
+  private applyMobaItemEffects(itemId: MobaShopItemId): void {
+    const moba = this.moba;
+    if (!moba && !this.enfo) return;
+    const p = this.player;
+    switch (itemId) {
+      case 'moba_hp_pot':
+        p.itemCounts.health_potion = (p.itemCounts.health_potion ?? 0) + 1;
+        break;
+      case 'moba_mp_pot':
+        p.itemCounts.mana_potion = (p.itemCounts.mana_potion ?? 0) + 1;
+        break;
+      case 'moba_armor_pot':
+        p.itemCounts.armor_potion = (p.itemCounts.armor_potion ?? 0) + 1;
+        break;
+      case 'moba_fire_bomb':
+        p.specialItemCounts.fire_bomb = (p.specialItemCounts.fire_bomb ?? 0) + 1;
+        break;
+      case 'moba_smoke_vial':
+        p.specialItemCounts.smoke_vial = (p.specialItemCounts.smoke_vial ?? 0) + 1;
+        break;
+      case 'moba_weapon_edge':
+        p.weaponPowerLevel = Math.min(35, p.weaponPowerLevel + 1);
+        p.weaponDamageBonus += 1;
+        break;
+      case 'moba_spell_tome':
+        p.abilitySlotLevels[0] = Math.min(35, p.abilitySlotLevels[0] + 1);
+        p.maxMp += 2;
+        p.mp = p.maxMp;
+        break;
+      case 'moba_tech_scroll':
+        p.weaponTechniqueLevel += 1;
+        break;
+      case 'moba_titan_plate':
+        p.maxHp += 3;
+        p.hp = Math.min(p.maxHp, p.hp + 3);
+        p.armorShield += 3;
+        break;
+      case 'moba_haste_boots':
+        p.swiftFootworkLevel += 2;
+        break;
+      case 'moba_siege_hammer':
+        if (moba) {
+          moba.siegeDamageStacks += 1;
+        } else {
+          p.weaponDamageBonus += 2;
+        }
+        break;
+      // Combined Mythic Items (huge bonus stats on top of components!)
+      case 'moba_combo_sunfire':
+        p.weaponPowerLevel = Math.min(35, p.weaponPowerLevel + 3);
+        p.weaponDamageBonus += 3;
+        if (moba) {
+          moba.siegeDamageStacks += 1.5;
+        } else {
+          p.weaponDamageBonus += 2;
+        }
+        break;
+      case 'moba_combo_scepter':
+        p.abilitySlotLevels[0] = Math.min(35, p.abilitySlotLevels[0] + 3);
+        p.weaponTechniqueLevel += 2;
+        p.maxMp += 6;
+        p.mp = p.maxMp;
+        p.mpRegenLevel += 1;
+        break;
+      case 'moba_combo_aegis':
+        p.maxHp += 8;
+        p.hp = Math.min(p.maxHp, p.hp + 8);
+        p.armorShield += 8;
+        p.weaponDamageBonus += 2;
+        break;
+      case 'moba_combo_striders':
+        p.swiftFootworkLevel += 5;
+        p.weaponTechniqueLevel += 2;
+        break;
+      case 'moba_combo_astral':
+        p.maxHp += 6;
+        p.hp = Math.min(p.maxHp, p.hp + 6);
+        p.armorShield += 6;
+        p.maxMp += 4;
+        p.mp = p.maxMp;
+        p.abilitySlotLevels[0] = Math.min(35, p.abilitySlotLevels[0] + 2);
+        break;
+      case 'moba_combo_cataclysm':
+        p.weaponPowerLevel = Math.min(35, p.weaponPowerLevel + 4);
+        p.weaponDamageBonus += 4;
+        p.abilitySlotLevels[0] = Math.min(35, p.abilitySlotLevels[0] + 4);
+        p.maxHp += 6;
+        p.hp = Math.min(p.maxHp, p.hp + 6);
+        if (moba) {
+          moba.siegeDamageStacks += 2;
+        } else {
+          p.weaponDamageBonus += 3;
+        }
+        break;
+    }
+  }
+
+  public buyMobaShopItem(itemId: MobaShopItemId, tuning: TuningConfig): boolean {
+    const moba = this.moba;
+    if (!moba?.active || !moba.inBlueBase || moba.winnerTeam) return false;
+    const item = MOBA_SHOP_ITEMS.find((it) => it.id === itemId);
+    if (!item) return false;
+    const owned = moba.gearStacks[itemId] ?? 0;
+    if (item.maxStacks != null && owned >= item.maxStacks) return false;
+    if (this.gold < item.cost) return false;
+
+    // Verify all required Base Gear ingredients for Combined Mythic Items!
+    if (item.requires && item.requires.length > 0) {
+      for (const reqId of item.requires) {
+        if ((moba.gearStacks[reqId] ?? 0) < 1) {
+          return false;
+        }
+      }
+      for (const reqId of item.requires) {
+        moba.gearStacks[reqId] = Math.max(0, (moba.gearStacks[reqId] ?? 0) - 1);
+      }
+    }
+
+    this.gold -= item.cost;
+    if (item.maxStacks != null) {
+      moba.gearStacks[itemId] = owned + 1;
+    }
+
+    this.applyMobaItemEffects(itemId);
+
+    const p = this.player;
+    sound.playUi('buy');
+    const isCombo = item.category === 'Combined';
+    this.spawnSparkles(
+      p.x,
+      p.y - p.baseH * tuning.playerScale * 0.5,
+      isCombo ? 26 : 14,
+      item.accent,
+      '#ffffff',
+      isCombo ? 1.4 : 1.0
+    );
+    this.spawnDamageNumber(
+      p.x,
+      p.y - p.baseH * tuning.playerScale - 16,
+      `${isCombo ? 'FORGED' : 'BOUGHT'} ${item.name.toUpperCase()}!`,
+      item.accent,
+      isCombo ? 1.2 : 1.0
+    );
+    return true;
+  }
+
+  private setMobaBanner(text: string, duration = 3.2): void {
+    if (!this.moba) return;
+    this.moba.bannerText = text;
+    this.moba.bannerTimer = duration;
+  }
+
+  private getMobaEnemyStrengthMult(): { hp: number; dmg: number } {
+    const lvl = this.moba?.enemyStrengthLevel ?? 0;
+    return {
+      hp: 1 + lvl * 0.22,
+      dmg: 1 + lvl * 0.2,
+    };
+  }
+
+  /** Classic Dota Tower Aggro: if a hero damages an enemy hero close to an enemy tower, that tower locks onto the attacker! */
+  private triggerMobaTowerAggro(
+    attackerId: string,
+    attackerTeam: MobaTeam,
+    victimX: number,
+    victimY: number,
+    attackerX: number,
+    attackerY: number
+  ): void {
+    const moba = this.moba;
+    if (!moba || !moba.active) return;
+    const victimTeam: MobaTeam = attackerTeam === 'blue' ? 'red' : 'blue';
+    const nearEnemyTower = moba.structures.some(
+      (s) =>
+        !s.destroyed &&
+        s.team === victimTeam &&
+        ((Math.abs(victimX - s.x) <= 360 && Math.abs(victimY - s.y) <= 155) ||
+          (Math.abs(attackerX - s.x) <= 340 && Math.abs(attackerY - s.y) <= 155))
+    );
+    if (!nearEnemyTower) return;
+
+    const wasAggro = (moba.heroAggroTimers[attackerId] ?? 0) > 0;
+    moba.heroAggroTimers[attackerId] = 3.2;
+    if (attackerId === 'local' && !wasAggro) {
+      sound.playUi('error');
+      this.spawnDamageNumber(this.player.x, this.player.y - 78, 'TOWER AGGRO!', '#facc15', 1.1);
+    }
+  }
+
+  private spawnMobaCampMonsters(camp: MobaNeutralCamp): void {
+    const moba = this.moba;
+    if (!moba) return;
+    const scale = this.getMobaEnemyStrengthMult();
+    camp.unlocked = false;
+    camp.claimed = false;
+    camp.respawnTimer = 0;
+
+    if (camp.kind === 'miniboss_relic') {
+      const maxHp = Math.round(62 * scale.hp);
+      moba.neutrals.push({
+        id: moba.nextNeutralId++,
+        campId: camp.id,
+        isMiniBoss: true,
+        isBigBoss: false,
+        name: camp.name.replace(' Lair', ' Warden').replace(' Sanctum', ' Sentinel').replace(' Hollow', ' Behemoth'),
+        lane: camp.lane,
+        x: camp.x,
+        y: camp.y,
+        homeX: camp.x,
+        homeY: camp.y,
+        vx: 0,
+        vy: 0,
+        w: 44,
+        h: 64,
+        facing: camp.x < moba.layout.worldWidth / 2 ? 1 : -1,
+        hp: maxHp,
+        maxHp,
+        damage: Math.max(2, Math.round(3 * scale.dmg)),
+        range: 64,
+        speed: 88,
+        attackCooldown: 0.7,
+        flashTimer: 0,
+        animTime: Math.random() * 5,
+        dead: false,
+        goldBounty: 95,
+        xpBounty: 6,
+        accent: camp.accent,
+        aggroTimer: 0,
+      });
+    } else {
+      // Pack of 3 neutral monsters guarding the Item Altar
+      const offsets = [-68, 0, 68];
+      offsets.forEach((ox, idx) => {
+        const maxHp = Math.round((idx === 1 ? 30 : 22) * scale.hp);
+        moba.neutrals.push({
+          id: moba.nextNeutralId++,
+          campId: camp.id,
+          isMiniBoss: false,
+          isBigBoss: false,
+          name: `${camp.name.split(' ')[0]} Guard`,
+          lane: camp.lane,
+          x: camp.x + ox,
+          y: camp.y,
+          homeX: camp.x + ox,
+          homeY: camp.y,
+          vx: 0,
+          vy: 0,
+          w: 26,
+          h: 38,
+          facing: ox >= 0 ? 1 : -1,
+          hp: maxHp,
+          maxHp,
+          damage: Math.max(1, Math.round(2 * scale.dmg)),
+          range: idx === 1 ? 160 : 48,
+          speed: 86,
+          attackCooldown: 0.5 + idx * 0.2,
+          flashTimer: 0,
+          animTime: Math.random() * 5,
+          dead: false,
+          goldBounty: 35,
+          xpBounty: 2,
+          accent: camp.accent,
+          aggroTimer: 0,
+        });
+      });
+    }
+  }
+
+  private spawnMobaBigBoss(): void {
+    const moba = this.moba;
+    if (!moba) return;
+    moba.bigBossSpawnCount += 1;
+    const tier = moba.bigBossSpawnCount;
+    const scale = this.getMobaEnemyStrengthMult();
+    const names = ['Abyssal Warlord', 'Eclipse Dreadnought', 'Sovereign of Ruin', 'Cataclysm Overlord'];
+    const name = `${names[(tier - 1) % names.length]} (T${tier})`;
+    const maxHp = Math.round((150 + (tier - 1) * 55) * scale.hp);
+
+    moba.neutrals.push({
+      id: moba.nextNeutralId++,
+      campId: 'world-big-boss',
+      isMiniBoss: false,
+      isBigBoss: true,
+      name,
+      lane: 'mid',
+      x: moba.layout.bigBossX,
+      y: MOBA_LANE_Y.mid,
+      homeX: moba.layout.bigBossX,
+      homeY: MOBA_LANE_Y.mid,
+      vx: 0,
+      vy: 0,
+      w: 64,
+      h: 98,
+      facing: -1,
+      hp: maxHp,
+      maxHp,
+      damage: Math.max(3, Math.round((4 + tier) * scale.dmg)),
+      range: 84,
+      speed: 92,
+      attackCooldown: 1.0,
+      flashTimer: 0,
+      animTime: 0,
+      dead: false,
+      goldBounty: 240,
+      xpBounty: 14,
+      accent: '#f43f5e',
+      aggroTimer: 0,
+    });
+
+    this.shockwaves.push({
+      x: moba.layout.bigBossX,
+      y: MOBA_LANE_Y.mid - 48,
+      radius: 22,
+      maxRadius: 280,
+      color: '#f43f5e',
+      life: 0.55,
+      maxLife: 0.55,
+    });
+    sound.playBossEnergySprout(true);
+    this.setMobaBanner(`☠ WORLD BIG BOSS APPEARED AT MID PIT: ${name.toUpperCase()}!`, 5.5);
+  }
+
+  private getNearbyMobaCamp(): MobaNeutralCamp | null {
+    const moba = this.moba;
+    if (!moba || !moba.active) return null;
+    const p = this.player;
+    for (const camp of moba.camps) {
+      if (camp.unlocked && !camp.claimed) {
+        if (Math.abs(p.x - camp.x) <= 78 && Math.abs(p.y - camp.y) <= 74) {
+          return camp;
+        }
+      }
+    }
+    return null;
+  }
+
+  private getMobaTeamRelicBonuses(team: MobaTeam): {
+    bonusMaxHp: number;
+    dmgMult: number;
+    speedMult: number;
+    cdMult: number;
+    creepHpMult: number;
+    creepDmgMult: number;
+  } {
+    const moba = this.moba;
+    const st = team === 'blue' ? moba?.blueRelicStacks : moba?.redRelicStacks;
+    const ferocity = st?.ferocity ?? 0;
+    const arcana = st?.arcana ?? 0;
+    const juggernaut = st?.juggernaut ?? 0;
+    const bigBoss = st?.bigBoss ?? 0;
+    return {
+      bonusMaxHp: juggernaut * 5 + bigBoss * 8 + (ferocity + arcana) * 1,
+      dmgMult: 1 + ferocity * 0.18 + arcana * 0.14 + bigBoss * 0.3,
+      speedMult: 1 + (ferocity + arcana + juggernaut) * 0.03 + bigBoss * 0.08,
+      cdMult: Math.max(0.58, 1 - arcana * 0.08 - bigBoss * 0.12),
+      creepHpMult: 1 + juggernaut * 0.08 + bigBoss * 0.14,
+      creepDmgMult: 1 + ferocity * 0.08 + arcana * 0.06 + bigBoss * 0.14,
+    };
+  }
+
+  /** Grant a Neutral Relic or Big Boss Relic to the ENTIRE team (local player + all allied bots + team waves)! */
+  private applyMobaTeamRelic(
+    team: MobaTeam,
+    relicKind: MobaNeutralRelicId | 'big_boss',
+    tuning: TuningConfig
+  ): void {
+    const moba = this.moba;
+    if (!moba) return;
+
+    const stacks = team === 'blue' ? moba.blueRelicStacks : moba.redRelicStacks;
+    if (relicKind === 'big_boss') {
+      stacks.bigBoss += 1;
+      if (team === 'blue') moba.bigBossRelicsCollected += 1;
+    } else {
+      stacks[relicKind] += 1;
+      if (team === 'blue') moba.neutralRelicsCollected += 1;
+    }
+
+    const accent =
+      relicKind === 'big_boss'
+        ? '#facc15'
+        : relicKind === 'ferocity'
+          ? '#f59e0b'
+          : relicKind === 'arcana'
+            ? '#a78bfa'
+            : '#10b981';
+    const label =
+      relicKind === 'big_boss'
+        ? 'TEAM BIG BOSS RELIC!'
+        : relicKind === 'ferocity'
+          ? 'TEAM FEROCITY RELIC!'
+          : relicKind === 'arcana'
+            ? 'TEAM ARCANA RELIC!'
+            : 'TEAM JUGGERNAUT RELIC!';
+
+    // 1. Buff local player when Blue Team claims the relic
+    if (team === 'blue') {
+      const p = this.player;
+      if (relicKind === 'ferocity') {
+        p.weaponPowerLevel = Math.min(35, p.weaponPowerLevel + 2);
+        p.weaponDamageBonus += 2;
+      } else if (relicKind === 'arcana') {
+        p.abilitySlotLevels[0] = Math.min(35, p.abilitySlotLevels[0] + 2);
+        p.maxMp += 3;
+        p.mp = p.maxMp;
+        p.mpRegenLevel += 1;
+      } else if (relicKind === 'juggernaut') {
+        p.maxHp += 5;
+        p.hp = Math.min(p.maxHp, p.hp + 5);
+        p.armorShield += 5;
+      } else {
+        // Big Boss Relic
+        p.weaponPowerLevel = Math.min(35, p.weaponPowerLevel + 4);
+        p.weaponDamageBonus += 3;
+        p.abilitySlotLevels[0] = Math.min(35, p.abilitySlotLevels[0] + 4);
+        p.maxHp += 8;
+        p.hp = p.maxHp;
+        p.maxMp += 4;
+        p.mp = p.maxMp;
+        p.armorShield += 6;
+        moba.siegeDamageStacks += 0.5;
+      }
+      if (moba.playerRespawnTimer <= 0 && p.hp > 0) {
+        this.spawnSparkles(p.x, p.y - p.baseH * tuning.playerScale * 0.5, 22, accent, '#fef08a', 1.25);
+        this.spawnDamageNumber(p.x, p.y - p.baseH * tuning.playerScale - 26, label, accent, 1.25);
+      }
+    }
+
+    // 2. Buff EVERY Bot on that team immediately (plus future respawns via getMobaTeamRelicBonuses)!
+    const hpGain = relicKind === 'big_boss' ? 8 : relicKind === 'juggernaut' ? 5 : 2;
+    for (const f of this.partyFighters) {
+      if ((f.team ?? 'red') !== team) continue;
+      f.maxHp += hpGain;
+      if (f.alive) {
+        f.hp = relicKind === 'big_boss' ? f.maxHp : Math.min(f.maxHp, f.hp + hpGain + 3);
+        this.spawnSparkles(f.x, f.y - 26, 16, accent, '#ffffff', 1.05);
+        this.spawnDamageNumber(f.x, f.y - 58, label, accent, 1.0);
+      }
+    }
+  }
+
+  private claimMobaCampReward(camp: MobaNeutralCamp, team: MobaTeam, tuning: TuningConfig): void {
+    const moba = this.moba;
+    if (!moba || camp.claimed || !camp.unlocked) return;
+    camp.claimed = true;
+    camp.respawnTimer = 75;
+    const p = this.player;
+
+    if (camp.kind === 'miniboss_relic') {
+      this.applyMobaTeamRelic(team, camp.relicId ?? 'juggernaut', tuning);
+      const teamName = team === 'blue' ? 'BLUE TEAM' : 'CRIMSON TEAM';
+      this.setMobaBanner(
+        `${teamName} GAINED ${camp.rewardName.toUpperCase()} (${camp.rewardDesc})!`,
+        4.0
+      );
+    } else {
+      // Guarded Item Altar reward: free Base Gear item + bonus gold!
+      const bonusGold = camp.altarGold ?? 65;
+      if (team === 'blue') {
+        this.gold += bonusGold;
+        if (camp.altarItemId) {
+          moba.gearStacks[camp.altarItemId] = (moba.gearStacks[camp.altarItemId] ?? 0) + 1;
+          this.applyMobaItemEffects(camp.altarItemId);
+        }
+        this.spawnDamageNumber(
+          p.x,
+          p.y - p.baseH * tuning.playerScale - 24,
+          `+${camp.rewardName.toUpperCase()}!`,
+          '#fde047',
+          1.2
+        );
+        this.setMobaBanner(`ALTAR CLAIMED: ${camp.rewardDesc.toUpperCase()}!`, 3.6);
+      }
+    }
+
+    sound.playUi('buy');
+    this.spawnSparkles(camp.x, camp.y - 42, 24, camp.accent, '#fef08a', 1.35);
+  }
+
+  private damageMobaNeutral(
+    monster: MobaNeutralMonster,
+    damage: number,
+    byLocalPlayer: boolean,
+    attackerTeam: MobaTeam,
+    tuning: TuningConfig
+  ): void {
+    const moba = this.moba;
+    if (!moba || monster.dead) return;
+    const dmg = Math.max(1, Math.round(damage));
+    monster.hp -= dmg;
+    monster.flashTimer = 0.13;
+    monster.aggroTimer = 8.0;
+    if (byLocalPlayer) {
+      sound.playHit();
+      this.spawnDamageNumber(
+        monster.x,
+        monster.y - monster.h - 8,
+        `-${dmg}`,
+        monster.isBigBoss ? '#fb7185' : '#fde047',
+        monster.isBigBoss ? 1.1 : 0.9
+      );
+    }
+
+    if (monster.hp <= 0) {
+      monster.dead = true;
+      this.spawnSparkles(
+        monster.x,
+        monster.y - monster.h * 0.5,
+        monster.isBigBoss ? 36 : monster.isMiniBoss ? 22 : 12,
+        monster.accent,
+        '#fde047',
+        monster.isBigBoss ? 1.7 : 1.0
+      );
+
+      if (byLocalPlayer || attackerTeam === 'blue') {
+        const goldAward = byLocalPlayer ? monster.goldBounty : Math.round(monster.goldBounty * 0.45);
+        this.gold += goldAward;
+        if (byLocalPlayer) {
+          this.grantXp(monster.xpBounty, monster.x, monster.y - monster.h - 22, monster.isBigBoss ? 'BIG BOSS' : undefined);
+          this.spawnDamageNumber(monster.x, monster.y - monster.h - 24, `+${goldAward}g`, '#facc15', 1.1);
+        }
+      }
+
+      if (monster.isBigBoss) {
+        // Big Boss Defeated: Grant Whole-Team Big Boss Relic + Escalate ALL Enemy Strength!
+        moba.bigBossDefeatedCount += 1;
+        moba.enemyStrengthLevel += 1;
+        moba.bigBossTimer = MOBA_BIG_BOSS_INTERVAL;
+        const pctBoost = moba.enemyStrengthLevel * 22;
+        sound.playBossEnergySprout(true);
+        this.shockwaves.push({
+          x: monster.x,
+          y: monster.y - 44,
+          radius: 18,
+          maxRadius: 260,
+          color: '#facc15',
+          life: 0.5,
+          maxLife: 0.5,
+        });
+
+        this.applyMobaTeamRelic(attackerTeam, 'big_boss', tuning);
+        if (attackerTeam === 'blue') {
+          this.setMobaBanner(
+            `BIG BOSS SLAIN! WHOLE BLUE TEAM GAINED BIG BOSS RELIC — ALL ENEMIES +${pctBoost}% STRONGER!`,
+            5.5
+          );
+        } else {
+          this.setMobaBanner(
+            `CRIMSON TEAM GAINED BIG BOSS RELIC — ALL ENEMIES +${pctBoost}% STRONGER!`,
+            5.5
+          );
+        }
+        return;
+      }
+
+      // Check if its Neutral Camp is now completely cleared -> unlock Relic Orb or Item Altar!
+      const camp = moba.camps.find((c) => c.id === monster.campId);
+      if (camp && !camp.unlocked) {
+        const anyAlive = moba.neutrals.some((n) => !n.dead && n.campId === camp.id);
+        if (!anyAlive) {
+          camp.unlocked = true;
+          this.spawnSparkles(camp.x, camp.y - 44, 22, '#facc15', camp.accent, 1.3);
+          if (camp.kind === 'miniboss_relic') {
+            this.setMobaBanner(`${camp.name.toUpperCase()} CLEARED — ${camp.rewardName.toUpperCase()} DROPPED!`, 3.4);
+          } else {
+            this.setMobaBanner(`${camp.name.toUpperCase()} CLEARED — ITEM ALTAR UNLOCKED [0]!`, 3.4);
+          }
+        }
+      }
+    }
+  }
+
+  private spawnMobaCreepWave(): void {
+    const moba = this.moba;
+    if (!moba) return;
+    moba.waveNumber += 1;
+    const isSiegeWave = moba.waveNumber % 3 === 0;
+    const waveScale = 1 + Math.min(1.6, (moba.waveNumber - 1) * 0.11);
+    const enemyBossBoost = this.getMobaEnemyStrengthMult();
+    const blueRelics = this.getMobaTeamRelicBonuses('blue');
+    const redRelics = this.getMobaTeamRelicBonuses('red');
+    const lanes: MobaLane[] = ['top', 'mid', 'bot'];
+
+    for (const lane of lanes) {
+      const ly = MOBA_LANE_Y[lane];
+      for (const team of ['blue', 'red'] as const) {
+        const teamLaneCount = moba.creeps.filter((c) => !c.dead && c.team === team && c.lane === lane).length;
+        if (teamLaneCount >= moba.layout.maxCreepsPerLane) continue;
+
+        const dir: 1 | -1 = team === 'blue' ? 1 : -1;
+        const baseX = team === 'blue' ? moba.layout.creepSpawnOffset : moba.layout.worldWidth - moba.layout.creepSpawnOffset;
+        const roles: Array<'melee' | 'ranged' | 'siege'> = isSiegeWave
+          ? ['melee', 'melee', 'ranged', 'siege']
+          : ['melee', 'melee', 'ranged'];
+
+        const teamRelics = team === 'blue' ? blueRelics : redRelics;
+        const hpBoost = (team === 'red' ? enemyBossBoost.hp : 1) * teamRelics.creepHpMult;
+        const dmgBoost = (team === 'red' ? enemyBossBoost.dmg : 1) * teamRelics.creepDmgMult;
+
+        roles.forEach((role, idx) => {
+          const offset = idx * 36;
+          const isSiege = role === 'siege';
+          const isRanged = role === 'ranged';
+          const maxHp = Math.round((isSiege ? 24 : isRanged ? 9 : 14) * waveScale * hpBoost);
+          moba.creeps.push({
+            id: moba.nextCreepId++,
+            team,
+            lane,
+            role,
+            x: baseX + dir * (40 - offset),
+            y: ly,
+            vx: 0,
+            vy: 0,
+            w: isSiege ? 30 : 22,
+            h: isSiege ? 42 : 30,
+            facing: dir,
+            hp: maxHp,
+            maxHp,
+            damage: Math.max(1, Math.round((isSiege ? 4 : 2) * dmgBoost)),
+            range: isRanged ? 180 : isSiege ? 52 : 42,
+            speed: isSiege ? 92 : isRanged ? 105 : 114,
+            attackCooldown: 0.4 + idx * 0.15,
+            attackWindup: 0,
+            flashTimer: 0,
+            animTime: Math.random() * 5,
+            dead: false,
+            goldBounty: isSiege ? 42 : isRanged ? 22 : 18,
+            xpBounty: isSiege ? 3 : 1,
+          });
+        });
+      }
+    }
+  }
+
+  private damageMobaCreep(creep: MobaCreep, damage: number, byLocalPlayer: boolean): void {
+    const moba = this.moba;
+    if (!moba || creep.dead) return;
+    const dmg = Math.max(1, Math.round(damage));
+    creep.hp -= dmg;
+    creep.flashTimer = 0.12;
+    if (byLocalPlayer) {
+      sound.playHit();
+      this.spawnDamageNumber(creep.x, creep.y - creep.h - 6, `-${dmg}`, '#fde047', 0.85);
+    }
+    if (creep.hp <= 0) {
+      creep.dead = true;
+      this.spawnSparkles(creep.x, creep.y - 16, 10, creep.team === 'blue' ? '#38bdf8' : '#f43f5e', '#ffffff', 0.85);
+      if (byLocalPlayer && creep.team === 'red') {
+        moba.playerCreepKills += 1;
+        this.gold += creep.goldBounty;
+        this.grantXp(creep.xpBounty, creep.x, creep.y - creep.h - 24);
+        this.spawnDamageNumber(creep.x, creep.y - creep.h - 18, `+${creep.goldBounty}g`, '#facc15', 0.92);
+      }
+    }
+  }
+
+  private damageMobaStructure(s: MobaStructure, rawDamage: number, byLocalPlayer: boolean): void {
+    const moba = this.moba;
+    if (!moba || s.destroyed || moba.winnerTeam) return;
+    if (!isMobaStructureVulnerable(s, moba.structures)) {
+      if (byLocalPlayer) {
+        sound.playArmorBlock();
+        this.spawnDamageNumber(s.x, s.y - s.h - 8, 'SHIELDED!', '#94a3b8', 0.9);
+      }
+      return;
+    }
+
+    const siegeMult = byLocalPlayer ? 1 + moba.siegeDamageStacks * 0.5 : 1;
+    const dmg = Math.max(1, Math.round(rawDamage * siegeMult));
+    s.hp = Math.max(0, s.hp - dmg);
+    s.flashTimer = 0.14;
+    if (byLocalPlayer) {
+      sound.playArmorBlock();
+      this.spawnDamageNumber(s.x, s.y - s.h - 10, `-${dmg}`, s.kind === 'crystal' ? '#fde047' : '#fb923c', 1.0);
+    }
+
+    if (s.hp <= 0) {
+      s.destroyed = true;
+      s.targetX = null;
+      s.targetY = null;
+      s.aggroLock = false;
+      sound.playBossEnergySprout(s.kind === 'crystal');
+      this.shockwaves.push({
+        x: s.x,
+        y: s.y - s.h * 0.5,
+        radius: 16,
+        maxRadius: s.kind === 'crystal' ? 240 : 135,
+        color: s.team === 'blue' ? '#38bdf8' : '#f43f5e',
+        life: 0.45,
+        maxLife: 0.45,
+      });
+      this.spawnSparkles(s.x, s.y - s.h * 0.5, 28, s.team === 'blue' ? '#38bdf8' : '#f43f5e', '#fde047', 1.5);
+
+      if (s.kind === 'crystal') {
+        moba.winnerTeam = s.team === 'red' ? 'blue' : 'red';
+        moba.shopOpen = false;
+        if (moba.winnerTeam === 'blue') {
+          this.gold += 250;
+          this.setMobaBanner('CRIMSON MAIN CRYSTAL DESTROYED — VICTORY!', 99);
+        } else {
+          this.setMobaBanner('BLUE MAIN CRYSTAL FALLEN — DEFEAT!', 99);
+        }
+      } else {
+        if (s.team === 'red') {
+          this.gold += 140;
+          if (byLocalPlayer) moba.playerTowerKills += 1;
+          this.grantXp(5, s.x, s.y - s.h - 20, 'TOWER SIEGE');
+          this.setMobaBanner(`${s.label.toUpperCase()} DESTROYED! (+140g)`, 3.6);
+        } else {
+          this.setMobaBanner(`${s.label.toUpperCase()} HAS FALLEN!`, 3.6);
+        }
+      }
+    }
+  }
+
+  private damageMobaBot(
+    bot: PartyFighter,
+    damage: number,
+    sourceX: number,
+    byLocalPlayer: boolean,
+    tuning: TuningConfig
+  ): void {
+    const moba = this.moba;
+    if (!moba || !bot.alive || bot.invulnTimer > 0) return;
+    const dmg = Math.max(1, Math.round(damage));
+    bot.hp = Math.max(0, bot.hp - dmg);
+    bot.flashTimer = 0.14;
+    bot.invulnTimer = 0.28;
+    bot.vx = (bot.x >= sourceX ? 1 : -1) * 145;
+    bot.vy = Math.min(bot.vy, -110);
+    if (byLocalPlayer) {
+      sound.playHit();
+      this.spawnDamageNumber(bot.x, bot.y - 54, `-${dmg}`, '#fb7185', 1.0);
+    }
+
+    if (bot.hp <= 0) {
+      bot.alive = false;
+      bot.respawnTimer = 8.0;
+      delete moba.heroAggroTimers[bot.id];
+      this.spawnSparkles(bot.x, bot.y - 26, 20, bot.color, '#ffffff', 1.25);
+      if (bot.team === 'red') {
+        moba.blueKills += 1;
+        if (byLocalPlayer) {
+          moba.playerKills += 1;
+          this.gold += 95;
+          this.grantXp(6, bot.x, bot.y - 60, 'HERO KILL');
+          this.spawnDamageNumber(bot.x, bot.y - 72, 'HERO SLAIN! +95g', '#facc15', 1.2);
+          this.setMobaBanner(`YOU SLEW ${bot.name.replace(' [BOT]', '').toUpperCase()}! (+95g)`, 2.8);
+        } else {
+          this.setMobaBanner(`BLUE ALLY SLEW ${bot.name.replace(' [BOT]', '').toUpperCase()}!`, 2.5);
+        }
+      } else {
+        moba.redKills += 1;
+        this.setMobaBanner(`${bot.name.replace(' [BOT]', '').toUpperCase()} WAS SLAIN!`, 2.5);
+      }
+      void tuning;
+    }
+  }
+
+  private updateMobaSiege(dt: number, tuning: TuningConfig): void {
+    const moba = this.moba;
+    if (!moba || !moba.active) return;
+
+    moba.matchTime += dt;
+    if (moba.bannerTimer > 0) {
+      moba.bannerTimer = Math.max(0, moba.bannerTimer - dt);
+      if (moba.bannerTimer <= 0) moba.bannerText = '';
+    }
+    if (moba.winnerTeam) return;
+
+    // Decay PvP Tower Aggro timers
+    for (const key of Object.keys(moba.heroAggroTimers)) {
+      const next = (moba.heroAggroTimers[key] ?? 0) - dt;
+      if (next <= 0) {
+        delete moba.heroAggroTimers[key];
+      } else {
+        moba.heroAggroTimers[key] = next;
+      }
+    }
+
+    const p = this.player;
+
+    // 1. Local player respawn timer
+    if (moba.playerRespawnTimer > 0) {
+      moba.playerRespawnTimer = Math.max(0, moba.playerRespawnTimer - dt);
+      delete moba.heroAggroTimers['local'];
+      p.x = moba.layout.blueBaseX + 55;
+      p.y = MOBA_LANE_Y.bot;
+      p.vx = 0;
+      p.vy = 0;
+      if (moba.playerRespawnTimer <= 0) {
+        p.hp = p.maxHp;
+        p.mp = p.maxMp;
+        p.hpRegenAccum = 0;
+        p.mpRegenAccum = 0;
+        p.invulnTimer = 1.6;
+        p.hitStunTimer = 0;
+        p.attackState = 'idle';
+        p.onGround = true;
+        this.spawnSparkles(p.x, p.y - 26, 20, '#38bdf8', '#ffffff', 1.2);
+        this.spawnDamageNumber(p.x, p.y - 60, 'RESPAWNED!', '#7dd3fc', 1.1);
+      }
+    }
+
+    // 2. Blue Base Fountain healing & store proximity
+    moba.inBlueBase =
+      moba.playerRespawnTimer <= 0 &&
+      p.x <= moba.layout.baseZoneWidth + 30 &&
+      p.y >= MOBA_LANE_Y.bot - 45 &&
+      p.y <= MOBA_LANE_Y.bot + 40;
+    if (moba.inBlueBase && p.hp > 0) {
+      if (p.hp < p.maxHp) {
+        p.hp = Math.min(p.maxHp, p.hp + 5.5 * dt);
+      }
+      if (p.mp < p.maxMp) {
+        p.mp = Math.min(p.maxMp, p.mp + 6.5 * dt);
+      }
+      if (Math.random() < 0.16 && (p.hp < p.maxHp || p.mp < p.maxMp)) {
+        this.spawnSparkles(p.x, p.y - 22, 2, '#38bdf8', '#bae6fd', 0.6);
+      }
+    }
+
+    // 2b. Continuous HP Regen & MP Regen Over Time (Dota-like passive recovery in lane & jungle!)
+    if (moba.playerRespawnTimer <= 0 && p.hp > 0) {
+      if (p.hpRegenLevel > 0 && p.hp < p.maxHp) {
+        p.hpRegenAccum += p.hpRegenLevel * 0.25 * dt;
+        if (p.hpRegenAccum >= 1) {
+          const heal = Math.floor(p.hpRegenAccum);
+          p.hpRegenAccum -= heal;
+          p.hp = Math.min(p.maxHp, Math.floor(p.hp) + heal);
+          if (!moba.inBlueBase) {
+            this.spawnSparkles(p.x, p.y - 26, 4, '#4ade80', '#bbf7d0', 0.65);
+            this.spawnDamageNumber(p.x + (Math.random() - 0.5) * 14, p.y - 54, `+${heal} HP`, '#4ade80', 0.72);
+          }
+        }
+      } else {
+        p.hpRegenAccum = 0;
+      }
+
+      if (p.mpRegenLevel > 0 && p.mp < p.maxMp) {
+        p.mpRegenAccum += p.mpRegenLevel * 0.35 * dt;
+        if (p.mpRegenAccum >= 1) {
+          const restore = Math.floor(p.mpRegenAccum);
+          p.mpRegenAccum -= restore;
+          p.mp = Math.min(p.maxMp, Math.floor(p.mp) + restore);
+        }
+      } else {
+        p.mpRegenAccum = 0;
+      }
+    }
+
+    // 3. Auto-collect dropped Mini-Boss Relic Orbs for the WHOLE TEAM (Player OR any Bot walking over them!)
+    for (const camp of moba.camps) {
+      if (camp.kind !== 'miniboss_relic' || !camp.unlocked || camp.claimed) continue;
+      if (
+        moba.playerRespawnTimer <= 0 &&
+        p.hp > 0 &&
+        Math.abs(p.x - camp.x) <= 56 &&
+        Math.abs(p.y - camp.y) <= 58
+      ) {
+        this.claimMobaCampReward(camp, 'blue', tuning);
+        continue;
+      }
+      for (const f of this.partyFighters) {
+        if (!f.alive) continue;
+        if (Math.abs(f.x - camp.x) <= 52 && Math.abs(f.y - camp.y) <= 56) {
+          this.claimMobaCampReward(camp, f.team ?? 'red', tuning);
+          break;
+        }
+      }
+    }
+
+    // 4. Periodic 3-Lane Raid Creep Waves (every 18s)
+    moba.waveTimer -= dt;
+    if (moba.waveTimer <= 0) {
+      this.spawnMobaCreepWave();
+      moba.waveTimer = 18.0;
+    }
+
+    // 5. 2-Minute World Big Boss Spawn Timer (every 120s when no Big Boss is currently alive)
+    const bigBossAlive = moba.neutrals.some((n) => !n.dead && n.isBigBoss);
+    if (!bigBossAlive) {
+      moba.bigBossTimer = Math.max(0, moba.bigBossTimer - dt);
+      if (moba.bigBossTimer <= 0) {
+        this.spawnMobaBigBoss();
+      }
+    }
+
+    // 6. Respawn cleared Neutral Camps after 75s
+    for (const camp of moba.camps) {
+      if (camp.claimed && camp.respawnTimer > 0) {
+        camp.respawnTimer = Math.max(0, camp.respawnTimer - dt);
+        if (camp.respawnTimer <= 0) {
+          this.spawnMobaCampMonsters(camp);
+        }
+      }
+    }
+
+    // 7. Update Creeps, Neutral Monsters/Big Boss, Towers/Crystals, and 2v2..5v5 Bots
+    this.updateMobaCreeps(dt, tuning);
+    this.updateMobaNeutrals(dt, tuning);
+    this.updateMobaStructures(dt, tuning);
+    this.updateMobaBots(dt, tuning);
+
+    // Compact dead creeps & dead neutrals
+    if (moba.creeps.length > 110) {
+      moba.creeps = moba.creeps.filter((c) => !c.dead);
+    }
+    if (moba.neutrals.length > 48) {
+      moba.neutrals = moba.neutrals.filter((n) => !n.dead);
+    }
+  }
+
+  private updateMobaNeutrals(dt: number, tuning: TuningConfig): void {
+    const moba = this.moba;
+    if (!moba) return;
+    const p = this.player;
+
+    for (const m of moba.neutrals) {
+      if (m.dead) continue;
+      m.animTime += dt;
+      if (m.flashTimer > 0) m.flashTimer = Math.max(0, m.flashTimer - dt);
+      if (m.attackCooldown > 0) m.attackCooldown = Math.max(0, m.attackCooldown - dt);
+      if (m.aggroTimer > 0) m.aggroTimer = Math.max(0, m.aggroTimer - dt);
+
+      const aggroRadius = m.isBigBoss ? 290 : m.isMiniBoss ? 220 : 180;
+      const leashRadius = m.isBigBoss ? 380 : 280;
+
+      // Find nearest hero (player or bot) inside camp territory / aggro range
+      let targetKind: 'player' | 'bot' | null = null;
+      let targetBot: PartyFighter | null = null;
+      let targetX = m.homeX;
+      let bestDist = m.aggroTimer > 0 ? leashRadius : aggroRadius;
+
+      if (moba.playerRespawnTimer <= 0 && p.hp > 0 && Math.abs(p.y - m.y) <= 105) {
+        const dHome = Math.abs(p.x - m.homeX);
+        const d = Math.abs(p.x - m.x);
+        if (dHome <= leashRadius && d < bestDist) {
+          bestDist = d;
+          targetKind = 'player';
+          targetX = p.x;
+        }
+      }
+
+      for (const f of this.partyFighters) {
+        if (!f.alive || Math.abs(f.y - m.y) > 105) continue;
+        const dHome = Math.abs(f.x - m.homeX);
+        const d = Math.abs(f.x - m.x);
+        if (dHome <= leashRadius && d < bestDist) {
+          bestDist = d;
+          targetKind = 'bot';
+          targetBot = f;
+          targetX = f.x;
+        }
+      }
+
+      if (targetKind) {
+        const dx = targetX - m.x;
+        m.facing = dx >= 0 ? 1 : -1;
+        if (Math.abs(dx) <= m.range) {
+          m.vx = 0;
+          if (m.attackCooldown <= 0) {
+            m.attackCooldown = m.isBigBoss ? 1.25 : m.isMiniBoss ? 1.15 : 1.05;
+            if (m.range >= 120) {
+              const ang = Math.atan2(-18, dx);
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: m.x + m.facing * 14,
+                y: m.y - m.h * 0.55,
+                vx: Math.cos(ang) * 350,
+                vy: Math.sin(ang) * 350,
+                radius: 6,
+                fromEnemy: true,
+                mobaTeam: 'red',
+                damage: m.damage,
+                life: 0.75,
+                rotation: ang,
+                kind: 'arcane_bolt',
+                color: m.accent,
+                color2: '#ffffff',
+              });
+            } else if (targetKind === 'player') {
+              this.damagePlayer(m.damage, m.x, false, tuning);
+            } else if (targetBot) {
+              this.damageMobaBot(targetBot, Math.max(1, Math.round(m.damage * 0.85)), m.x, false, tuning);
+            }
+          }
+        } else {
+          m.vx = m.facing * m.speed;
+          m.x = Math.max(m.homeX - leashRadius, Math.min(m.homeX + leashRadius, m.x + m.vx * dt));
+        }
+      } else {
+        // Return calmly to camp pedestal and heal slightly while out of combat
+        const dxHome = m.homeX - m.x;
+        if (Math.abs(dxHome) > 12) {
+          m.facing = dxHome >= 0 ? 1 : -1;
+          m.x += m.facing * m.speed * 0.75 * dt;
+        } else if (m.hp < m.maxHp) {
+          m.hp = Math.min(m.maxHp, m.hp + 1.5 * dt);
+        }
+      }
+      m.y = m.homeY;
+    }
+  }
+
+  private updateMobaCreeps(dt: number, tuning: TuningConfig): void {
+    const moba = this.moba;
+    if (!moba) return;
+    const p = this.player;
+
+    for (const c of moba.creeps) {
+      if (c.dead) continue;
+      c.animTime += dt;
+      if (c.flashTimer > 0) c.flashTimer = Math.max(0, c.flashTimer - dt);
+      if (c.attackCooldown > 0) c.attackCooldown = Math.max(0, c.attackCooldown - dt);
+
+      const dir: 1 | -1 = c.team === 'blue' ? 1 : -1;
+      const enemyTeam: MobaTeam = c.team === 'blue' ? 'red' : 'blue';
+      c.facing = dir;
+
+      // Converge onto Mid Crystal once pushing deep inside enemy base
+      const enemyCrystal = moba.structures.find((s) => s.team === enemyTeam && s.kind === 'crystal');
+      if (c.lane !== 'mid' && enemyCrystal) {
+        const nearEnemyBase =
+          c.team === 'blue'
+            ? c.x >= moba.layout.worldWidth - moba.layout.creepConvergeDist
+            : c.x <= moba.layout.creepConvergeDist;
+        if (nearEnemyBase) {
+          c.lane = 'mid';
+          c.y = MOBA_LANE_Y.mid;
+        }
+      }
+
+      let targetKind: 'creep' | 'bot' | 'player' | 'structure' | null = null;
+      let targetCreep: MobaCreep | null = null;
+      let targetBot: PartyFighter | null = null;
+      let targetStruct: MobaStructure | null = null;
+      let bestDist = c.range + 28;
+
+      for (const other of moba.creeps) {
+        if (other.dead || other.team !== enemyTeam || other.lane !== c.lane) continue;
+        const d = Math.abs(other.x - c.x);
+        if (d < bestDist) {
+          bestDist = d;
+          targetKind = 'creep';
+          targetCreep = other;
+        }
+      }
+
+      if (!targetKind) {
+        for (const f of this.partyFighters) {
+          if (!f.alive || f.team !== enemyTeam) continue;
+          if (Math.abs(f.y - c.y) > 75) continue;
+          const d = Math.abs(f.x - c.x);
+          if (d < bestDist) {
+            bestDist = d;
+            targetKind = 'bot';
+            targetBot = f;
+          }
+        }
+        if (
+          enemyTeam === 'blue' &&
+          moba.playerRespawnTimer <= 0 &&
+          p.hp > 0 &&
+          Math.abs(p.y - c.y) <= 75
+        ) {
+          const d = Math.abs(p.x - c.x);
+          if (d < bestDist) {
+            bestDist = d;
+            targetKind = 'player';
+          }
+        }
+      }
+
+      if (!targetKind) {
+        for (const s of moba.structures) {
+          if (s.destroyed || s.team !== enemyTeam || s.lane !== c.lane) continue;
+          const d = Math.abs(s.x - c.x) - s.w * 0.45;
+          if (d < c.range + 16) {
+            targetKind = 'structure';
+            targetStruct = s;
+            break;
+          }
+        }
+      }
+
+      if (targetKind) {
+        c.vx = 0;
+        if (c.attackCooldown <= 0) {
+          c.attackCooldown = c.role === 'siege' ? 1.55 : c.role === 'ranged' ? 1.25 : 1.0;
+          if (c.role === 'ranged') {
+            const tx =
+              targetKind === 'creep'
+                ? targetCreep!.x
+                : targetKind === 'bot'
+                  ? targetBot!.x
+                  : targetKind === 'player'
+                    ? p.x
+                    : targetStruct!.x;
+            const ty =
+              targetKind === 'structure' ? targetStruct!.y - targetStruct!.h * 0.5 : c.y - 18;
+            const ang = Math.atan2(ty - (c.y - 20), tx - c.x);
+            this.projectiles.push({
+              id: this.nextProjectileId++,
+              x: c.x + dir * 12,
+              y: c.y - 20,
+              vx: Math.cos(ang) * 350,
+              vy: Math.sin(ang) * 350,
+              radius: 5,
+              fromEnemy: c.team === 'red',
+              mobaTeam: c.team,
+              damage: c.damage,
+              life: 0.75,
+              rotation: ang,
+              kind: 'arcane_bolt',
+              color: c.team === 'blue' ? '#38bdf8' : '#f43f5e',
+              color2: '#ffffff',
+            });
+          } else {
+            if (targetKind === 'creep' && targetCreep) {
+              this.damageMobaCreep(targetCreep, c.damage, false);
+            } else if (targetKind === 'bot' && targetBot) {
+              this.damageMobaBot(targetBot, Math.max(1, Math.floor(c.damage * 0.7)), c.x, false, tuning);
+            } else if (targetKind === 'player') {
+              this.damagePlayer(1, c.x, false, tuning);
+            } else if (targetKind === 'structure' && targetStruct) {
+              this.damageMobaStructure(targetStruct, c.role === 'siege' ? c.damage * 2 : c.damage, false);
+            }
+          }
+        }
+      } else {
+        c.vx = dir * c.speed;
+        c.x = Math.max(100, Math.min(moba.layout.worldWidth - 100, c.x + c.vx * dt));
+        c.y = MOBA_LANE_Y[c.lane];
+      }
+    }
+  }
+
+  private updateMobaStructures(dt: number, _tuning: TuningConfig): void {
+    const moba = this.moba;
+    if (!moba) return;
+    const p = this.player;
+    const range = 320;
+
+    for (const s of moba.structures) {
+      if (s.destroyed) continue;
+      if (s.flashTimer > 0) s.flashTimer = Math.max(0, s.flashTimer - dt);
+      if (s.attackCooldown > 0) s.attackCooldown = Math.max(0, s.attackCooldown - dt);
+
+      const enemyTeam: MobaTeam = s.team === 'blue' ? 'red' : 'blue';
+      let tx: number | null = null;
+      let ty: number | null = null;
+      let aggroLock = false;
+      let bestDist = range;
+
+      // PRIORITY 1 (True Dota Tower Protection!):
+      // If an enemy hero recently attacked one of our heroes near this tower, IMMEDIATELY lock onto that hero!
+      if (
+        enemyTeam === 'blue' &&
+        (moba.heroAggroTimers['local'] ?? 0) > 0 &&
+        moba.playerRespawnTimer <= 0 &&
+        p.hp > 0 &&
+        Math.abs(p.y - s.y) <= 155
+      ) {
+        const d = Math.hypot(p.x - s.x, p.y - s.y);
+        if (d < bestDist) {
+          bestDist = d;
+          tx = p.x;
+          ty = p.y - 26;
+          aggroLock = true;
+        }
+      }
+      for (const f of this.partyFighters) {
+        if (!f.alive || f.team !== enemyTeam) continue;
+        if ((moba.heroAggroTimers[f.id] ?? 0) <= 0) continue;
+        if (Math.abs(f.y - s.y) > 155) continue;
+        const d = Math.hypot(f.x - s.x, f.y - s.y);
+        if (d < bestDist) {
+          bestDist = d;
+          tx = f.x;
+          ty = f.y - 26;
+          aggroLock = true;
+        }
+      }
+
+      // PRIORITY 2: Enemy Creeps in range
+      if (tx == null) {
+        bestDist = range;
+        for (const c of moba.creeps) {
+          if (c.dead || c.team !== enemyTeam) continue;
+          if (Math.abs(c.y - s.y) > 135) continue;
+          const d = Math.hypot(c.x - s.x, c.y - s.y);
+          if (d < bestDist) {
+            bestDist = d;
+            tx = c.x;
+            ty = c.y - c.h * 0.5;
+          }
+        }
+      }
+
+      // PRIORITY 3: Any enemy hero in range when no creeps are tanking
+      if (tx == null) {
+        bestDist = range;
+        for (const f of this.partyFighters) {
+          if (!f.alive || f.team !== enemyTeam) continue;
+          if (Math.abs(f.y - s.y) > 145) continue;
+          const d = Math.hypot(f.x - s.x, f.y - s.y);
+          if (d < bestDist) {
+            bestDist = d;
+            tx = f.x;
+            ty = f.y - 26;
+          }
+        }
+        if (
+          enemyTeam === 'blue' &&
+          moba.playerRespawnTimer <= 0 &&
+          p.hp > 0 &&
+          Math.abs(p.y - s.y) <= 145
+        ) {
+          const d = Math.hypot(p.x - s.x, p.y - s.y);
+          if (d < bestDist) {
+            bestDist = d;
+            tx = p.x;
+            ty = p.y - 26;
+          }
+        }
+      }
+
+      s.targetX = tx;
+      s.targetY = ty;
+      s.aggroLock = aggroLock;
+
+      if (tx != null && ty != null && s.attackCooldown <= 0) {
+        s.attackCooldown = aggroLock ? 0.85 : s.kind === 'crystal' ? 0.95 : 1.15;
+        const ox = s.x;
+        const oy = s.y - s.h + 4;
+        const ang = Math.atan2(ty - oy, tx - ox);
+        this.projectiles.push({
+          id: this.nextProjectileId++,
+          x: ox,
+          y: oy,
+          vx: Math.cos(ang) * 510,
+          vy: Math.sin(ang) * 510,
+          radius: s.kind === 'crystal' ? 9 : aggroLock ? 8 : 7,
+          fromEnemy: s.team === 'red',
+          mobaTeam: s.team,
+          damage: aggroLock ? 3 : s.kind === 'crystal' ? 3 : 2,
+          life: 0.95,
+          rotation: ang,
+          kind: 'arcane_bolt',
+          color: aggroLock ? '#facc15' : s.team === 'blue' ? '#38bdf8' : '#f43f5e',
+          color2: '#fef08a',
+        });
+      }
+    }
+  }
+
+  private updateMobaBots(dt: number, tuning: TuningConfig): void {
+    const moba = this.moba;
+    if (!moba) return;
+    const p = this.player;
+    const lanes: MobaLane[] = ['top', 'mid', 'bot'];
+    const enemyBoost = this.getMobaEnemyStrengthMult();
+
+    for (const f of this.partyFighters) {
+      const team: MobaTeam = f.team ?? 'red';
+      const enemyTeam: MobaTeam = team === 'blue' ? 'red' : 'blue';
+      const homeBaseX = team === 'blue' ? moba.layout.blueBaseX + 60 : moba.layout.redBaseX - 60;
+      const forwardDir: 1 | -1 = team === 'blue' ? 1 : -1;
+
+      const teamRelics = this.getMobaTeamRelicBonuses(team);
+      if (!f.alive) {
+        f.respawnTimer = Math.max(0, (f.respawnTimer ?? 8) - dt);
+        if (f.respawnTimer <= 0) {
+          const baseHp = Math.max(16, this.player.maxHp + 2) + teamRelics.bonusMaxHp;
+          f.maxHp = team === 'red' ? Math.round(baseHp * enemyBoost.hp) : baseHp;
+          f.alive = true;
+          f.hp = f.maxHp;
+          f.x = homeBaseX;
+          f.y = MOBA_LANE_Y.bot;
+          f.vx = 0;
+          f.vy = 0;
+          f.invulnTimer = 1.4;
+          f.onGround = true;
+          this.spawnSparkles(f.x, f.y - 24, 14, f.color, '#ffffff', 1.0);
+        }
+        continue;
+      }
+
+      f.animTime += dt;
+      if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+      if (f.flashTimer > 0) f.flashTimer = Math.max(0, f.flashTimer - dt);
+      if (f.attackCooldown > 0) f.attackCooldown = Math.max(0, f.attackCooldown - dt);
+      if (f.skillCooldown > 0) f.skillCooldown = Math.max(0, f.skillCooldown - dt);
+      if (f.jumpCooldown > 0) f.jumpCooldown = Math.max(0, f.jumpCooldown - dt);
+      if (f.attackTimer > 0) {
+        f.attackTimer = Math.max(0, f.attackTimer - dt);
+        if (f.attackTimer <= 0) f.attackState = 'idle';
+      }
+
+      // Heal rapidly in own Base Fountain
+      const inHomeBase =
+        team === 'blue'
+          ? f.x <= moba.layout.baseZoneWidth + 30 && f.y >= MOBA_LANE_Y.bot - 45
+          : f.x >= moba.layout.worldWidth - moba.layout.baseZoneWidth - 30 && f.y >= MOBA_LANE_Y.bot - 45;
+      if (inHomeBase && f.hp < f.maxHp) {
+        f.hp = Math.min(f.maxHp, f.hp + 5.5 * dt);
+      }
+
+      // Periodically rotate lane if current lane's enemy towers are both down
+      f.aiStrafeTimer -= dt;
+      if (f.aiStrafeTimer <= 0) {
+        f.aiStrafeTimer = 20 + Math.random() * 14;
+        const curLane = f.mobaLane ?? 'mid';
+        const hasStandingEnemyTower = moba.structures.some(
+          (s) => !s.destroyed && s.team === enemyTeam && s.lane === curLane
+        );
+        if (!hasStandingEnemyTower) {
+          const openLane = lanes.find((ln) =>
+            moba.structures.some((s) => !s.destroyed && s.team === enemyTeam && s.lane === ln)
+          );
+          f.mobaLane = openLane ?? 'mid';
+        }
+      }
+
+      const desiredLane: MobaLane = f.mobaLane ?? 'mid';
+      const retreating = f.hp < f.maxHp * 0.28 || (inHomeBase && f.hp < f.maxHp * 0.85);
+      const goalY = retreating ? MOBA_LANE_Y.bot : MOBA_LANE_Y[desiredLane];
+      let goalX = retreating
+        ? homeBaseX
+        : team === 'blue'
+          ? moba.layout.worldWidth - moba.layout.crystalOffset
+          : moba.layout.crystalOffset;
+
+      let combatTargetX: number | null = null;
+      let combatTargetY: number | null = null;
+      let combatKind: 'creep' | 'bot' | 'player' | 'structure' | 'neutral' | null = null;
+      let targetCreep: MobaCreep | null = null;
+      let targetBot: PartyFighter | null = null;
+      let targetStruct: MobaStructure | null = null;
+      let targetNeutral: MobaNeutralMonster | null = null;
+      let bestDist = 260;
+
+      if (!retreating) {
+        for (const other of this.partyFighters) {
+          if (!other.alive || other.team !== enemyTeam) continue;
+          if (Math.abs(other.y - f.y) > 95) continue;
+          const d = Math.abs(other.x - f.x);
+          if (d < bestDist) {
+            bestDist = d;
+            combatKind = 'bot';
+            targetBot = other;
+            combatTargetX = other.x;
+            combatTargetY = other.y - 26;
+          }
+        }
+        if (
+          enemyTeam === 'blue' &&
+          moba.playerRespawnTimer <= 0 &&
+          p.hp > 0 &&
+          Math.abs(p.y - f.y) <= 95
+        ) {
+          const d = Math.abs(p.x - f.x);
+          if (d < bestDist) {
+            bestDist = d;
+            combatKind = 'player';
+            combatTargetX = p.x;
+            combatTargetY = p.y - 26;
+          }
+        }
+        if (!combatKind) {
+          for (const c of moba.creeps) {
+            if (c.dead || c.team !== enemyTeam) continue;
+            if (Math.abs(c.y - f.y) > 85) continue;
+            const d = Math.abs(c.x - f.x);
+            if (d < bestDist) {
+              bestDist = d;
+              combatKind = 'creep';
+              targetCreep = c;
+              combatTargetX = c.x;
+              combatTargetY = c.y - 16;
+            }
+          }
+        }
+        if (!combatKind) {
+          for (const m of moba.neutrals) {
+            if (m.dead || Math.abs(m.y - f.y) > 85) continue;
+            const d = Math.abs(m.x - f.x);
+            if (d < 165) {
+              combatKind = 'neutral';
+              targetNeutral = m;
+              combatTargetX = m.x;
+              combatTargetY = m.y - m.h * 0.5;
+              break;
+            }
+          }
+        }
+        if (!combatKind) {
+          for (const s of moba.structures) {
+            if (s.destroyed || s.team !== enemyTeam || !isMobaStructureVulnerable(s, moba.structures)) continue;
+            if (Math.abs(s.y - f.y) > 90) continue;
+            const d = Math.abs(s.x - f.x);
+            if (d < 260) {
+              combatKind = 'structure';
+              targetStruct = s;
+              combatTargetX = s.x;
+              combatTargetY = s.y - s.h * 0.5;
+              break;
+            }
+          }
+        }
+      }
+
+      if (combatTargetX != null) {
+        goalX = combatTargetX;
+      }
+
+      const moveSpeed = tuning.moveSpeed * Math.max(0.15, tuning.playerSpeedMult ?? 0.64) * 0.96 * teamRelics.speedMult;
+      const dx = goalX - f.x;
+      const dy = goalY - f.y;
+
+      const nearEnemyTower = moba.structures.some(
+        (s) =>
+          !s.destroyed &&
+          s.team === enemyTeam &&
+          Math.abs(s.y - f.y) <= 95 &&
+          Math.abs(s.x - f.x) < 280
+      );
+      const alliedCreepNearTower = moba.creeps.some(
+        (c) => !c.dead && c.team === team && Math.abs(c.y - f.y) <= 85 && Math.abs(c.x - f.x) < 240
+      );
+
+      if (nearEnemyTower && !alliedCreepNearTower && !retreating && f.hp < f.maxHp * 0.78) {
+        f.vx = -forwardDir * moveSpeed * 0.85;
+        f.facing = forwardDir;
+      } else if (combatKind && Math.abs(dx) < 62) {
+        f.vx = 0;
+        f.facing = dx >= 0 ? 1 : -1;
+      } else if (Math.abs(dx) > 16) {
+        f.facing = dx > 0 ? 1 : -1;
+        f.vx = f.facing * moveSpeed;
+      } else {
+        f.vx = 0;
+      }
+
+      let ignoreOneWay = false;
+      if (dy < -90 && f.onGround && f.jumpCooldown <= 0) {
+        f.vy = -tuning.jumpForce * 1.15;
+        f.onGround = false;
+        f.jumpCooldown = 0.65;
+      } else if (dy > 90 && f.onGround && f.y < MOBA_LANE_Y.bot - 10) {
+        ignoreOneWay = true;
+        f.y += 10;
+        f.vy = 110;
+        f.onGround = false;
+      }
+
+      const prevY = f.y;
+      f.x = Math.max(48, Math.min(moba.layout.worldWidth - 48, f.x + f.vx * dt));
+      f.vy = Math.min(tuning.maxFallSpeed, f.vy + tuning.gravity * dt);
+      f.y += f.vy * dt;
+      f.onGround = false;
+      for (const plat of this.platforms) {
+        if (plat.id.startsWith('wall-') || !this.isPlatformSolid(plat)) continue;
+        if (f.x + 12 <= plat.x || f.x - 12 >= plat.x + plat.w) continue;
+        if (plat.oneWay && ignoreOneWay) continue;
+        if (f.vy >= 0 && prevY <= plat.y + 12 && f.y >= plat.y) {
+          f.y = plat.y;
+          f.vy = 0;
+          f.onGround = true;
+          break;
+        }
+      }
+      if (f.y > MOBA_UNDER_JUNGLE_Y) {
+        f.y = MOBA_UNDER_JUNGLE_Y;
+        f.vy = 0;
+        f.onGround = true;
+      }
+
+      const botDmgMult = (team === 'red' ? enemyBoost.dmg : 1) * teamRelics.dmgMult;
+      if (combatKind && combatTargetX != null && combatTargetY != null && f.attackCooldown <= 0) {
+        const dist = Math.abs(combatTargetX - f.x);
+        if (dist <= 78) {
+          f.attackState = 'active';
+          f.attackTimer = 0.2;
+          f.attackCooldown = 0.85 * teamRelics.cdMult;
+          f.facing = combatTargetX >= f.x ? 1 : -1;
+          if (combatKind === 'creep' && targetCreep) {
+            this.damageMobaCreep(targetCreep, Math.round(4 * botDmgMult), false);
+          } else if (combatKind === 'neutral' && targetNeutral) {
+            this.damageMobaNeutral(targetNeutral, Math.round(4 * botDmgMult), false, team, tuning);
+          } else if (combatKind === 'bot' && targetBot) {
+            this.triggerMobaTowerAggro(f.id, team, targetBot.x, targetBot.y, f.x, f.y);
+            this.damageMobaBot(targetBot, Math.max(1, Math.round(2 * botDmgMult)), f.x, false, tuning);
+          } else if (combatKind === 'player') {
+            this.triggerMobaTowerAggro(f.id, team, p.x, p.y, f.x, f.y);
+            this.damagePlayer(Math.max(1, Math.round(2 * botDmgMult)), f.x, false, tuning);
+          } else if (combatKind === 'structure' && targetStruct) {
+            this.damageMobaStructure(targetStruct, Math.round(4 * botDmgMult), false);
+          }
+        } else if (dist <= 240 && f.skillCooldown <= 0) {
+          f.attackState = 'active';
+          f.attackTimer = 0.2;
+          f.skillCooldown = 2.6 * teamRelics.cdMult;
+          f.facing = combatTargetX >= f.x ? 1 : -1;
+          const ang = Math.atan2(combatTargetY - (f.y - 26), combatTargetX - f.x);
+          this.projectiles.push({
+            id: this.nextProjectileId++,
+            x: f.x + f.facing * 16,
+            y: f.y - 26,
+            vx: Math.cos(ang) * 430,
+            vy: Math.sin(ang) * 430,
+            radius: 7,
+            fromEnemy: team === 'red',
+            mobaTeam: team,
+            arenaOwnerId: f.id,
+            damage: Math.max(1, Math.round(2 * botDmgMult)),
+            life: 0.9,
+            rotation: ang,
+            kind: 'arcane_bolt',
+            color: f.color,
+            color2: '#ffffff',
+          });
+        }
+      }
+    }
+  }
+
+  private buildMobaHudSnapshot(): MobaHudSnapshot | null {
+    const moba = this.moba;
+    if (!moba || !moba.active) return null;
+    const blueCrystal = moba.structures.find((s) => s.team === 'blue' && s.kind === 'crystal');
+    const redCrystal = moba.structures.find((s) => s.team === 'red' && s.kind === 'crystal');
+    const activeBigBoss = moba.neutrals.find((n) => !n.dead && n.isBigBoss) ?? null;
+
+    return {
+      active: true,
+      teamSize: moba.teamSize,
+      matchTime: moba.matchTime,
+      waveNumber: moba.waveNumber,
+      nextWaveIn: Math.max(0, moba.waveTimer),
+      bigBossIn: Math.max(0, moba.bigBossTimer),
+      bigBossActive: Boolean(activeBigBoss),
+      bigBossName: activeBigBoss?.name ?? '',
+      bigBossHp: activeBigBoss?.hp ?? 0,
+      bigBossMaxHp: activeBigBoss?.maxHp ?? 1,
+      bigBossDefeatedCount: moba.bigBossDefeatedCount,
+      enemyStrengthPct: moba.enemyStrengthLevel * 22,
+      neutralRelicsCollected: moba.neutralRelicsCollected,
+      bigBossRelicsCollected: moba.bigBossRelicsCollected,
+      redRelicsCollected:
+        moba.redRelicStacks.ferocity +
+        moba.redRelicStacks.arcana +
+        moba.redRelicStacks.juggernaut +
+        moba.redRelicStacks.bigBoss,
+      playerTowerAggro: (moba.heroAggroTimers['local'] ?? 0) > 0,
+      blueKills: moba.blueKills,
+      redKills: moba.redKills,
+      blueTowersAlive: moba.structures.filter((s) => s.team === 'blue' && s.kind !== 'crystal' && !s.destroyed).length,
+      redTowersAlive: moba.structures.filter((s) => s.team === 'red' && s.kind !== 'crystal' && !s.destroyed).length,
+      blueCrystalHp: blueCrystal?.hp ?? 0,
+      blueCrystalMaxHp: blueCrystal?.maxHp ?? 220,
+      redCrystalHp: redCrystal?.hp ?? 0,
+      redCrystalMaxHp: redCrystal?.maxHp ?? 220,
+      playerKills: moba.playerKills,
+      playerDeaths: moba.playerDeaths,
+      playerCreepKills: moba.playerCreepKills,
+      playerTowerKills: moba.playerTowerKills,
+      playerRespawnTimer: moba.playerRespawnTimer,
+      inBlueBase: moba.inBlueBase,
+      shopOpen: moba.shopOpen,
+      gearStacks: { ...moba.gearStacks },
+      winnerTeam: moba.winnerTeam,
+      bannerText: moba.bannerText,
+      worldWidth: moba.layout.worldWidth,
+      worldHeight: moba.layout.worldHeight,
+      neutralMinX: moba.layout.neutralMinX,
+      neutralMaxX: moba.layout.neutralMaxX,
+      structures: moba.structures.map((s) => ({
+        id: s.id,
+        team: s.team,
+        lane: s.lane,
+        kind: s.kind,
+        x: s.x,
+        y: s.y,
+        hp: s.hp,
+        maxHp: s.maxHp,
+        destroyed: s.destroyed,
+        vulnerable: isMobaStructureVulnerable(s, moba.structures),
+      })),
+      camps: moba.camps.map((camp) => ({
+        id: camp.id,
+        kind: camp.kind,
+        zone: camp.zone,
+        lane: camp.lane,
+        x: camp.x,
+        y: camp.y,
+        alive: moba.neutrals.some((n) => !n.dead && n.campId === camp.id),
+        unlocked: camp.unlocked,
+        claimed: camp.claimed,
+        accent: camp.accent,
+      })),
+      heroes: [
+        {
+          id: 'local',
+          name: this.localPlayerName || 'You',
+          team: 'blue',
+          isLocal: true,
+          x: this.player.x,
+          y: this.player.y,
+          hp: this.player.hp,
+          maxHp: this.player.maxHp,
+          alive: moba.playerRespawnTimer <= 0,
+          respawnTimer: moba.playerRespawnTimer,
+          characterId: this.player.characterId,
+        },
+        ...this.partyFighters.map((f) => ({
+          id: f.id,
+          name: f.name,
+          team: f.team ?? ('red' as MobaTeam),
+          isLocal: false,
+          x: f.x,
+          y: f.y,
+          hp: f.hp,
+          maxHp: f.maxHp,
+          alive: f.alive,
+          respawnTimer: f.respawnTimer ?? 0,
+          characterId: f.characterId,
+        })),
+      ],
+      creeps: moba.creeps
+        .filter((c) => !c.dead)
+        .map((c) => ({ team: c.team, lane: c.lane, x: c.x, y: c.y })),
+    };
+  }
+
+  // =========================================================================
+  // ENFO'S TEAM SURVIVAL (WC3-Inspired Competitive Twin-Arena Wave Survival!)
+  // =========================================================================
+
+  public enterEnfoSurvival(
+    tuning: TuningConfig,
+    teamSize: MobaTeamSize = 3,
+    allyChars?: CharacterId[],
+    enemyChars?: CharacterId[]
+  ): void {
+    const clampedSize: MobaTeamSize =
+      teamSize === 5 ? 5 : teamSize === 4 ? 4 : teamSize === 3 ? 3 : 2;
+    const defaultPool: CharacterId[] = [
+      'vanguard',
+      'wizard',
+      'assassin',
+      'minstrel',
+      'monk',
+      'hunter',
+      'thief',
+      'bouncer',
+      'ronin',
+      'ranger',
+    ];
+    const filtered = defaultPool.filter((c) => c !== this.player.characterId);
+    const chosenAllies: CharacterId[] = [];
+    for (let i = 0; i < clampedSize - 1; i++) {
+      chosenAllies.push(allyChars?.[i] ?? filtered[i % filtered.length] ?? 'vanguard');
+    }
+    const chosenEnemies: CharacterId[] = [];
+    for (let i = 0; i < clampedSize; i++) {
+      chosenEnemies.push(enemyChars?.[i] ?? filtered[(i + 2) % filtered.length] ?? 'assassin');
+    }
+
+    const doLoad = () => {
+      const stage = createEnfoSurvivalStage(clampedSize);
+      this.currentStage = stage;
+      this.platforms = stage.platforms;
+      this.enemies = [];
+      this.interactables = stage.interactables.map((it) => ({ ...it, used: false }));
+      this.projectiles = [];
+      this.gasClouds = [];
+      this.groundHazards = [];
+      this.affinityZones = [];
+      this.hangingBraziers = [];
+      this.secretWalls = [];
+      this.glassWalls = [];
+      this.trashTraps = [];
+      this.phantomAllies = [];
+      this.pickups = [];
+      this.shockwaves = [];
+      this.particles = [];
+      this.bossDeathSequences = [];
+      this.totalEnemies = 0;
+      this.bossDefeatedHandled = true;
+      this.roomTimeMax = 0;
+      this.roomTimeLeft = 0;
+      this.isCursedChamber = false;
+      this.arenaActive = false;
+      this.arenaAutoEntryTimer = 0;
+      this.moba = null;
+      this.expedition = null;
+      this.espionage = null;
+      this.coopMode = 'enfo_survival';
+
+      // PvP ALWAYS starts from pure ZERO (0) — snapshot PvE progression to restore safely on return to Base Camp!
+      if (!this.savedPveSnapshot) {
+        this.savedPveSnapshot = {
+          player: this.player,
+          gold: this.gold,
+          bossCharms: [...this.bossCharms],
+        };
+      }
+      this.bossCharms = [];
+      this.player = this.createFreshPlayer(ENFO_TIER_Y.mid, this.selectedCharacter, true);
+      const p = this.player;
+      p.maxHp = Math.max(16, p.maxHp);
+      p.hp = p.maxHp;
+      p.mp = p.maxMp;
+      p.hpRegenAccum = 0;
+      p.mpRegenAccum = 0;
+      p.x = ENFO_BLUE_GOAL_X + 260;
+      p.y = ENFO_TIER_Y.mid;
+      p.vx = 0;
+      p.vy = 0;
+      p.facing = 1;
+      p.onGround = true;
+      p.crouching = false;
+      p.attackState = 'idle';
+      p.invulnTimer = 1.0;
+      p.hitStunTimer = 0;
+      p.surfaceWalkMode = 'none';
+      p.surfaceWalkPlatId = null;
+      // Fixed match starting gold (never carries PvE Gold into PvP!)
+      this.gold = 180;
+
+      const heroHp = Math.max(18, p.maxHp + 4);
+      const tiers: EnfoTier[] = ['top', 'bot', 'mid', 'top', 'bot'];
+      const makeBot = (
+        id: string,
+        slotIndex: number,
+        name: string,
+        charId: CharacterId,
+        team: MobaTeam,
+        tier: EnfoTier,
+        sx: number
+      ): PartyFighter => ({
+        id,
+        slotIndex,
+        name,
+        characterId: charId,
+        weapon: CHARACTERS[charId]?.defaultWeapon ?? 'whip',
+        skin: 'default',
+        isBot: true,
+        isRemote: false,
+        color: team === 'blue' ? '#38bdf8' : '#f43f5e',
+        x: sx,
+        y: ENFO_TIER_Y[tier],
+        vx: 0,
+        vy: 0,
+        facing: team === 'blue' ? 1 : -1,
+        onGround: true,
+        hp: heroHp,
+        maxHp: heroHp,
+        alive: true,
+        attackState: 'idle',
+        attackTimer: 0,
+        attackCooldown: 0.4,
+        skillCooldown: 1.5,
+        spellCooldown: 2.0,
+        jumpCooldown: 0.4,
+        invulnTimer: 0.6,
+        flashTimer: 0,
+        animTime: slotIndex * 0.7,
+        aiStrafeDir: team === 'blue' ? 1 : -1,
+        aiStrafeTimer: 1.0,
+        kills: 0,
+        netX: sx,
+        netY: ENFO_TIER_Y[tier],
+        stageIndex: 101,
+        team,
+        respawnTimer: 0,
+        mobaLane: tier,
+      });
+
+      const bots: PartyFighter[] = [];
+      chosenAllies.forEach((cid, idx) => {
+        const tier = tiers[idx % tiers.length];
+        bots.push(
+          makeBot(
+            `enfo-blue-ally-${idx + 1}`,
+            idx + 1,
+            `${CHARACTERS[cid]?.name ?? cid} [ALLY]`,
+            cid,
+            'blue',
+            tier,
+            ENFO_BLUE_GOAL_X + 760 + idx * 80
+          )
+        );
+      });
+      chosenEnemies.forEach((cid, idx) => {
+        const tier = tiers[idx % tiers.length];
+        bots.push(
+          makeBot(
+            `enfo-red-${idx + 1}`,
+            clampedSize + idx,
+            `${CHARACTERS[cid]?.name ?? cid} [RIVAL]`,
+            cid,
+            'red',
+            tier,
+            ENFO_RED_GOAL_X - 760 - idx * 80
+          )
+        );
+      });
+      this.partyFighters = bots;
+
+      const zeroCds = (): Record<EnfoSabotageId, number> => ({
+        bloodlust: 0,
+        unholy_armor: 0,
+        chaos_meteor: 0,
+        eclipse_blind: 0,
+        dreadfiend: 0,
+        time_warp: 0,
+      });
+
+      this.enfo = {
+        active: true,
+        teamSize: clampedSize,
+        matchTime: 0,
+        waveNumber: 0,
+        waveName: 'Preparing Wave 1',
+        waveTimer: 4.5,
+        nextMonsterId: 1,
+        nextMeteorId: 1,
+        blueLives: ENFO_STARTING_LIVES,
+        redLives: ENFO_STARTING_LIVES,
+        maxLives: ENFO_MAX_LIVES,
+        blueKills: 0,
+        redKills: 0,
+        playerKills: 0,
+        playerDeaths: 0,
+        playerRespawnTimer: 0,
+        inBlueSanctuary: true,
+        shopOpen: false,
+        shopTab: 'sabotage',
+        spellPowerBonus: 0,
+        gearStacks: {},
+        redTeamGold: 95,
+        redSabotageDecisionTimer: 22,
+        blueSabotageCooldowns: zeroCds(),
+        redSabotageCooldowns: zeroCds(),
+        blueBlindTimer: 0,
+        redBlindTimer: 0,
+        blueBloodlustTimer: 0,
+        redBloodlustTimer: 0,
+        monsters: [],
+        meteors: [],
+        riftPulses: [],
+        winnerTeam: null,
+        bannerText: `ENFO'S TEAM SURVIVAL (${clampedSize}v${clampedSize}) — HOLD THE LIFE GATE & SABOTAGE CRIMSON!`,
+        bannerTimer: 5.5,
+        allyCharacterIds: chosenAllies,
+        enemyCharacterIds: chosenEnemies,
+        fortifyPurchases: 0,
+      };
+
+      this.status = 'PLAYING';
+      this.camera = this.createCamera(this.player, tuning);
+      sound.playBossEnergySprout(true);
+    };
+
+    this.startRoomTransition(
+      `ENFO'S TEAM SURVIVAL · ${clampedSize}v${clampedSize}`,
+      'Twin Mirrored Arenas · Escalating Endless Waves · Cross-Rift Sabotage Spells · 30 Lives!',
+      doLoad
+    );
+  }
+
+  public toggleEnfoShop(): void {
+    if (!this.enfo?.active || this.enfo.winnerTeam) return;
+    this.enfo.shopOpen = !this.enfo.shopOpen;
+    sound.playInteract();
+  }
+
+  public buyEnfoShopItem(itemId: MobaShopItemId, tuning: TuningConfig): boolean {
+    const enfo = this.enfo;
+    if (!enfo?.active || !enfo.inBlueSanctuary || enfo.winnerTeam) return false;
+    const item = MOBA_SHOP_ITEMS.find((it) => it.id === itemId);
+    if (!item) return false;
+    const owned = enfo.gearStacks[itemId] ?? 0;
+    if (item.maxStacks != null && owned >= item.maxStacks) return false;
+    if (this.gold < item.cost) return false;
+
+    if (item.requires && item.requires.length > 0) {
+      for (const reqId of item.requires) {
+        if ((enfo.gearStacks[reqId] ?? 0) < 1) return false;
+      }
+      for (const reqId of item.requires) {
+        enfo.gearStacks[reqId] = Math.max(0, (enfo.gearStacks[reqId] ?? 0) - 1);
+      }
+    }
+
+    this.gold -= item.cost;
+    if (item.maxStacks != null) {
+      enfo.gearStacks[itemId] = owned + 1;
+    }
+
+    this.applyMobaItemEffects(itemId);
+
+    const p = this.player;
+    sound.playUi('buy');
+    const isCombo = item.category === 'Combined';
+    this.spawnSparkles(
+      p.x,
+      p.y - p.baseH * tuning.playerScale * 0.5,
+      isCombo ? 24 : 14,
+      item.accent,
+      '#ffffff',
+      isCombo ? 1.35 : 1.0
+    );
+    this.spawnDamageNumber(
+      p.x,
+      p.y - p.baseH * tuning.playerScale - 16,
+      `${isCombo ? 'FORGED' : 'BOUGHT'} ${item.name.toUpperCase()}!`,
+      item.accent,
+      isCombo ? 1.2 : 1.0
+    );
+    return true;
+  }
+
+  public fortifyEnfoLives(tuning: TuningConfig): boolean {
+    const enfo = this.enfo;
+    if (!enfo?.active || enfo.winnerTeam) return false;
+    const cost = ENFO_FORTIFY_COST + enfo.fortifyPurchases * 30;
+    if (this.gold < cost || enfo.blueLives >= enfo.maxLives) return false;
+    this.gold -= cost;
+    enfo.fortifyPurchases += 1;
+    const gained = Math.min(ENFO_FORTIFY_LIVES, enfo.maxLives - enfo.blueLives);
+    enfo.blueLives = Math.min(enfo.maxLives, enfo.blueLives + gained);
+
+    // Also restores Blue team HP & MP!
+    this.player.hp = this.player.maxHp;
+    this.player.mp = this.player.maxMp;
+    for (const f of this.partyFighters) {
+      if (f.team === 'blue' && f.alive) {
+        f.hp = f.maxHp;
+      }
+    }
+    sound.playUi('buy');
+    this.spawnSparkles(this.player.x, this.player.y - 30, 22, '#34d399', '#ffffff', 1.25);
+    this.spawnDamageNumber(
+      this.player.x,
+      this.player.y - this.player.baseH * tuning.playerScale - 24,
+      `+${gained} LIVES · SANCTUARY FORTIFIED!`,
+      '#34d399',
+      1.2
+    );
+    this.setEnfoBanner(`BLUE SANCTUARY FORTIFIED! (+${gained} LIVES & FULL TEAM HEAL)`, 3.2);
+    return true;
+  }
+
+  private setEnfoBanner(text: string, duration = 3.6): void {
+    if (!this.enfo) return;
+    this.enfo.bannerText = text;
+    this.enfo.bannerTimer = duration;
+  }
+
+  public castEnfoSabotage(spellId: EnfoSabotageId, casterTeam: MobaTeam, tuning: TuningConfig): boolean {
+    const enfo = this.enfo;
+    if (!enfo?.active || enfo.winnerTeam) return false;
+    const spell = ENFO_SABOTAGE_SPELLS.find((s) => s.id === spellId);
+    if (!spell) return false;
+
+    const targetLane: MobaTeam = casterTeam === 'blue' ? 'red' : 'blue';
+    const cds = casterTeam === 'blue' ? enfo.blueSabotageCooldowns : enfo.redSabotageCooldowns;
+    if ((cds[spellId] ?? 0) > 0) return false;
+
+    if (casterTeam === 'blue') {
+      if (this.gold < spell.cost) return false;
+      this.gold -= spell.cost;
+    } else {
+      if (enfo.redTeamGold < spell.cost) return false;
+      enfo.redTeamGold -= spell.cost;
+    }
+    cds[spellId] = spell.cooldown;
+
+    enfo.riftPulses.push({
+      fromTeam: casterTeam,
+      color: spell.accent,
+      label: spell.name.toUpperCase(),
+      life: 1.5,
+      maxLife: 1.5,
+    });
+
+    const targetMonsters = enfo.monsters.filter((m) => !m.dead && m.laneTeam === targetLane);
+    const casterTag = casterTeam === 'blue' ? 'BLUE' : 'CRIMSON';
+    const targetTag = targetLane === 'blue' ? 'BLUE ARENA' : 'CRIMSON ARENA';
+
+    switch (spellId) {
+      case 'bloodlust': {
+        if (targetLane === 'blue') {
+          enfo.blueBloodlustTimer = Math.max(enfo.blueBloodlustTimer, 12);
+        } else {
+          enfo.redBloodlustTimer = Math.max(enfo.redBloodlustTimer, 12);
+        }
+        for (const m of targetMonsters) {
+          m.bloodlustTimer = Math.max(m.bloodlustTimer, 12);
+        }
+        this.setEnfoBanner(`${casterTag} CASTS BLOODLUST FRENZY ON ${targetTag}! (+45% SPD & +35% DMG)`, 3.8);
+        break;
+      }
+      case 'unholy_armor': {
+        for (const m of targetMonsters) {
+          const bonusHp = Math.max(6, Math.round(m.maxHp * 0.45));
+          m.maxHp += bonusHp;
+          m.hp += bonusHp;
+          m.armored = true;
+        }
+        this.setEnfoBanner(`${casterTag} CASTS UNHOLY ARMOR ON ${targetTag}! (+45% MONSTER HP)`, 3.8);
+        break;
+      }
+      case 'chaos_meteor': {
+        const targets: Array<{ x: number; y: number }> = [];
+        if (targetLane === 'blue') {
+          if (enfo.playerRespawnTimer <= 0 && this.player.hp > 0) {
+            targets.push({ x: this.player.x, y: this.player.y });
+          }
+          for (const f of this.partyFighters) {
+            if (f.alive && f.team === 'blue') targets.push({ x: f.x, y: f.y });
+          }
+        } else {
+          for (const f of this.partyFighters) {
+            if (f.alive && f.team === 'red') targets.push({ x: f.x, y: f.y });
+          }
+        }
+        if (targets.length === 0) {
+          targets.push({
+            x: targetLane === 'blue' ? ENFO_BLUE_GOAL_X + 700 : ENFO_RED_GOAL_X - 700,
+            y: ENFO_TIER_Y.mid,
+          });
+        }
+        for (const t of targets) {
+          enfo.meteors.push({
+            id: enfo.nextMeteorId++,
+            laneTeam: targetLane,
+            x: t.x,
+            y: Math.max(40, t.y - 440),
+            targetY: t.y,
+            vy: 420,
+            radius: 105,
+            impacted: false,
+            life: 0.48,
+          });
+        }
+        this.setEnfoBanner(`${casterTag} CALLS DOWN CHAOS METEORS ON ${targetTag}!`, 3.6);
+        break;
+      }
+      case 'eclipse_blind': {
+        if (targetLane === 'blue') {
+          enfo.blueBlindTimer = Math.max(enfo.blueBlindTimer, 7.0);
+        } else {
+          enfo.redBlindTimer = Math.max(enfo.redBlindTimer, 7.0);
+        }
+        this.setEnfoBanner(`${casterTag} SHROUDS ${targetTag} IN ECLIPSE BLIND! (7s)`, 3.8);
+        break;
+      }
+      case 'dreadfiend': {
+        const waveScale = getEnfoWaveDef(Math.max(1, enfo.waveNumber));
+        const tiers: EnfoTier[] = ['top', 'mid', 'bot'];
+        const tier = tiers[Math.floor(Math.random() * tiers.length)];
+        const sx = targetLane === 'blue' ? ENFO_BLUE_SPAWN_X : ENFO_RED_SPAWN_X;
+        const maxHp = Math.round(78 * waveScale.hpScale);
+        enfo.monsters.push({
+          id: enfo.nextMonsterId++,
+          laneTeam: targetLane,
+          tier,
+          role: 'brute',
+          name: 'Sabotage Dreadfiend',
+          isBoss: false,
+          isSabotage: true,
+          x: sx,
+          y: ENFO_TIER_Y[tier],
+          vx: 0,
+          w: 44,
+          h: 64,
+          facing: targetLane === 'blue' ? -1 : 1,
+          hp: maxHp,
+          maxHp,
+          damage: Math.max(3, Math.round(4 * waveScale.dmgScale)),
+          range: 56,
+          speed: 112,
+          attackCooldown: 0.5,
+          flashTimer: 0,
+          animTime: 0,
+          dead: false,
+          goldBounty: 65,
+          xpBounty: 6,
+          lifePenalty: 3,
+          accent: '#f43f5e',
+          bodyColor: '#3b0722',
+          bloodlustTimer: 4,
+          armored: false,
+        });
+        this.setEnfoBanner(`${casterTag} SUMMONS A DREADFIEND INTO ${targetTag}! (-3 LIVES IF LEAKED!)`, 4.2);
+        break;
+      }
+      case 'time_warp': {
+        this.spawnEnfoWave(targetLane, true);
+        this.setEnfoBanner(`${casterTag} UNLEASHES TIME WARP SWARM INTO ${targetTag}!`, 4.2);
+        break;
+      }
+    }
+
+    sound.playBossEnergySprout(casterTeam === 'blue');
+    if (casterTeam === 'blue') {
+      this.spawnSparkles(this.player.x, this.player.y - 34, 18, spell.accent, '#ffffff', 1.2);
+      this.spawnDamageNumber(
+        this.player.x,
+        this.player.y - this.player.baseH * tuning.playerScale - 24,
+        `SABOTAGE: ${spell.shortName.toUpperCase()}!`,
+        spell.accent,
+        1.15
+      );
+    } else {
+      this.triggerShake(6, 0.25);
+    }
+    return true;
+  }
+
+  private spawnEnfoWave(onlyLaneTeam?: MobaTeam, isBonusWarp = false): void {
+    const enfo = this.enfo;
+    if (!enfo || !enfo.active) return;
+
+    if (!isBonusWarp) {
+      enfo.waveNumber += 1;
+    }
+    const waveNum = Math.max(1, enfo.waveNumber);
+    const { def, hpScale, dmgScale } = getEnfoWaveDef(waveNum);
+    if (!isBonusWarp) {
+      enfo.waveName = def.name;
+    }
+
+    const sizeMult = 1 + (enfo.teamSize - 2) * 0.22;
+    const count = def.isBoss
+      ? 1 + Math.floor((enfo.teamSize - 1) / 3)
+      : Math.max(4, Math.round(def.count * sizeMult * (isBonusWarp ? 0.72 : 1)));
+    const lanesToSpawn: MobaTeam[] = onlyLaneTeam ? [onlyLaneTeam] : ['blue', 'red'];
+    const tiers: EnfoTier[] = ['top', 'mid', 'bot'];
+
+    for (const laneTeam of lanesToSpawn) {
+      const baseSpawnX = laneTeam === 'blue' ? ENFO_BLUE_SPAWN_X : ENFO_RED_SPAWN_X;
+      const inwardDir: 1 | -1 = laneTeam === 'blue' ? -1 : 1;
+      for (let i = 0; i < count; i++) {
+        const tier = def.isBoss ? 'mid' : tiers[i % tiers.length];
+        const stagger = i * (def.isBoss ? 72 : 34);
+        const sx =
+          laneTeam === 'blue'
+            ? Math.min(ENFO_RIFT_X - 48, baseSpawnX - stagger * 0.35 + (i % 3) * 18)
+            : Math.max(ENFO_RIFT_X + 48, baseSpawnX + stagger * 0.35 - (i % 3) * 18);
+        const maxHp = Math.max(8, Math.round(def.baseHp * hpScale));
+        const dmg = Math.max(1, Math.round(def.baseDmg * dmgScale));
+        const isBig = def.isBoss || def.role === 'brute';
+
+        enfo.monsters.push({
+          id: enfo.nextMonsterId++,
+          laneTeam,
+          tier,
+          role: def.role,
+          name: isBonusWarp ? `Warp ${def.name}` : def.name,
+          isBoss: Boolean(def.isBoss),
+          isSabotage: isBonusWarp,
+          x: sx,
+          y: ENFO_TIER_Y[tier],
+          vx: 0,
+          w: def.isBoss ? 52 : isBig ? 38 : 30,
+          h: def.isBoss ? 76 : isBig ? 54 : 42,
+          facing: inwardDir,
+          hp: maxHp,
+          maxHp,
+          damage: dmg,
+          range: def.range,
+          speed: def.speed,
+          attackCooldown: 0.45 + (i % 3) * 0.15,
+          flashTimer: 0,
+          animTime: i * 0.4,
+          dead: false,
+          goldBounty: Math.round(def.goldBounty * (1 + (waveNum - 1) * 0.05)),
+          xpBounty: def.xpBounty,
+          lifePenalty: def.lifePenalty,
+          accent: isBonusWarp ? '#facc15' : def.accent,
+          bodyColor: def.bodyColor,
+          bloodlustTimer:
+            laneTeam === 'blue' ? enfo.blueBloodlustTimer : enfo.redBloodlustTimer,
+          armored: false,
+        });
+      }
+    }
+
+    if (!isBonusWarp) {
+      sound.playBossEnergySprout(Boolean(def.isBoss));
+      this.setEnfoBanner(
+        def.isBoss
+          ? `BOSS WAVE ${waveNum}: ${def.name.toUpperCase()}! (-5 LIVES IF LEAKED!)`
+          : `WAVE ${waveNum}: ${def.name.toUpperCase()} INCOMING!`,
+        3.6
+      );
+    }
+  }
+
+  private damageEnfoMonster(
+    monster: EnfoMonster,
+    damage: number,
+    byLocalPlayer: boolean,
+    killerTeam: MobaTeam,
+    tuning: TuningConfig
+  ): void {
+    const enfo = this.enfo;
+    if (!enfo || monster.dead) return;
+    const finalDmg = Math.max(1, Math.round(monster.armored ? damage * 0.85 : damage));
+    monster.hp = Math.max(0, monster.hp - finalDmg);
+    monster.flashTimer = 0.12;
+
+    if (monster.laneTeam === 'blue') {
+      this.spawnDamageNumber(
+        monster.x,
+        monster.y - monster.h - 6,
+        `-${finalDmg}`,
+        byLocalPlayer ? '#fde047' : '#93c5fd',
+        monster.isBoss ? 1.15 : 0.92
+      );
+      if (byLocalPlayer) {
+        sound.playHit();
+      }
+    }
+
+    if (monster.hp <= 0) {
+      monster.dead = true;
+      if (killerTeam === 'blue') {
+        enfo.blueKills += 1;
+        const goldGain = byLocalPlayer ? monster.goldBounty : Math.max(8, Math.round(monster.goldBounty * 0.55));
+        this.gold += goldGain;
+        if (byLocalPlayer) {
+          enfo.playerKills += 1;
+          this.grantXp(monster.xpBounty, monster.x, monster.y - monster.h * 0.5, `+${goldGain}G`);
+        } else {
+          // Shared team XP on allied bot kills!
+          this.grantXp(Math.max(1, Math.round(monster.xpBounty * 0.5)), this.player.x, this.player.y - 44);
+        }
+        this.spawnSparkles(monster.x, monster.y - monster.h * 0.5, monster.isBoss ? 22 : 10, monster.accent, '#ffffff', 1.1);
+      } else {
+        enfo.redKills += 1;
+        enfo.redTeamGold += Math.round(monster.goldBounty * 0.72);
+      }
+      if (monster.isBoss && killerTeam === 'blue') {
+        this.spawnDamageNumber(
+          monster.x,
+          monster.y - monster.h - 24,
+          `BOSS SLAIN! +${monster.goldBounty}G`,
+          '#fde047',
+          1.25
+        );
+        sound.playBossEnergySprout(true);
+      }
+      void tuning;
+    }
+  }
+
+  private damageEnfoBot(f: PartyFighter, dmg: number, sourceX: number, tuning: TuningConfig): void {
+    if (!f.alive || f.invulnTimer > 0) return;
+    f.hp = Math.max(0, f.hp - Math.max(1, dmg));
+    f.invulnTimer = 0.25;
+    f.flashTimer = 0.14;
+    f.vx += (f.x >= sourceX ? 1 : -1) * 110;
+    if (f.team === 'blue') {
+      this.spawnDamageNumber(f.x, f.y - 54, `-${dmg}`, '#fb7185', 0.85);
+    }
+    if (f.hp <= 0) {
+      f.alive = false;
+      f.respawnTimer = 6.5;
+      this.spawnSparkles(f.x, f.y - 26, 14, f.color, '#ffffff', 1.0);
+    }
+    void tuning;
+  }
+
+  private updateEnfoSurvival(dt: number, tuning: TuningConfig): void {
+    const enfo = this.enfo;
+    if (!enfo || !enfo.active) return;
+
+    if (enfo.bannerTimer > 0) {
+      enfo.bannerTimer = Math.max(0, enfo.bannerTimer - dt);
+      if (enfo.bannerTimer <= 0) enfo.bannerText = '';
+    }
+    if (enfo.winnerTeam) return;
+
+    enfo.matchTime += dt;
+    const p = this.player;
+
+    // Keep player strictly on the West (Blue) side of the Arcane Rift!
+    if (p.x > ENFO_RIFT_X - 52) {
+      p.x = ENFO_RIFT_X - 52;
+      if (p.vx > 0) p.vx = 0;
+    }
+
+    // Tick sabotage spell cooldowns & arena-wide debuffs
+    for (const s of ENFO_SABOTAGE_SPELLS) {
+      if (enfo.blueSabotageCooldowns[s.id] > 0) {
+        enfo.blueSabotageCooldowns[s.id] = Math.max(0, enfo.blueSabotageCooldowns[s.id] - dt);
+      }
+      if (enfo.redSabotageCooldowns[s.id] > 0) {
+        enfo.redSabotageCooldowns[s.id] = Math.max(0, enfo.redSabotageCooldowns[s.id] - dt);
+      }
+    }
+    if (enfo.blueBlindTimer > 0) enfo.blueBlindTimer = Math.max(0, enfo.blueBlindTimer - dt);
+    if (enfo.redBlindTimer > 0) enfo.redBlindTimer = Math.max(0, enfo.redBlindTimer - dt);
+    if (enfo.blueBloodlustTimer > 0) enfo.blueBloodlustTimer = Math.max(0, enfo.blueBloodlustTimer - dt);
+    if (enfo.redBloodlustTimer > 0) enfo.redBloodlustTimer = Math.max(0, enfo.redBloodlustTimer - dt);
+
+    // Rift pulse VFX decay
+    for (let i = enfo.riftPulses.length - 1; i >= 0; i--) {
+      enfo.riftPulses[i].life -= dt;
+      if (enfo.riftPulses[i].life <= 0) {
+        enfo.riftPulses.splice(i, 1);
+      }
+    }
+
+    // Check if local player is inside Blue Sanctuary Armory zone
+    enfo.inBlueSanctuary = p.x <= ENFO_BLUE_BASE_ZONE_MAX_X && enfo.playerRespawnTimer <= 0;
+    if (!enfo.inBlueSanctuary && enfo.shopOpen) {
+      enfo.shopOpen = false;
+    }
+
+    // Respawn countdown for local player
+    if (enfo.playerRespawnTimer > 0) {
+      enfo.playerRespawnTimer = Math.max(0, enfo.playerRespawnTimer - dt);
+      if (enfo.playerRespawnTimer <= 0) {
+        p.hp = p.maxHp;
+        p.mp = p.maxMp;
+        p.x = ENFO_BLUE_GOAL_X + 260;
+        p.y = ENFO_TIER_Y.mid;
+        p.vx = 0;
+        p.vy = 0;
+        p.invulnTimer = 2.0;
+        this.spawnSparkles(p.x, p.y - 30, 22, '#38bdf8', '#ffffff', 1.25);
+        this.setEnfoBanner('BACK IN THE FIGHT! DEFEND THE LIFE GATE!', 2.6);
+      }
+    } else if (p.hp > 0) {
+      // Blue Sanctuary healing aura
+      if (enfo.inBlueSanctuary) {
+        p.hpRegenAccum += dt * 3.0;
+        p.mpRegenAccum += dt * 4.0;
+      }
+      // Continuous HP & MP Regen Over Time (from 4-choice Level-Up Evolution!)
+      if (p.hpRegenLevel > 0 && p.hp < p.maxHp) {
+        p.hpRegenAccum += dt * (p.hpRegenLevel * 0.25);
+      }
+      if (p.mpRegenLevel > 0 && p.mp < p.maxMp) {
+        p.mpRegenAccum += dt * (p.mpRegenLevel * 0.35);
+      }
+      if (p.hpRegenAccum >= 1) {
+        const heal = Math.floor(p.hpRegenAccum);
+        p.hpRegenAccum -= heal;
+        p.hp = Math.min(p.maxHp, p.hp + heal);
+      }
+      if (p.mpRegenAccum >= 1) {
+        const mpGain = Math.floor(p.mpRegenAccum);
+        p.mpRegenAccum -= mpGain;
+        p.mp = Math.min(p.maxMp, p.mp + mpGain);
+      }
+    }
+
+    // Passive team gold trickle so sabotage economy stays lively
+    enfo.redTeamGold += dt * (3.2 + enfo.waveNumber * 0.35);
+
+    // Wave countdown & early-clear fast-forward!
+    const aliveMonsters = enfo.monsters.filter((m) => !m.dead);
+    if (enfo.waveNumber > 0 && aliveMonsters.length === 0 && enfo.waveTimer > 4.0) {
+      enfo.waveTimer = 4.0;
+      this.gold += 35 + enfo.waveNumber * 5;
+      enfo.redTeamGold += 35 + enfo.waveNumber * 5;
+      this.setEnfoBanner(`WAVE ${enfo.waveNumber} CLEARED! (+${35 + enfo.waveNumber * 5}G BONUS)`, 2.8);
+    }
+    enfo.waveTimer -= dt;
+    if (enfo.waveTimer <= 0) {
+      this.spawnEnfoWave();
+      enfo.waveTimer = Math.max(20, 29 - Math.min(8, enfo.waveNumber * 0.45));
+    }
+
+    // Update Chaos Meteors falling & detonating
+    for (let i = enfo.meteors.length - 1; i >= 0; i--) {
+      const mt = enfo.meteors[i];
+      if (!mt.impacted) {
+        mt.y += mt.vy * dt;
+        if (mt.y >= mt.targetY) {
+          mt.y = mt.targetY;
+          mt.impacted = true;
+          mt.life = 0.55;
+          if (mt.laneTeam === 'blue') {
+            this.triggerShake(8, 0.28);
+            sound.playHit();
+            if (
+              enfo.playerRespawnTimer <= 0 &&
+              p.hp > 0 &&
+              Math.hypot(p.x - mt.x, p.y - mt.y) <= mt.radius
+            ) {
+              this.damagePlayer(3, mt.x, false, tuning);
+              p.statusStunTimer = Math.max(p.statusStunTimer, 1.1);
+            }
+          }
+          for (const f of this.partyFighters) {
+            if (!f.alive || (f.team ?? 'red') !== mt.laneTeam) continue;
+            if (Math.hypot(f.x - mt.x, f.y - mt.y) <= mt.radius) {
+              this.damageEnfoBot(f, 4, mt.x, tuning);
+              f.attackCooldown = Math.max(f.attackCooldown, 1.4);
+            }
+          }
+        }
+      } else {
+        mt.life -= dt;
+        if (mt.life <= 0) {
+          enfo.meteors.splice(i, 1);
+        }
+      }
+    }
+
+    // Update Enfo Monsters (march toward team's Life Portal, attack heroes blocking them, leak at goal!)
+    for (const m of enfo.monsters) {
+      if (m.dead) continue;
+      m.animTime += dt;
+      if (m.flashTimer > 0) m.flashTimer = Math.max(0, m.flashTimer - dt);
+      if (m.attackCooldown > 0) m.attackCooldown = Math.max(0, m.attackCooldown - dt);
+      if (m.bloodlustTimer > 0) m.bloodlustTimer = Math.max(0, m.bloodlustTimer - dt);
+
+      const moveDir: 1 | -1 = m.laneTeam === 'blue' ? -1 : 1;
+      const goalX = m.laneTeam === 'blue' ? ENFO_BLUE_GOAL_X : ENFO_RED_GOAL_X;
+      const spdMult = m.bloodlustTimer > 0 ? 1.45 : 1.0;
+      const dmgMult = m.bloodlustTimer > 0 ? 1.35 : 1.0;
+
+      // Check for a nearby hero blocking this monster on the same tier
+      let targetHero: { kind: 'player' | 'bot'; x: number; y: number; bot?: PartyFighter } | null = null;
+      let bestDist = m.range + 28;
+      if (m.laneTeam === 'blue' && enfo.playerRespawnTimer <= 0 && p.hp > 0 && Math.abs(p.y - m.y) <= 68) {
+        const d = Math.abs(p.x - m.x);
+        if (d < bestDist) {
+          bestDist = d;
+          targetHero = { kind: 'player', x: p.x, y: p.y };
+        }
+      }
+      for (const f of this.partyFighters) {
+        if (!f.alive || (f.team ?? 'red') !== m.laneTeam) continue;
+        if (Math.abs(f.y - m.y) > 68) continue;
+        const d = Math.abs(f.x - m.x);
+        if (d < bestDist) {
+          bestDist = d;
+          targetHero = { kind: 'bot', x: f.x, y: f.y, bot: f };
+        }
+      }
+
+      if (targetHero && bestDist <= m.range) {
+        m.facing = targetHero.x >= m.x ? 1 : -1;
+        m.vx = 0;
+        if (m.attackCooldown <= 0) {
+          m.attackCooldown = m.role === 'ranged' ? 1.35 : 1.05;
+          const hitDmg = Math.max(1, Math.round(m.damage * dmgMult));
+          if (m.role === 'ranged' || (m.isBoss && m.range > 120)) {
+            const ang = Math.atan2(targetHero.y - 26 - (m.y - m.h * 0.55), targetHero.x - m.x);
+            this.projectiles.push({
+              id: this.nextProjectileId++,
+              x: m.x + m.facing * 14,
+              y: m.y - m.h * 0.55,
+              vx: Math.cos(ang) * 380,
+              vy: Math.sin(ang) * 380,
+              radius: m.isBoss ? 8 : 6,
+              fromEnemy: true,
+              damage: hitDmg,
+              life: 1.1,
+              rotation: ang,
+              kind: 'arcane_bolt',
+              color: m.accent,
+              color2: '#ffffff',
+            });
+          } else if (targetHero.kind === 'player') {
+            this.damagePlayer(hitDmg, m.x, m.isBoss, tuning);
+          } else if (targetHero.bot) {
+            this.damageEnfoBot(targetHero.bot, hitDmg, m.x, tuning);
+          }
+        }
+      } else {
+        m.facing = moveDir;
+        m.vx = moveDir * m.speed * spdMult;
+        m.x += m.vx * dt;
+      }
+
+      // Check Life Gate Leak!
+      const leaked = m.laneTeam === 'blue' ? m.x <= goalX + 14 : m.x >= goalX - 14;
+      if (leaked) {
+        m.dead = true;
+        if (m.laneTeam === 'blue') {
+          enfo.blueLives = Math.max(0, enfo.blueLives - m.lifePenalty);
+          this.triggerShake(8, 0.26);
+          sound.playUi('error');
+          this.spawnDamageNumber(
+            ENFO_BLUE_GOAL_X + 30,
+            m.y - 50,
+            `LEAK! -${m.lifePenalty} ♥`,
+            '#f43f5e',
+            1.35
+          );
+          if (enfo.blueLives <= 0 && !enfo.winnerTeam) {
+            enfo.winnerTeam = 'red';
+            enfo.shopOpen = false;
+            this.setEnfoBanner('BLUE LIFE GATE SHATTERED — CRIMSON TEAM WINS!', 8.0);
+          }
+        } else {
+          enfo.redLives = Math.max(0, enfo.redLives - m.lifePenalty);
+          this.spawnSparkles(p.x, p.y - 36, 14, '#facc15', '#ffffff', 1.1);
+          this.setEnfoBanner(
+            `CRIMSON LEAKED ${m.name.toUpperCase()}! (-${m.lifePenalty} ♥ · ${enfo.redLives} LEFT)`,
+            2.8
+          );
+          if (enfo.redLives <= 0 && !enfo.winnerTeam) {
+            enfo.winnerTeam = 'blue';
+            enfo.shopOpen = false;
+            this.gold += 250;
+            this.addShards(8);
+            sound.playBossEnergySprout(true);
+            this.setEnfoBanner('CRIMSON OVERRUN — BLUE TEAM SURVIVES & WINS!', 8.0);
+          }
+        }
+      }
+    }
+
+    // Prune dead monsters cleanly
+    if (enfo.monsters.length > 90) {
+      enfo.monsters = enfo.monsters.filter((m) => !m.dead);
+    }
+
+    // Update Allied (Blue) & Rival (Crimson) Hero Bots defending their respective lanes!
+    this.updateEnfoBots(dt, tuning);
+
+    // Crimson Rival AI Sabotage Caster!
+    enfo.redSabotageDecisionTimer -= dt;
+    if (enfo.redSabotageDecisionTimer <= 0 && enfo.waveNumber >= 1) {
+      enfo.redSabotageDecisionTimer = 14 + Math.random() * 8;
+      const blueHasMonsters = enfo.monsters.some((m) => !m.dead && m.laneTeam === 'blue');
+      const affordable = ENFO_SABOTAGE_SPELLS.filter((s) => {
+        if (enfo.redTeamGold < s.cost) return false;
+        if ((enfo.redSabotageCooldowns[s.id] ?? 0) > 0) return false;
+        if ((s.id === 'bloodlust' || s.id === 'unholy_armor') && !blueHasMonsters) return false;
+        return true;
+      });
+      if (affordable.length > 0) {
+        const pick = affordable[Math.floor(Math.random() * affordable.length)];
+        this.castEnfoSabotage(pick.id, 'red', tuning);
+      }
+    }
+  }
+
+  private updateEnfoBots(dt: number, tuning: TuningConfig): void {
+    const enfo = this.enfo;
+    if (!enfo) return;
+    const wavePowerBonus = Math.floor(enfo.waveNumber * 0.75);
+
+    for (const f of this.partyFighters) {
+      const team: MobaTeam = f.team ?? 'red';
+      const goalX = team === 'blue' ? ENFO_BLUE_GOAL_X : ENFO_RED_GOAL_X;
+      const minX = team === 'blue' ? ENFO_BLUE_GOAL_X + 60 : ENFO_RIFT_X + 60;
+      const maxX = team === 'blue' ? ENFO_RIFT_X - 60 : ENFO_RED_GOAL_X - 60;
+      const guardX = team === 'blue' ? ENFO_BLUE_GOAL_X + 760 : ENFO_RED_GOAL_X - 760;
+
+      if (!f.alive) {
+        f.respawnTimer = Math.max(0, (f.respawnTimer ?? 6) - dt);
+        if (f.respawnTimer <= 0) {
+          f.alive = true;
+          f.maxHp = Math.max(f.maxHp, 18 + enfo.waveNumber * 2);
+          f.hp = f.maxHp;
+          f.x = team === 'blue' ? ENFO_BLUE_GOAL_X + 260 : ENFO_RED_GOAL_X - 260;
+          f.y = ENFO_TIER_Y[(f.mobaLane as EnfoTier) ?? 'mid'];
+          f.invulnTimer = 1.5;
+        }
+        continue;
+      }
+
+      f.animTime += dt;
+      if (f.invulnTimer > 0) f.invulnTimer = Math.max(0, f.invulnTimer - dt);
+      if (f.flashTimer > 0) f.flashTimer = Math.max(0, f.flashTimer - dt);
+      if (f.attackCooldown > 0) f.attackCooldown = Math.max(0, f.attackCooldown - dt);
+      if (f.attackTimer > 0) {
+        f.attackTimer = Math.max(0, f.attackTimer - dt);
+        if (f.attackTimer <= 0) f.attackState = 'idle';
+      }
+
+      // Mild regen near sanctuary
+      const nearHome = Math.abs(f.x - goalX) < 340;
+      if (nearHome && f.hp < f.maxHp && Math.random() < dt * 2.4) {
+        f.hp = Math.min(f.maxHp, f.hp + 1);
+      }
+
+      // Find the monster closest to leaking in this bot's arena!
+      let target: EnfoMonster | null = null;
+      let bestThreat = Infinity;
+      for (const m of enfo.monsters) {
+        if (m.dead || m.laneTeam !== team) continue;
+        const distToGoal = Math.abs(m.x - goalX);
+        const sameTierBonus = Math.abs(m.y - f.y) < 55 ? -240 : 0;
+        const score = distToGoal + sameTierBonus - (m.isBoss || m.isSabotage ? 180 : 0);
+        if (score < bestThreat) {
+          bestThreat = score;
+          target = m;
+        }
+      }
+
+      const isBlind = team === 'blue' ? enfo.blueBlindTimer > 0 : enfo.redBlindTimer > 0;
+      const isRangedHero = f.characterId === 'wizard' || f.characterId === 'ranger' || f.characterId === 'minstrel';
+      const engageRange = isRangedHero ? 250 : 62;
+      const botDmg = Math.max(
+        2,
+        Math.round((4 + wavePowerBonus + (team === 'red' ? 0.5 : 0)) * (isBlind ? 0.6 : 1.0))
+      );
+
+      if (target) {
+        // Shift tier smoothly when intercepting a leak on another tier
+        if (Math.abs(target.y - f.y) > 40) {
+          const dy = target.y - f.y;
+          f.y += Math.sign(dy) * Math.min(Math.abs(dy), 260 * dt);
+        }
+        const dx = target.x - f.x;
+        f.facing = dx >= 0 ? 1 : -1;
+        if (Math.abs(dx) > engageRange - 8) {
+          f.x += Math.sign(dx) * 230 * dt;
+        } else if (f.attackCooldown <= 0) {
+          f.attackCooldown = (isRangedHero ? 0.72 : 0.62) * (isBlind ? 1.45 : 1.0);
+          f.attackState = 'active';
+          f.attackTimer = 0.22;
+          if (isRangedHero) {
+            const ang = Math.atan2(target.y - target.h * 0.5 - (f.y - 28), target.x - f.x);
+            this.projectiles.push({
+              id: this.nextProjectileId++,
+              x: f.x + f.facing * 14,
+              y: f.y - 28,
+              vx: Math.cos(ang) * 490,
+              vy: Math.sin(ang) * 490,
+              radius: 7,
+              fromEnemy: false,
+              arenaOwnerId: f.id,
+              mobaTeam: team,
+              damage: botDmg,
+              life: 0.9,
+              rotation: ang,
+              kind: 'arcane_bolt',
+              color: team === 'blue' ? '#38bdf8' : '#f43f5e',
+              color2: '#ffffff',
+            });
+          } else {
+            this.damageEnfoMonster(target, botDmg, false, team, tuning);
+          }
+        }
+      } else {
+        // Patrol near mid-arena ready for next wave
+        const targetY = ENFO_TIER_Y[(f.mobaLane as EnfoTier) ?? 'mid'];
+        if (Math.abs(targetY - f.y) > 4) {
+          f.y += Math.sign(targetY - f.y) * Math.min(Math.abs(targetY - f.y), 200 * dt);
+        }
+        const dx = guardX - f.x;
+        if (Math.abs(dx) > 28) {
+          f.facing = dx >= 0 ? 1 : -1;
+          f.x += Math.sign(dx) * 180 * dt;
+        } else {
+          f.facing = team === 'blue' ? 1 : -1;
+        }
+      }
+
+      f.x = Math.max(minX, Math.min(maxX, f.x));
+    }
+  }
+
+  private buildEnfoHudSnapshot(): EnfoHudSnapshot | null {
+    const enfo = this.enfo;
+    if (!enfo || !enfo.active) return null;
+    const aliveMonsters = enfo.monsters.filter((m) => !m.dead);
+    return {
+      active: true,
+      teamSize: enfo.teamSize,
+      matchTime: enfo.matchTime,
+      waveNumber: enfo.waveNumber,
+      waveName: enfo.waveName,
+      nextWaveIn: Math.max(0, enfo.waveTimer),
+      blueLives: enfo.blueLives,
+      redLives: enfo.redLives,
+      maxLives: enfo.maxLives,
+      blueKills: enfo.blueKills,
+      redKills: enfo.redKills,
+      blueMonstersAlive: aliveMonsters.filter((m) => m.laneTeam === 'blue').length,
+      redMonstersAlive: aliveMonsters.filter((m) => m.laneTeam === 'red').length,
+      playerKills: enfo.playerKills,
+      playerDeaths: enfo.playerDeaths,
+      playerRespawnTimer: enfo.playerRespawnTimer,
+      inBlueSanctuary: enfo.inBlueSanctuary,
+      shopOpen: enfo.shopOpen,
+      gearStacks: { ...enfo.gearStacks },
+      blueSabotageCooldowns: { ...enfo.blueSabotageCooldowns },
+      blueBlindTimer: enfo.blueBlindTimer,
+      redBlindTimer: enfo.redBlindTimer,
+      blueBloodlustTimer: enfo.blueBloodlustTimer,
+      redBloodlustTimer: enfo.redBloodlustTimer,
+      fortifyCost: ENFO_FORTIFY_COST + enfo.fortifyPurchases * 30,
+      winnerTeam: enfo.winnerTeam,
+      bannerText: enfo.bannerText,
+      worldWidth: ENFO_WORLD_WIDTH,
+      worldHeight: ENFO_WORLD_HEIGHT,
+      monsters: aliveMonsters.map((m) => ({
+        laneTeam: m.laneTeam,
+        x: m.x,
+        y: m.y,
+        isBoss: m.isBoss,
+        isSabotage: m.isSabotage,
+      })),
+      heroes: [
+        {
+          id: 'local',
+          name: this.localPlayerName || 'You',
+          team: 'blue',
+          isLocal: true,
+          x: this.player.x,
+          y: this.player.y,
+          hp: this.player.hp,
+          maxHp: this.player.maxHp,
+          alive: enfo.playerRespawnTimer <= 0,
+          characterId: this.player.characterId,
+        },
+        ...this.partyFighters.map((f) => ({
+          id: f.id,
+          name: f.name,
+          team: f.team ?? ('red' as MobaTeam),
+          isLocal: false,
+          x: f.x,
+          y: f.y,
+          hp: f.hp,
+          maxHp: f.maxHp,
+          alive: f.alive,
+          characterId: f.characterId,
+        })),
+      ],
+    };
+  }
+
+  // =========================================================================
+  // CO-OP FANTASY EXPEDITION (2-3P Slow, Secret-Rich Hard Adventure + Boss!)
+  // =========================================================================
+
+  public enterCoopExpedition(
+    tuning: TuningConfig,
+    partySize: ExpeditionPartySize = 3,
+    allyChars?: CharacterId[]
+  ): void {
+    const clampedSize: ExpeditionPartySize = partySize === 2 ? 2 : 3;
+    const defaultPool: CharacterId[] = [
+      'vanguard',
+      'wizard',
+      'monk',
+      'minstrel',
+      'assassin',
+      'ranger',
+      'hunter',
+      'ronin',
+    ];
+    const filtered = defaultPool.filter((c) => c !== this.player.characterId);
+    const chosenAllies: CharacterId[] = [];
+    for (let i = 0; i < clampedSize - 1; i++) {
+      chosenAllies.push(allyChars?.[i] ?? filtered[i % filtered.length] ?? 'vanguard');
+    }
+
+    const doLoad = () => {
+      this.moba = null;
+      this.enfo = null;
+      this.arenaActive = false;
+      this.arenaAutoEntryTimer = 0;
+      this.coopMode = 'coop_expedition';
+      this.raidChallenges = [];
+      this.oneLifeRun = false;
+      this.roomsCleared = [];
+      this.raidElapsedSeconds = 0;
+
+      // Preserve any live online co-op friends and fill remaining slots up to partySize with companion bots!
+      const remoteHumans = this.coopMembers.filter((m) => !m.isLocal && !m.isBot);
+      const localMember: PartyMemberConfig = {
+        id: this.localMemberId || 'local',
+        slotIndex: 0,
+        name: this.localPlayerName || 'Hero',
+        characterId: this.player.characterId,
+        weapon: this.player.weapon,
+        skin: this.player.skin,
+        isBot: false,
+        isLocal: true,
+      };
+      const members: PartyMemberConfig[] = [localMember];
+      for (const h of remoteHumans) {
+        if (members.length < clampedSize) {
+          members.push({ ...h, slotIndex: members.length });
+        }
+      }
+      let botIdx = 0;
+      while (members.length < clampedSize) {
+        const cid = chosenAllies[botIdx % chosenAllies.length] ?? 'vanguard';
+        members.push({
+          id: `exp-ally-bot-${botIdx + 1}`,
+          slotIndex: members.length,
+          name: `${CHARACTERS[cid]?.name ?? cid} [BOT]`,
+          characterId: cid,
+          weapon: CHARACTERS[cid]?.defaultWeapon ?? 'whip',
+          skin: 'default',
+          isBot: true,
+          isLocal: false,
+        });
+        botIdx += 1;
+      }
+      this.coopMembers = members;
+
+      this.espionage = null;
+      this.expeditionStages = [createGrandExpeditionWorld()];
+      const r0 = EXPEDITION_REGIONS[0];
+      this.expedition = {
+        active: true,
+        partySize: clampedSize,
+        chapterIndex: 0,
+        chapterTitle: `${r0.numeral} · ${r0.name}`,
+        chapterSubtitle: r0.subtitle,
+        currentRegionIndex: 0,
+        visitedRegions: [0],
+        elapsedSeconds: 0,
+        embersLeft: EXPEDITION_STARTING_EMBERS + (this.hasPveHeirloom('hearth_ember') ? 1 : 0),
+        maxEmbers: EXPEDITION_MAX_EMBERS + (this.hasPveHeirloom('hearth_ember') ? 1 : 0),
+        checkpointX: 220,
+        checkpointY: EXPEDITION_FLOOR_Y,
+        checkpointName: 'Hearthwatch Outpost',
+        secretsFoundInChapter: 0,
+        secretsTotalInChapter: 8,
+        totalSecretsFound: 0,
+        totalSecretsPossible: 8,
+        runesLitInChapter: 0,
+        runesTotalInChapter: 3,
+        totalRunesLit: 0,
+        totalRunesPossible: 3,
+        questAccepted: false,
+        talkedNpcIds: [],
+        hasAstralOre: false,
+        astralOreTurnedIn: false,
+        miniBossesSlain: [],
+        activeDialogue: null,
+        rewardChestUnlocked: false,
+        discoveryToast: `${r0.numeral} · ${r0.name.toUpperCase()}`,
+        discoveryToastSub: 'Speak with Elder Aldric [E] to begin The Pilgrimage of Ashenvale!',
+        discoveryToastTimer: 5.0,
+        miserableBossActive: false,
+        miserableBossPhase: 1,
+        miserableBossName: 'Malakor the Unforgiven · The Miserable Sovereign',
+        miserableBossHp: 165,
+        miserableBossMaxHp: 165,
+        miserableBossEnraged: false,
+        miserableBossSlain: false,
+        bossPhase2Summoned: false,
+        bossPhase3Triggered: false,
+        bossHazardTimer: 3.5,
+        nextHazardId: 1,
+        bossHazards: [],
+        playerDeaths: 0,
+        allyRevives: 0,
+        completed: false,
+        failed: false,
+        allyCharacterIds: chosenAllies,
+        creditedSecretIds: [],
+        creditedRuneIds: [],
+        rewardGold: 0,
+        rewardShards: 0,
+        rewardBossCores: 0,
+      };
+
+      this.loadStage(0, tuning, false, false, false);
+      // Expedition fellowship starts slightly sturdier for the long 15,600px pilgrimage
+      this.player.maxHp = Math.max(12, this.player.maxHp + 2);
+      this.player.hp = this.player.maxHp;
+      sound.playBossEnergySprout(false);
+    };
+
+    this.startRoomTransition(
+      `THE PILGRIMAGE OF ASHENVALE · ${clampedSize}P FELLOWSHIP`,
+      'One Giant 6-Region Fantasy World · 4 Quest NPCs · 3 Sun-Seals · Malakor the Unforgiven',
+      doLoad
+    );
+  }
+
+  public dismissExpeditionDialogue(): void {
+    if (this.expedition?.activeDialogue) {
+      this.expedition.activeDialogue = null;
+      sound.playInteract();
+    }
+  }
+
+  private setExpeditionToast(title: string, sub = '', duration = 3.4): void {
+    if (!this.expedition) return;
+    this.expedition.discoveryToast = title;
+    this.expedition.discoveryToastSub = sub;
+    this.expedition.discoveryToastTimer = duration;
+  }
+
+  private completeExpedition(): void {
+    const exp = this.expedition;
+    if (!exp || exp.completed) return;
+    exp.completed = true;
+    exp.activeDialogue = null;
+    const rewardGold =
+      600 +
+      exp.talkedNpcIds.length * 40 +
+      exp.totalSecretsFound * 30 +
+      exp.totalRunesLit * 50 +
+      (exp.astralOreTurnedIn ? 100 : 0);
+    const rewardShards = 25 + exp.totalRunesLit * 3 + exp.miniBossesSlain.length * 4;
+    const rewardBossCores = 5;
+    exp.rewardGold = rewardGold;
+    exp.rewardShards = rewardShards;
+    exp.rewardBossCores = rewardBossCores;
+    this.gold += rewardGold;
+    this.addShards(rewardShards);
+    this.bossCores += rewardBossCores;
+    this.raidsCompleted += 1;
+    this.grantPveHeirloom('sovereign_crest');
+    sound.playBossEnergySprout(true);
+    this.setExpeditionToast(
+      'PILGRIMAGE COMPLETE · SOVEREIGN CROWN CLAIMED!',
+      `+${rewardGold} Gold · +${rewardShards} Shards · +${rewardBossCores} Boss Cores!`,
+      8.0
+    );
+  }
+
+  private updateExpedition(dt: number, tuning: TuningConfig): void {
+    const exp = this.expedition;
+    if (!exp || !exp.active) return;
+
+    if (exp.discoveryToastTimer > 0) {
+      exp.discoveryToastTimer = Math.max(0, exp.discoveryToastTimer - dt);
+      if (exp.discoveryToastTimer <= 0) {
+        exp.discoveryToast = '';
+        exp.discoveryToastSub = '';
+      }
+    }
+    if (exp.completed || exp.failed) return;
+
+    exp.elapsedSeconds += dt;
+    const p = this.player;
+
+    // Auto-dismiss NPC dialogue card if player wanders far from the speaker
+    if (exp.activeDialogue) {
+      const speaker = EXPEDITION_NPCS.find((n) => n.id === exp.activeDialogue?.npcId);
+      if (speaker && Math.hypot(p.x - speaker.x, p.y - speaker.y) > 270) {
+        exp.activeDialogue = null;
+      }
+    }
+
+    // Seamless Region Discovery across the 15,600px Pilgrimage!
+    const region = getRegionForX(p.x);
+    if (region.index !== exp.currentRegionIndex) {
+      exp.currentRegionIndex = region.index;
+      exp.chapterIndex = region.index;
+      exp.chapterTitle = `${region.numeral} · ${region.name}`;
+      exp.chapterSubtitle = region.subtitle;
+      if (!exp.visitedRegions.includes(region.index)) {
+        exp.visitedRegions.push(region.index);
+        this.setExpeditionToast(
+          `${region.numeral} · ${region.name.toUpperCase()}`,
+          region.subtitle,
+          4.4
+        );
+      }
+    }
+
+    // Update Malakor the Unforgiven (Region VI Sanctum) 3-Phase Boss Mechanics!
+    const boss = this.enemies.find((e) => e.isBoss && e.isBigBoss);
+    if (boss && !boss.dead) {
+      const inSanctum = p.x >= EXPEDITION_BOSS_ZONE_X - 80 || boss.alerted;
+      exp.miserableBossActive = inSanctum;
+      exp.miserableBossName = boss.name;
+      exp.miserableBossHp = boss.hp;
+      exp.miserableBossMaxHp = boss.maxHp;
+
+      if (inSanctum) {
+        const hpRatio = boss.hp / Math.max(1, boss.maxHp);
+        const nextPhase: 1 | 2 | 3 = hpRatio <= 0.33 ? 3 : hpRatio <= 0.66 ? 2 : 1;
+
+        // PHASE II TRANSITION (66% HP): Summon 2 Risen Honor Guards!
+        if (nextPhase >= 2 && !exp.bossPhase2Summoned) {
+          exp.bossPhase2Summoned = true;
+          exp.miserableBossPhase = 2;
+          this.triggerShake(10, 0.35);
+          sound.playBossEnergySprout(true);
+          this.setExpeditionToast(
+            'PHASE II · SOVEREIGN’S TORMENT',
+            'Malakor summons Risen Honor Guards & doubles Gloom Pillars!',
+            4.2
+          );
+          const guardSpawns = buildEnemies(
+            [
+              { type: 'knight', x: Math.max(EXPEDITION_BOSS_ZONE_X + 120, boss.x - 160), y: this.currentStage.floorY, facing: -1, patrolRadius: 240 },
+              { type: 'wraith', x: Math.min(this.currentStage.worldWidth - 160, boss.x + 150), y: this.currentStage.floorY - 120, facing: -1, patrolRadius: 240 },
+            ],
+            2,
+            1.1,
+            0
+          );
+          for (const g of guardSpawns) {
+            g.id = this.nextEnemyId++;
+            g.summoned = true;
+            g.alerted = true;
+            this.enemies.push(g);
+            this.spawnSparkles(g.x, g.y - 36, 16, '#fb7185', '#ffffff', 1.2);
+          }
+        }
+
+        // PHASE III TRANSITION (33% HP): Enrage + Soul Drain Shockwave!
+        if (nextPhase === 3 && !exp.bossPhase3Triggered) {
+          exp.bossPhase3Triggered = true;
+          exp.miserableBossPhase = 3;
+          exp.miserableBossEnraged = true;
+          boss.enraged = true;
+          this.triggerShake(14, 0.45);
+          sound.playBossEnergySprout(true);
+          this.setExpeditionToast(
+            'PHASE III · THE MISERABLE RECKONING',
+            'Malakor is ENRAGED! Leap onto cathedral rafters to survive Soul Drain!',
+            4.5
+          );
+          exp.bossHazards.push({
+            id: exp.nextHazardId++,
+            kind: 'soul_drain_ring',
+            x: boss.x,
+            y: this.currentStage.floorY,
+            radius: 260,
+            telegraph: 1.45,
+            maxTelegraph: 1.45,
+            erupted: false,
+            life: 0.55,
+            damage: 3,
+            hitPlayer: false,
+          });
+        } else {
+          exp.miserableBossPhase = nextPhase;
+        }
+
+        // Periodic Telegraphed Gloom Pillars & Soul Drain Rings!
+        exp.bossHazardTimer -= dt;
+        if (exp.bossHazardTimer <= 0) {
+          exp.bossHazardTimer = nextPhase === 3 ? 2.6 : nextPhase === 2 ? 3.5 : 4.5;
+          const pillarCount = nextPhase === 3 ? 3 : nextPhase === 2 ? 2 : 1;
+          for (let i = 0; i < pillarCount; i++) {
+            const offset = i === 0 ? 0 : (i === 1 ? -175 : 175) + (Math.random() * 50 - 25);
+            const tx = Math.max(
+              EXPEDITION_BOSS_ZONE_X + 80,
+              Math.min(this.currentStage.worldWidth - 110, p.x + offset)
+            );
+            exp.bossHazards.push({
+              id: exp.nextHazardId++,
+              kind: 'gloom_pillar',
+              x: tx,
+              y: this.currentStage.floorY,
+              radius: 62,
+              telegraph: nextPhase === 3 ? 1.15 : 1.35,
+              maxTelegraph: nextPhase === 3 ? 1.15 : 1.35,
+              erupted: false,
+              life: 0.55,
+              damage: nextPhase === 3 ? 3 : 2,
+              hitPlayer: false,
+            });
+          }
+          if (nextPhase === 3 && Math.random() < 0.45) {
+            exp.bossHazards.push({
+              id: exp.nextHazardId++,
+              kind: 'soul_drain_ring',
+              x: boss.x,
+              y: this.currentStage.floorY,
+              radius: 250,
+              telegraph: 1.4,
+              maxTelegraph: 1.4,
+              erupted: false,
+              life: 0.55,
+              damage: 3,
+              hitPlayer: false,
+            });
+          }
+        }
+      }
+    } else {
+      exp.miserableBossActive = false;
+    }
+
+    // Tick & Detonate Miserable Boss Hazards
+    for (let i = exp.bossHazards.length - 1; i >= 0; i--) {
+      const hz = exp.bossHazards[i];
+      if (!hz.erupted) {
+        hz.telegraph -= dt;
+        if (hz.telegraph <= 0) {
+          hz.erupted = true;
+          this.triggerShake(hz.kind === 'soul_drain_ring' ? 10 : 6, 0.22);
+          sound.playHit();
+        }
+      } else {
+        // Apply eruption damage once while active
+        if (!hz.hitPlayer && p.hp > 0) {
+          const hit =
+            hz.kind === 'gloom_pillar'
+              ? Math.abs(p.x - hz.x) <= hz.radius * 0.72 && p.y >= hz.y - 400
+              : Math.hypot(p.x - hz.x, p.y - hz.y) <= hz.radius && p.y >= hz.y - 95;
+          if (hit) {
+            hz.hitPlayer = true;
+            this.damagePlayer(hz.damage, hz.x, true, tuning);
+          }
+        }
+        // Can also wound or down bots standing in the eruption!
+        for (const f of this.partyFighters) {
+          if (!f.alive || f.invulnTimer > 0) continue;
+          const hitBot =
+            hz.kind === 'gloom_pillar'
+              ? Math.abs(f.x - hz.x) <= hz.radius * 0.72 && f.y >= hz.y - 360
+              : Math.hypot(f.x - hz.x, f.y - hz.y) <= hz.radius && f.y >= hz.y - 95;
+          if (hitBot) {
+            f.hp = Math.max(0, f.hp - hz.damage);
+            f.invulnTimer = 0.85;
+            f.flashTimer = 0.16;
+            if (f.hp <= 0) {
+              f.alive = false;
+              this.spawnDamageNumber(f.x, f.y - 54, 'ALLY DOWNED!', '#fbbf24', 1.1);
+            }
+          }
+        }
+        hz.life -= dt;
+        if (hz.life <= 0) {
+          exp.bossHazards.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  private buildExpeditionHudSnapshot(): ExpeditionHudSnapshot | null {
+    const exp = this.expedition;
+    if (!exp || !exp.active) return null;
+    const p = this.player;
+    const reg = getRegionForX(p.x);
+    const journeyPct = Math.max(
+      0,
+      Math.min(100, Math.round((p.x / Math.max(1, this.currentStage.worldWidth - 220)) * 100))
+    );
+
+    const landmarks: ExpeditionMapLandmark[] = [];
+    for (const it of this.interactables) {
+      if (it.kind === 'expedition_npc') {
+        const npc = EXPEDITION_NPCS.find((n) => n.id === it.id);
+        landmarks.push({
+          id: it.id,
+          kind: 'npc',
+          label: npc?.name ?? 'NPC',
+          x: it.x,
+          y: it.y,
+          done: exp.talkedNpcIds.includes(it.id) && !(it.id === 'exp-npc-torin' && exp.hasAstralOre && !exp.astralOreTurnedIn),
+        });
+      } else if (it.kind === 'expedition_bonfire') {
+        landmarks.push({
+          id: it.id,
+          kind: 'bonfire',
+          label: it.label.replace(/^Kindle\s+/i, '').replace(/\s*\(.*\)$/, ''),
+          x: it.x,
+          y: it.y,
+          done: Boolean(it.used),
+        });
+      } else if (it.kind === 'expedition_rune') {
+        landmarks.push({
+          id: it.id,
+          kind: 'seal',
+          label: it.label.replace(/^Awaken\s+/i, '').replace(/\s*\(.*\)$/, ''),
+          x: it.x,
+          y: it.y,
+          done: Boolean(it.used),
+        });
+      } else if (it.kind === 'expedition_quest_item') {
+        landmarks.push({
+          id: it.id,
+          kind: 'ore',
+          label: 'Pure Astral Ore',
+          x: it.x,
+          y: it.y,
+          done: exp.hasAstralOre,
+        });
+      } else if (it.kind === 'expedition_reward') {
+        landmarks.push({
+          id: it.id,
+          kind: 'reward',
+          label: 'Sovereign Vault',
+          x: it.x,
+          y: it.y,
+          done: exp.completed,
+        });
+      }
+    }
+    for (const e of this.enemies) {
+      if (!e.isBoss) continue;
+      landmarks.push({
+        id: `boss-${e.id}`,
+        kind: e.isBigBoss ? 'boss' : 'miniboss',
+        label: e.name.split('·')[0].trim(),
+        x: e.x,
+        y: e.y,
+        done: e.dead,
+      });
+    }
+
+    return {
+      active: true,
+      partySize: exp.partySize,
+      chapterIndex: exp.currentRegionIndex,
+      chapterCount: EXPEDITION_REGIONS.length,
+      chapterTitle: `${reg.numeral} · ${reg.name}`,
+      chapterSubtitle: reg.subtitle,
+      regionNumeral: reg.numeral,
+      regionName: reg.name,
+      journeyPct,
+      elapsedSeconds: exp.elapsedSeconds,
+      embersLeft: exp.embersLeft,
+      maxEmbers: exp.maxEmbers,
+      checkpointName: exp.checkpointName,
+      secretsFoundInChapter: exp.secretsFoundInChapter,
+      secretsTotalInChapter: exp.secretsTotalInChapter,
+      totalSecretsFound: exp.totalSecretsFound,
+      totalSecretsPossible: exp.totalSecretsPossible,
+      runesLitInChapter: exp.runesLitInChapter,
+      runesTotalInChapter: exp.runesTotalInChapter,
+      totalRunesLit: exp.totalRunesLit,
+      totalRunesPossible: exp.totalRunesPossible,
+      questAccepted: exp.questAccepted,
+      npcsAided: exp.talkedNpcIds.length,
+      npcsTotal: EXPEDITION_NPCS.length,
+      hasAstralOre: exp.hasAstralOre,
+      astralOreTurnedIn: exp.astralOreTurnedIn,
+      miniBossesSlain: exp.miniBossesSlain.length,
+      miniBossesTotal: 2,
+      miserableBossSlain: exp.miserableBossSlain,
+      rewardChestUnlocked: exp.rewardChestUnlocked,
+      activeDialogue: exp.activeDialogue,
+      discoveryToast: exp.discoveryToast,
+      discoveryToastSub: exp.discoveryToastSub,
+      miserableBossActive: exp.miserableBossActive,
+      miserableBossPhase: exp.miserableBossPhase,
+      miserableBossName: exp.miserableBossName,
+      miserableBossHp: exp.miserableBossHp,
+      miserableBossMaxHp: exp.miserableBossMaxHp,
+      miserableBossEnraged: exp.miserableBossEnraged,
+      playerDeaths: exp.playerDeaths,
+      allyRevives: exp.allyRevives,
+      completed: exp.completed,
+      failed: exp.failed,
+      rewardGold: exp.rewardGold,
+      rewardShards: exp.rewardShards,
+      rewardBossCores: exp.rewardBossCores,
+      playerX: p.x,
+      playerY: p.y,
+      worldWidth: this.currentStage.worldWidth,
+      worldHeight: this.currentStage.worldHeight,
+      landmarks,
+      allies: this.partyFighters.map((f) => ({
+        id: f.id,
+        name: f.name,
+        characterId: f.characterId,
+        hp: f.hp,
+        maxHp: f.maxHp,
+        alive: f.alive,
+        x: f.x,
+        y: f.y,
+        nearPlayer: Math.hypot(f.x - p.x, f.y - p.y) < 105,
+      })),
+    };
+  }
+
+  // =========================================================================
+  // SHADOW CONTRACT (Multiplayer Multi-Story Espionage Assassination)
+  // =========================================================================
+
+  public enterEspionageContract(
+    tuning: TuningConfig,
+    missionType: EspionageMissionType = 'full_contract',
+    partySize: EspionagePartySize = 2,
+    allyChars?: CharacterId[]
+  ): void {
+    const clampedSize: EspionagePartySize =
+      partySize === 1 ? 1 : partySize === 3 ? 3 : partySize === 4 ? 4 : 2;
+    const defaultPool: CharacterId[] = ['assassin', 'thief', 'ronin', 'ranger', 'dancer', 'minstrel', 'hunter'];
+    const filtered = defaultPool.filter((c) => c !== this.player.characterId);
+    const chosenAllies: CharacterId[] = [];
+    for (let i = 0; i < clampedSize - 1; i++) {
+      chosenAllies.push(allyChars?.[i] ?? filtered[i % filtered.length] ?? 'assassin');
+    }
+
+    const doLoad = () => {
+      this.moba = null;
+      this.enfo = null;
+      this.expedition = null;
+      this.arenaActive = false;
+      this.arenaAutoEntryTimer = 0;
+      this.isCursedChamber = false;
+      this.coopMode = 'espionage';
+      this.activeRaidId = 'noble_mansion';
+      this.roomsCleared = [];
+
+      // Keep local player + any real online players, then fill up to clampedSize with stealth bots!
+      const localMember = this.coopMembers.find((m) => m.isLocal) ?? {
+        id: 'local-player',
+        slotIndex: 0,
+        name: this.localPlayerName || 'Shadow Agent',
+        characterId: this.player.characterId,
+        weapon: this.player.weapon,
+        skin: this.player.skin,
+        isBot: false,
+        isLocal: true,
+      };
+      const remoteHumans = this.coopMembers
+        .filter((m) => !m.isLocal && !m.isBot)
+        .slice(0, clampedSize - 1);
+      const members: PartyMemberConfig[] = [
+        { ...localMember, slotIndex: 0, characterId: this.player.characterId, weapon: this.player.weapon },
+        ...remoteHumans.map((m, idx) => ({ ...m, slotIndex: idx + 1 })),
+      ];
+      let botIdx = 0;
+      while (members.length < clampedSize) {
+        const cid = chosenAllies[botIdx % chosenAllies.length] ?? 'assassin';
+        members.push({
+          id: `esp-ally-bot-${botIdx + 1}`,
+          slotIndex: members.length,
+          name: `${CHARACTERS[cid]?.name ?? cid} [BOT]`,
+          characterId: cid,
+          weapon: CHARACTERS[cid]?.defaultWeapon ?? 'daggers',
+          skin: 'default',
+          isBot: true,
+          isLocal: false,
+        });
+        botIdx += 1;
+      }
+      this.coopMembers = members;
+
+      const meta = ESPIONAGE_MISSION_META[missionType];
+      this.espionageStage = createVelvetBastilleStage(missionType);
+      this.espionage = {
+        active: true,
+        missionType,
+        partySize: clampedSize,
+        allyCharacterIds: chosenAllies,
+        elapsedSeconds: 0,
+        requireTargets: meta.requireTargets,
+        requireIntel: meta.requireIntel,
+        targets: ESPIONAGE_TARGET_SPECS.map((t) => ({
+          id: t.id,
+          name: t.name,
+          title: t.title,
+          floorCode: t.floorCode,
+          eliminated: false,
+          eliminatedSilently: false,
+          x: t.spawnX,
+          y: t.spawnY,
+          hp: t.hp,
+          maxHp: t.hp,
+        })),
+        intel: ESPIONAGE_INTEL_SPECS.map((i) => ({
+          id: i.id,
+          name: i.name,
+          floorCode: i.floorCode,
+          collected: false,
+          x: i.x,
+          y: i.y,
+        })),
+        sabotagesDone: 0,
+        sabotagesTotal: 2,
+        extractionUnlocked: false,
+        alarmLevel: 0,
+        alertState: 'GHOST',
+        timesSpotted: 0,
+        silentKills: 0,
+        totalKills: 0,
+        initialGuardCount: 33,
+        allyRevives: 0,
+        toastTitle: '',
+        toastSub: '',
+        toastTimer: 0,
+        completed: false,
+        failed: false,
+        grade: 'S+ · PHANTOM GHOST',
+        extractedAtName: '',
+      };
+
+      const p = this.player;
+      p.hp = p.maxHp;
+      p.mp = p.maxMp;
+      this.status = 'PLAYING';
+      this.loadStage(0, tuning, true);
+      sound.playInteract();
+    };
+
+    this.startRoomTransition(
+      `SHADOW CONTRACT · THE VELVET BASTILLE (${clampedSize}P)`,
+      `${ESPIONAGE_MISSION_META[missionType].label} · 5 Stories · 26 Hiding Spots · [M] Blueprint`,
+      doLoad
+    );
+  }
+
+  /** Clips a guard's horizontal sightline against solid interior partition walls on the same floor! */
+  public getEspionageVisionClipDist(enemy: Enemy, maxDist: number): number {
+    const eyeY = enemy.y - enemy.baseH * 0.65;
+    let best = maxDist;
+    for (const plat of this.platforms) {
+      if (plat.oneWay || plat.h < 60) continue;
+      if (eyeY < plat.y || eyeY > plat.y + plat.h) continue;
+      if (enemy.facing > 0) {
+        const d = plat.x - enemy.x;
+        if (d > 6 && d < best) best = d;
+      } else {
+        const d = enemy.x - (plat.x + plat.w);
+        if (d > 6 && d < best) best = d;
+      }
+    }
+    // Unbroken secret walls also block guard sightlines!
+    for (const sw of this.secretWalls) {
+      if (sw.broken) continue;
+      if (eyeY < sw.y || eyeY > sw.y + sw.h) continue;
+      if (enemy.facing > 0) {
+        const d = sw.x - enemy.x;
+        if (d > 6 && d < best) best = d;
+      } else {
+        const d = enemy.x - (sw.x + sw.w);
+        if (d > 6 && d < best) best = d;
+      }
+    }
+    return Math.max(16, best);
+  }
+
+  private setEspionageToast(title: string, sub: string, duration = 3.2): void {
+    if (!this.espionage) return;
+    this.espionage.toastTitle = title;
+    this.espionage.toastSub = sub;
+    this.espionage.toastTimer = duration;
+  }
+
+  private checkEspionageExtractionUnlock(): void {
+    const esp = this.espionage;
+    if (!esp || esp.extractionUnlocked) return;
+    const targetsOk = !esp.requireTargets || esp.targets.every((t) => t.eliminated);
+    const intelOk = !esp.requireIntel || esp.intel.every((i) => i.collected);
+    if (targetsOk && intelOk) {
+      esp.extractionUnlocked = true;
+      for (const it of this.interactables) {
+        if (it.kind === 'espionage_extract') {
+          it.locked = false;
+        }
+      }
+      sound.playRelicCrystallize(true);
+      this.setEspionageToast(
+        'ALL CONTRACT OBJECTIVES COMPLETE!',
+        'Extraction unlocked — escape to B1 West Dock or 4F East Roof Beacon [E]!',
+        5.0
+      );
+    }
+  }
+
+  private updateEspionage(dt: number, _tuning: TuningConfig): void {
+    const esp = this.espionage;
+    if (!esp || !esp.active) return;
+
+    if (esp.toastTimer > 0) {
+      esp.toastTimer = Math.max(0, esp.toastTimer - dt);
+      if (esp.toastTimer <= 0) {
+        esp.toastTitle = '';
+        esp.toastSub = '';
+      }
+    }
+    if (esp.completed || esp.failed) return;
+
+    esp.elapsedSeconds += dt;
+
+    // Sync live target coordinates & HP for Blueprint Map & compass chevrons
+    for (const t of esp.targets) {
+      if (t.eliminated) continue;
+      const e = this.enemies.find((en) => !en.dead && en.name === t.name);
+      if (e) {
+        t.x = e.x;
+        t.y = e.y;
+        t.hp = e.hp;
+        t.maxHp = e.maxHp;
+      }
+    }
+
+    // Decay alarm level smoothly while unseen; hold elevated while guards are actively alerted
+    const anyAlerted = this.enemies.some((e) => !e.dead && e.alerted);
+    if (anyAlerted) {
+      esp.alarmLevel = Math.min(100, esp.alarmLevel + dt * 6.5);
+    } else {
+      esp.alarmLevel = Math.max(0, esp.alarmLevel - dt * (this.player.isHidden ? 16 : 8));
+    }
+    esp.alertState = esp.alarmLevel >= 50 ? 'HUNTED' : esp.alarmLevel >= 12 ? 'SUSPICIOUS' : 'GHOST';
+  }
+
+  private buildEspionageHudSnapshot(): EspionageHudSnapshot | null {
+    const esp = this.espionage;
+    if (!esp || !esp.active) return null;
+    const p = this.player;
+    const fl = getFloorForY(p.y);
+    const targetNames = new Set(esp.targets.map((t) => t.name));
+    const livingNonTargets = this.enemies.filter((e) => !e.dead && !targetNames.has(e.name)).length;
+    return {
+      active: true,
+      missionType: esp.missionType,
+      missionLabel: ESPIONAGE_MISSION_META[esp.missionType].label,
+      partySize: esp.partySize,
+      elapsedSeconds: esp.elapsedSeconds,
+      currentFloorCode: fl.code,
+      currentFloorName: fl.name,
+      requireTargets: esp.requireTargets,
+      requireIntel: esp.requireIntel,
+      targets: esp.targets.map((t) => ({ ...t })),
+      intel: esp.intel.map((i) => ({ ...i })),
+      sabotagesDone: esp.sabotagesDone,
+      sabotagesTotal: esp.sabotagesTotal,
+      extractionUnlocked: esp.extractionUnlocked,
+      alarmLevel: esp.alarmLevel,
+      alertState: esp.alertState,
+      timesSpotted: esp.timesSpotted,
+      silentKills: esp.silentKills,
+      totalKills: esp.totalKills,
+      guardsBypassed: livingNonTargets,
+      allyRevives: esp.allyRevives,
+      toastTitle: esp.toastTitle,
+      toastSub: esp.toastSub,
+      completed: esp.completed,
+      failed: esp.failed,
+      grade: esp.completed || esp.failed ? esp.grade : computeEspionageGrade(esp),
+      extractedAtName: esp.extractedAtName,
+      playerX: p.x,
+      playerY: p.y,
+      playerHidden: p.isHidden,
+      worldWidth: this.currentStage.worldWidth,
+      worldHeight: this.currentStage.worldHeight,
+      allies: this.partyFighters.map((f) => ({
+        id: f.id,
+        name: f.name,
+        characterId: f.characterId,
+        hp: f.hp,
+        maxHp: f.maxHp,
+        alive: f.alive,
+        x: f.x,
+        y: f.y,
+        hidden: Boolean(f.stealthState === 'hide' || f.crouching),
+        nearPlayer: Math.hypot(f.x - p.x, f.y - p.y) < 105,
+      })),
+      blueprintGuards: this.enemies
+        .filter((e) => !e.dead)
+        .map((e) => ({
+          x: e.x,
+          y: e.y,
+          alerted: e.alerted,
+          isTarget: esp.requireTargets && targetNames.has(e.name),
+        })),
+      extractionPoints: this.interactables
+        .filter((it) => it.kind === 'espionage_extract')
+        .map((it) => ({ id: it.id, label: it.label, x: it.x, y: it.y })),
+      hidingSpotCount: this.currentStage.hidingSpots.length,
+    };
+  }
+
   private isPointInUnalertedVisionCone(x: number, y: number, tuning: TuningConfig, ignoreEnemyId?: number): boolean {
     const assMode = this.isAssassinationMode();
+    const espMode = Boolean(this.espionage?.active);
+    const espSabotageMult = espMode ? Math.max(0.65, 1 - (this.espionage?.sabotagesDone ?? 0) * 0.15) : 1.0;
     for (const e of this.enemies) {
       if (e.dead || e.alerted || e.id === ignoreEnemyId) continue;
-      if (e.isBoss && !assMode) continue;
+      if (e.isBoss && !assMode && !espMode) continue;
       const dx = x - e.x;
       const dy = y - e.y;
       if (dx * e.facing <= 0) continue;
       const baseRange = e.isBoss ? Math.max(e.visionRange || 200, 220) : e.visionRange;
-      const coneLen = assMode ? Math.min(480, baseRange * 1.65) : Math.min(340, baseRange);
-      const coneH = assMode ? Math.min(tuning.visionHeight, 60) : Math.min(tuning.visionHeight, 88);
-      if (Math.abs(dx) < coneLen + 26 && Math.abs(dy) < coneH + 10) {
+      const coneLen = espMode
+        ? this.getEspionageVisionClipDist(e, Math.max(82, Math.min(195, baseRange * 0.58 * espSabotageMult)))
+        : assMode
+          ? Math.min(480, baseRange * 1.65)
+          : Math.min(340, baseRange);
+      const coneH = espMode ? 50 : assMode ? Math.min(tuning.visionHeight, 60) : Math.min(tuning.visionHeight, 88);
+      if (Math.abs(dx) < coneLen + 18 && Math.abs(dy) < coneH + 8) {
         return true;
       }
     }
@@ -19476,11 +29530,12 @@ export class GameEngine {
     const gravity = tuning.gravity;
     const floorY = this.currentStage.floorY;
     const assassinationMode = this.isAssassinationMode();
+    const espMode = Boolean(this.espionage?.active);
     const moveSpeed =
       tuning.moveSpeed *
       Math.max(0.15, tuning.playerSpeedMult ?? 0.64) *
       0.88 *
-      (assassinationMode ? 0.5 : 1.0);
+      (assassinationMode ? 0.5 : espMode ? 0.62 : this.expedition?.active ? 0.84 : 1.0);
     const p = this.player;
 
     for (const f of this.partyFighters) {
@@ -19717,7 +29772,7 @@ export class GameEngine {
         let bestCombatScore = Infinity;
         for (const e of this.enemies) {
           if (e.dead) continue;
-          if (assassinationMode && !e.alerted) continue;
+          if ((assassinationMode || espMode) && !e.alerted) continue;
           const d = Math.hypot(e.x - f.x, e.y - f.y);
           if (d > 560) continue;
           // Prioritize enemies threatening the player or wounded foes for fast kills!
@@ -19949,7 +30004,7 @@ export class GameEngine {
           const goalX = p.x + followOffset;
           const dx = goalX - f.x;
 
-          if (assassinationMode && !this.currentStage.isCamp) {
+          if ((assassinationMode || espMode) && !this.currentStage.isCamp) {
             f.crouching = true;
             const inConeNow = this.isPointInUnalertedVisionCone(f.x, f.y, tuning);
             const nextStepInCone = Math.abs(dx) > 22 && this.isPointInUnalertedVisionCone(f.x + Math.sign(dx) * 36, f.y, tuning);
@@ -20177,6 +30232,10 @@ export class GameEngine {
   ): void {
     const p = this.player;
     if (damage <= 0 || p.invulnTimer > 0 || this.status !== 'PLAYING') return;
+    // Shadow Contract: Guards strike +50% harder when they catch you in open combat!
+    if (this.espionage?.active) {
+      damage = Math.max(damage + 1, Math.round(damage * 1.5));
+    }
 
     // RARE TIGHT PERFECT PARRY (0.10s window, 12-second cooldown so combat stays challenging!)
     if (p.parryWindowTimer > 0 && p.parryCooldownTimer <= 0) {
@@ -20412,6 +30471,74 @@ export class GameEngine {
     );
 
     if (p.hp <= 0) {
+      if (this.moba?.active && !this.moba.winnerTeam) {
+        // Respawn at Blue Base Fountain in 2v2 Siege instead of ending the match!
+        p.hp = 0;
+        p.invulnTimer = 8;
+        this.moba.playerRespawnTimer = 7.0;
+        this.moba.playerDeaths += 1;
+        this.moba.redKills += 1;
+        this.moba.shopOpen = false;
+        this.spawnSparkles(p.x, p.y - 26, 22, '#38bdf8', '#fb7185', 1.3);
+        this.spawnDamageNumber(p.x, p.y - 68, 'FALLEN · RESPAWN 7s', '#fb7185', 1.2);
+        this.setMobaBanner('YOU FELL IN BATTLE — RESPAWNING AT BLUE FOUNTAIN!', 3.0);
+        return;
+      }
+      if (this.enfo?.active && !this.enfo.winnerTeam) {
+        // Respawn at Blue Sanctuary in Enfo's Team Survival!
+        p.hp = 0;
+        p.invulnTimer = 7;
+        this.enfo.playerRespawnTimer = 6.0;
+        this.enfo.playerDeaths += 1;
+        this.enfo.shopOpen = false;
+        this.spawnSparkles(p.x, p.y - 26, 22, '#a855f7', '#fb7185', 1.3);
+        this.spawnDamageNumber(p.x, p.y - 68, 'FALLEN · RESPAWN 6s', '#fb7185', 1.2);
+        this.setEnfoBanner('YOU FELL! RESPAWNING AT BLUE SANCTUARY IN 6s...', 3.2);
+        return;
+      }
+      if (this.expedition?.active && !this.expedition.completed && !this.expedition.failed) {
+        this.expedition.playerDeaths += 1;
+        if (this.expedition.embersLeft > 0) {
+          this.expedition.embersLeft -= 1;
+          p.hp = p.maxHp;
+          p.mp = p.maxMp;
+          p.x = this.expedition.checkpointX;
+          p.y = this.expedition.checkpointY;
+          p.vx = 0;
+          p.vy = 0;
+          p.invulnTimer = 2.6;
+          this.expedition.bossHazards = [];
+          for (const f of this.partyFighters) {
+            f.alive = true;
+            f.hp = f.maxHp;
+            f.x = this.expedition.checkpointX - 36 - f.slotIndex * 22;
+            f.y = this.expedition.checkpointY;
+            f.invulnTimer = 2.0;
+          }
+          sound.playCursedShrine();
+          this.spawnSparkles(p.x, p.y - 34, 28, '#fb923c', '#fde047', 1.4);
+          this.setExpeditionToast(
+            'SOUL EMBER SPENT · RETURNED TO BONFIRE',
+            `${this.expedition.embersLeft} Soul Embers remaining — regroup and strike back!`,
+            4.0
+          );
+          return;
+        }
+        p.hp = 0;
+        this.expedition.failed = true;
+        return;
+      }
+      if (this.espionage?.active && !this.espionage.completed && !this.espionage.failed) {
+        p.hp = 0;
+        this.espionage.failed = true;
+        this.espionage.grade = 'F · COMPROMISED';
+        this.setEspionageToast(
+          'AGENT FALLEN · CONTRACT COMPROMISED',
+          'Palace guards overwhelmed your infiltration cell.',
+          5.0
+        );
+        return;
+      }
       if (this.arenaActive) {
         // Knocked out in Post-Raid PvP Arena: no run wipe! Check who claims the Raid Boss Relic.
         p.invulnTimer = 99;
@@ -21123,6 +31250,7 @@ export class GameEngine {
       isBigBossRoom: Boolean(this.currentStage.isBigBossRoom),
       activeRaidId: this.activeRaidId,
       activeRaidName: RAIDS[this.activeRaidId].name,
+      frostVisualStyle: this.frostVisualStyle,
       raidOrderTier: this.getRaidOrderTier(),
       raidsClearedInRun: [...this.raidsClearedInRun],
       offeredRaids: [...this.offeredRaids],
@@ -21140,7 +31268,10 @@ export class GameEngine {
       roomsCleared: [...this.roomsCleared],
       shards: this.shards,
       bossCores: this.bossCores,
-      ownedArtifacts: [...this.ownedArtifacts],
+      ownedArtifacts: this.isCompetitivePvp() ? [] : [...this.ownedArtifacts],
+      ownedPveHeirlooms: [...this.ownedPveHeirlooms],
+      equippedPveHeirlooms: this.isCompetitivePvp() ? [] : [...this.equippedPveHeirlooms],
+      isPvpZeroMode: this.isCompetitivePvp(),
       undyingUsed: this.undyingUsed,
       bossChestSpawned: Boolean(bossChest && !bossChest.used),
       exitDoorUnlocked: Boolean(exitDoor && !exitDoor.locked),
@@ -21179,7 +31310,11 @@ export class GameEngine {
       specialItemCounts: { ...this.player.specialItemCounts },
       specialItemCooldown: this.player.specialItemCooldown,
       eclipseFreezeTimer: this.eclipseFreezeTimer,
-      nearbyInteractableLabel: nearby ? nearby.label : null,
+      nearbyInteractableLabel: (() => {
+        const camp = this.getNearbyMobaCamp();
+        if (camp) return `Claim ${camp.rewardName} (${camp.rewardDesc})`;
+        return nearby ? nearby.label : null;
+      })(),
       enemiesRemaining: alive.length,
       enemiesTotal: this.totalEnemies,
       bossName: leadBoss ? leadBoss.name : firstBoss ? firstBoss.name : this.currentStage.bossName,
@@ -21217,8 +31352,8 @@ export class GameEngine {
       charPermanentWeapons: [...this.characterUnlocks[this.player.characterId].weapons],
       charPermanentSpells: [...this.characterUnlocks[this.player.characterId].spells],
       runRelicLevels: { ...this.player.runRelicLevels },
-      permAltarBonuses: { ...this.permAltarBonuses },
-      bossCharms: [...this.bossCharms],
+      permAltarBonuses: { ...this.getEffectiveAltarBonuses() },
+      bossCharms: this.isCompetitivePvp() ? [] : [...this.bossCharms],
       activeCharmSynergies: this.getActiveCharmSynergies(),
       lastBossCharmDrop: this.lastBossCharmDrop,
       progressPct,
@@ -21272,6 +31407,10 @@ export class GameEngine {
       arenaLocalWon: this.arenaLocalWon,
       arenaRelicRewards: this.arenaRelicRewards.length > 0 ? [...this.arenaRelicRewards] : undefined,
       arenaRaidName: this.arenaRaidName || RAIDS[this.activeRaidId].name,
+      moba: this.buildMobaHudSnapshot(),
+      enfo: this.buildEnfoHudSnapshot(),
+      expedition: this.buildExpeditionHudSnapshot(),
+      espionage: this.buildEspionageHudSnapshot(),
       weaponPowerLevel: this.player.weaponPowerLevel,
       weaponPowerEvolutionTier: Math.floor(this.player.weaponPowerLevel / 5),
       weaponTechniqueLevel: this.player.weaponTechniqueLevel,

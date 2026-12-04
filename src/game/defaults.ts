@@ -3,6 +3,8 @@ import {
   AbilityId,
   ArtifactDef,
   ArtifactId,
+  PveHeirloomDef,
+  PveHeirloomId,
   BaseElementId,
   BossCharmDef,
   BossCharmId,
@@ -94,46 +96,46 @@ export const RAID_ORDER: RaidId[] = [
 export const RAIDS: Record<RaidId, RaidDef> = {
   nocturne_castle: {
     id: 'nocturne_castle',
-    name: 'Nocturne Castle',
-    subtitle: '4 Chambers + Crimson Sovereign',
+    name: 'Nocturne Castle · Blood-Eclipse Vigil',
+    subtitle: '5 Gothic Stages · Gatehouse -> Belfry -> Chandelier Abyss -> Opera Cathedral',
     description:
-      'Haunted gothic halls & subterranean crypt passages guarded by Baron Bloodfang, Clockwork Colossus, Hollow Inquisitor, Obsidian Gargoyle, and towering Lord Valerius.',
-    gimmick: 'Gothic Halls & Secret Crypts',
-    enemySummary: 'Ghouls · Skeletons · Night Bats · Halberd Knights',
+      'Breach the moonlit twin-tower gatehouse, ascend 700px clockwork gear-shafts, cross the chasm-spanning Hanging Nave of crystal chandeliers, storm the 3-tier Crimson Sanctum, and confront 3-phase Lord Valerius beneath the Blood-Moon Pipe-Organ Cathedral.',
+    gimmick: 'Crystal Chandeliers · Opposing Gear-Decks · Sanguine Night-Lifts & Secret Crypts',
+    enemySummary: 'Canticle-Priests · Pendulum-Knights · Blood-Maidens · Weeping Gargoyles · 5 Bosses',
     finalBossName: 'Lord Valerius · Crimson Sovereign',
     accent: '#c82333',
   },
   goblin_camp: {
     id: 'goblin_camp',
-    name: 'Goblin War-Camp',
-    subtitle: '4 Encampments + Goblin King',
+    name: 'Goblin Fortress · Stronghold of the Maw',
+    subtitle: '5 Dark Stages · Gatehouse -> Barracks -> Prisons -> Old God Ritual',
     description:
-      'Moonlit stockades and sapper tunnels ruled by Skritch, Bombo the Sapper, Hex-Lord Zog, Grimjaw the Siege-Hulk, and colossal Warchief Kragmash.',
-    gimmick: 'Timber Watchtowers & Sapper Tunnels',
-    enemySummary: 'Raiders · Archers · Sappers · Shamans · Brutes',
-    finalBossName: 'Warchief Kragmash · Goblin King',
+      'Descend from the spiked outer gatehouse into the soot-choked barracks and hanging prison vaults of a grotesque goblin horde. Uncover the horrifying truth behind their raids: captives are dragged into an abyssal sanctum where High Shaman Malgrok conducts a macabre rite to wake an ancient Old God.',
+    gimmick: 'Grotesque Swarms · Hanging Prison Rescues · Old God Ritual Final Boss',
+    enemySummary: 'Gnawers · Feral Skulkers · Horn-Callers · Jailers · Maw Acolytes',
+    finalBossName: 'High Shaman Malgrok · Herald of the Maw',
     accent: '#22c55e',
   },
   weeping_necropolis: {
     id: 'weeping_necropolis',
-    name: 'Weeping Necropolis',
-    subtitle: '4 Crypts + Arch-Necromancer',
+    name: 'Weeping Necropolis · Slumber of the Arch-Lich',
+    subtitle: '5 Stages · Moonlit Tombs -> Wailing Belfry -> Cult Catacombs -> Arch-Lich Altar',
     description:
-      'Cursed graveyards and sunken ossuary tunnels haunted by Wraiths, Gargoyles, Acolytes, the Gravedigger, Banshee, Executioner, Bone Reaver, and Vespera.',
-    gimmick: 'Misty Mausoleums & Sunken Ossuaries',
-    enemySummary: 'Crypt Hounds · Wraiths · Gargoyles · Acolytes',
-    finalBossName: 'Vespera · Arch-Necromancer',
+      'Traverse moonlit graveyards and open ancient tombs where slumbering dead rise beneath hidden crypts (including a midnight zombie dance vault!). Ascend the Wailing Banshee belfry, cross cultist offering chasms, and shatter Arch-Lich Vespera’s phylactery.',
+    gimmick: 'Hidden Crypts & Easter Egg · Soul-Geyser Vents · Cultist Lich Offerings · Bone-Bridge Chasm',
+    enemySummary: 'Tomb-Crawlers · Plague Censers · Lantern Reapers · Tomb-Juggernauts',
+    finalBossName: 'Vespera · Arch-Lich of the Weeping Ossuary',
     accent: '#a855f7',
   },
   brimstone_sanctum: {
     id: 'brimstone_sanctum',
-    name: 'Brimstone Sanctum',
-    subtitle: '4 Forges + Infernal Forge-Lord',
+    name: 'Brimstone Sanctum · Volcanic Core',
+    subtitle: '5 Volcanic Depths + Colossal Magma-Core Golem',
     description:
-      'Volcanic lava foundries and magma under-ducts patrolled by Magma Imps and Obsidian Sentinels beneath the Cinder Warden, Pyre Matriarch, Slag Colossus, and Ignis.',
-    gimmick: 'Molten Catwalks & Magma Ducts',
-    enemySummary: 'Magma Imps · Obsidian Sentinels · Slag Titans',
-    finalBossName: 'Ignis · Infernal Forge-Lord',
+      'Descend deeper and deeper inside an erupting volcano—past Crater Rim fissures, roaring Magma Cataracts, a floorless Molten Lava Sea, and pressurized Mantle Chambers—into the blazing Volcanic Core ruled by a gargantuan living Fire Golem.',
+    gimmick: 'Volcanic Descent · Floorless Molten Sea · Thermal Updraft Vents · Molten Core Arena',
+    enemySummary: 'Magma Hellhounds · Infernal Forge-Smiths · Cinder Seraphs · Crucible Slag-Golems',
+    finalBossName: 'Ignis · Colossal Magma-Core Golem',
     accent: '#f97316',
   },
   mushroom_kingdom: {
@@ -149,13 +151,13 @@ export const RAIDS: Record<RaidId, RaidDef> = {
   },
   sand_fortress: {
     id: 'sand_fortress',
-    name: 'Sand Fortress',
-    subtitle: '4 Sun Bastions + Pharaoh-Khan Sethra',
+    name: 'Sand Fortress · Scorching Solar Empire',
+    subtitle: '5 Blazing Desert Stages · 5 Empowered Bosses',
     description:
-      'Sun-scorched sandstone citadels alternating blazing desert noon and starlit desert nights, with crumbling sand-bridges over buried catacombs.',
-    gimmick: 'Blazing Noon & Desert Nights · Crumble Bridges',
-    enemySummary: 'Dune Stalkers · Sun-Scarabs · Solar Priests',
-    finalBossName: 'Pharaoh-Khan Sethra · Dune Sovereign',
+      'Cross a blisteringly hot dune sea and fortified sun-mirror ramparts against cunning, battle-hardened Sand People—mirage-blinking dune stalkers, predictive sun-marksmen, and solar priests—culminating under a blinding zenith sun against Pharaoh-Khan Sethra.',
+    gimmick: 'Blistering Hot-Sun Climax · Tactical Mirage-Flanking Sand People',
+    enemySummary: 'Elite Sand Thieves · Sun-Marksmen · Mirage Stalkers · Mirror Priests · 5 Bosses',
+    finalBossName: 'Pharaoh-Khan Sethra · Solar Zenith Sovereign',
     accent: '#eab308',
   },
   alien_ship: {
@@ -171,36 +173,36 @@ export const RAIDS: Record<RaidId, RaidDef> = {
   },
   dragon_crane: {
     id: 'dragon_crane',
-    name: 'Dragon Crane',
-    subtitle: '4 Cloud Sanctuaries + Celestial Crane-Wyrm',
+    name: 'Dragon Crane · Bone-Cove',
+    subtitle: '8-Stage Sea-Cliff to Abyssal Cove · 5 Bespoke Bosses',
     description:
-      'Mist-veiled jade mountain peaks, emerald wind-updraft pads, hanging cloud pagodas, and subterranean dragon-vein grottos watched over by Longhe.',
-    gimmick: 'Emerald Wind Updrafts & Cloud Pagodas',
-    enemySummary: 'Sky-Acrobats · Jade Lantern-Golems · Cloud Wyrmlings',
-    finalBossName: 'Longhe · Celestial Crane-Wyrm',
+      'Once a sacred sea-cliff cemetery where ancient dragons flew to lay their bones to rest, Dragon Crane has been claimed by a fanatical wyrm-cult. Descend past bleached sea-stacks into the skull-mouthed cove, through colossal ribcage catacombs, secret vaults, and cultist shrines, toward the ancient 3-phase dragon sleeping in the deepest vault.',
+    gimmick: 'Outdoor Sea-Cove → 8 Multi-Layer Bone-Catacombs, Secret Vaults & Jade Updrafts',
+    enemySummary: 'Cult Blades · Bell-Chanters · Bone-Hulks · Wyrmlings · 5 Unique Multi-Phase Bosses',
+    finalBossName: 'Longhe · The Slumbering Elder Wyrm',
     accent: '#34d399',
   },
   dwarven_mines: {
     id: 'dwarven_mines',
-    name: 'Corrupted Dwarven Mines',
-    subtitle: '4 Crystal Shafts + Thane Borin',
+    name: 'Khaz-Vaelor · Corrupted Mines',
+    subtitle: '8-Stage Mountain-to-Core Descent · 5 Bosses',
     description:
-      'Deep subterranean halls veined with corrupted amethyst, iron minecart trestles, explosive sapper drifts, and runic treasury vaults ruled by Thane Borin.',
-    gimmick: 'Amethyst Crystal Veins & Rail-Shaft Tunnels',
-    enemySummary: 'Corrupted Miners · Keg Sappers · Runed Golems',
-    finalBossName: 'Thane Borin · The Gilded Hollow',
+      'Dwarves carved mines across the continent until the vast, radiant veins of Khaz-Vaelor entranced them. Digging deeper, they unearthed Vaelite—an ore of breathtaking beauty forged millennia ago by an exiled Blight-Wizard to ignite rebellion, sealed beneath the peaks and forgotten until their pickaxes woke it.',
+    gimmick: 'Outdoor Mountain Approach → 8 Unique Multi-Layer Stages & Rising Blight',
+    enemySummary: 'Mountain Guards → Working Miners → Crystal Husks · 5 Escalating Corrupted Dwarf Bosses',
+    finalBossName: 'Thane Borin · Heartstone Vessel',
     accent: '#a855f7',
   },
   cyberpunk_city: {
     id: 'cyberpunk_city',
-    name: 'Neon Spire 2099',
-    subtitle: '4 Cyber-Districts + Synth-Shogun Zero',
+    name: 'Neo-Tokyo 2099 · Spire Ascent',
+    subtitle: '5 Vertical Megacity Stages · Corporate Robots & 5 Bosses',
     description:
-      'Rain-slicked midnight skyscrapers, holographic skyline highways, chrome catwalks, and high-voltage under-grids patrolled by security drones and cyber-stalkers.',
-    gimmick: 'Neon Rain Skyline & Chrome Catwalks',
-    enemySummary: 'Cyber Drones · Holo-Stalkers · Rail Turrets · Bomb-Techs',
-    finalBossName: 'Synth-Shogun Zero · Chrome Overlord',
-    accent: '#ec4899',
+      'Scale rain-slicked Neo-Tokyo tenements, leap across neon skyscraper rooftops and maglev rails, breach the Kuro-Corp Robotics Foundry, and bring justice to the high-tech corporate criminals ruling from the Spire 2099 Sky-Penthouse.',
+    gimmick: 'Mag-Lift Skyscrapers · Neon Billboards · Maglev Conveyors & Foundry',
+    enemySummary: 'Turrets · Hunter-Drones · Incinerator Mechs · Phantom Hackers · 5 Bosses',
+    finalBossName: 'Chairman Zero · Synth-Shogun CEO',
+    accent: '#22d3ee',
   },
   pirate_armada: {
     id: 'pirate_armada',
@@ -404,8 +406,9 @@ export const BOSS_CHARMS: Record<BossCharmId, BossCharmDef> = {
     id: 'jade_feather_pearl',
     raidId: 'dragon_crane',
     name: 'Jade Feather Pearl',
-    bossName: 'Longhe',
-    pursuitLore: 'The sky-pearl coveted by mountain dragons for effortless flight and gale-blades.',
+    bossName: 'Longhe · The Slumbering Elder Wyrm',
+    pursuitLore:
+      'The luminous tide-pearl clutched by Longhe in the deepest bone-vault of Dragon Crane, coveted by the cult to awaken the ancient dragon.',
     effectSummary: '+12% Jump Power · Airborne & Drop-Assassination strikes deal +45% dmg & launch gale arcs.',
     color: '#34d399',
     glow: 'rgba(52,211,153,0.55)',
@@ -414,9 +417,10 @@ export const BOSS_CHARMS: Record<BossCharmId, BossCharmDef> = {
   deep_vein_heart: {
     id: 'deep_vein_heart',
     raidId: 'dwarven_mines',
-    name: 'Heart of the Deep Vein',
-    bossName: 'Thane Borin',
-    pursuitLore: 'A royal dwarven amethyst-gold core pulsing with corrupt subterranean ore-light.',
+    name: 'Heartstone of Khaz-Vaelor',
+    bossName: 'Thane Borin · Heartstone Vessel',
+    pursuitLore:
+      'A radiant shard of Vaelite forged millennia ago by the Blight-Wizard Malgrim to spark continental rebellion—sealed beneath the peaks until dwarven pickaxes awoke it.',
     effectSummary: '+30% Gold from all sources · Crits & heavy strikes shatter violet crystal shards (+25% dmg).',
     color: '#c084fc',
     glow: 'rgba(192,132,252,0.58)',
@@ -944,8 +948,8 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     name: 'Junky Thief',
     title: 'Wall-Crawling Item Master',
     description:
-      'Scrapyard trickster & Item Master! No double jump, but walks smoothly along vertical walls and upside-down on ceilings! Can equip Items in all 3 slots [4]/[5]/[6] with bonus charges & stronger effects. Throws random junk that blinds foes for 1s (dealing up to 2x DMG when moving slow/still) and drops 2s Trashy Traps [3] that can Assassinate!',
-    traitSummary: 'Wall & Ceiling Walk · Item Master (3 Item Slots) · Blind Junk · 2s Trap [3]',
+      'Scrapyard trickster & Item Master! Floaty, low-gravity jump easily reaches platforms — touch under any platform to grab and walk upside down, then move to either edge to climb right up on top! Can equip Items in all 3 slots [4]/[5]/[6]. Winds up a short-range, wide-area junk scatter that Blinds foes for 1s (up to 2x DMG when moving slow/still) and drops 2s Trashy Traps [3].',
+    traitSummary: 'Floaty Jump · Ceiling & Edge Walk · 3 Item Slots · Wide Blind Junk · 2s Trap [3]',
     defaultWeapon: 'junk_sling',
     defaultAbility: 'gas_bomb',
     baseHp: 9,
@@ -954,7 +958,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
     baseH: 46,
     crouchBaseH: 26,
     speedMult: 1.0,
-    jumpMult: 1.0,
+    jumpMult: 1.08,
     airJumps: 0,
     canWallCling: false,
     bonusBaseDamage: 0,
@@ -1341,7 +1345,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Scrap Satchel',
     shortName: 'Scrap Junk',
     description:
-      'Junky Thief exclusive. Hurls random junk (boots, bottles, cans, bricks) that Blinds foes for 1s so you can vanish again! Deals up to +100% bonus damage the slower you move.',
+      'Junky Thief exclusive. Heavier windup & cooldown, shorter range, wide-area fan of random junk (boots, bottles, cans, bricks) that Blinds every foe caught in the spray for 1s! Deals up to +100% bonus damage when moving slowly or still.',
     skillName: 'Trashy Trap',
     skillDescription:
       'Drops a random makeshift scrap trap (2s cooldown) that detonates after 2 seconds in a shrapnel blast — can Assassinate unaware foes & bosses!',
@@ -2171,6 +2175,87 @@ export const ARTIFACTS: Record<ArtifactId, ArtifactDef> = {
     sacrificeType: 'slot_level',
     sacrificeLabel: 'Sacrifice 1 Carried Spell Slot Level (Lv 2+)',
     accent: '#60a5fa',
+  },
+};
+
+// Persistent PvE Heirlooms — Permanent cross-run rewards active in Solo & Co-Op PvE, disabled in PvP!
+export const PVE_HEIRLOOM_MAX_EQUIP = 3;
+
+export const PVE_HEIRLOOM_ORDER: PveHeirloomId[] = [
+  'pilgrim_lantern',
+  'wayfarer_signet',
+  'veteran_whetstone',
+  'velvet_clasp',
+  'hearth_ember',
+  'sovereign_crest',
+];
+
+export const PVE_HEIRLOOMS: Record<PveHeirloomId, PveHeirloomDef> = {
+  pilgrim_lantern: {
+    id: 'pilgrim_lantern',
+    name: "Pilgrim's Lantern",
+    shortBonus: '+2 Max HP · +1 Potion',
+    description:
+      'Persistent PvE Heirloom: Grants +2 Max HP and +1 starting Health & Mana Potion across all Solo & Co-Op PvE runs. Disabled in PvP.',
+    unlockHint: 'Forge at Base Camp or clear any Solo / Co-Op Raid.',
+    goldCost: 120,
+    shardCost: 3,
+    accent: '#f59e0b',
+  },
+  wayfarer_signet: {
+    id: 'wayfarer_signet',
+    name: 'Wayfarer Signet',
+    shortBonus: '+2 Max MP · +1 MP/Room',
+    description:
+      'Persistent PvE Heirloom: Grants +2 Max MP and +1 MP restored every room in Solo & Co-Op PvE. Disabled in PvP.',
+    unlockHint: 'Forge at Base Camp (Gold + Shards).',
+    goldCost: 140,
+    shardCost: 4,
+    accent: '#38bdf8',
+  },
+  veteran_whetstone: {
+    id: 'veteran_whetstone',
+    name: "Veteran's Whetstone",
+    shortBonus: '+1 Weapon Lv · +8% Dmg',
+    description:
+      'Persistent PvE Heirloom: Start every PvE Raid, Expedition & Contract with +1 Weapon Level and +8% PvE weapon damage. Disabled in PvP.',
+    unlockHint: 'Forge at Base Camp (Gold + Shards).',
+    goldCost: 180,
+    shardCost: 5,
+    accent: '#ef4444',
+  },
+  velvet_clasp: {
+    id: 'velvet_clasp',
+    name: 'Velvet Cloak Clasp',
+    shortBonus: '+20% Gold · +25% Stealth',
+    description:
+      'Persistent PvE Heirloom: Earn +20% bonus Gold in PvE and deal +25% extra Assassination & Backstab damage. Disabled in PvP.',
+    unlockHint: 'Auto-awarded on Shadow Contract completion, or forge at Camp.',
+    goldCost: 160,
+    shardCost: 4,
+    accent: '#fb7185',
+  },
+  hearth_ember: {
+    id: 'hearth_ember',
+    name: 'Hearth Ember Charm',
+    shortBonus: '+1 HP/Room · +1 Ember',
+    description:
+      'Persistent PvE Heirloom: Restore +1 HP after every PvE room and start Pilgrimage Expeditions with +1 extra Soul Ember. Disabled in PvP.',
+    unlockHint: 'Forge at Base Camp (Gold + Shards).',
+    goldCost: 160,
+    shardCost: 5,
+    accent: '#f97316',
+  },
+  sovereign_crest: {
+    id: 'sovereign_crest',
+    name: 'Sovereign Crown Shard',
+    shortBonus: '+1 Spell Lv · +15% Boss Dmg',
+    description:
+      'Persistent PvE Heirloom: Start every PvE mode with +1 Spell Slot Level and deal +15% bonus damage against PvE Bosses. Disabled in PvP.',
+    unlockHint: 'Auto-awarded on Pilgrimage of Ashenvale completion, or forge at Camp.',
+    goldCost: 240,
+    shardCost: 8,
+    accent: '#c084fc',
   },
 };
 

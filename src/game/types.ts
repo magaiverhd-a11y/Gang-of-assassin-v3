@@ -44,12 +44,18 @@ export type EnemyType =
   | 'boss_gargoyle_king'
   | 'boss_valerius'
   | 'goblin_grunt'
+  | 'goblin_skulker'
   | 'goblin_archer'
+  | 'goblin_hornblower'
   | 'goblin_bomber'
+  | 'goblin_jailer'
   | 'goblin_shaman'
+  | 'goblin_acolyte'
   | 'goblin_brute'
   | 'boss_goblin_chief'
   | 'boss_goblin_sapper'
+  | 'boss_goblin_drillmaster'
+  | 'boss_goblin_warden'
   | 'boss_goblin_shaman'
   | 'boss_goblin_behemoth'
   | 'boss_goblin_warlord'
@@ -80,20 +86,43 @@ export type EnemyType =
   | 'dune_stalker'
   | 'scarab_swarmer'
   | 'sun_acolyte'
+  | 'sand_thief'
+  | 'sand_archer'
+  | 'boss_sand_thief'
+  | 'boss_dune_warlord'
+  | 'boss_sand_colossus'
+  | 'boss_solar_vizier'
   | 'plasma_drone'
   | 'void_stalker'
   | 'mech_turret'
   | 'crane_disciple'
   | 'jade_sentinel'
   | 'cloud_wyrmling'
+  | 'cult_ritualist'
+  | 'bone_drake_brute'
+  | 'boss_cult_warden'
+  | 'boss_ash_chanter'
+  | 'boss_ossuary_drake'
+  | 'boss_wyrm_prophet'
   | 'dwarf_miner'
   | 'dwarf_sapper'
   | 'runed_golem'
   | 'boss_dwarf_king'
-  // Neon Spire 2099 (Cyberpunk)
+  // Neon Spire 2099 / Neo-Tokyo (Cyberpunk)
   | 'cyber_ronin'
   | 'holo_sniper'
   | 'riot_mech'
+  | 'corp_enforcer'
+  | 'spider_bot'
+  | 'cyber_turret'
+  | 'drone_swarm'
+  | 'plasma_heavy'
+  | 'net_runner'
+  | 'boss_cyber_enforcer'
+  | 'boss_cyber_mech'
+  | 'boss_cyber_hacker'
+  | 'boss_cyber_warden'
+  | 'boss_cyber_shogun'
   // Skulltide Cove & Armada (Pirate)
   | 'corsair_duelist'
   | 'cannon_buccaneer'
@@ -117,7 +146,27 @@ export type EnemyType =
   // Ironhorn Bloodlands (Barbaric Nation)
   | 'blood_berserker'
   | 'tusk_javelin'
-  | 'war_drummer';
+  | 'war_drummer'
+  // Nocturne Castle — Round 1 Bespoke Gothic Roster
+  | 'blood_acolyte'
+  | 'bell_automaton'
+  | 'crimson_bride'
+  | 'stone_sentinel'
+  // Weeping Necropolis — Round 1 Bespoke Undead Roster
+  | 'plague_censer'
+  | 'bone_colossus'
+  | 'lantern_reaper'
+  | 'tomb_crawler'
+  // Brimstone Sanctum — Round 1 Bespoke Volcanic Foundry Roster
+  | 'magma_hound'
+  | 'forge_smith'
+  | 'cinder_seraph'
+  | 'slag_golem'
+  // Frostwarden Citadel — Round 1 Bespoke Gothic-Ice Roster
+  | 'frost_reaper'
+  | 'ice_lancer'
+  | 'crystal_gargoyle'
+  | 'snow_warg';
 
 export type GameStatus =
   | 'CAMP'
@@ -348,6 +397,26 @@ export interface ArtifactDef {
   isSacrifice?: boolean;
   sacrificeType?: 'spell' | 'weapon_power' | 'max_hp' | 'slot_level';
   sacrificeLabel?: string;
+  accent: string;
+}
+
+/** Persistent PvE Heirlooms: permanent cross-run rewards active in Solo & Co-Op PvE, strictly disabled in PvP. */
+export type PveHeirloomId =
+  | 'pilgrim_lantern'
+  | 'wayfarer_signet'
+  | 'veteran_whetstone'
+  | 'velvet_clasp'
+  | 'hearth_ember'
+  | 'sovereign_crest';
+
+export interface PveHeirloomDef {
+  id: PveHeirloomId;
+  name: string;
+  shortBonus: string;
+  description: string;
+  unlockHint: string;
+  goldCost: number;
+  shardCost: number;
   accent: string;
 }
 
@@ -602,7 +671,10 @@ export type UpgradeKind =
   | 'mp_regen'
   | 'armor_relic'
   | 'cooldown_relic'
-  | 'lifesteal_relic';
+  | 'lifesteal_relic'
+  | 'moba_hp_regen'
+  | 'moba_mp_regen'
+  | 'moba_spell_item_upgrade';
 
 export interface UpgradeOption {
   id: string;
@@ -924,6 +996,7 @@ export interface Platform extends Rect {
   id: string;
   oneWay?: boolean;
   crumbling?: boolean;
+  conveyorDir?: 1 | -1;
   style?:
     | 'stone'
     | 'bridge'
@@ -938,7 +1011,27 @@ export interface Platform extends Rect {
     | 'grate'
     | 'underground'
     | 'bounce_cap'
-    | 'wind_pad';
+    | 'wind_pad'
+    | 'cyber_jump_pad'
+    | 'cyber_billboard'
+    | 'cyber_ac_unit'
+    | 'cyber_conveyor'
+    | 'gothic_chandelier'
+    | 'gothic_gear_belt'
+    | 'gothic_blood_fount'
+    | 'gothic_iron_balcony'
+    | 'necro_soul_geyser'
+    | 'necro_bone_bridge'
+    | 'necro_bell_platform'
+    | 'necro_miasma_bog'
+    | 'brimstone_thermal_vent'
+    | 'brimstone_chain_walkway'
+    | 'brimstone_slag_conveyor'
+    | 'brimstone_magma_grate'
+    | 'frost_gale_spire'
+    | 'frost_stained_bridge'
+    | 'frost_glacier_slide'
+    | 'frost_rune_balcony';
 }
 
 export interface HangingBrazier {
@@ -966,6 +1059,7 @@ export type InteractableKind =
   | 'cursed_door'
   | 'cursed_shrine'
   | 'secret_cache'
+  | 'captive_cage'
   | 'fountain'
   | 'brazier'
   | 'shrine'
@@ -987,7 +1081,17 @@ export type InteractableKind =
   | 'camp_weapon_rack'
   | 'camp_craft_bench'
   | 'camp_lore_altar'
-  | 'camp_raid_gate';
+  | 'camp_raid_gate'
+  | 'moba_shop'
+  | 'enfo_shop'
+  | 'expedition_bonfire'
+  | 'expedition_rune'
+  | 'expedition_npc'
+  | 'expedition_quest_item'
+  | 'expedition_reward'
+  | 'espionage_intel'
+  | 'espionage_sabotage'
+  | 'espionage_extract';
 
 export interface GlassWall {
   id: number;
@@ -1091,6 +1195,17 @@ export interface StageDef {
   worldWidth: number;
   worldHeight: number;
   floorY: number;
+  /** Optional elevated or custom player/party entry point (used for descending mines). */
+  spawnX?: number;
+  spawnY?: number;
+  /** Visual corruption/depth progression tier (0 = outdoor exterior, 1..5 = underground corruption). */
+  corruptionStage?: 0 | 1 | 2 | 3 | 4 | 5;
+  /** Outdoor mountain exterior approach (open sky, snow peaks, pine ridges, cliffside mine mouth). */
+  khazExterior?: boolean;
+  /** Outdoor coastal dragon-cemetery cliff approach (open sea sky, sea-stacks, dragon-skull cove mouth). */
+  dragonExterior?: boolean;
+  /** Non-boss multi-layer traversal/exploration stage whose exit door leads deeper without a boss gate. */
+  isTraversalRoom?: boolean;
   bossZoneStartX: number;
   exitDoorX?: number;
   theme: StageTheme;
@@ -1169,6 +1284,8 @@ export interface Projectile {
   speedBonusMult?: number;
   /** Wizard same-spell resonance tier (1=normal, 2=Twin, 3=Tri-Overcharged) */
   resonanceTier?: number;
+  /** 2v2 Siege team ownership for towers/creeps/heroes */
+  mobaTeam?: 'blue' | 'red';
 }
 
 export interface TrashTrap {
@@ -1561,6 +1678,10 @@ export interface Enemy {
   attackSwingTimer?: number;
   telegraphTargetX?: number;
   telegraphTargetY?: number;
+  /** Progressive corruption tier (1 = mild, 4-5 = fully possessed) for bespoke campaign visuals. */
+  corruptionTier?: 1 | 2 | 3 | 4 | 5;
+  /** Progressive dwarven boss mutation stage (1..5) rendered in Khaz-Vaelor Corrupted Mines. */
+  dwarfBossForm?: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface FxTuning {
@@ -1714,6 +1835,8 @@ export interface BossHudBar {
   ventureNote?: string;
 }
 
+export type FrostVisualStyle = 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral';
+
 export interface HudSnapshot {
   /** Mobile: an unaware enemy is lined up for a stealth assassination (Interact button). */
   assassinationReady?: boolean;
@@ -1724,6 +1847,7 @@ export interface HudSnapshot {
   characterId: CharacterId;
   activeRaidId: RaidId;
   activeRaidName: string;
+  frostVisualStyle?: FrostVisualStyle;
   raidOrderTier: number;
   raidsClearedInRun: RaidId[];
   offeredRaids: RaidId[];
@@ -1744,6 +1868,9 @@ export interface HudSnapshot {
   shards: number;
   bossCores: number;
   ownedArtifacts: ArtifactId[];
+  ownedPveHeirlooms: PveHeirloomId[];
+  equippedPveHeirlooms: PveHeirloomId[];
+  isPvpZeroMode: boolean;
   undyingUsed: boolean;
   bossChestSpawned: boolean;
   exitDoorUnlocked: boolean;
@@ -1864,9 +1991,13 @@ export interface HudSnapshot {
   arenaLocalWon?: boolean;
   arenaRelicRewards?: string[];
   arenaRaidName?: string;
+  moba?: import('./mobaSiege').MobaHudSnapshot | null;
+  enfo?: import('./enfoSurvival').EnfoHudSnapshot | null;
+  expedition?: import('./coopExpedition').ExpeditionHudSnapshot | null;
+  espionage?: import('./espionageContract').EspionageHudSnapshot | null;
 }
 
-export type CoopGameMode = 'standard' | 'assassination';
+export type CoopGameMode = 'standard' | 'assassination' | 'dota_pvp' | 'enfo_survival' | 'coop_expedition' | 'espionage';
 
 export interface PartyMemberConfig {
   id: string;
@@ -1916,6 +2047,9 @@ export interface PartyFighter {
   netX: number;
   netY: number;
   stageIndex: number;
+  team?: 'blue' | 'red';
+  respawnTimer?: number;
+  mobaLane?: 'top' | 'mid' | 'bot';
 }
 
 export interface ArenaFighterHud {

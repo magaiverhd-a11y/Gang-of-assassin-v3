@@ -32,7 +32,9 @@ export function MapModal({ hud, onClose }: MapModalProps) {
               <p className="text-[11px] text-[#9aa2b8]">
                 {raidDef.isEndRaid
                   ? '4 Duo-Boss Chambers followed by the Final Overlord'
-                  : '4 Distinct Chambers with Mini-Bosses followed by the Final Boss'}{' '}
+                  : rooms.some((r) => r.isTraversalRoom)
+                    ? `${rooms.length} Distinct Stages · ${rooms.filter((r) => !r.isTraversalRoom).length} Escalating Bosses`
+                    : `${rooms.length - 1} Distinct Chambers with Mini-Bosses followed by the Final Boss`}{' '}
                 · <span className="text-[#cbd5e1] font-medium">{scaling.label}</span>
               </p>
             </div>
@@ -76,12 +78,13 @@ export function MapModal({ hud, onClose }: MapModalProps) {
           )}
         </div>
 
-        {/* Raid Rooms Grid (Rooms 1-4 + Room 5 Final Boss) */}
+        {/* Raid Stages Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {rooms.map((room) => {
             const isCurrent = !hud.inCamp && hud.roomNumber === room.roomNumber;
             const isCleared = hud.roomsCleared.includes(room.roomNumber);
             const isFinal = Boolean(room.isBigBossRoom);
+            const isTraversal = Boolean(room.isTraversalRoom);
 
             return (
               <div
@@ -104,14 +107,20 @@ export function MapModal({ hud, onClose }: MapModalProps) {
                       className={`font-mono text-[10px] font-bold px-1.5 py-0.5 border ${
                         isFinal
                           ? 'bg-[#2e121c] border-[#8c273e] text-[#ff6b8b]'
-                          : 'bg-[#171d2e] border-[#303a56] text-[#cbd5e1]'
+                          : isTraversal
+                            ? 'bg-[#132329] border-[#2a5c6e] text-[#7dd3fc]'
+                            : 'bg-[#171d2e] border-[#303a56] text-[#cbd5e1]'
                       }`}
                     >
                       {isFinal
                         ? 'FINAL BOSS'
                         : room.isBossGauntletRoom
-                          ? `BOSS DUO ${room.roomNumber}/4`
-                          : `ROOM ${room.roomNumber}/4`}
+                          ? `BOSS DUO ${room.roomNumber}/${rooms.length - 1}`
+                          : isTraversal
+                            ? `STAGE ${room.roomNumber}/${rooms.length} · ROUTE`
+                            : rooms.length > 5
+                              ? `STAGE ${room.roomNumber}/${rooms.length} · BOSS`
+                              : `ROOM ${room.roomNumber}/${rooms.length - 1}`}
                     </span>
                     <span className="text-xs font-semibold text-[#f3efe6]">{room.name}</span>
                   </div>
@@ -132,13 +141,15 @@ export function MapModal({ hud, onClose }: MapModalProps) {
                   <span className="flex items-center gap-1.5">
                     {isFinal ? (
                       <Crown className="w-3.5 h-3.5 text-[#e5a93c]" />
+                    ) : isTraversal ? (
+                      <MapIcon className="w-3.5 h-3.5 text-[#38bdf8]" />
                     ) : (
                       <Skull className="w-3.5 h-3.5 text-[#ef4444]" />
                     )}
-                    <span>{room.bossName}</span>
+                    <span>{isTraversal ? (room.bossName || 'Multi-Layer Exploration · Reach Next Gate') : room.bossName}</span>
                   </span>
-                  <span className="font-mono text-[10px] text-[#ff6b8b]">
-                    +{isFinal ? 2 : 1} Boss Core{isFinal ? 's' : ''}
+                  <span className={`font-mono text-[10px] ${isTraversal ? 'text-[#7dd3fc]' : 'text-[#ff6b8b]'}`}>
+                    {isTraversal ? '+2 Shards' : `+${isFinal ? 2 : 1} Boss Core${isFinal ? 's' : ''}`}
                   </span>
                 </div>
 

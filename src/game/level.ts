@@ -21,6 +21,8 @@ export interface EnemySpawn {
   customScaleW?: number;
   customScaleH?: number;
   isBigBoss?: boolean;
+  corruptionTier?: 1 | 2 | 3 | 4 | 5;
+  dwarfBossForm?: 1 | 2 | 3 | 4 | 5;
 }
 
 export const ENEMY_SPECS: Record<
@@ -82,34 +84,54 @@ export const ENEMY_SPECS: Record<
     isBigBoss: true,
   },
 
-  // Goblin War-Camp Roster
-  goblin_grunt: { name: 'Goblin Raider', baseW: 24, baseH: 38, hp: 2, visionRange: 240, isBoss: false },
-  goblin_archer: { name: 'Goblin Archer', baseW: 24, baseH: 40, hp: 2, visionRange: 310, isBoss: false },
-  goblin_bomber: { name: 'Goblin Sapper', baseW: 26, baseH: 40, hp: 3, visionRange: 290, isBoss: false },
-  goblin_shaman: { name: 'Goblin Shaman', baseW: 26, baseH: 44, hp: 3, visionRange: 300, isBoss: false },
-  goblin_brute: { name: 'Hobgoblin Crusher', baseW: 38, baseH: 58, hp: 5, visionRange: 250, isBoss: false },
+  // Goblin Dark Fortress Grotesque Swarm Roster (small, hunched, low-HP hordes + Ritualists & Jailers)
+  goblin_grunt: { name: 'Goblin Gnawer', baseW: 20, baseH: 32, hp: 1, visionRange: 290, isBoss: false },
+  goblin_skulker: { name: 'Feral Skulker', baseW: 24, baseH: 26, hp: 1, visionRange: 320, isBoss: false },
+  goblin_archer: { name: 'Goblin Stalker', baseW: 20, baseH: 34, hp: 1, visionRange: 350, isBoss: false },
+  goblin_hornblower: { name: 'Goblin Horn-Caller', baseW: 22, baseH: 36, hp: 2, visionRange: 420, isBoss: false },
+  goblin_bomber: { name: 'Goblin Sapper', baseW: 23, baseH: 34, hp: 2, visionRange: 310, isBoss: false },
+  goblin_jailer: { name: 'Goblin Jailer', baseW: 28, baseH: 44, hp: 3, visionRange: 310, isBoss: false },
+  goblin_shaman: { name: 'Goblin Hexer', baseW: 23, baseH: 38, hp: 2, visionRange: 330, isBoss: false },
+  goblin_acolyte: { name: 'Maw Acolyte', baseW: 24, baseH: 40, hp: 2, visionRange: 360, isBoss: false },
+  goblin_brute: { name: 'Hobgoblin Flayer', baseW: 38, baseH: 56, hp: 4, visionRange: 280, isBoss: false },
   boss_goblin_chief: {
-    name: 'Skritch the Knife-Chief',
-    baseW: 42,
-    baseH: 62,
-    hp: 15,
-    visionRange: 520,
+    name: 'Skritch the Gate-Gnawer',
+    baseW: 40,
+    baseH: 58,
+    hp: 16,
+    visionRange: 540,
     isBoss: true,
   },
   boss_goblin_sapper: {
     name: 'Bombo the Mad Sapper',
     baseW: 48,
-    baseH: 68,
+    baseH: 66,
     hp: 21,
     visionRange: 540,
     isBoss: true,
   },
-  boss_goblin_shaman: {
-    name: 'Hex-Lord Zog',
-    baseW: 46,
+  boss_goblin_drillmaster: {
+    name: 'Drillmaster Gnaw-Spine',
+    baseW: 52,
     baseH: 74,
-    hp: 25,
+    hp: 24,
     visionRange: 560,
+    isBoss: true,
+  },
+  boss_goblin_warden: {
+    name: 'Warden Bone-Rattle',
+    baseW: 60,
+    baseH: 84,
+    hp: 28,
+    visionRange: 580,
+    isBoss: true,
+  },
+  boss_goblin_shaman: {
+    name: 'High Shaman Malgrok · Herald of the Maw',
+    baseW: 62,
+    baseH: 96,
+    hp: 36,
+    visionRange: 640,
     isBoss: true,
   },
   boss_goblin_behemoth: {
@@ -121,13 +143,12 @@ export const ENEMY_SPECS: Record<
     isBoss: true,
   },
   boss_goblin_warlord: {
-    name: 'Warchief Kragmash · Goblin King',
-    baseW: 84,
-    baseH: 124,
-    hp: 68,
-    visionRange: 620,
+    name: 'Warchief Kragmash · Fortress Butcher',
+    baseW: 68,
+    baseH: 98,
+    hp: 22,
+    visionRange: 560,
     isBoss: true,
-    isBigBoss: true,
   },
 
   // Weeping Necropolis (Cemetery) Roster
@@ -246,11 +267,11 @@ export const ENEMY_SPECS: Record<
 
   // Sand Fortress — BIG BOSS
   boss_sand_pharaoh: {
-    name: 'Pharaoh-Khan Sethra · Dune Sovereign',
-    baseW: 80,
-    baseH: 126,
-    hp: 74,
-    visionRange: 650,
+    name: 'Pharaoh-Khan Sethra · Solar Zenith Sovereign',
+    baseW: 82,
+    baseH: 128,
+    hp: 84,
+    visionRange: 680,
     isBoss: true,
     isBigBoss: true,
   },
@@ -268,7 +289,7 @@ export const ENEMY_SPECS: Record<
 
   // Dragon Crane — BIG BOSS
   boss_dragon_crane: {
-    name: 'Longhe · Celestial Crane-Wyrm',
+    name: 'Longhe · The Slumbering Elder Wyrm',
     baseW: 96,
     baseH: 122,
     hp: 78,
@@ -282,27 +303,95 @@ export const ENEMY_SPECS: Record<
   mycelium_spitter: { name: 'Mycelium Spitter', baseW: 32, baseH: 48, hp: 3, visionRange: 340, isBoss: false },
   cap_brute: { name: 'Toadstool Roller', baseW: 42, baseH: 54, hp: 5, visionRange: 260, isBoss: false },
 
-  // Sand Fortress — Bespoke Desert Roster
-  dune_stalker: { name: 'Dune Mirage-Stalker', baseW: 28, baseH: 50, hp: 3, visionRange: 295, isBoss: false },
-  scarab_swarmer: { name: 'Sun-Scarab Roller', baseW: 34, baseH: 26, hp: 3, visionRange: 280, isBoss: false },
-  sun_acolyte: { name: 'Solar Obelisk Priest', baseW: 28, baseH: 52, hp: 3, visionRange: 350, isBoss: false },
+  // Sand Fortress — Elite Desert Sand-People Roster
+  dune_stalker: { name: 'Mirage-Blade Stalker', baseW: 30, baseH: 52, hp: 4, visionRange: 355, isBoss: false },
+  scarab_swarmer: { name: 'Solar-Brass Scarab', baseW: 36, baseH: 28, hp: 4, visionRange: 330, isBoss: false },
+  sun_acolyte: { name: 'Solar Mirror Priest', baseW: 30, baseH: 54, hp: 4, visionRange: 405, isBoss: false },
+  sand_thief: { name: 'Elite Dune Sand-Thief', baseW: 32, baseH: 50, hp: 4, visionRange: 385, isBoss: false },
+  sand_archer: { name: 'Desert Sun-Marksman', baseW: 30, baseH: 52, hp: 4, visionRange: 470, isBoss: false },
+  boss_sand_thief: {
+    name: 'Mirage-Blade Tariq · Sand Thief Captain',
+    baseW: 46,
+    baseH: 74,
+    hp: 24,
+    visionRange: 580,
+    isBoss: true,
+  },
+  boss_dune_warlord: {
+    name: 'Qadir the Dust-Breaker · Canyon Warlord',
+    baseW: 60,
+    baseH: 90,
+    hp: 28,
+    visionRange: 600,
+    isBoss: true,
+  },
+  boss_sand_colossus: {
+    name: 'Khepri-Stone · Sandstone Colossus',
+    baseW: 74,
+    baseH: 110,
+    hp: 34,
+    visionRange: 620,
+    isBoss: true,
+  },
+  boss_solar_vizier: {
+    name: 'Royal Vizier Khem · Solar Hierophant',
+    baseW: 54,
+    baseH: 88,
+    hp: 38,
+    visionRange: 640,
+    isBoss: true,
+  },
 
   // Alien Ship — Bespoke Xeno-Tech Roster
   plasma_drone: { name: 'Plasma Saucer-Drone', baseW: 38, baseH: 26, hp: 3, visionRange: 340, isBoss: false },
   void_stalker: { name: 'Xeno Leaper', baseW: 34, baseH: 44, hp: 4, visionRange: 300, isBoss: false },
   mech_turret: { name: 'Exo-Rail Walker', baseW: 42, baseH: 60, hp: 5, visionRange: 380, isBoss: false },
 
-  // Dragon Crane — Bespoke Cloud-Peak Roster
-  crane_disciple: { name: 'Crane Sky-Acrobat', baseW: 28, baseH: 50, hp: 3, visionRange: 310, isBoss: false },
-  jade_sentinel: { name: 'Jade Lantern-Golem', baseW: 34, baseH: 46, hp: 4, visionRange: 330, isBoss: false },
-  cloud_wyrmling: { name: 'Cloud Wyrmling', baseW: 44, baseH: 30, hp: 4, visionRange: 350, isBoss: false },
+  // Dragon Crane — Bespoke Dragon-Bone Cove & Cult Roster
+  crane_disciple: { name: 'Wyrm-Cult Zealot', baseW: 28, baseH: 50, hp: 3, visionRange: 310, isBoss: false },
+  jade_sentinel: { name: 'Ossuary Jade Censer', baseW: 34, baseH: 46, hp: 4, visionRange: 330, isBoss: false },
+  cloud_wyrmling: { name: 'Cove Bone-Wyrmling', baseW: 44, baseH: 30, hp: 4, visionRange: 350, isBoss: false },
+  cult_ritualist: { name: 'Wyrm-Cult Bell-Chanter', baseW: 30, baseH: 54, hp: 4, visionRange: 380, isBoss: false },
+  bone_drake_brute: { name: 'Ossuary Bone-Hulk', baseW: 46, baseH: 64, hp: 7, visionRange: 290, isBoss: false },
+  boss_cult_warden: {
+    name: 'Cult Warden Zhen · Cove Gatekeeper',
+    baseW: 46,
+    baseH: 74,
+    hp: 20,
+    visionRange: 520,
+    isBoss: true,
+  },
+  boss_ash_chanter: {
+    name: 'Cantor Mulan · Ash-Chanter',
+    baseW: 52,
+    baseH: 80,
+    hp: 24,
+    visionRange: 560,
+    isBoss: true,
+  },
+  boss_ossuary_drake: {
+    name: 'Ossuary Colossus · Bone-Winged Drake',
+    baseW: 84,
+    baseH: 94,
+    hp: 28,
+    visionRange: 620,
+    isBoss: true,
+  },
+  boss_wyrm_prophet: {
+    name: 'High Hierophant Shen · Wyrm-Prophet',
+    baseW: 58,
+    baseH: 92,
+    hp: 34,
+    visionRange: 620,
+    isBoss: true,
+  },
 
-  // Corrupted Dwarven Mines — Bespoke Subterranean Roster
-  dwarf_miner: { name: 'Corrupted Pick-Miner', baseW: 32, baseH: 44, hp: 4, visionRange: 255, isBoss: false },
-  dwarf_sapper: { name: 'Crystal Keg-Sapper', baseW: 30, baseH: 42, hp: 3, visionRange: 295, isBoss: false },
+  // Khaz-Vaelor (Corrupted Dwarven Mines) — Bespoke Subterranean Roster
+  dwarf_miner: { name: 'Khaz-Vaelor Pick-Miner', baseW: 32, baseH: 44, hp: 4, visionRange: 255, isBoss: false },
+  dwarf_sapper: { name: 'Khaz-Vaelor Keg-Sapper', baseW: 30, baseH: 42, hp: 3, visionRange: 295, isBoss: false },
   runed_golem: { name: 'Runed Vault-Golem', baseW: 44, baseH: 60, hp: 6, visionRange: 270, isBoss: false },
   boss_dwarf_king: {
-    name: 'Thane Borin · The Gilded Hollow',
+    name: 'Thane Borin · Heartstone Vessel',
     baseW: 84,
     baseH: 118,
     hp: 76,
@@ -311,10 +400,57 @@ export const ENEMY_SPECS: Record<
     isBigBoss: true,
   },
 
-  // Neon Spire 2099 (Cyberpunk) — Bespoke Roster
-  cyber_ronin: { name: 'Neon Street-Ronin', baseW: 30, baseH: 50, hp: 3, visionRange: 300, isBoss: false },
-  holo_sniper: { name: 'Holo-Sniper Drone', baseW: 34, baseH: 28, hp: 3, visionRange: 360, isBoss: false },
-  riot_mech: { name: 'Chrome Riot-Mech', baseW: 44, baseH: 60, hp: 5, visionRange: 270, isBoss: false },
+  // Neo-Tokyo 2099 (Cyberpunk) — Bespoke Corporate & Robotic Roster
+  cyber_ronin: { name: 'Syndicate Street-Ronin', baseW: 30, baseH: 52, hp: 4, visionRange: 345, isBoss: false },
+  holo_sniper: { name: 'Kuro-Tech Holo-Sniper', baseW: 36, baseH: 28, hp: 3, visionRange: 420, isBoss: false },
+  riot_mech: { name: 'CorpSec Exo-Riot Mech', baseW: 46, baseH: 62, hp: 6, visionRange: 310, isBoss: false },
+  corp_enforcer: { name: 'CorpSec Cyber-Agent', baseW: 30, baseH: 52, hp: 4, visionRange: 380, isBoss: false },
+  spider_bot: { name: 'Kuro-Tech Stalker-Bot', baseW: 38, baseH: 30, hp: 4, visionRange: 350, isBoss: false },
+  cyber_turret: { name: 'Kuro-Tech Auto-Turret', baseW: 34, baseH: 38, hp: 4, visionRange: 440, isBoss: false },
+  drone_swarm: { name: 'CorpSec Hunter-Drone', baseW: 32, baseH: 28, hp: 3, visionRange: 400, isBoss: false },
+  plasma_heavy: { name: 'Kuro-Corp Incinerator Mech', baseW: 46, baseH: 64, hp: 7, visionRange: 360, isBoss: false },
+  net_runner: { name: 'Syndicate Phantom Hacker', baseW: 28, baseH: 50, hp: 4, visionRange: 390, isBoss: false },
+  boss_cyber_enforcer: {
+    name: 'Chief Enforcer Kuroda · CorpSec Captain',
+    baseW: 54,
+    baseH: 82,
+    hp: 24,
+    visionRange: 580,
+    isBoss: true,
+  },
+  boss_cyber_mech: {
+    name: 'Aegis-X9 · Rooftop Siege-Mech',
+    baseW: 76,
+    baseH: 108,
+    hp: 30,
+    visionRange: 620,
+    isBoss: true,
+  },
+  boss_cyber_hacker: {
+    name: 'Viper-09 · Syndicate Net-Assassin',
+    baseW: 48,
+    baseH: 78,
+    hp: 32,
+    visionRange: 640,
+    isBoss: true,
+  },
+  boss_cyber_warden: {
+    name: 'Director Vex · Foundry Overseer',
+    baseW: 60,
+    baseH: 92,
+    hp: 36,
+    visionRange: 650,
+    isBoss: true,
+  },
+  boss_cyber_shogun: {
+    name: 'Chairman Zero · Synth-Shogun CEO',
+    baseW: 78,
+    baseH: 120,
+    hp: 82,
+    visionRange: 680,
+    isBoss: true,
+    isBigBoss: true,
+  },
 
   // Skulltide Cove & Armada (Pirate) — Bespoke Roster
   corsair_duelist: { name: 'Corsair Cutlass-Raider', baseW: 30, baseH: 48, hp: 3, visionRange: 280, isBoss: false },
@@ -345,6 +481,30 @@ export const ENEMY_SPECS: Record<
   blood_berserker: { name: 'Ironhorn Berserker', baseW: 36, baseH: 52, hp: 4, visionRange: 285, isBoss: false },
   tusk_javelin: { name: 'Mammoth-Tusk Hunter', baseW: 30, baseH: 48, hp: 3, visionRange: 335, isBoss: false },
   war_drummer: { name: 'Pyre War-Drummer', baseW: 42, baseH: 56, hp: 5, visionRange: 295, isBoss: false },
+
+  // Nocturne Castle — Round 1 Bespoke Gothic Roster
+  blood_acolyte: { name: 'Crimson Canticle-Priest', baseW: 30, baseH: 50, hp: 4, visionRange: 345, isBoss: false },
+  bell_automaton: { name: 'Clockwork Pendulum-Knight', baseW: 40, baseH: 58, hp: 6, visionRange: 290, isBoss: false },
+  crimson_bride: { name: 'Nocturne Blood-Maiden', baseW: 30, baseH: 52, hp: 4, visionRange: 325, isBoss: false },
+  stone_sentinel: { name: 'Weeping Belfry Gargoyle', baseW: 38, baseH: 48, hp: 5, visionRange: 350, isBoss: false },
+
+  // Weeping Necropolis — Round 1 Bespoke Undead Roster
+  plague_censer: { name: 'Plague Censer-Monk', baseW: 32, baseH: 52, hp: 4, visionRange: 355, isBoss: false },
+  bone_colossus: { name: 'Ossuary Tomb-Juggernaut', baseW: 46, baseH: 64, hp: 7, visionRange: 290, isBoss: false },
+  lantern_reaper: { name: 'Lantern Psychopomp', baseW: 36, baseH: 54, hp: 5, visionRange: 380, isBoss: false },
+  tomb_crawler: { name: 'Shroud Tomb-Crawler', baseW: 34, baseH: 36, hp: 3, visionRange: 335, isBoss: false },
+
+  // Brimstone Sanctum — Round 1 Bespoke Volcanic Foundry Roster
+  magma_hound: { name: 'Magma Hellhound', baseW: 40, baseH: 34, hp: 4, visionRange: 350, isBoss: false },
+  forge_smith: { name: 'Infernal Forge-Smith', baseW: 42, baseH: 58, hp: 6, visionRange: 315, isBoss: false },
+  cinder_seraph: { name: 'Cinder Seraph', baseW: 36, baseH: 52, hp: 4, visionRange: 385, isBoss: false },
+  slag_golem: { name: 'Crucible Slag-Golem', baseW: 48, baseH: 64, hp: 7, visionRange: 310, isBoss: false },
+
+  // Frostwarden Citadel — Round 1 Bespoke Gothic-Ice Roster
+  frost_reaper: { name: 'Rime Scythe-Wraith', baseW: 36, baseH: 54, hp: 5, visionRange: 380, isBoss: false },
+  ice_lancer: { name: 'Citadel Frost-Lancer', baseW: 38, baseH: 56, hp: 6, visionRange: 330, isBoss: false },
+  crystal_gargoyle: { name: 'Glacial Spire-Gargoyle', baseW: 40, baseH: 50, hp: 5, visionRange: 375, isBoss: false },
+  snow_warg: { name: 'Tundra Frost-Warg', baseW: 44, baseH: 36, hp: 4, visionRange: 355, isBoss: false },
 };
 
 export function isFlyingEnemyType(type: EnemyType): boolean {
@@ -374,7 +534,19 @@ export function isFlyingEnemyType(type: EnemyType): boolean {
     type === 'boss_necromancer' ||
     type === 'boss_pyre_matriarch' ||
     type === 'boss_alien_archon' ||
-    type === 'boss_dragon_crane'
+    type === 'boss_dragon_crane' ||
+    type === 'boss_ash_chanter' ||
+    type === 'boss_ossuary_drake' ||
+    type === 'boss_wyrm_prophet' ||
+    type === 'boss_solar_vizier' ||
+    type === 'boss_cyber_hacker' ||
+    type === 'boss_cyber_warden' ||
+    type === 'drone_swarm' ||
+    type === 'stone_sentinel' ||
+    type === 'lantern_reaper' ||
+    type === 'cinder_seraph' ||
+    type === 'frost_reaper' ||
+    type === 'crystal_gargoyle'
   );
 }
 
@@ -438,6 +610,8 @@ export function buildEnemies(
       burnTickTimer: 0,
       animTime: idx * 0.7,
       dead: false,
+      corruptionTier: spawn.corruptionTier,
+      dwarfBossForm: spawn.dwarfBossForm,
     };
   });
 }
@@ -660,416 +834,519 @@ export const CAMP_STAGE: StageDef = {
 };
 
 // ============================================================================
-// RAID 1: NOCTURNE CASTLE (4 Rooms with Mini-Bosses + 1 Final Big Boss Room)
+// RAID 1: NOCTURNE CASTLE — THE BLOOD-ECLIPSE VIGIL (Round 2 Overhaul)
+// 5 Distinct Multi-Layer Gothic Stages:
+//   1. Moonlit Gatehouse & Rampart Ascent (Twin-Tower Approach + Sewer Crypt)
+//   2. The Great Clockwork Belfry (700px Vertical Gear-Shaft Climb)
+//   3. The Hanging Nave Abyss (Chasm-Spanning Chandelier Sky-Bridges)
+//   4. Crimson Sanctum & Blood-Reliquary (3-Tier Vampire Abbey & Vault)
+//   5. Throne of Nocturne (2480px 3-Tier Blood-Moon Pipe-Organ Cathedral)
 // ============================================================================
-const R1_FLOOR = 860;
-const R1_WIDTH = 4320;
-const R1_HEIGHT = 1080;
+const R1_FLOOR = 1140;
+const R1_WIDTH = 5240;
+const R1_HEIGHT = 1380;
 
 const ROOM_1_PLATFORMS: Platform[] = [
   { id: 'wall-left', x: -40, y: 0, w: 40, h: R1_HEIGHT, style: 'pillar' },
   { id: 'wall-right', x: R1_WIDTH, y: 0, w: 40, h: R1_HEIGHT, style: 'pillar' },
 
-  { id: 'ground-1', x: 0, y: R1_FLOOR, w: 980, h: 220, style: 'stone' },
-  { id: 'plat-1a', x: 260, y: 782, w: 140, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'plat-1b', x: 460, y: 710, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'plat-1c', x: 700, y: 780, w: 150, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'rafter-1', x: 520, y: 545, w: 200, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'rafter-1-hi', x: 830, y: 445, w: 195, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'rafter-1-crumble', x: 1055, y: 465, w: 175, h: 16, oneWay: true, style: 'bridge', crumbling: true },
+  // Section 1: Moonlit Drawbridge & Outer Gatehouse Tower (solid crenellated barbican)
+  { id: 'ground-1', x: 0, y: R1_FLOOR, w: 1080, h: 240, style: 'stone' },
+  { id: 'r1-barbican', x: 740, y: R1_FLOOR - 210, w: 170, h: 210, style: 'pillar' },
+  { id: 'plat-1a', x: 250, y: R1_FLOOR - 105, w: 165, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'plat-1b', x: 470, y: R1_FLOOR - 205, w: 190, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'r1-fount-1', x: 945, y: R1_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'rafter-1', x: 540, y: R1_FLOOR - 355, w: 230, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'rafter-1-hi', x: 850, y: R1_FLOOR - 495, w: 240, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 'ground-2a', x: 1095, y: R1_FLOOR, w: 280, h: 220, style: 'stone' },
-  { id: 'plat-2a', x: 1170, y: 778, w: 160, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'plat-2b', x: 1380, y: 710, w: 180, h: 18, oneWay: true, style: 'bridge', crumbling: true },
-  { id: 'rafter-2', x: 1270, y: 540, w: 230, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'rafter-2-hi', x: 1620, y: 450, w: 230, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'rafter-2-crumble', x: 1890, y: 470, w: 215, h: 16, oneWay: true, style: 'bridge', crumbling: true },
-  { id: 'ground-2b', x: 1490, y: R1_FLOOR, w: 540, h: 220, style: 'stone' },
-  { id: 'plat-2c', x: 1640, y: 784, w: 150, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'plat-2d', x: 1830, y: 716, w: 140, h: 18, oneWay: true, style: 'bridge' },
+  // Section 2: Inner Moonlit Courtyard (Low Sewer Passage vs High Chandelier Rampart Road!)
+  { id: 'ground-2', x: 1200, y: R1_FLOOR, w: 1060, h: 240, style: 'stone' },
+  { id: 'plat-2a', x: 1240, y: R1_FLOOR - 115, w: 180, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'plat-2b', x: 1520, y: R1_FLOOR - 215, w: 200, h: 18, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 'plat-2c', x: 1860, y: R1_FLOOR - 135, w: 190, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'rafter-2-crumble', x: 1150, y: R1_FLOOR - 475, w: 185, h: 16, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 'rafter-2', x: 1410, y: R1_FLOOR - 390, w: 250, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'rafter-2-hi', x: 1750, y: R1_FLOOR - 525, w: 265, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'rafter-2-hi2', x: 2080, y: R1_FLOOR - 460, w: 210, h: 18, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 'r1-fount-2', x: 2125, y: R1_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
 
-  { id: 'ground-3a', x: 2030, y: 810, w: 500, h: 270, style: 'stone' },
-  { id: 'plat-3a', x: 2090, y: 728, w: 150, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'plat-3b', x: 2290, y: 658, w: 220, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'rafter-3', x: 2150, y: 495, w: 260, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'rafter-3-crumble', x: 2435, y: 485, w: 180, h: 16, oneWay: true, style: 'bridge', crumbling: true },
-  { id: 'rafter-3-hi', x: 2640, y: 485, w: 230, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'ground-3b', x: 2645, y: R1_FLOOR, w: 460, h: 220, style: 'stone' },
-  { id: 'plat-3c', x: 2740, y: 776, w: 160, h: 18, oneWay: true, style: 'bridge' },
+  // Section 3: Twin-Tower Inner Bailey & Rampart Walkways
+  { id: 'ground-3', x: 2440, y: R1_FLOOR, w: 940, h: 240, style: 'stone' },
+  { id: 'r1-twr-a', x: 2540, y: R1_FLOOR - 260, w: 135, h: 260, style: 'pillar' },
+  { id: 'r1-twr-b', x: 3060, y: R1_FLOOR - 300, w: 140, h: 300, style: 'pillar' },
+  { id: 'plat-3a', x: 2710, y: R1_FLOOR - 145, w: 295, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'rafter-3', x: 2685, y: R1_FLOOR - 355, w: 320, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'rafter-3-hi', x: 2450, y: R1_FLOOR - 520, w: 240, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'rafter-3-hi2', x: 2990, y: R1_FLOOR - 510, w: 250, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 'pillar-4a', x: 3205, y: 770, w: 110, h: 310, style: 'pillar' },
-  { id: 'rafter-4', x: 3250, y: 590, w: 170, h: 20, oneWay: true, style: 'rafter' },
+  // Section 4: Pre-Boss Causeway & Chasm Leap
+  { id: 'ground-4', x: 3560, y: R1_FLOOR, w: 480, h: 240, style: 'stone' },
+  { id: 'r1-bridge-4', x: 3360, y: R1_FLOOR - 140, w: 195, h: 18, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 'plat-4a', x: 3650, y: R1_FLOOR - 150, w: 210, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'rafter-4', x: 3620, y: R1_FLOOR - 345, w: 250, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r1-fount-3', x: 3915, y: R1_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
 
-  { id: 'boss-floor', x: 3420, y: R1_FLOOR, w: 900, h: 220, style: 'boss_floor' },
-  { id: 'boss-plat-l', x: 3550, y: 776, w: 130, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'boss-plat-r', x: 3960, y: 776, w: 130, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'boss-rafter', x: 3740, y: 605, w: 180, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'boss-rafter-hi-l', x: 3495, y: 510, w: 145, h: 18, oneWay: true, style: 'rafter' },
-  { id: 'boss-rafter-hi-r', x: 4010, y: 510, w: 145, h: 18, oneWay: true, style: 'rafter' },
+  // Boss Arena: Baron Bloodfang's Moonlit Battlement
+  { id: 'boss-floor', x: 4160, y: R1_FLOOR, w: 1080, h: 240, style: 'boss_floor' },
+  { id: 'r1-boss-fount-l', x: 4205, y: R1_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'r1-boss-fount-r', x: 5035, y: R1_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'boss-plat-l', x: 4330, y: R1_FLOOR - 120, w: 185, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'boss-plat-r', x: 4780, y: R1_FLOOR - 120, w: 185, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'boss-rafter', x: 4545, y: R1_FLOOR - 275, w: 230, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'boss-rafter-hi-l', x: 4270, y: R1_FLOOR - 405, w: 180, h: 18, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'boss-rafter-hi-r', x: 4845, y: R1_FLOOR - 405, w: 180, h: 18, oneWay: true, style: 'gothic_chandelier' },
 ];
 
 const ROOM_1_TORCHES: TorchProp[] = [
-  { x: 140, y: 750, phase: 0.2 },
-  { x: 420, y: 750, phase: 1.5 },
-  { x: 760, y: 750, phase: 2.9 },
-  { x: 1210, y: 750, phase: 0.8 },
-  { x: 1680, y: 750, phase: 2.1 },
-  { x: 2180, y: 700, phase: 3.7 },
-  { x: 2440, y: 700, phase: 1.1 },
-  { x: 2820, y: 750, phase: 4.2 },
-  { x: 3560, y: 735, phase: 0.5 },
-  { x: 3860, y: 735, phase: 1.9 },
-  { x: 4160, y: 735, phase: 3.3 },
+  { x: 160, y: R1_FLOOR - 110, phase: 0.2 },
+  { x: 520, y: R1_FLOOR - 110, phase: 1.5 },
+  { x: 1320, y: R1_FLOOR - 110, phase: 2.9 },
+  { x: 1740, y: R1_FLOOR - 110, phase: 0.8 },
+  { x: 2150, y: R1_FLOOR - 110, phase: 2.1 },
+  { x: 2840, y: R1_FLOOR - 110, phase: 3.7 },
+  { x: 3740, y: R1_FLOOR - 110, phase: 1.1 },
+  { x: 4320, y: R1_FLOOR - 125, phase: 0.5 },
+  { x: 4680, y: R1_FLOOR - 125, phase: 1.9 },
+  { x: 5040, y: R1_FLOOR - 125, phase: 3.3 },
 ];
 
 const ROOM_1_INTERACTABLES: Interactable[] = [
-  { id: 'r1-brazier', kind: 'brazier', x: 210, y: R1_FLOOR, label: 'Light Brazier (+2 MP)', used: false },
-  { id: 'r1-chest-1', kind: 'chest', x: 615, y: 545, label: 'Open High Chest (+Potion & Shards)', used: false },
-  { id: 'r1-chest-hi', kind: 'chest', x: 1735, y: 450, label: 'High-Road Relic Cache (+Shards & XP)', used: false },
-  { id: 'r1-altar', kind: 'upgrade_altar', x: 1580, y: R1_FLOOR, label: 'Claim Relic Blessing (Choose 1 of 3)', used: false },
-  { id: 'r1-chest-2', kind: 'chest', x: 2280, y: 495, label: 'Open Gallery Chest (+Potion & Shards)', used: false },
-  { id: 'r1-fountain', kind: 'fountain', x: 3485, y: R1_FLOOR, label: 'Sanctum Font (+2 HP / +2 MP)', used: false },
-  { id: 'r1-door', kind: 'exit_door', x: 4225, y: R1_FLOOR, label: 'Enter Room 2 · Clockwork Belfry', used: false, locked: true },
+  { id: 'r1-brazier', kind: 'brazier', x: 210, y: R1_FLOOR, label: 'Gatehouse Brazier (+2 MP)', used: false },
+  { id: 'r1-chest-1', kind: 'chest', x: 965, y: R1_FLOOR - 495, label: 'Barbican Watchtower Chest (+Potion & Shards)', used: false },
+  { id: 'r1-chest-hi', kind: 'chest', x: 1880, y: R1_FLOOR - 525, label: 'High Rampart Relic Cache (+Shards & XP)', used: false },
+  { id: 'r1-altar', kind: 'upgrade_altar', x: 1710, y: R1_FLOOR, label: 'Courtyard Relic Blessing (Choose 1 of 3)', used: false },
+  { id: 'r1-shrine', kind: 'shrine', x: 2570, y: R1_FLOOR - 520, label: 'Moonlit Blood Shrine (Ignite Weapon)', used: false },
+  { id: 'r1-chest-2', kind: 'chest', x: 3115, y: R1_FLOOR - 510, label: 'Bailey Belfry Chest (+Potion & Shards)', used: false },
+  { id: 'r1-fountain', kind: 'fountain', x: 4235, y: R1_FLOOR, label: 'Battlement Font (+2 HP / +2 MP)', used: false },
+  { id: 'r1-door', kind: 'exit_door', x: 5130, y: R1_FLOOR, label: 'Enter Stage 2 · Great Clockwork Belfry', used: false, locked: true },
 ];
 
 const ROOM_1_HIDING: HidingSpot[] = [
-  { id: 'r1-hide-1', x: 350, y: R1_FLOOR, w: 66, h: 96, kind: 'alcove' },
-  { id: 'r1-hide-2', x: 1620, y: R1_FLOOR, w: 66, h: 96, kind: 'curtain' },
-  { id: 'r1-hide-3', x: 2130, y: 810, w: 66, h: 96, kind: 'alcove' },
-  { id: 'r1-hide-4', x: 2730, y: R1_FLOOR, w: 66, h: 96, kind: 'curtain' },
+  { id: 'r1-hide-1', x: 380, y: R1_FLOOR, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r1-hide-2', x: 1370, y: R1_FLOOR, w: 66, h: 96, kind: 'curtain' },
+  { id: 'r1-hide-3', x: 2820, y: R1_FLOOR, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r1-hide-4', x: 3680, y: R1_FLOOR, w: 66, h: 96, kind: 'curtain' },
 ];
 
 const ROOM_1_SPAWNS: EnemySpawn[] = [
-  { type: 'ghoul', x: 600, y: R1_FLOOR, facing: -1, patrolRadius: 95, customHp: 2 },
-  { type: 'skeleton', x: 925, y: 445, facing: -1, patrolRadius: 55, customHp: 2 },
-  { type: 'bat', x: 840, y: 615, facing: -1, patrolRadius: 130, customHp: 1 },
-  { type: 'skeleton', x: 1280, y: R1_FLOOR, facing: -1, patrolRadius: 85, customHp: 2 },
-  { type: 'ghoul', x: 1740, y: R1_FLOOR, facing: -1, patrolRadius: 100, customHp: 2 },
-  { type: 'skeleton', x: 1715, y: 450, facing: -1, patrolRadius: 65, customHp: 2 },
-  { type: 'bat', x: 2180, y: 605, facing: -1, patrolRadius: 145, customHp: 2 },
-  { type: 'skeleton', x: 2420, y: 658, facing: -1, patrolRadius: 60, customHp: 2 },
-  { type: 'skeleton', x: 2755, y: 485, facing: -1, patrolRadius: 65, customHp: 2 },
-  { type: 'knight', x: 2880, y: R1_FLOOR, facing: -1, patrolRadius: 95, customHp: 3 },
+  { type: 'ghoul', x: 540, y: R1_FLOOR, facing: -1, patrolRadius: 110, customHp: 2 },
+  { type: 'skeleton', x: 820, y: R1_FLOOR - 210, facing: -1, patrolRadius: 55, customHp: 2 },
+  { type: 'stone_sentinel', x: 1020, y: R1_FLOOR - 320, facing: -1, patrolRadius: 135, customHp: 3 },
+  { type: 'blood_acolyte', x: 1460, y: R1_FLOOR, facing: -1, patrolRadius: 95, customHp: 3 },
+  { type: 'crimson_bride', x: 1940, y: R1_FLOOR, facing: -1, patrolRadius: 120, customHp: 3 },
+  { type: 'skeleton', x: 1860, y: R1_FLOOR - 525, facing: -1, patrolRadius: 70, customHp: 2 },
+  { type: 'bat', x: 2350, y: R1_FLOOR - 290, facing: -1, patrolRadius: 145, customHp: 2 },
+  { type: 'knight', x: 2840, y: R1_FLOOR, facing: -1, patrolRadius: 125, customHp: 3 },
+  { type: 'blood_acolyte', x: 2840, y: R1_FLOOR - 355, facing: -1, patrolRadius: 75, customHp: 3 },
+  { type: 'stone_sentinel', x: 3240, y: R1_FLOOR - 340, facing: -1, patrolRadius: 140, customHp: 3 },
+  { type: 'crimson_bride', x: 3760, y: R1_FLOOR, facing: -1, patrolRadius: 110, customHp: 3 },
+  { type: 'knight', x: 3820, y: R1_FLOOR - 345, facing: -1, patrolRadius: 70, customHp: 3 },
   {
     type: 'boss_vampire_duelist',
-    x: 4000,
+    x: 4860,
     y: R1_FLOOR,
     facing: -1,
-    patrolRadius: 240,
-    customName: 'Baron Bloodfang',
-    customHp: 15,
+    patrolRadius: 270,
+    customName: 'Baron Bloodfang · Gatehouse Lord',
+    customHp: 17,
     isBigBoss: false,
   },
 ];
 
-// ROOM 2 / 4: CLOCKWORK BELFRY
-const R2_FLOOR = 860;
-const R2_WIDTH = 4400;
-const R2_HEIGHT = 1080;
+// ============================================================================
+// STAGE 2 / 5: THE GREAT CLOCKWORK BELFRY (700px Vertical Gear-Shaft Ascent!)
+// ============================================================================
+const R2_FLOOR = 1240;
+const R2_WIDTH = 5460;
+const R2_HEIGHT = 1480;
 
 const ROOM_2_PLATFORMS: Platform[] = [
   { id: 'wall-left', x: -40, y: 0, w: 40, h: R2_HEIGHT, style: 'pillar' },
   { id: 'wall-right', x: R2_WIDTH, y: 0, w: 40, h: R2_HEIGHT, style: 'pillar' },
 
-  { id: 's2-g1', x: 0, y: R2_FLOOR, w: 720, h: 220, style: 'stone' },
-  { id: 's2-p1', x: 280, y: 780, w: 150, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-p2', x: 490, y: 705, w: 160, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-r1', x: 560, y: 530, w: 220, h: 20, oneWay: true, style: 'rafter' },
+  // Shaft 1: Lower Winding Room & Vertical Night-Lift Switchback
+  { id: 's2-g1', x: 0, y: R2_FLOOR, w: 920, h: 240, style: 'stone' },
+  { id: 's2-p1', x: 280, y: R2_FLOOR - 115, w: 220, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: 1 },
+  { id: 's2-p2', x: 570, y: R2_FLOOR - 225, w: 230, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: -1 },
+  { id: 's2-fount-1', x: 785, y: R2_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 's2-r1', x: 380, y: R2_FLOOR - 385, w: 260, h: 20, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's2-r1-hi', x: 690, y: R2_FLOOR - 545, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 's2-pil1', x: 830, y: 760, w: 140, h: 320, style: 'pillar' },
-  { id: 's2-pil2', x: 1080, y: 700, w: 150, h: 380, style: 'pillar' },
-  { id: 's2-r2', x: 960, y: 540, w: 220, h: 20, oneWay: true, style: 'rafter' },
-  { id: 's2-g2', x: 1340, y: R2_FLOOR, w: 680, h: 220, style: 'stone' },
-  { id: 's2-p3', x: 1470, y: 775, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-p4', x: 1710, y: 700, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-r3', x: 1580, y: 520, w: 240, h: 20, oneWay: true, style: 'rafter' },
+  // Gear-Shaft Monolith Tower 1 (solid vertical shaft!)
+  { id: 's2-twr1', x: 1050, y: R2_FLOOR - 360, w: 185, h: 600, style: 'pillar' },
+  { id: 's2-twr1-fount', x: 1095, y: R2_FLOOR - 382, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 's2-r2-hi', x: 1020, y: R2_FLOOR - 680, w: 280, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: 1 },
 
-  { id: 's2-g3', x: 2130, y: 790, w: 580, h: 290, style: 'stone' },
-  { id: 's2-p5', x: 2210, y: 705, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-p6', x: 2460, y: 635, w: 180, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-r4', x: 2320, y: 470, w: 250, h: 20, oneWay: true, style: 'rafter' },
+  // Shaft 2: Main Escapement Hall (Opposing Belts + Under-Gear Secret Vault!)
+  { id: 's2-g2', x: 1380, y: R2_FLOOR, w: 860, h: 240, style: 'stone' },
+  { id: 's2-p3', x: 1450, y: R2_FLOOR - 125, w: 240, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: 1 },
+  { id: 's2-p4', x: 1790, y: R2_FLOOR - 245, w: 240, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: -1 },
+  { id: 's2-r3', x: 1490, y: R2_FLOOR - 425, w: 270, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's2-r3-hi', x: 1840, y: R2_FLOOR - 620, w: 270, h: 20, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's2-r3-crumble', x: 1440, y: R2_FLOOR - 650, w: 210, h: 16, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 's2-fount-2', x: 2110, y: R2_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
 
-  { id: 's2-pil3', x: 2820, y: 780, w: 130, h: 300, style: 'pillar' },
-  { id: 's2-r5-crumble', x: 2590, y: 475, w: 165, h: 16, oneWay: true, style: 'bridge', crumbling: true },
-  { id: 's2-r5-hi', x: 2780, y: 475, w: 240, h: 20, oneWay: true, style: 'rafter' },
-  { id: 's2-r6-hi', x: 1230, y: 410, w: 210, h: 20, oneWay: true, style: 'rafter' },
-  { id: 's2-r6-crumble', x: 1470, y: 445, w: 155, h: 16, oneWay: true, style: 'bridge', crumbling: true },
-  { id: 's2-g4', x: 3060, y: R2_FLOOR, w: 320, h: 220, style: 'stone' },
+  // Gear-Shaft Monolith Tower 2 (Tallest Clocktower Spire!)
+  { id: 's2-twr2', x: 2420, y: R2_FLOOR - 440, w: 195, h: 680, style: 'pillar' },
+  { id: 's2-r4-hi', x: 2250, y: R2_FLOOR - 690, w: 280, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 's2-boss', x: 3490, y: R2_FLOOR, w: 910, h: 220, style: 'boss_floor' },
-  { id: 's2-bp1', x: 3630, y: 770, w: 140, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-bp2', x: 4040, y: 770, w: 140, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's2-br', x: 3820, y: 590, w: 200, h: 20, oneWay: true, style: 'rafter' },
-  { id: 's2-br-hi', x: 3590, y: 485, w: 160, h: 18, oneWay: true, style: 'rafter' },
+  // Shaft 3: Elevated Bell-Foundry Landing & Opposing Conveyor Gauntlet
+  { id: 's2-g3', x: 2780, y: R2_FLOOR - 60, w: 840, h: 300, style: 'stone' },
+  { id: 's2-p5', x: 2850, y: R2_FLOOR - 195, w: 260, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: 1 },
+  { id: 's2-p6', x: 3200, y: R2_FLOOR - 320, w: 250, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: -1 },
+  { id: 's2-r5', x: 2940, y: R2_FLOOR - 495, w: 290, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's2-r5-hi', x: 3310, y: R2_FLOOR - 635, w: 260, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: 1 },
+  { id: 's2-fount-3', x: 3485, y: R2_FLOOR - 82, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+
+  // Gear-Shaft Monolith Tower 3 & Final Leap
+  { id: 's2-twr3', x: 3780, y: R2_FLOOR - 360, w: 175, h: 600, style: 'pillar' },
+  { id: 's2-bridge-3', x: 4005, y: R2_FLOOR - 220, w: 225, h: 18, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 's2-r6-hi', x: 3760, y: R2_FLOOR - 565, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier' },
+
+  // Boss Arena: Clockwork Colossus's Great Bell-Chamber
+  { id: 's2-boss', x: 4320, y: R2_FLOOR, w: 1140, h: 240, style: 'boss_floor' },
+  { id: 's2-boss-fount-l', x: 4360, y: R2_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 's2-boss-fount-r', x: 5260, y: R2_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 's2-bp1', x: 4510, y: R2_FLOOR - 125, w: 210, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: 1 },
+  { id: 's2-bp2', x: 4990, y: R2_FLOOR - 125, w: 210, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: -1 },
+  { id: 's2-br', x: 4725, y: R2_FLOOR - 295, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's2-br-hi-l', x: 4455, y: R2_FLOOR - 440, w: 190, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's2-br-hi-r', x: 5065, y: R2_FLOOR - 440, w: 190, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
 ];
 
 const ROOM_2_TORCHES: TorchProp[] = [
-  { x: 160, y: 750, phase: 0.4 },
-  { x: 520, y: 620, phase: 1.9 },
-  { x: 900, y: 660, phase: 2.6 },
-  { x: 1420, y: 750, phase: 0.9 },
-  { x: 1860, y: 750, phase: 3.1 },
-  { x: 2240, y: 680, phase: 1.4 },
-  { x: 2560, y: 680, phase: 4.0 },
-  { x: 3180, y: 750, phase: 2.2 },
-  { x: 3640, y: 735, phase: 0.7 },
-  { x: 3940, y: 735, phase: 2.4 },
-  { x: 4250, y: 735, phase: 3.8 },
+  { x: 180, y: R2_FLOOR - 110, phase: 0.4 },
+  { x: 640, y: R2_FLOOR - 110, phase: 1.9 },
+  { x: 1520, y: R2_FLOOR - 110, phase: 0.9 },
+  { x: 1980, y: R2_FLOOR - 110, phase: 3.1 },
+  { x: 2940, y: R2_FLOOR - 170, phase: 1.4 },
+  { x: 3360, y: R2_FLOOR - 170, phase: 4.0 },
+  { x: 4480, y: R2_FLOOR - 125, phase: 0.7 },
+  { x: 4860, y: R2_FLOOR - 125, phase: 2.4 },
+  { x: 5240, y: R2_FLOOR - 125, phase: 3.8 },
 ];
 
 const ROOM_2_INTERACTABLES: Interactable[] = [
   { id: 'r2-brazier', kind: 'brazier', x: 210, y: R2_FLOOR, label: 'Clock Brazier (+2 MP)', used: false },
-  { id: 'r2-chest1', kind: 'chest', x: 670, y: 530, label: 'Belfry Chest (+Potion & Shards)', used: false },
-  { id: 'r2-chest-hi', kind: 'chest', x: 1335, y: 410, label: 'High-Road Relic Cache (+Shards & XP)', used: false },
-  { id: 'r2-altar', kind: 'upgrade_altar', x: 1690, y: R2_FLOOR, label: 'Belfry Relic (Choose 1 of 3)', used: false },
-  { id: 'r2-shrine', kind: 'shrine', x: 2440, y: 470, label: 'Flame Gear Shrine (Ignite Weapon)', used: false },
-  { id: 'r2-font', kind: 'fountain', x: 3560, y: R2_FLOOR, label: 'Belfry Font (+2 HP / +2 MP)', used: false },
-  { id: 'r2-door', kind: 'exit_door', x: 4305, y: R2_FLOOR, label: 'Enter Room 3 · Hanging Nave', used: false, locked: true },
+  { id: 'r2-chest1', kind: 'chest', x: 810, y: R2_FLOOR - 545, label: 'Belfry Shaft Chest (+Potion & Shards)', used: false },
+  { id: 'r2-chest-hi', kind: 'chest', x: 1160, y: R2_FLOOR - 680, label: 'Upper Bell-Chamber Cache (+Shards & XP)', used: false },
+  { id: 'r2-altar', kind: 'upgrade_altar', x: 1790, y: R2_FLOOR, label: 'Belfry Relic (Choose 1 of 3)', used: false },
+  { id: 'r2-shrine', kind: 'shrine', x: 2390, y: R2_FLOOR - 690, label: 'Flame Gear Shrine (Ignite Weapon)', used: false },
+  { id: 'r2-chest2', kind: 'chest', x: 3440, y: R2_FLOOR - 635, label: 'Pendulum Loft Chest (+Potion & Shards)', used: false },
+  { id: 'r2-font', kind: 'fountain', x: 4410, y: R2_FLOOR, label: 'Belfry Font (+2 HP / +2 MP)', used: false },
+  { id: 'r2-door', kind: 'exit_door', x: 5355, y: R2_FLOOR, label: 'Enter Stage 3 · Hanging Nave Abyss', used: false, locked: true },
 ];
 
 const ROOM_2_HIDING: HidingSpot[] = [
-  { id: 'r2-hide-1', x: 340, y: R2_FLOOR, w: 66, h: 96, kind: 'curtain' },
-  { id: 'r2-hide-2', x: 1405, y: R2_FLOOR, w: 66, h: 96, kind: 'alcove' },
-  { id: 'r2-hide-3', x: 2180, y: 790, w: 66, h: 96, kind: 'curtain' },
-  { id: 'r2-hide-4', x: 3110, y: R2_FLOOR, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r2-hide-1', x: 380, y: R2_FLOOR, w: 66, h: 96, kind: 'curtain' },
+  { id: 'r2-hide-2', x: 1480, y: R2_FLOOR, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r2-hide-3', x: 2880, y: R2_FLOOR - 60, w: 66, h: 96, kind: 'curtain' },
+  { id: 'r2-hide-4', x: 3320, y: R2_FLOOR - 60, w: 66, h: 96, kind: 'alcove' },
 ];
 
 const ROOM_2_SPAWNS: EnemySpawn[] = [
-  { type: 'skeleton', x: 560, y: R2_FLOOR, facing: -1, patrolRadius: 95 },
-  { type: 'bat', x: 760, y: 600, facing: -1, patrolRadius: 170 },
-  { type: 'skeleton', x: 1155, y: 700, facing: -1, patrolRadius: 45 },
-  { type: 'skeleton', x: 1335, y: 410, facing: -1, patrolRadius: 55 },
-  { type: 'knight', x: 1580, y: R2_FLOOR, facing: 1, patrolRadius: 120 },
-  { type: 'ghoul', x: 1900, y: R2_FLOOR, facing: -1, patrolRadius: 90 },
-  { type: 'bat', x: 1980, y: 590, facing: -1, patrolRadius: 180 },
-  { type: 'knight', x: 2360, y: 790, facing: 1, patrolRadius: 145 },
-  { type: 'skeleton', x: 2540, y: 635, facing: -1, patrolRadius: 65 },
-  { type: 'skeleton', x: 2895, y: 475, facing: -1, patrolRadius: 75 },
-  { type: 'bat', x: 2780, y: 610, facing: -1, patrolRadius: 170 },
-  { type: 'knight', x: 3250, y: R2_FLOOR, facing: -1, patrolRadius: 90 },
+  { type: 'bell_automaton', x: 580, y: R2_FLOOR, facing: -1, patrolRadius: 110 },
+  { type: 'stone_sentinel', x: 890, y: R2_FLOOR - 320, facing: -1, patrolRadius: 155 },
+  { type: 'blood_acolyte', x: 1140, y: R2_FLOOR - 360, facing: -1, patrolRadius: 50 },
+  { type: 'bell_automaton', x: 1620, y: R2_FLOOR, facing: 1, patrolRadius: 135 },
+  { type: 'crimson_bride', x: 1960, y: R2_FLOOR, facing: -1, patrolRadius: 110 },
+  { type: 'blood_acolyte', x: 1970, y: R2_FLOOR - 620, facing: -1, patrolRadius: 75 },
+  { type: 'stone_sentinel', x: 2290, y: R2_FLOOR - 370, facing: -1, patrolRadius: 170 },
+  { type: 'knight', x: 2515, y: R2_FLOOR - 440, facing: -1, patrolRadius: 55 },
+  { type: 'bell_automaton', x: 3060, y: R2_FLOOR - 60, facing: 1, patrolRadius: 145 },
+  { type: 'crimson_bride', x: 3380, y: R2_FLOOR - 60, facing: -1, patrolRadius: 110 },
+  { type: 'blood_acolyte', x: 3085, y: R2_FLOOR - 495, facing: -1, patrolRadius: 80 },
+  { type: 'stone_sentinel', x: 3680, y: R2_FLOOR - 360, facing: -1, patrolRadius: 165 },
+  { type: 'bell_automaton', x: 3865, y: R2_FLOOR - 360, facing: -1, patrolRadius: 55 },
   {
     type: 'boss_colossus',
-    x: 4090,
+    x: 5060,
     y: R2_FLOOR,
     facing: -1,
-    patrolRadius: 240,
-    customName: 'Clockwork Colossus',
-    customHp: 18,
+    patrolRadius: 290,
+    customName: 'Clockwork Colossus · Belfry Warden',
+    customHp: 21,
     isBigBoss: false,
   },
 ];
 
-// ROOM 3 / 4: HANGING NAVE
-const R3_FLOOR = 860;
-const R3_WIDTH = 3760;
-const R3_HEIGHT = 1080;
+// ============================================================================
+// STAGE 3 / 5: THE HANGING NAVE ABYSS (Chasm-Spanning Chandelier Cathedral!)
+// ============================================================================
+const R3_FLOOR = 1260;
+const R3_WIDTH = 5280;
+const R3_HEIGHT = 1500;
 
 const ROOM_3_PLATFORMS: Platform[] = [
   { id: 'wall-left', x: -40, y: 0, w: 40, h: R3_HEIGHT, style: 'pillar' },
   { id: 'wall-right', x: R3_WIDTH, y: 0, w: 40, h: R3_HEIGHT, style: 'pillar' },
 
-  { id: 'r3-g1', x: 0, y: R3_FLOOR, w: 780, h: 220, style: 'stone' },
-  { id: 'r3-p1', x: 290, y: 775, w: 155, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r3-p2', x: 520, y: 690, w: 175, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r3-r1', x: 420, y: 520, w: 220, h: 20, oneWay: true, style: 'rafter' },
+  // Narthex Sanctuary Entry
+  { id: 'r3-g1', x: 0, y: R3_FLOOR, w: 860, h: 240, style: 'stone' },
+  { id: 'r3-fount-1', x: 720, y: R3_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'r3-p1', x: 310, y: R3_FLOOR - 115, w: 185, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'r3-r1', x: 460, y: R3_FLOOR - 295, w: 250, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 'r3-pil1', x: 890, y: 770, w: 140, h: 310, style: 'pillar' },
-  { id: 'r3-pil2', x: 1140, y: 715, w: 150, h: 365, style: 'pillar' },
-  { id: 'r3-r2', x: 1020, y: 540, w: 230, h: 20, oneWay: true, style: 'rafter' },
+  // THE HANGING NAVE CHASM (x: 860..3260) — Soaring 3-Tier Chandelier Bridges & Narrow Piers!
+  // Tier 1 (Low Safety Chandeliers & Piers)
+  { id: 'r3-pier1', x: 1060, y: R3_FLOOR - 140, w: 145, h: 380, style: 'pillar' },
+  { id: 'r3-chan-l1', x: 1280, y: R3_FLOOR - 205, w: 255, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-pier2', x: 1620, y: R3_FLOOR - 180, w: 155, h: 420, style: 'pillar' },
+  { id: 'r3-pier2-fount', x: 1650, y: R3_FLOOR - 202, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'r3-chan-l2', x: 1860, y: R3_FLOOR - 210, w: 265, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-pier3', x: 2220, y: R3_FLOOR - 150, w: 155, h: 390, style: 'pillar' },
+  { id: 'r3-chan-l3', x: 2465, y: R3_FLOOR - 220, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier', crumbling: true },
+  { id: 'r3-pier4', x: 2820, y: R3_FLOOR - 190, w: 155, h: 430, style: 'pillar' },
+  { id: 'r3-pier4-fount', x: 2850, y: R3_FLOOR - 212, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'r3-chan-l4', x: 3025, y: R3_FLOOR - 145, w: 200, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
 
-  { id: 'r3-g2', x: 1410, y: R3_FLOOR, w: 740, h: 220, style: 'stone' },
-  { id: 'r3-p3', x: 1560, y: 775, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r3-p4', x: 1830, y: 695, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r3-r3', x: 1700, y: 515, w: 230, h: 20, oneWay: true, style: 'rafter' },
+  // Tier 2 (Mid Hanging Chandelier Sky-Highway!)
+  { id: 'r3-chan-m1', x: 960, y: R3_FLOOR - 405, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-balc-m2', x: 1320, y: R3_FLOOR - 435, w: 230, h: 18, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 'r3-chan-m3', x: 1660, y: R3_FLOOR - 425, w: 270, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-chan-m4', x: 2060, y: R3_FLOOR - 405, w: 270, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-balc-m5', x: 2440, y: R3_FLOOR - 430, w: 235, h: 18, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 'r3-chan-m6', x: 2780, y: R3_FLOOR - 415, w: 270, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 'r3-g3', x: 2270, y: 815, w: 460, h: 265, style: 'stone' },
-  { id: 'r3-p5', x: 2390, y: 730, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r3-r4-hi', x: 2340, y: 515, w: 230, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'r3-r5-hi', x: 750, y: 430, w: 220, h: 20, oneWay: true, style: 'rafter' },
+  // Tier 3 (High Stained-Glass Choir Lofts — Relic & Shrine Sky-Route!)
+  { id: 'r3-hi-1', x: 1180, y: R3_FLOOR - 610, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-hi-2', x: 1840, y: R3_FLOOR - 635, w: 280, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-hi-3', x: 2540, y: R3_FLOOR - 615, w: 270, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 'r3-boss', x: 2850, y: R3_FLOOR, w: 910, h: 220, style: 'boss_floor' },
-  { id: 'r3-bp1', x: 3000, y: 770, w: 145, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r3-bp2', x: 3410, y: 770, w: 145, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r3-br', x: 3190, y: 610, w: 200, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'r3-br-hi', x: 3190, y: 465, w: 190, h: 18, oneWay: true, style: 'rafter' },
+  // Nave Sanctuary Floor (Houses Secret Nave Catacomb Reliquary Underground!)
+  { id: 'r3-g2', x: 3260, y: R3_FLOOR, w: 760, h: 240, style: 'stone' },
+  { id: 'r3-p4', x: 3440, y: R3_FLOOR - 140, w: 230, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'r3-r4', x: 3550, y: R3_FLOOR - 340, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-fount-2', x: 3885, y: R3_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+
+  // Boss Arena: Hollow Inquisitor's High Nave Altar
+  { id: 'r3-boss', x: 4140, y: R3_FLOOR, w: 1140, h: 240, style: 'boss_floor' },
+  { id: 'r3-boss-fount-l', x: 4180, y: R3_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'r3-boss-fount-r', x: 5080, y: R3_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'r3-bp1', x: 4330, y: R3_FLOOR - 125, w: 185, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'r3-bp2', x: 4820, y: R3_FLOOR - 125, w: 185, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'r3-br', x: 4545, y: R3_FLOOR - 295, w: 255, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r3-br-hi', x: 4545, y: R3_FLOOR - 475, w: 245, h: 20, oneWay: true, style: 'gothic_chandelier' },
 ];
 
 const ROOM_3_TORCHES: TorchProp[] = [
-  { x: 160, y: 750, phase: 0.2 },
-  { x: 540, y: 750, phase: 1.4 },
-  { x: 960, y: 670, phase: 2.7 },
-  { x: 1520, y: 750, phase: 0.8 },
-  { x: 1960, y: 750, phase: 3.1 },
-  { x: 2420, y: 705, phase: 1.6 },
-  { x: 3010, y: 735, phase: 0.9 },
-  { x: 3320, y: 735, phase: 2.2 },
-  { x: 3610, y: 735, phase: 3.6 },
+  { x: 180, y: R3_FLOOR - 110, phase: 0.2 },
+  { x: 580, y: R3_FLOOR - 110, phase: 1.4 },
+  { x: 1130, y: R3_FLOOR - 250, phase: 2.7 },
+  { x: 1700, y: R3_FLOOR - 290, phase: 0.8 },
+  { x: 2295, y: R3_FLOOR - 260, phase: 3.1 },
+  { x: 2895, y: R3_FLOOR - 300, phase: 1.6 },
+  { x: 3560, y: R3_FLOOR - 110, phase: 2.4 },
+  { x: 4310, y: R3_FLOOR - 125, phase: 0.9 },
+  { x: 4680, y: R3_FLOOR - 125, phase: 2.2 },
+  { x: 5050, y: R3_FLOOR - 125, phase: 3.6 },
 ];
 
 const ROOM_3_INTERACTABLES: Interactable[] = [
   { id: 'r3-brazier', kind: 'brazier', x: 210, y: R3_FLOOR, label: 'Nave Brazier (+2 MP)', used: false },
-  { id: 'r3-chest1', kind: 'chest', x: 530, y: 520, label: 'Nave Chest (+Potion & Shards)', used: false },
-  { id: 'r3-altar', kind: 'upgrade_altar', x: 1760, y: R3_FLOOR, label: 'Nave Relic (Choose 1 of 3)', used: false },
-  { id: 'r3-font', kind: 'fountain', x: 2920, y: R3_FLOOR, label: 'Nave Font (+2 HP / +2 MP)', used: false },
-  { id: 'r3-door', kind: 'exit_door', x: 3665, y: R3_FLOOR, label: 'Enter Room 4 · Crimson Sanctum', used: false, locked: true },
+  { id: 'r3-chest1', kind: 'chest', x: 1310, y: R3_FLOOR - 610, label: 'Choir Loft Chest (+Potion & Shards)', used: false },
+  { id: 'r3-shrine', kind: 'shrine', x: 1980, y: R3_FLOOR - 635, label: 'Rose-Window Shrine (Empower Blade)', used: false },
+  { id: 'r3-chest2', kind: 'chest', x: 2675, y: R3_FLOOR - 615, label: 'Suspended Reliquary (+Shards & XP)', used: false },
+  { id: 'r3-altar', kind: 'upgrade_altar', x: 3560, y: R3_FLOOR, label: 'Nave Relic Altar (Choose 1 of 3)', used: false },
+  { id: 'r3-font', kind: 'fountain', x: 4230, y: R3_FLOOR, label: 'Nave Font (+2 HP / +2 MP)', used: false },
+  { id: 'r3-door', kind: 'exit_door', x: 5175, y: R3_FLOOR, label: 'Enter Stage 4 · Crimson Sanctum', used: false, locked: true },
 ];
 
 const ROOM_3_HIDING: HidingSpot[] = [
-  { id: 'r3-hide-1', x: 350, y: R3_FLOOR, w: 66, h: 96, kind: 'alcove' },
-  { id: 'r3-hide-2', x: 1470, y: R3_FLOOR, w: 66, h: 96, kind: 'curtain' },
-  { id: 'r3-hide-3', x: 2330, y: 815, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r3-hide-1', x: 380, y: R3_FLOOR, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r3-hide-2', x: 3340, y: R3_FLOOR, w: 66, h: 96, kind: 'curtain' },
+  { id: 'r3-hide-3', x: 3760, y: R3_FLOOR, w: 66, h: 96, kind: 'alcove' },
 ];
 
 const ROOM_3_SPAWNS: EnemySpawn[] = [
-  { type: 'knight', x: 580, y: R3_FLOOR, facing: -1, patrolRadius: 100 },
-  { type: 'bat', x: 840, y: 600, facing: -1, patrolRadius: 150 },
-  { type: 'skeleton', x: 1210, y: 715, facing: -1, patrolRadius: 45 },
-  { type: 'knight', x: 1620, y: R3_FLOOR, facing: 1, patrolRadius: 120 },
-  { type: 'skeleton', x: 1980, y: R3_FLOOR, facing: -1, patrolRadius: 95 },
-  { type: 'bat', x: 2150, y: 590, facing: -1, patrolRadius: 170 },
-  { type: 'knight', x: 2560, y: 815, facing: -1, patrolRadius: 95 },
+  { type: 'crimson_bride', x: 560, y: R3_FLOOR, facing: -1, patrolRadius: 115 },
+  { type: 'stone_sentinel', x: 1090, y: R3_FLOOR - 320, facing: -1, patrolRadius: 155 },
+  { type: 'blood_acolyte', x: 1410, y: R3_FLOOR - 205, facing: -1, patrolRadius: 75 },
+  { type: 'stone_sentinel', x: 1580, y: R3_FLOOR - 490, facing: -1, patrolRadius: 165 },
+  { type: 'crimson_bride', x: 1790, y: R3_FLOOR - 425, facing: -1, patrolRadius: 85 },
+  { type: 'blood_acolyte', x: 1990, y: R3_FLOOR - 210, facing: -1, patrolRadius: 80 },
+  { type: 'bat', x: 2295, y: R3_FLOOR - 330, facing: -1, patrolRadius: 170 },
+  { type: 'stone_sentinel', x: 2560, y: R3_FLOOR - 495, facing: -1, patrolRadius: 170 },
+  { type: 'blood_acolyte', x: 2910, y: R3_FLOOR - 415, facing: -1, patrolRadius: 75 },
+  { type: 'knight', x: 3480, y: R3_FLOOR, facing: 1, patrolRadius: 130 },
+  { type: 'crimson_bride', x: 3740, y: R3_FLOOR, facing: -1, patrolRadius: 110 },
+  { type: 'stone_sentinel', x: 3680, y: R3_FLOOR - 390, facing: -1, patrolRadius: 150 },
   {
     type: 'boss_malakor',
-    x: 3440,
-    y: 690,
+    x: 4920,
+    y: R3_FLOOR - 220,
     facing: -1,
-    patrolRadius: 230,
-    customName: 'Hollow Inquisitor',
-    customHp: 22,
+    patrolRadius: 270,
+    customName: 'Hollow Inquisitor · High Prelate',
+    customHp: 24,
     isBigBoss: false,
   },
 ];
 
-// ROOM 4 / 4: CRIMSON SANCTUM
-const R4_FLOOR = 860;
-const R4_WIDTH = 4500;
-const R4_HEIGHT = 1080;
+// ============================================================================
+// STAGE 4 / 5: CRIMSON SANCTUM & BLOOD-RELIQUARY (3-Tier Vampire Abbey!)
+// ============================================================================
+const R4_FLOOR = 1200;
+const R4_WIDTH = 5480;
+const R4_HEIGHT = 1440;
 
 const ROOM_4_PLATFORMS: Platform[] = [
   { id: 'wall-left', x: -40, y: 0, w: 40, h: R4_HEIGHT, style: 'pillar' },
   { id: 'wall-right', x: R4_WIDTH, y: 0, w: 40, h: R4_HEIGHT, style: 'pillar' },
 
-  { id: 's3-g1', x: 0, y: R4_FLOOR, w: 860, h: 220, style: 'stone' },
-  { id: 's3-p1', x: 310, y: 775, w: 160, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's3-p2', x: 560, y: 695, w: 180, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's3-r1', x: 430, y: 520, w: 230, h: 20, oneWay: true, style: 'rafter' },
+  // Wing 1: Blood-Abbey Cloister
+  { id: 's3-g1', x: 0, y: R4_FLOOR, w: 1040, h: 240, style: 'stone' },
+  { id: 's3-fount-1', x: 895, y: R4_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 's3-p1', x: 320, y: R4_FLOOR - 115, w: 195, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's3-p2', x: 600, y: R4_FLOOR - 225, w: 215, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's3-r1', x: 450, y: R4_FLOOR - 415, w: 260, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's3-r1-hi', x: 820, y: R4_FLOOR - 560, w: 260, h: 20, oneWay: true, style: 'gothic_iron_balcony' },
 
-  { id: 's3-g2', x: 980, y: 810, w: 620, h: 270, style: 'stone' },
-  { id: 's3-p3', x: 1120, y: 725, w: 180, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's3-r2', x: 1240, y: 535, w: 250, h: 20, oneWay: true, style: 'rafter' },
+  // Wing 2: Sacrificial Colonnade Hall (Upper Velvet Assassin Gallery + Mid Opposing Gear-Decks!)
+  { id: 's3-g2', x: 1180, y: R4_FLOOR, w: 960, h: 240, style: 'stone' },
+  { id: 's3-p3', x: 1270, y: R4_FLOOR - 135, w: 250, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: 1 },
+  { id: 's3-p3b', x: 1660, y: R4_FLOOR - 245, w: 250, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: -1 },
+  { id: 's3-r2', x: 1360, y: R4_FLOOR - 415, w: 270, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's3-r2-hi', x: 1710, y: R4_FLOOR - 575, w: 280, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's3-r2-crumble', x: 1180, y: R4_FLOOR - 560, w: 190, h: 16, oneWay: true, style: 'gothic_iron_balcony', crumbling: true },
+  { id: 's3-fount-2', x: 2010, y: R4_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
 
-  { id: 's3-pil1', x: 1715, y: 770, w: 125, h: 310, style: 'pillar' },
-  { id: 's3-pil2', x: 1955, y: 710, w: 125, h: 370, style: 'pillar' },
-  { id: 's3-r3', x: 1800, y: 550, w: 220, h: 20, oneWay: true, style: 'rafter' },
+  // Wing 3: Crimson Reliquary Vault (Houses Secret Crimson Crypt Underground!)
+  { id: 's3-g3', x: 2320, y: R4_FLOOR, w: 940, h: 240, style: 'stone' },
+  { id: 's3-p4', x: 2400, y: R4_FLOOR - 130, w: 230, h: 20, oneWay: true, style: 'gothic_gear_belt', conveyorDir: -1 },
+  { id: 's3-p5', x: 2760, y: R4_FLOOR - 235, w: 220, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's3-r4', x: 2530, y: R4_FLOOR - 420, w: 270, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's3-r4-hi', x: 2890, y: R4_FLOOR - 575, w: 265, h: 20, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's3-fount-3', x: 3125, y: R4_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
 
-  { id: 's3-g3', x: 2195, y: R4_FLOOR, w: 660, h: 220, style: 'stone' },
-  { id: 's3-p4', x: 2320, y: 775, w: 160, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's3-p5', x: 2560, y: 695, w: 170, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's3-r4', x: 2430, y: 510, w: 240, h: 20, oneWay: true, style: 'rafter' },
+  // Wing 4: Gargoyle Spire Approach
+  { id: 's3-g4', x: 3440, y: R4_FLOOR - 55, w: 740, h: 295, style: 'stone' },
+  { id: 's3-pil1', x: 3600, y: R4_FLOOR - 270, w: 120, h: 215, style: 'pillar' },
+  { id: 's3-pil2', x: 3920, y: R4_FLOOR - 310, w: 120, h: 255, style: 'pillar' },
+  { id: 's3-p6', x: 3735, y: R4_FLOOR - 180, w: 175, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's3-r5', x: 3655, y: R4_FLOOR - 460, w: 300, h: 20, oneWay: true, style: 'gothic_chandelier' },
 
-  { id: 's3-g4', x: 2970, y: 810, w: 460, h: 270, style: 'stone' },
-  { id: 's3-p6', x: 3090, y: 720, w: 180, h: 18, oneWay: true, style: 'bridge' },
-
-  { id: 's3-boss', x: 3550, y: R4_FLOOR, w: 950, h: 220, style: 'boss_floor' },
-  { id: 's3-bp1', x: 3690, y: 770, w: 145, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's3-bp2', x: 4140, y: 770, w: 145, h: 18, oneWay: true, style: 'bridge' },
-  { id: 's3-br1', x: 3900, y: 625, w: 200, h: 20, oneWay: true, style: 'rafter' },
+  // Boss Arena: Obsidian Gargoyle Lord's Blood-Spire
+  { id: 's3-boss', x: 4320, y: R4_FLOOR, w: 1160, h: 240, style: 'boss_floor' },
+  { id: 's3-boss-fount-l', x: 4360, y: R4_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 's3-boss-fount-r', x: 5280, y: R4_FLOOR - 22, w: 92, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 's3-bp1', x: 4510, y: R4_FLOOR - 125, w: 195, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's3-bp2', x: 5020, y: R4_FLOOR - 125, w: 195, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 's3-br1', x: 4745, y: R4_FLOOR - 295, w: 255, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's3-br2-l', x: 4460, y: R4_FLOOR - 445, w: 195, h: 18, oneWay: true, style: 'gothic_chandelier' },
+  { id: 's3-br2-r', x: 5070, y: R4_FLOOR - 445, w: 195, h: 18, oneWay: true, style: 'gothic_chandelier' },
 ];
 
 const ROOM_4_TORCHES: TorchProp[] = [
-  { x: 150, y: 750, phase: 0.3 },
-  { x: 640, y: 750, phase: 1.8 },
-  { x: 1140, y: 700, phase: 2.5 },
-  { x: 1480, y: 700, phase: 0.9 },
-  { x: 2300, y: 750, phase: 3.1 },
-  { x: 2680, y: 750, phase: 1.2 },
-  { x: 3180, y: 700, phase: 4.1 },
-  { x: 3720, y: 735, phase: 0.6 },
-  { x: 4000, y: 735, phase: 2.0 },
-  { x: 4320, y: 735, phase: 3.4 },
+  { x: 160, y: R4_FLOOR - 110, phase: 0.3 },
+  { x: 680, y: R4_FLOOR - 110, phase: 1.8 },
+  { x: 1360, y: R4_FLOOR - 110, phase: 2.5 },
+  { x: 1860, y: R4_FLOOR - 110, phase: 0.9 },
+  { x: 2540, y: R4_FLOOR - 110, phase: 3.1 },
+  { x: 2980, y: R4_FLOOR - 110, phase: 1.2 },
+  { x: 3790, y: R4_FLOOR - 165, phase: 4.1 },
+  { x: 4480, y: R4_FLOOR - 125, phase: 0.6 },
+  { x: 4860, y: R4_FLOOR - 125, phase: 2.0 },
+  { x: 5260, y: R4_FLOOR - 125, phase: 3.4 },
 ];
 
 const ROOM_4_INTERACTABLES: Interactable[] = [
   { id: 'r4-brazier', kind: 'brazier', x: 200, y: R4_FLOOR, label: 'Blood Brazier (+2 MP)', used: false },
-  { id: 'r4-chest1', kind: 'chest', x: 540, y: 520, label: 'Cathedral Chest (+Potion & Shards)', used: false },
-  { id: 'r4-altar', kind: 'upgrade_altar', x: 1320, y: 810, label: 'Cathedral Relic (Choose 1 of 3)', used: false },
-  { id: 'r4-chest2', kind: 'chest', x: 2550, y: 510, label: 'Choir Loft Chest (+Potion & Shards)', used: false },
-  { id: 'r4-font', kind: 'fountain', x: 3620, y: R4_FLOOR, label: 'Altar Font (+2 HP / +2 MP)', used: false },
-  { id: 'r4-door', kind: 'exit_door', x: 4405, y: R4_FLOOR, label: 'Enter Throne of Nocturne (Big Boss)', used: false, locked: true },
+  { id: 'r4-chest1', kind: 'chest', x: 950, y: R4_FLOOR - 560, label: 'Velvet Gallery Chest (+Potion & Shards)', used: false },
+  { id: 'r4-altar', kind: 'upgrade_altar', x: 1650, y: R4_FLOOR, label: 'Sanctum Relic (Choose 1 of 3)', used: false },
+  { id: 'r4-shrine', kind: 'shrine', x: 1850, y: R4_FLOOR - 575, label: 'Sanguine Shrine (Ignite Weapon)', used: false },
+  { id: 'r4-chest2', kind: 'chest', x: 3020, y: R4_FLOOR - 575, label: 'Reliquary Loft Chest (+Potion & Shards)', used: false },
+  { id: 'r4-font', kind: 'fountain', x: 4415, y: R4_FLOOR, label: 'Altar Font (+2 HP / +2 MP)', used: false },
+  { id: 'r4-door', kind: 'exit_door', x: 5375, y: R4_FLOOR, label: 'Enter Throne of Nocturne (Big Boss)', used: false, locked: true },
 ];
 
 const ROOM_4_HIDING: HidingSpot[] = [
-  { id: 'r4-hide-1', x: 350, y: R4_FLOOR, w: 66, h: 96, kind: 'curtain' },
-  { id: 'r4-hide-2', x: 1030, y: 810, w: 66, h: 96, kind: 'alcove' },
-  { id: 'r4-hide-3', x: 2260, y: R4_FLOOR, w: 66, h: 96, kind: 'curtain' },
-  { id: 'r4-hide-4', x: 3030, y: 810, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r4-hide-1', x: 380, y: R4_FLOOR, w: 66, h: 96, kind: 'curtain' },
+  { id: 'r4-hide-2', x: 1290, y: R4_FLOOR, w: 66, h: 96, kind: 'alcove' },
+  { id: 'r4-hide-3', x: 2420, y: R4_FLOOR, w: 66, h: 96, kind: 'curtain' },
+  { id: 'r4-hide-4', x: 3500, y: R4_FLOOR - 55, w: 66, h: 96, kind: 'alcove' },
 ];
 
 const ROOM_4_SPAWNS: EnemySpawn[] = [
-  { type: 'knight', x: 610, y: R4_FLOOR, facing: 1, patrolRadius: 120 },
-  { type: 'bat', x: 790, y: 600, facing: -1, patrolRadius: 170 },
-  { type: 'skeleton', x: 1180, y: 810, facing: -1, patrolRadius: 100 },
-  { type: 'knight', x: 1460, y: 810, facing: -1, patrolRadius: 110 },
-  { type: 'bat', x: 1840, y: 580, facing: -1, patrolRadius: 190 },
-  { type: 'skeleton', x: 2015, y: 710, facing: -1, patrolRadius: 40 },
-  { type: 'knight', x: 2450, y: R4_FLOOR, facing: 1, patrolRadius: 130 },
-  { type: 'ghoul', x: 2720, y: R4_FLOOR, facing: -1, patrolRadius: 100 },
-  { type: 'bat', x: 2910, y: 595, facing: -1, patrolRadius: 180 },
-  { type: 'knight', x: 3250, y: 810, facing: -1, patrolRadius: 110 },
+  { type: 'bell_automaton', x: 640, y: R4_FLOOR, facing: 1, patrolRadius: 130 },
+  { type: 'stone_sentinel', x: 860, y: R4_FLOOR - 320, facing: -1, patrolRadius: 170 },
+  { type: 'blood_acolyte', x: 1390, y: R4_FLOOR, facing: -1, patrolRadius: 100 },
+  { type: 'crimson_bride', x: 1790, y: R4_FLOOR, facing: -1, patrolRadius: 120 },
+  { type: 'blood_acolyte', x: 1840, y: R4_FLOOR - 575, facing: -1, patrolRadius: 75 },
+  { type: 'stone_sentinel', x: 2140, y: R4_FLOOR - 350, facing: -1, patrolRadius: 180 },
+  { type: 'bell_automaton', x: 2560, y: R4_FLOOR, facing: 1, patrolRadius: 135 },
+  { type: 'crimson_bride', x: 2940, y: R4_FLOOR, facing: -1, patrolRadius: 115 },
+  { type: 'blood_acolyte', x: 2665, y: R4_FLOOR - 420, facing: -1, patrolRadius: 75 },
+  { type: 'stone_sentinel', x: 3290, y: R4_FLOOR - 340, facing: -1, patrolRadius: 180 },
+  { type: 'knight', x: 3780, y: R4_FLOOR - 55, facing: -1, patrolRadius: 110 },
+  { type: 'crimson_bride', x: 3800, y: R4_FLOOR - 460, facing: -1, patrolRadius: 95 },
+  { type: 'bell_automaton', x: 4060, y: R4_FLOOR - 55, facing: -1, patrolRadius: 80 },
+  { type: 'stone_sentinel', x: 4160, y: R4_FLOOR - 360, facing: -1, patrolRadius: 165 },
   {
     type: 'boss_gargoyle_king',
-    x: 4160,
-    y: 685,
+    x: 5090,
+    y: R4_FLOOR - 210,
     facing: -1,
-    patrolRadius: 240,
-    customName: 'Obsidian Gargoyle Lord',
-    customHp: 25,
+    patrolRadius: 290,
+    customName: 'Obsidian Gargoyle Lord · Spire Sovereign',
+    customHp: 28,
     isBigBoss: false,
   },
 ];
 
-// FINAL BOSS (ROOM 5): THRONE OF NOCTURNE — COLOSSAL BIG BOSS ONLY!
-const R5_FLOOR = 860;
-const R5_WIDTH = 1640;
-const R5_HEIGHT = 1080;
+// ============================================================================
+// FINAL BOSS (STAGE 5): THRONE OF NOCTURNE — 3-TIER BLOOD-MOON OPERA CATHEDRAL
+// ============================================================================
+const R5_FLOOR = 1060;
+const R5_WIDTH = 2480;
+const R5_HEIGHT = 1300;
 
 const ROOM_5_PLATFORMS: Platform[] = [
   { id: 'wall-left', x: -40, y: 0, w: 40, h: R5_HEIGHT, style: 'pillar' },
   { id: 'wall-right', x: R5_WIDTH, y: 0, w: 40, h: R5_HEIGHT, style: 'pillar' },
-  { id: 'r5-floor', x: 0, y: R5_FLOOR, w: R5_WIDTH, h: 220, style: 'boss_floor' },
-  { id: 'r5-wall-l', x: 145, y: 695, w: 56, h: 165, style: 'pillar' },
-  { id: 'r5-p1', x: 310, y: 760, w: 175, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r5-p2', x: 710, y: 680, w: 220, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r5-p3', x: 1150, y: 760, w: 175, h: 18, oneWay: true, style: 'bridge' },
-  { id: 'r5-rafter', x: 685, y: 525, w: 270, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'r5-rafter-l', x: 325, y: 575, w: 185, h: 18, oneWay: true, style: 'rafter' },
-  { id: 'r5-rafter-r', x: 1125, y: 575, w: 185, h: 18, oneWay: true, style: 'rafter' },
+  { id: 'r5-floor', x: 0, y: R5_FLOOR, w: R5_WIDTH, h: 240, style: 'boss_floor' },
+  // Flanking Gothic Pipe-Organ Marble Pillars
+  { id: 'r5-wall-l', x: 440, y: R5_FLOOR - 195, w: 68, h: 195, style: 'pillar' },
+  { id: 'r5-wall-r', x: 1970, y: R5_FLOOR - 195, w: 68, h: 195, style: 'pillar' },
+  // Dual Corner Sanguine Night-Lift Pads for High-Flying Aerial Counterplay!
+  { id: 'r5-fount-l', x: 540, y: R5_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  { id: 'r5-fount-r', x: 1844, y: R5_FLOOR - 22, w: 96, h: 22, oneWay: true, style: 'gothic_blood_fount' },
+  // Tier 1: Velvet Crimson Opera-Box Balconies
+  { id: 'r5-p1', x: 675, y: R5_FLOOR - 135, w: 230, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'r5-p2', x: 1110, y: R5_FLOOR - 225, w: 260, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  { id: 'r5-p3', x: 1575, y: R5_FLOOR - 135, w: 230, h: 18, oneWay: true, style: 'gothic_iron_balcony' },
+  // Tier 2: Grand Upper Cathedral Chandelier Canopy
+  { id: 'r5-rafter-l', x: 600, y: R5_FLOOR - 355, w: 235, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r5-rafter', x: 1090, y: R5_FLOOR - 445, w: 300, h: 20, oneWay: true, style: 'gothic_chandelier' },
+  { id: 'r5-rafter-r', x: 1645, y: R5_FLOOR - 355, w: 235, h: 20, oneWay: true, style: 'gothic_chandelier' },
 ];
 
 const ROOM_5_TORCHES: TorchProp[] = [
-  { x: 180, y: 615, phase: 0.4 },
-  { x: 480, y: 735, phase: 1.6 },
-  { x: 820, y: 735, phase: 2.8 },
-  { x: 1160, y: 735, phase: 1.1 },
-  { x: 1450, y: 735, phase: 3.4 },
+  { x: 220, y: R5_FLOOR - 115, phase: 0.4 },
+  { x: 680, y: R5_FLOOR - 125, phase: 1.6 },
+  { x: 1240, y: R5_FLOOR - 125, phase: 2.8 },
+  { x: 1800, y: R5_FLOOR - 125, phase: 1.1 },
+  { x: 2240, y: R5_FLOOR - 115, phase: 3.4 },
 ];
 
 const ROOM_5_INTERACTABLES: Interactable[] = [
-  { id: 'r5-door', kind: 'exit_door', x: 1545, y: R5_FLOOR, label: 'Return Victorious to Base Camp', used: false, locked: true },
+  { id: 'r5-brazier', kind: 'brazier', x: 165, y: R5_FLOOR, label: 'Eclipse Brazier (+2 MP)', used: false },
+  { id: 'r5-font', kind: 'fountain', x: 315, y: R5_FLOOR, label: 'Cathedral Font (+2 HP / +2 MP)', used: false },
+  { id: 'r5-door', kind: 'exit_door', x: 2360, y: R5_FLOOR, label: 'Return Victorious to Base Camp', used: false, locked: true },
 ];
 
 const ROOM_5_SPAWNS: EnemySpawn[] = [
   {
     type: 'boss_valerius',
-    x: 1210,
+    x: 1710,
     y: R5_FLOOR,
     facing: -1,
-    patrolRadius: 380,
+    patrolRadius: 560,
     customName: 'Lord Valerius · Crimson Sovereign',
-    customHp: 29,
+    customHp: 38,
     isBigBoss: true,
-    customScaleW: 76,
-    customScaleH: 118,
+    customScaleW: 78,
+    customScaleH: 122,
   },
 ];
 
@@ -1218,15 +1495,15 @@ const RAW_NOCTURNE_RAID_ROOMS: StageDef[] = [
     roomNumber: 1,
     raidId: 'nocturne_castle',
     environment: 'castle',
-    name: 'Room 1/4 · Outer Courtyard',
-    bossName: 'Baron Bloodfang',
+    name: 'Stage 1/5 · Moonlit Gatehouse & Ramparts',
+    bossName: 'Baron Bloodfang · Gatehouse Lord',
     worldWidth: R1_WIDTH,
     worldHeight: R1_HEIGHT,
     floorY: R1_FLOOR,
-    bossZoneStartX: 3390,
-    exitDoorX: 4225,
+    bossZoneStartX: 4130,
+    exitDoorX: 5130,
     theme: {
-      // Room 1: Open-Air Moonlit Silver Courtyard (Cool Midnight Blue & Mist)
+      // Stage 1: Open-Air Moonlit Silver Courtyard (Cool Midnight Blue & Mist)
       skyTop: '#081326',
       skyBottom: '#1d3152',
       moonColor: '#eef4ff',
@@ -1248,15 +1525,15 @@ const RAW_NOCTURNE_RAID_ROOMS: StageDef[] = [
     roomNumber: 2,
     raidId: 'nocturne_castle',
     environment: 'castle',
-    name: 'Room 2/4 · Clockwork Belfry',
-    bossName: 'Clockwork Colossus',
+    name: 'Stage 2/5 · Great Clockwork Belfry',
+    bossName: 'Clockwork Colossus · Belfry Warden',
     worldWidth: R2_WIDTH,
     worldHeight: R2_HEIGHT,
     floorY: R2_FLOOR,
-    bossZoneStartX: 3460,
-    exitDoorX: 4305,
+    bossZoneStartX: 4290,
+    exitDoorX: 5355,
     theme: {
-      // Room 2: Warm Brass & Amber Clocktower Interior
+      // Stage 2: Warm Brass & Amber Clocktower Interior
       skyTop: '#171008',
       skyBottom: '#332211',
       moonColor: '#fcd34d',
@@ -1278,15 +1555,15 @@ const RAW_NOCTURNE_RAID_ROOMS: StageDef[] = [
     roomNumber: 3,
     raidId: 'nocturne_castle',
     environment: 'castle',
-    name: 'Room 3/4 · Hanging Nave',
-    bossName: 'Hollow Inquisitor',
+    name: 'Stage 3/5 · The Hanging Nave Abyss',
+    bossName: 'Hollow Inquisitor · High Prelate',
     worldWidth: R3_WIDTH,
     worldHeight: R3_HEIGHT,
     floorY: R3_FLOOR,
-    bossZoneStartX: 2820,
-    exitDoorX: 3665,
+    bossZoneStartX: 4110,
+    exitDoorX: 5175,
     theme: {
-      // Room 3: Royal Stained-Glass Cathedral (Deep Violet, Sapphire & Gold)
+      // Stage 3: Royal Stained-Glass Cathedral (Deep Violet, Sapphire & Gold)
       skyTop: '#100a24',
       skyBottom: '#28184d',
       moonColor: '#e9d5ff',
@@ -1308,15 +1585,15 @@ const RAW_NOCTURNE_RAID_ROOMS: StageDef[] = [
     roomNumber: 4,
     raidId: 'nocturne_castle',
     environment: 'castle',
-    name: 'Room 4/4 · Crimson Sanctum',
-    bossName: 'Obsidian Gargoyle Lord',
+    name: 'Stage 4/5 · Crimson Sanctum & Blood-Reliquary',
+    bossName: 'Obsidian Gargoyle Lord · Spire Sovereign',
     worldWidth: R4_WIDTH,
     worldHeight: R4_HEIGHT,
     floorY: R4_FLOOR,
-    bossZoneStartX: 3520,
-    exitDoorX: 4405,
+    bossZoneStartX: 4290,
+    exitDoorX: 5375,
     theme: {
-      // Room 4: Blood-Moon Candlelit Crypt & Velvet Banners
+      // Stage 4: Blood-Moon Candlelit Crypt & Velvet Banners
       skyTop: '#1c060c',
       skyBottom: '#40111f',
       moonColor: '#fb7185',
@@ -1339,15 +1616,15 @@ const RAW_NOCTURNE_RAID_ROOMS: StageDef[] = [
     raidId: 'nocturne_castle',
     environment: 'castle',
     isBigBossRoom: true,
-    name: 'Final Boss · Throne of Nocturne',
+    name: 'Final Boss · Blood-Moon Opera Cathedral',
     bossName: 'Lord Valerius · Crimson Sovereign',
     worldWidth: R5_WIDTH,
     worldHeight: R5_HEIGHT,
     floorY: R5_FLOOR,
-    bossZoneStartX: 160,
-    exitDoorX: 1545,
+    bossZoneStartX: 380,
+    exitDoorX: 2360,
     theme: {
-      // Room 5: Colossal Blood-Moon Sovereign Throne Room
+      // Stage 5: Colossal Blood-Moon Sovereign Opera Cathedral
       skyTop: '#1a0409',
       skyBottom: '#420c1a',
       moonColor: '#ff3b5c',
@@ -1369,583 +1646,599 @@ const RAW_NOCTURNE_RAID_ROOMS: StageDef[] = [
 export const NOCTURNE_RAID_ROOMS: StageDef[] = [
   withUndergroundPassage(RAW_NOCTURNE_RAID_ROOMS[0], {
     idPrefix: 'nc1',
-    startX: 1520,
-    endX: 1990,
-    grateInX: 1545,
-    grateOutX: 1860,
+    startX: 1460,
+    endX: 2020,
+    grateInX: 1500,
+    grateOutX: 1890,
     chestLabel: 'Courtyard Sewer Vault (+Potion & Shards)',
   }),
-  withUndergroundPassage(
-    {
-      ...RAW_NOCTURNE_RAID_ROOMS[1],
-      platforms: [
-        ...RAW_NOCTURNE_RAID_ROOMS[1].platforms,
-        // Extra vertical Belfry clock-gear switchback tower!
-        { id: 's2-tower-hi1', x: 740, y: 365, w: 220, h: 18, oneWay: true, style: 'rafter' },
-        { id: 's2-tower-hi2', x: 1880, y: 385, w: 230, h: 18, oneWay: true, style: 'rafter' },
-      ],
-    },
-    {
-      idPrefix: 'nc2',
-      startX: 1380,
-      endX: 1980,
-      grateInX: 1410,
-      grateOutX: 1845,
-      chestLabel: 'Clockwork Under-Gear Vault (+Potion & Shards)',
-    }
-  ),
-  withUndergroundPassage(
-    {
-      ...RAW_NOCTURNE_RAID_ROOMS[2],
-      platforms: [
-        ...RAW_NOCTURNE_RAID_ROOMS[2].platforms,
-        // Hanging chandelier sky-bridges across the Nave!
-        { id: 'r3-chan1', x: 1320, y: 390, w: 210, h: 18, oneWay: true, style: 'rafter' },
-        { id: 'r3-chan2', x: 1960, y: 410, w: 220, h: 18, oneWay: true, style: 'rafter' },
-      ],
-    },
-    {
-      idPrefix: 'nc3',
-      startX: 1450,
-      endX: 2110,
-      grateInX: 1480,
-      grateOutX: 1980,
-      chestLabel: 'Nave Catacomb Reliquary (+Potion & Shards)',
-    }
-  ),
-  withUndergroundPassage(
-    {
-      ...RAW_NOCTURNE_RAID_ROOMS[3],
-      platforms: [
-        ...RAW_NOCTURNE_RAID_ROOMS[3].platforms,
-        // Crimson Sanctum high assassin galleries!
-        { id: 's3-gal1', x: 890, y: 395, w: 240, h: 18, oneWay: true, style: 'rafter' },
-        { id: 's3-gal2', x: 2040, y: 400, w: 230, h: 18, oneWay: true, style: 'rafter' },
-      ],
-    },
-    {
-      idPrefix: 'nc4',
-      startX: 2230,
-      endX: 2820,
-      grateInX: 2260,
-      grateOutX: 2690,
-      chestLabel: 'Crimson Crypt Passage (+Potion & Shards)',
-    }
-  ),
+  withUndergroundPassage(RAW_NOCTURNE_RAID_ROOMS[1], {
+    idPrefix: 'nc2',
+    startX: 1500,
+    endX: 2080,
+    grateInX: 1540,
+    grateOutX: 1940,
+    chestLabel: 'Clockwork Under-Gear Vault (+Potion & Shards)',
+  }),
+  withUndergroundPassage(RAW_NOCTURNE_RAID_ROOMS[2], {
+    idPrefix: 'nc3',
+    startX: 3360,
+    endX: 3880,
+    grateInX: 3395,
+    grateOutX: 3745,
+    chestLabel: 'Nave Catacomb Reliquary (+Potion & Shards)',
+  }),
+  withUndergroundPassage(RAW_NOCTURNE_RAID_ROOMS[3], {
+    idPrefix: 'nc4',
+    startX: 2460,
+    endX: 3060,
+    grateInX: 2500,
+    grateOutX: 2920,
+    chestLabel: 'Crimson Crypt Passage (+Potion & Shards)',
+  }),
   RAW_NOCTURNE_RAID_ROOMS[4],
 ];
 
 // ============================================================================
-// RAID 2: GOBLIN WAR-CAMP (4 Rooms with Mini-Bosses + 1 Final Big Boss Room)
-// Features all 5 Goblin types + 3 distinct Goblin Bosses + Palisade Wall-Cling Towers!
+// RAID 2: GOBLIN IRON-SPIKE FORTRESS (5 Handcrafted Fortress Stages)
+// Signature Gimmick: Spiked Timber-and-Stone Fortress Battlements, Big Swarms
+// of Fragile Low-HP Goblins, Horn-Callers Summoning Packs from Afar, and
+// Iron Captive Cages Holding Ransomed Townsfolk to Rescue!
 // ============================================================================
-const G_FLOOR = 860;
-const G_HEIGHT = 1080;
+const G_FLOOR = 940;
+const G_HEIGHT = G_FLOOR + 240;
 
-// GOBLIN ROOM 1/4: OUTSKIRTS STOCKADE — Mini-Boss: Skritch the Knife-Chief
-const G1_WIDTH = 3980;
-const G1_PLATFORMS: Platform[] = [
-  { id: 'wall-left', x: -40, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-  { id: 'wall-right', x: G1_WIDTH, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-
-  { id: 'g1-f1', x: 0, y: G_FLOOR, w: 940, h: 220, style: 'stone' },
-  { id: 'g1-t1', x: 310, y: 772, w: 160, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-tower1', x: 560, y: 715, w: 92, h: 145, style: 'palisade' },
-  { id: 'g1-t2', x: 675, y: 660, w: 180, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-r1', x: 510, y: 525, w: 220, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g1-f2', x: 1060, y: 815, w: 840, h: 265, style: 'stone' },
-  { id: 'g1-t3', x: 1180, y: 730, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-tower2', x: 1465, y: 670, w: 96, h: 145, style: 'palisade' },
-  { id: 'g1-t4', x: 1610, y: 675, w: 180, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-r2', x: 1380, y: 500, w: 240, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g1-pil', x: 2015, y: 760, w: 120, h: 320, style: 'palisade' },
-  { id: 'g1-f3', x: 2250, y: G_FLOOR, w: 720, h: 220, style: 'stone' },
-  { id: 'g1-t5', x: 2410, y: 770, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-t6', x: 2660, y: 695, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-r3-hi', x: 2490, y: 515, w: 240, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'g1-r4-hi', x: 960, y: 455, w: 220, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g1-boss', x: 3080, y: G_FLOOR, w: 900, h: 220, style: 'boss_floor' },
-  { id: 'g1-bp1', x: 3230, y: 770, w: 140, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-bp2', x: 3630, y: 770, w: 140, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g1-br', x: 3410, y: 605, w: 190, h: 20, oneWay: true, style: 'rafter' },
-  { id: 'g1-br-hi', x: 3410, y: 470, w: 180, h: 18, oneWay: true, style: 'rafter' },
-];
-
-const G1_SPAWNS: EnemySpawn[] = [
-  { type: 'goblin_grunt', x: 510, y: G_FLOOR, facing: -1, patrolRadius: 90, customHp: 2 },
-  { type: 'goblin_archer', x: 760, y: 660, facing: -1, patrolRadius: 50, customHp: 2 },
-  { type: 'goblin_bomber', x: 1320, y: 815, facing: -1, patrolRadius: 80, customHp: 2 },
-  { type: 'goblin_grunt', x: 1740, y: 815, facing: -1, patrolRadius: 90, customHp: 2 },
-  { type: 'goblin_archer', x: 2740, y: 695, facing: -1, patrolRadius: 55, customHp: 2 },
-  { type: 'goblin_brute', x: 2560, y: G_FLOOR, facing: -1, patrolRadius: 95, customHp: 4 },
-  {
-    type: 'boss_goblin_chief',
-    x: 3660,
-    y: G_FLOOR,
-    facing: -1,
-    patrolRadius: 240,
-    customName: 'Skritch the Knife-Chief',
-    customHp: 15,
-    isBigBoss: false,
+const GOBLIN_FORTRESS_THEMES: Record<1 | 2 | 3 | 4 | 5, StageDef['theme']> = {
+  // Stage 1: Dark Storm-Ash Fortress Entrance & Iron-Spike Gatehouse
+  1: {
+    skyTop: '#0b0a0d',
+    skyBottom: '#261715',
+    moonColor: '#fca5a5',
+    parallaxColor: '#151412',
+    archColor: 'rgba(34, 27, 22, 0.82)',
+    windowColor: 'rgba(220, 38, 38, 0.32)',
+    stoneFill: '#24201c',
+    stoneTop: '#594b3b',
+    bossFloorTop: '#9a3412',
   },
-];
-
-// GOBLIN ROOM 2/4: SAPPER POWDER PITS — Mini-Boss: Bombo the Mad Sapper
-const G2_WIDTH = 4080;
-const G2_PLATFORMS: Platform[] = [
-  { id: 'wall-left', x: -40, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-  { id: 'wall-right', x: G2_WIDTH, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-
-  { id: 'g2-f1', x: 0, y: G_FLOOR, w: 780, h: 220, style: 'stone' },
-  { id: 'g2-t1', x: 290, y: 775, w: 160, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g2-t2', x: 520, y: 695, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g2-r1', x: 430, y: 525, w: 220, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g2-pil1', x: 900, y: 745, w: 125, h: 335, style: 'palisade' },
-  { id: 'g2-pil2', x: 1140, y: 690, w: 125, h: 390, style: 'palisade' },
-  { id: 'g2-r2', x: 1000, y: 525, w: 230, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g2-f2', x: 1385, y: G_FLOOR, w: 820, h: 220, style: 'stone' },
-  { id: 'g2-tower1', x: 1660, y: 720, w: 88, h: 140, style: 'palisade' },
-  { id: 'g2-t3', x: 1820, y: 760, w: 175, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g2-r3', x: 1640, y: 515, w: 240, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g2-f3', x: 2320, y: 805, w: 740, h: 275, style: 'stone' },
-  { id: 'g2-t4', x: 2480, y: 715, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g2-t5', x: 2740, y: 645, w: 175, h: 18, oneWay: true, style: 'timber' },
-
-  { id: 'g2-boss', x: 3170, y: G_FLOOR, w: 910, h: 220, style: 'boss_floor' },
-  { id: 'g2-bp1', x: 3320, y: 770, w: 145, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g2-bp2', x: 3730, y: 770, w: 145, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g2-br', x: 3510, y: 600, w: 195, h: 20, oneWay: true, style: 'rafter' },
-];
-
-const G2_SPAWNS: EnemySpawn[] = [
-  { type: 'goblin_bomber', x: 560, y: G_FLOOR, facing: -1, patrolRadius: 95 },
-  { type: 'goblin_archer', x: 610, y: 695, facing: -1, patrolRadius: 55 },
-  { type: 'goblin_shaman', x: 1080, y: 600, facing: -1, patrolRadius: 120 },
-  { type: 'goblin_grunt', x: 1520, y: G_FLOOR, facing: -1, patrolRadius: 90 },
-  { type: 'goblin_brute', x: 1950, y: G_FLOOR, facing: -1, patrolRadius: 110 },
-  { type: 'goblin_bomber', x: 1900, y: 760, facing: -1, patrolRadius: 65 },
-  { type: 'goblin_shaman', x: 2560, y: 620, facing: -1, patrolRadius: 120 },
-  { type: 'goblin_grunt', x: 2720, y: 805, facing: -1, patrolRadius: 110 },
-  { type: 'goblin_archer', x: 2820, y: 645, facing: -1, patrolRadius: 65 },
-  {
-    type: 'boss_goblin_sapper',
-    x: 3760,
-    y: G_FLOOR,
-    facing: -1,
-    patrolRadius: 240,
-    customName: 'Bombo the Mad Sapper',
-    customHp: 18,
-    isBigBoss: false,
+  // Stage 2: Soot-Black Inside the Fortress & Slaughter-Halls
+  2: {
+    skyTop: '#0c0908',
+    skyBottom: '#29150f',
+    moonColor: '#f87171',
+    parallaxColor: '#17110e',
+    archColor: 'rgba(42, 30, 22, 0.84)',
+    windowColor: 'rgba(234, 88, 12, 0.34)',
+    stoneFill: '#241e19',
+    stoneTop: '#634730',
+    bossFloorTop: '#991b1b',
   },
-];
-
-// GOBLIN ROOM 3/4: TOTEM BOG HOLLOW — Mini-Boss: Hex-Lord Zog
-const G3_WIDTH = 4120;
-const G3_PLATFORMS: Platform[] = [
-  { id: 'wall-left', x: -40, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-  { id: 'wall-right', x: G3_WIDTH, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-
-  { id: 'g3-f1', x: 0, y: G_FLOOR, w: 820, h: 220, style: 'stone' },
-  { id: 'g3-t1', x: 310, y: 772, w: 165, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g3-t2', x: 560, y: 690, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g3-r1', x: 450, y: 520, w: 220, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g3-f2', x: 940, y: 810, w: 720, h: 270, style: 'stone' },
-  { id: 'g3-tower1', x: 1230, y: 685, w: 95, h: 125, style: 'palisade' },
-  { id: 'g3-t3', x: 1410, y: 715, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g3-r2', x: 1220, y: 515, w: 240, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g3-pil1', x: 1785, y: 760, w: 130, h: 320, style: 'palisade' },
-  { id: 'g3-pil2', x: 2030, y: 705, w: 130, h: 375, style: 'palisade' },
-  { id: 'g3-f3', x: 2280, y: G_FLOOR, w: 800, h: 220, style: 'stone' },
-  { id: 'g3-t4', x: 2430, y: 775, w: 170, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g3-t5', x: 2700, y: 695, w: 170, h: 18, oneWay: true, style: 'timber' },
-
-  { id: 'g3-boss', x: 3200, y: G_FLOOR, w: 920, h: 220, style: 'boss_floor' },
-  { id: 'g3-bp1', x: 3350, y: 770, w: 145, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g3-bp2', x: 3760, y: 770, w: 145, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g3-br', x: 3530, y: 600, w: 200, h: 20, oneWay: true, style: 'rafter' },
-];
-
-const G3_SPAWNS: EnemySpawn[] = [
-  { type: 'goblin_shaman', x: 640, y: 620, facing: -1, patrolRadius: 120 },
-  { type: 'goblin_grunt', x: 560, y: G_FLOOR, facing: -1, patrolRadius: 100 },
-  { type: 'goblin_brute', x: 1120, y: 810, facing: -1, patrolRadius: 95 },
-  { type: 'goblin_bomber', x: 1490, y: 715, facing: -1, patrolRadius: 65 },
-  { type: 'goblin_shaman', x: 1920, y: 600, facing: -1, patrolRadius: 130 },
-  { type: 'goblin_archer', x: 2095, y: 705, facing: -1, patrolRadius: 45 },
-  { type: 'goblin_brute', x: 2560, y: G_FLOOR, facing: -1, patrolRadius: 120 },
-  { type: 'goblin_bomber', x: 2780, y: 695, facing: -1, patrolRadius: 60 },
-  { type: 'goblin_grunt', x: 2940, y: G_FLOOR, facing: -1, patrolRadius: 90 },
-  {
-    type: 'boss_goblin_shaman',
-    x: 3800,
-    y: 690,
-    facing: -1,
-    patrolRadius: 240,
-    customName: 'Hex-Lord Zog',
-    customHp: 22,
-    isBigBoss: false,
+  // Stage 3: Cramped Oil-Lit Soot-Barracks & Flesh-Kennels
+  3: {
+    skyTop: '#080e0c',
+    skyBottom: '#18241d',
+    moonColor: '#86efac',
+    parallaxColor: '#101813',
+    archColor: 'rgba(26, 36, 30, 0.86)',
+    windowColor: 'rgba(74, 222, 128, 0.28)',
+    stoneFill: '#1d241f',
+    stoneTop: '#4a5c44',
+    bossFloorTop: '#4d7c0f',
   },
-];
-
-// GOBLIN ROOM 4/4: WAR-BEAST PALISADE — Mini-Boss: Grimjaw the Ironjaw
-const G4_WIDTH = 4240;
-const G4_PLATFORMS: Platform[] = [
-  { id: 'wall-left', x: -40, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-  { id: 'wall-right', x: G4_WIDTH, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-
-  { id: 'g4-f1', x: 0, y: G_FLOOR, w: 840, h: 220, style: 'stone' },
-  { id: 'g4-tower1', x: 420, y: 710, w: 94, h: 150, style: 'palisade' },
-  { id: 'g4-t1', x: 560, y: 700, w: 180, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g4-r1', x: 430, y: 525, w: 230, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g4-f2', x: 960, y: 805, w: 780, h: 275, style: 'stone' },
-  { id: 'g4-t2', x: 1120, y: 720, w: 175, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g4-t3', x: 1410, y: 660, w: 180, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g4-r2', x: 1260, y: 500, w: 240, h: 20, oneWay: true, style: 'rafter' },
-
-  { id: 'g4-pil1', x: 1860, y: 745, w: 130, h: 335, style: 'palisade' },
-  { id: 'g4-pil2', x: 2110, y: 695, w: 130, h: 385, style: 'palisade' },
-  { id: 'g4-f3', x: 2360, y: G_FLOOR, w: 840, h: 220, style: 'stone' },
-  { id: 'g4-tower2', x: 2660, y: 720, w: 94, h: 140, style: 'palisade' },
-  { id: 'g4-t4', x: 2820, y: 745, w: 175, h: 18, oneWay: true, style: 'timber' },
-
-  { id: 'g4-boss', x: 3310, y: G_FLOOR, w: 930, h: 220, style: 'boss_floor' },
-  { id: 'g4-bp1', x: 3460, y: 770, w: 145, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g4-bp2', x: 3890, y: 770, w: 145, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g4-br', x: 3655, y: 605, w: 200, h: 20, oneWay: true, style: 'rafter' },
-];
-
-const G4_SPAWNS: EnemySpawn[] = [
-  { type: 'goblin_grunt', x: 330, y: G_FLOOR, facing: -1, patrolRadius: 90 },
-  { type: 'goblin_archer', x: 640, y: 700, facing: -1, patrolRadius: 60 },
-  { type: 'goblin_brute', x: 1180, y: 805, facing: -1, patrolRadius: 110 },
-  { type: 'goblin_bomber', x: 1500, y: 660, facing: -1, patrolRadius: 65 },
-  { type: 'goblin_shaman', x: 1620, y: 615, facing: -1, patrolRadius: 120 },
-  { type: 'goblin_archer', x: 2175, y: 695, facing: -1, patrolRadius: 45 },
-  { type: 'goblin_grunt', x: 2510, y: G_FLOOR, facing: -1, patrolRadius: 95 },
-  { type: 'goblin_brute', x: 2940, y: G_FLOOR, facing: -1, patrolRadius: 115 },
-  { type: 'goblin_shaman', x: 3020, y: 640, facing: -1, patrolRadius: 120 },
-  {
-    type: 'boss_goblin_behemoth',
-    x: 3920,
-    y: G_FLOOR,
-    facing: -1,
-    patrolRadius: 240,
-    customName: 'Grimjaw the Siege-Hulk',
-    customHp: 25,
-    isBigBoss: false,
+  // Stage 4: Pitch-Dark Hanging Prisons & Captive Vaults
+  4: {
+    skyTop: '#07080c',
+    skyBottom: '#1a151d',
+    moonColor: '#cbd5e1',
+    parallaxColor: '#11131a',
+    archColor: 'rgba(30, 34, 42, 0.88)',
+    windowColor: 'rgba(185, 28, 28, 0.32)',
+    stoneFill: '#1b1f26',
+    stoneTop: '#475569',
+    bossFloorTop: '#7f1d1d',
   },
-];
-
-// GOBLIN FINAL BOSS (ROOM 5): WARCHIEF'S BONE THRONE — COLOSSAL BIG BOSS ONLY!
-const G5_WIDTH = 1660;
-const G5_PLATFORMS: Platform[] = [
-  { id: 'wall-left', x: -40, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-  { id: 'wall-right', x: G5_WIDTH, y: 0, w: 40, h: G_HEIGHT, style: 'palisade' },
-  { id: 'g5-floor', x: 0, y: G_FLOOR, w: G5_WIDTH, h: 220, style: 'boss_floor' },
-  { id: 'g5-tower-l', x: 145, y: 695, w: 60, h: 165, style: 'palisade' },
-  { id: 'g5-p1', x: 315, y: 760, w: 175, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g5-p2', x: 720, y: 680, w: 220, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g5-p3', x: 1170, y: 760, w: 175, h: 18, oneWay: true, style: 'timber' },
-  { id: 'g5-rafter', x: 695, y: 525, w: 270, h: 20, oneWay: true, style: 'rafter' },
-];
-
-const G5_SPAWNS: EnemySpawn[] = [
-  {
-    type: 'boss_goblin_warlord',
-    x: 1230,
-    y: G_FLOOR,
-    facing: -1,
-    patrolRadius: 380,
-    customName: 'Warchief Kragmash · Goblin King',
-    customHp: 29,
-    isBigBoss: true,
-    customScaleW: 84,
-    customScaleH: 124,
+  // Stage 5: The Macabre Ritual — Pitch-Dark Old God Abyssal Sanctum
+  5: {
+    skyTop: '#050408',
+    skyBottom: '#26080e',
+    moonColor: '#ff1e42',
+    parallaxColor: '#0e070c',
+    archColor: 'rgba(24, 12, 18, 0.92)',
+    windowColor: 'rgba(220, 38, 38, 0.45)',
+    stoneFill: '#181116',
+    stoneTop: '#6b1420',
+    bossFloorTop: '#991b1b',
   },
-];
+};
 
-const RAW_GOBLIN_RAID_ROOMS: StageDef[] = [
-  {
+function buildGoblinStage1(): StageDef {
+  // Stage 1/5: Fortress Entrance · Iron-Spike Gatehouse — Grotesque Swarm Packs, Feral Skulkers, Horn-Callers & Gallows Cages!
+  const W = 4580;
+  const F = G_FLOOR;
+  const H = G_HEIGHT;
+  const platforms: Platform[] = [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: H, style: 'palisade' },
+    { id: 'wall-right', x: W, y: 0, w: 40, h: H, style: 'palisade' },
+
+    { id: 'gf1-base', x: 0, y: F, w: 3540, h: 240, style: 'stone' },
+    { id: 'gf1-w1', x: 520, y: F - 125, w: 230, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf1-w1hi', x: 580, y: F - 245, w: 220, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf1-step1', x: 1080, y: F - 64, w: 860, h: 64, style: 'stone' },
+    { id: 'gf1-gate-top', x: 1240, y: F - 190, w: 320, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf1-gate-hi', x: 1580, y: F - 290, w: 260, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf1-cat1', x: 2120, y: F - 125, w: 240, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf1-cat2', x: 2440, y: F - 230, w: 300, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'gf1-cat3', x: 2820, y: F - 125, w: 240, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf1-bastion', x: 3120, y: F - 62, w: 340, h: 62, style: 'stone' },
+
+    { id: 'gf1-boss', x: 3540, y: F, w: W - 3540, h: 240, style: 'boss_floor' },
+    { id: 'gf1-bp1', x: 3720, y: F - 120, w: 180, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf1-bp2', x: 4160, y: F - 120, w: 180, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf1-btop', x: 3920, y: F - 240, w: 220, h: 20, oneWay: true, style: 'rafter' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'goblin_grunt', x: 420, y: F, facing: -1, patrolRadius: 130, customHp: 1 },
+    { type: 'goblin_skulker', x: 510, y: F, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_archer', x: 635, y: F - 125, facing: -1, patrolRadius: 70, customHp: 1 },
+    { type: 'goblin_grunt', x: 860, y: F, facing: -1, patrolRadius: 140, customHp: 1 },
+    { type: 'goblin_hornblower', x: 1380, y: F - 190, facing: -1, patrolRadius: 90, customHp: 2 },
+    { type: 'goblin_grunt', x: 1220, y: F - 64, facing: -1, patrolRadius: 140, customHp: 1 },
+    { type: 'goblin_skulker', x: 1330, y: F - 64, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_bomber', x: 1690, y: F - 290, facing: -1, patrolRadius: 75, customHp: 2 },
+    { type: 'goblin_grunt', x: 1810, y: F - 64, facing: -1, patrolRadius: 130, customHp: 1 },
+    { type: 'goblin_grunt', x: 2220, y: F, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_skulker', x: 2320, y: F, facing: -1, patrolRadius: 160, customHp: 1 },
+    { type: 'goblin_archer', x: 2560, y: F - 230, facing: -1, patrolRadius: 95, customHp: 1 },
+    { type: 'goblin_hornblower', x: 2940, y: F - 125, facing: -1, patrolRadius: 80, customHp: 2 },
+    { type: 'goblin_brute', x: 2740, y: F, facing: -1, patrolRadius: 120, customHp: 4 },
+    { type: 'goblin_grunt', x: 3240, y: F - 62, facing: -1, patrolRadius: 120, customHp: 1 },
+    { type: 'goblin_skulker', x: 3340, y: F - 62, facing: -1, patrolRadius: 120, customHp: 1 },
+    {
+      type: 'boss_goblin_chief',
+      x: 4240,
+      y: F,
+      facing: -1,
+      patrolRadius: 260,
+      customName: 'Skritch the Gate-Gnawer',
+      customHp: 16,
+      isBigBoss: false,
+    },
+  ];
+
+  return {
     index: 0,
     roomNumber: 1,
     raidId: 'goblin_camp',
     environment: 'goblin_camp',
-    name: 'Room 1/4 · Outskirts Stockade',
-    bossName: 'Skritch the Knife-Chief',
-    worldWidth: G1_WIDTH,
-    worldHeight: G_HEIGHT,
-    floorY: G_FLOOR,
-    bossZoneStartX: 3050,
-    exitDoorX: 3890,
-    theme: {
-      // Goblin Room 1: Open Moonlit Pine Forest Stockade
-      skyTop: '#091a12',
-      skyBottom: '#1c3d2c',
-      moonColor: '#dcfce7',
-      parallaxColor: '#10291c',
-      archColor: 'rgba(30, 56, 38, 0.65)',
-      windowColor: 'rgba(74, 222, 128, 0.28)',
-      stoneFill: '#243021',
-      stoneTop: '#4e6b3d',
-      bossFloorTop: '#854d0e',
-    },
-    platforms: G1_PLATFORMS,
+    name: 'Stage 1/5 · Fortress Entrance & Iron-Spike Gatehouse',
+    bossName: 'Skritch the Gate-Gnawer',
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    spawnX: 105,
+    spawnY: F,
+    bossZoneStartX: 3520,
+    exitDoorX: W - 110,
+    theme: GOBLIN_FORTRESS_THEMES[1],
+    platforms,
     torches: [
-      { x: 150, y: 750, phase: 0.3 },
-      { x: 605, y: 635, phase: 1.5 },
-      { x: 1190, y: 705, phase: 2.8 },
-      { x: 1510, y: 590, phase: 0.9 },
-      { x: 2380, y: 750, phase: 2.1 },
-      { x: 3220, y: 735, phase: 0.6 },
-      { x: 3530, y: 735, phase: 1.9 },
-      { x: 3820, y: 735, phase: 3.4 },
+      { x: 180, y: F - 105, phase: 0.3 },
+      { x: 680, y: F - 210, phase: 1.5 },
+      { x: 1380, y: F - 165, phase: 2.7 },
+      { x: 2240, y: F - 105, phase: 0.9 },
+      { x: 3180, y: F - 165, phase: 2.2 },
+      { x: 3820, y: F - 115, phase: 1.1 },
+      { x: 4300, y: F - 115, phase: 3.1 },
     ],
     interactables: [
-      { id: 'g1-brazier', kind: 'brazier', x: 205, y: G_FLOOR, label: 'Camp Bonfire (+2 MP)', used: false },
-      { id: 'g1-chest1', kind: 'chest', x: 620, y: 525, label: 'Watchtower Chest (+Potion & Shards)', used: false },
-      { id: 'g1-altar', kind: 'upgrade_altar', x: 1320, y: 815, label: 'Forest Totem (Choose 1 of 3)', used: false },
-      { id: 'g1-font', kind: 'fountain', x: 3145, y: G_FLOOR, label: 'Spring Basin (+2 HP / +2 MP)', used: false },
-      { id: 'g1-door', kind: 'exit_door', x: 3890, y: G_FLOOR, label: 'Enter Room 2 · Sapper Powder Pits', used: false, locked: true },
+      { id: 'gf1-brz', kind: 'brazier', x: 220, y: F, label: 'Gatehouse Signal Fire (+2 MP)', used: false },
+      { id: 'gf1-cage1', kind: 'captive_cage', x: 690, y: F - 245, label: 'Break Gallows Cage · Free Captive Villager', used: false },
+      { id: 'gf1-altar', kind: 'upgrade_altar', x: 1480, y: F - 64, label: 'Bone-Spike War-Totem (Choose 1 of 3)', used: false },
+      { id: 'gf1-cage2', kind: 'captive_cage', x: 2600, y: F - 230, label: 'Unlock Gate Cage · Free Townsfolk Hostage', used: false },
+      { id: 'gf1-font', kind: 'fountain', x: 3420, y: F - 62, label: 'Dark Rain-Cistern (+2 HP / +2 MP)', used: false },
+      { id: 'gf1-door', kind: 'exit_door', x: W - 110, y: F, label: 'Breach Stage 2 · Inside the Fortress', used: false, locked: true },
     ],
     hidingSpots: [
-      { id: 'g1-hide-1', x: 350, y: G_FLOOR, w: 66, h: 96, kind: 'curtain' },
-      { id: 'g1-hide-2', x: 1120, y: 815, w: 66, h: 96, kind: 'alcove' },
-      { id: 'g1-hide-3', x: 2320, y: G_FLOOR, w: 66, h: 96, kind: 'curtain' },
+      { id: 'gf1-h1', x: 960, y: F, w: 66, h: 96, kind: 'curtain' },
+      { id: 'gf1-h2', x: 2040, y: F, w: 66, h: 96, kind: 'alcove' },
     ],
-    createEnemies: (m = 1, f = 0) => buildEnemies(G1_SPAWNS, 0, m, f),
-  },
-  {
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 0, m, f),
+  };
+}
+
+function buildGoblinStage2(): StageDef {
+  // Stage 2/5: Inside the Fortress · Inner Ramparts & Slaughter-Halls — Boss: Warchief Kragmash!
+  const W = 4660;
+  const F = G_FLOOR;
+  const H = G_HEIGHT;
+  const platforms: Platform[] = [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: H, style: 'palisade' },
+    { id: 'wall-right', x: W, y: 0, w: 40, h: H, style: 'palisade' },
+    { id: 'gf2-base', x: 0, y: F, w: 3600, h: 240, style: 'stone' },
+
+    { id: 'gf2-t1', x: 360, y: F - 125, w: 220, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf2-t2', x: 640, y: F - 235, w: 290, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'gf2-t3', x: 980, y: F - 125, w: 220, h: 18, oneWay: true, style: 'timber' },
+
+    { id: 'gf2-sc1', x: 1440, y: F - 135, w: 250, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf2-sc2', x: 1760, y: F - 245, w: 280, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'gf2-sc3', x: 2100, y: F - 135, w: 250, h: 18, oneWay: true, style: 'timber' },
+
+    { id: 'gf2-wall1', x: 2540, y: F - 64, w: 860, h: 64, style: 'stone' },
+    { id: 'gf2-wall2', x: 2740, y: F - 128, w: 420, h: 64, style: 'stone' },
+    { id: 'gf2-cat', x: 2800, y: F - 250, w: 300, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf2-boss', x: 3600, y: F, w: W - 3600, h: 240, style: 'boss_floor' },
+    { id: 'gf2-bp1', x: 3780, y: F - 120, w: 185, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf2-bp2', x: 4220, y: F - 120, w: 185, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf2-btop', x: 3980, y: F - 245, w: 230, h: 20, oneWay: true, style: 'rafter' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'goblin_grunt', x: 450, y: F, facing: -1, patrolRadius: 140, customHp: 1 },
+    { type: 'goblin_skulker', x: 530, y: F, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_archer', x: 760, y: F - 235, facing: -1, patrolRadius: 95, customHp: 1 },
+    { type: 'goblin_hornblower', x: 1090, y: F - 125, facing: -1, patrolRadius: 80, customHp: 2 },
+    { type: 'goblin_bomber', x: 1180, y: F, facing: -1, patrolRadius: 120, customHp: 2 },
+    { type: 'goblin_grunt', x: 1540, y: F, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_jailer', x: 1680, y: F, facing: -1, patrolRadius: 130, customHp: 3 },
+    { type: 'goblin_brute', x: 1880, y: F, facing: -1, patrolRadius: 130, customHp: 4 },
+    { type: 'goblin_archer', x: 1900, y: F - 245, facing: -1, patrolRadius: 95, customHp: 1 },
+    { type: 'goblin_bomber', x: 2220, y: F - 135, facing: -1, patrolRadius: 85, customHp: 2 },
+    { type: 'goblin_grunt', x: 2640, y: F - 64, facing: -1, patrolRadius: 130, customHp: 1 },
+    { type: 'goblin_skulker', x: 2840, y: F - 128, facing: -1, patrolRadius: 140, customHp: 1 },
+    { type: 'goblin_grunt', x: 2940, y: F - 128, facing: -1, patrolRadius: 130, customHp: 1 },
+    { type: 'goblin_hornblower', x: 2950, y: F - 250, facing: -1, patrolRadius: 90, customHp: 2 },
+    { type: 'goblin_shaman', x: 3260, y: F - 220, facing: -1, patrolRadius: 140, customHp: 2 },
+    {
+      type: 'boss_goblin_warlord',
+      x: 4280,
+      y: F,
+      facing: -1,
+      patrolRadius: 270,
+      customName: 'Warchief Kragmash · Fortress Butcher',
+      customHp: 22,
+      isBigBoss: false,
+      customScaleW: 68,
+      customScaleH: 98,
+    },
+  ];
+
+  const stage: StageDef = {
     index: 1,
     roomNumber: 2,
     raidId: 'goblin_camp',
     environment: 'goblin_camp',
-    name: 'Room 2/4 · Sapper Powder Pits',
-    bossName: 'Bombo the Mad Sapper',
-    worldWidth: G2_WIDTH,
-    worldHeight: G_HEIGHT,
-    floorY: G_FLOOR,
-    bossZoneStartX: 3140,
-    exitDoorX: 3985,
-    theme: {
-      // Goblin Room 2: Smoky Ember-Lit Quarry & Powder Scaffolding
-      skyTop: '#1a1107',
-      skyBottom: '#3d2511',
-      moonColor: '#fde68a',
-      parallaxColor: '#26180a',
-      archColor: 'rgba(66, 40, 18, 0.72)',
-      windowColor: 'rgba(249, 115, 22, 0.34)',
-      stoneFill: '#33261a',
-      stoneTop: '#7a5934',
-      bossFloorTop: '#c2410c',
-    },
-    platforms: G2_PLATFORMS,
+    name: 'Stage 2/5 · Inside the Fortress & Slaughter-Halls',
+    bossName: 'Warchief Kragmash · Fortress Butcher',
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    spawnX: 105,
+    spawnY: F,
+    bossZoneStartX: 3580,
+    exitDoorX: W - 110,
+    theme: GOBLIN_FORTRESS_THEMES[2],
+    platforms,
     torches: [
-      { x: 160, y: 750, phase: 0.4 },
-      { x: 640, y: 750, phase: 1.7 },
-      { x: 1200, y: 610, phase: 2.3 },
-      { x: 1705, y: 640, phase: 1.0 },
-      { x: 2560, y: 695, phase: 3.1 },
-      { x: 3320, y: 735, phase: 0.8 },
-      { x: 3630, y: 735, phase: 2.4 },
-      { x: 3920, y: 735, phase: 3.9 },
+      { x: 190, y: F - 105, phase: 0.4 },
+      { x: 780, y: F - 195, phase: 1.6 },
+      { x: 1860, y: F - 105, phase: 2.8 },
+      { x: 2880, y: F - 210, phase: 1.2 },
+      { x: 3860, y: F - 115, phase: 0.8 },
+      { x: 4380, y: F - 115, phase: 2.6 },
     ],
     interactables: [
-      { id: 'g2-brazier', kind: 'brazier', x: 210, y: G_FLOOR, label: 'Powder Brazier (+2 MP)', used: false },
-      { id: 'g2-chest1', kind: 'chest', x: 540, y: 525, label: 'Sapper Stash (+Potion & Shards)', used: false },
-      { id: 'g2-altar', kind: 'upgrade_altar', x: 1560, y: G_FLOOR, label: 'War Totem (Choose 1 of 3)', used: false },
-      { id: 'g2-shrine', kind: 'shrine', x: 1760, y: 515, label: 'Oil Flame Shrine (Ignite Weapon)', used: false },
-      { id: 'g2-font', kind: 'fountain', x: 3240, y: G_FLOOR, label: 'Pit Spring (+2 HP / +2 MP)', used: false },
-      { id: 'g2-door', kind: 'exit_door', x: 3985, y: G_FLOOR, label: 'Enter Room 3 · Totem Bog Hollow', used: false, locked: true },
+      { id: 'gf2-brz', kind: 'brazier', x: 220, y: F, label: 'Slaughter-Hall Brazier (+2 MP)', used: false },
+      { id: 'gf2-cage1', kind: 'captive_cage', x: 780, y: F - 235, label: 'Break Hanging Cage · Free Captive', used: false },
+      { id: 'gf2-chest', kind: 'chest', x: 1900, y: F - 245, label: 'Plundered Ransom Chest (+Potion & Shards)', used: false },
+      { id: 'gf2-altar', kind: 'upgrade_altar', x: 2950, y: F - 128, label: 'Butcher War-Totem (Choose 1 of 3)', used: false },
+      { id: 'gf2-cage2', kind: 'captive_cage', x: 3320, y: F - 64, label: 'Unlock Iron Cage · Free Captive Villager', used: false },
+      { id: 'gf2-font', kind: 'fountain', x: 3500, y: F, label: 'Fortress Trough (+2 HP / +2 MP)', used: false },
+      { id: 'gf2-door', kind: 'exit_door', x: W - 110, y: F, label: 'Descend to Stage 3 · The Soot-Barracks', used: false, locked: true },
     ],
     hidingSpots: [
-      { id: 'g2-hide-1', x: 340, y: G_FLOOR, w: 66, h: 96, kind: 'alcove' },
-      { id: 'g2-hide-2', x: 1440, y: G_FLOOR, w: 66, h: 96, kind: 'curtain' },
-      { id: 'g2-hide-3', x: 2380, y: 805, w: 66, h: 96, kind: 'alcove' },
+      { id: 'gf2-h1', x: 1240, y: F, w: 66, h: 96, kind: 'alcove' },
+      { id: 'gf2-h2', x: 2440, y: F, w: 66, h: 96, kind: 'curtain' },
     ],
-    createEnemies: (m = 1, f = 0) => buildEnemies(G2_SPAWNS, 0, m, f),
-  },
-  {
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 0, m, f),
+  };
+
+  return withUndergroundPassage(stage, {
+    idPrefix: 'gf2',
+    startX: 1380,
+    endX: 2340,
+    grateInX: 1430,
+    grateOutX: 2200,
+    chestLabel: 'Fortress Smuggler Sewer (+Potion & Shards)',
+  });
+}
+
+function buildGoblinStage3(): StageDef {
+  // Stage 3/5: The Soot-Barracks & Flesh-Kennels — Feral Skulkers, Goblin Jailers, Horn-Callers & Drillmaster Gnaw-Spine!
+  const W = 4720;
+  const F = G_FLOOR;
+  const H = G_HEIGHT;
+  const platforms: Platform[] = [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: H, style: 'palisade' },
+    { id: 'wall-right', x: W, y: 0, w: 40, h: H, style: 'palisade' },
+
+    { id: 'gf3-g1', x: 0, y: F, w: 1620, h: 240, style: 'stone' },
+    { id: 'gf3-r1', x: 420, y: F - 64, w: 580, h: 64, style: 'stone' },
+    { id: 'gf3-b1', x: 560, y: F - 190, w: 260, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf3-b2', x: 1080, y: F - 140, w: 260, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf3-hi1', x: 840, y: F - 285, w: 280, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf3-br1', x: 1680, y: F - 45, w: 220, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf3-pier', x: 1940, y: F - 85, w: 320, h: 325, style: 'stone' },
+    { id: 'gf3-br2', x: 2300, y: F - 45, w: 220, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf3-hi2', x: 1920, y: F - 230, w: 360, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf3-g2', x: 2560, y: F, w: 1080, h: 240, style: 'stone' },
+    { id: 'gf3-step2', x: 2780, y: F - 64, w: 660, h: 64, style: 'stone' },
+    { id: 'gf3-b3', x: 2640, y: F - 180, w: 230, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf3-b4', x: 2980, y: F - 245, w: 280, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf3-boss', x: 3640, y: F, w: W - 3640, h: 240, style: 'boss_floor' },
+    { id: 'gf3-bp1', x: 3820, y: F - 125, w: 190, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf3-bp2', x: 4280, y: F - 125, w: 190, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf3-btop', x: 4030, y: F - 250, w: 230, h: 20, oneWay: true, style: 'rafter' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'goblin_skulker', x: 500, y: F - 64, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_skulker', x: 590, y: F - 64, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_archer', x: 690, y: F - 190, facing: -1, patrolRadius: 90, customHp: 1 },
+    { type: 'goblin_shaman', x: 980, y: F - 340, facing: -1, patrolRadius: 140, customHp: 2 },
+    { type: 'goblin_hornblower', x: 1210, y: F - 140, facing: -1, patrolRadius: 85, customHp: 2 },
+    { type: 'goblin_jailer', x: 1440, y: F, facing: -1, patrolRadius: 120, customHp: 3 },
+    { type: 'goblin_skulker', x: 2030, y: F - 85, facing: -1, patrolRadius: 110, customHp: 1 },
+    { type: 'goblin_brute', x: 2150, y: F - 85, facing: -1, patrolRadius: 100, customHp: 4 },
+    { type: 'goblin_archer', x: 2100, y: F - 230, facing: -1, patrolRadius: 110, customHp: 1 },
+    { type: 'goblin_grunt', x: 2860, y: F - 64, facing: -1, patrolRadius: 140, customHp: 1 },
+    { type: 'goblin_skulker', x: 2950, y: F - 64, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_jailer', x: 3060, y: F - 64, facing: -1, patrolRadius: 130, customHp: 3 },
+    { type: 'goblin_hornblower', x: 3120, y: F - 245, facing: -1, patrolRadius: 90, customHp: 2 },
+    { type: 'goblin_bomber', x: 3290, y: F - 64, facing: -1, patrolRadius: 110, customHp: 2 },
+    { type: 'goblin_acolyte', x: 3420, y: F - 255, facing: -1, patrolRadius: 140, customHp: 2 },
+    {
+      type: 'boss_goblin_drillmaster',
+      x: 4320,
+      y: F,
+      facing: -1,
+      patrolRadius: 270,
+      customName: 'Drillmaster Gnaw-Spine',
+      customHp: 24,
+      isBigBoss: false,
+    },
+  ];
+
+  return {
     index: 2,
     roomNumber: 3,
     raidId: 'goblin_camp',
     environment: 'goblin_camp',
-    name: 'Room 3/4 · Totem Bog Hollow',
-    bossName: 'Hex-Lord Zog',
-    worldWidth: G3_WIDTH,
-    worldHeight: G_HEIGHT,
-    floorY: G_FLOOR,
-    bossZoneStartX: 3170,
-    exitDoorX: 4025,
-    theme: {
-      // Goblin Room 3: Bioluminescent Emerald Swamp & Shaman Totems
-      skyTop: '#051918',
-      skyBottom: '#103c36',
-      moonColor: '#a7f3d0',
-      parallaxColor: '#092623',
-      archColor: 'rgba(16, 61, 53, 0.72)',
-      windowColor: 'rgba(16, 185, 129, 0.36)',
-      stoneFill: '#1c332d',
-      stoneTop: '#347864',
-      bossFloorTop: '#16a34a',
-    },
-    platforms: G3_PLATFORMS,
+    name: 'Stage 3/5 · The Soot-Barracks & Flesh-Kennels',
+    bossName: 'Drillmaster Gnaw-Spine',
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    spawnX: 105,
+    spawnY: F,
+    bossZoneStartX: 3620,
+    exitDoorX: W - 110,
+    theme: GOBLIN_FORTRESS_THEMES[3],
+    platforms,
     torches: [
-      { x: 150, y: 750, phase: 0.2 },
-      { x: 640, y: 750, phase: 1.5 },
-      { x: 1275, y: 605, phase: 2.9 },
-      { x: 2090, y: 625, phase: 1.1 },
-      { x: 2620, y: 750, phase: 3.3 },
-      { x: 3350, y: 735, phase: 0.7 },
-      { x: 3670, y: 735, phase: 2.1 },
-      { x: 3960, y: 735, phase: 3.6 },
+      { x: 210, y: F - 105, phase: 0.2 },
+      { x: 960, y: F - 165, phase: 1.5 },
+      { x: 2100, y: F - 185, phase: 2.7 },
+      { x: 3020, y: F - 165, phase: 1.1 },
+      { x: 3900, y: F - 115, phase: 0.7 },
+      { x: 4440, y: F - 115, phase: 2.4 },
     ],
     interactables: [
-      { id: 'g3-brazier', kind: 'brazier', x: 205, y: G_FLOOR, label: 'Bog Brazier (+2 MP)', used: false },
-      { id: 'g3-chest1', kind: 'chest', x: 560, y: 520, label: 'Bog Chest (+Potion & Shards)', used: false },
-      { id: 'g3-altar', kind: 'upgrade_altar', x: 1120, y: 810, label: 'Hex Totem (Choose 1 of 3)', used: false },
-      { id: 'g3-font', kind: 'fountain', x: 3265, y: G_FLOOR, label: 'Moss Font (+2 HP / +2 MP)', used: false },
-      { id: 'g3-door', kind: 'exit_door', x: 4025, y: G_FLOOR, label: 'Enter Room 4 · War-Beast Palisade', used: false, locked: true },
+      { id: 'gf3-brz', kind: 'brazier', x: 220, y: F, label: 'Barracks Tar-Bowl (+2 MP)', used: false },
+      { id: 'gf3-cage1', kind: 'captive_cage', x: 980, y: F - 285, label: 'Break Kennel Cage · Free Captive Villager', used: false },
+      { id: 'gf3-shrine', kind: 'shrine', x: 2100, y: F - 230, label: 'Smoldering Forge Shrine (Ignite Weapon)', used: false },
+      { id: 'gf3-altar', kind: 'upgrade_altar', x: 3020, y: F - 64, label: 'Barracks Bone-Totem (Choose 1 of 3)', used: false },
+      { id: 'gf3-cage2', kind: 'captive_cage', x: 3120, y: F - 245, label: 'Unlock Iron Cage · Free Captive', used: false },
+      { id: 'gf3-font', kind: 'fountain', x: 3540, y: F, label: 'Barracks Well (+2 HP / +2 MP)', used: false },
+      { id: 'gf3-door', kind: 'exit_door', x: W - 110, y: F, label: 'Descend to Stage 4 · The Hanging Prisons', used: false, locked: true },
     ],
     hidingSpots: [
-      { id: 'g3-hide-1', x: 360, y: G_FLOOR, w: 66, h: 96, kind: 'curtain' },
-      { id: 'g3-hide-2', x: 1005, y: 810, w: 66, h: 96, kind: 'alcove' },
-      { id: 'g3-hide-3', x: 2345, y: G_FLOOR, w: 66, h: 96, kind: 'curtain' },
+      { id: 'gf3-h1', x: 1380, y: F, w: 66, h: 96, kind: 'curtain' },
+      { id: 'gf3-h2', x: 2660, y: F, w: 66, h: 96, kind: 'alcove' },
     ],
-    createEnemies: (m = 1, f = 0) => buildEnemies(G3_SPAWNS, 1, m, f),
-  },
-  {
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 1, m, f),
+  };
+}
+
+function buildGoblinStage4(): StageDef {
+  // Stage 4/5: The Hanging Prisons & Captive Vaults — Pitch-Dark Dungeon Cells, 3 Captive Cages, Jailers, Maw Acolytes & Warden Bone-Rattle!
+  const W = 4780;
+  const F = G_FLOOR;
+  const H = G_HEIGHT;
+  const platforms: Platform[] = [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: H, style: 'palisade' },
+    { id: 'wall-right', x: W, y: 0, w: 40, h: H, style: 'palisade' },
+
+    { id: 'gf4-base', x: 0, y: F, w: 3680, h: 240, style: 'stone' },
+
+    { id: 'gf4-k1', x: 400, y: F - 64, w: 740, h: 64, style: 'stone' },
+    { id: 'gf4-k2', x: 580, y: F - 128, w: 360, h: 64, style: 'stone' },
+    { id: 'gf4-b1', x: 540, y: F - 255, w: 300, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf4-g1', x: 1460, y: F - 135, w: 250, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf4-g2', x: 1780, y: F - 255, w: 300, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'gf4-g3', x: 2140, y: F - 135, w: 250, h: 18, oneWay: true, style: 'timber' },
+
+    { id: 'gf4-h1', x: 2580, y: F - 64, w: 940, h: 64, style: 'stone' },
+    { id: 'gf4-h2', x: 2820, y: F - 190, w: 300, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf4-h3', x: 3180, y: F - 275, w: 280, h: 20, oneWay: true, style: 'rafter' },
+
+    { id: 'gf4-boss', x: 3680, y: F, w: W - 3680, h: 240, style: 'boss_floor' },
+    { id: 'gf4-bp1', x: 3860, y: F - 125, w: 195, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf4-bp2', x: 4320, y: F - 125, w: 195, h: 18, oneWay: true, style: 'timber' },
+    { id: 'gf4-btop', x: 4070, y: F - 255, w: 240, h: 20, oneWay: true, style: 'rafter' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'goblin_grunt', x: 480, y: F - 64, facing: -1, patrolRadius: 130, customHp: 1 },
+    { type: 'goblin_skulker', x: 560, y: F - 64, facing: -1, patrolRadius: 140, customHp: 1 },
+    { type: 'goblin_hornblower', x: 690, y: F - 255, facing: -1, patrolRadius: 85, customHp: 2 },
+    { type: 'goblin_jailer', x: 760, y: F - 128, facing: -1, patrolRadius: 120, customHp: 3 },
+    { type: 'goblin_archer', x: 1020, y: F - 64, facing: -1, patrolRadius: 90, customHp: 1 },
+    { type: 'goblin_jailer', x: 1580, y: F, facing: -1, patrolRadius: 140, customHp: 3 },
+    { type: 'goblin_skulker', x: 1680, y: F, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_acolyte', x: 1940, y: F - 295, facing: -1, patrolRadius: 140, customHp: 2 },
+    { type: 'goblin_acolyte', x: 2120, y: F - 270, facing: -1, patrolRadius: 140, customHp: 2 },
+    { type: 'goblin_hornblower', x: 2260, y: F - 135, facing: -1, patrolRadius: 80, customHp: 2 },
+    { type: 'goblin_grunt', x: 2680, y: F - 64, facing: -1, patrolRadius: 140, customHp: 1 },
+    { type: 'goblin_skulker', x: 2780, y: F - 64, facing: -1, patrolRadius: 150, customHp: 1 },
+    { type: 'goblin_jailer', x: 2940, y: F - 64, facing: -1, patrolRadius: 130, customHp: 3 },
+    { type: 'goblin_brute', x: 3120, y: F - 64, facing: -1, patrolRadius: 130, customHp: 4 },
+    { type: 'goblin_acolyte', x: 2980, y: F - 245, facing: -1, patrolRadius: 120, customHp: 2 },
+    { type: 'goblin_hornblower', x: 3310, y: F - 275, facing: -1, patrolRadius: 85, customHp: 2 },
+    {
+      type: 'boss_goblin_warden',
+      x: 4380,
+      y: F,
+      facing: -1,
+      patrolRadius: 280,
+      customName: 'Warden Bone-Rattle',
+      customHp: 28,
+      isBigBoss: false,
+    },
+  ];
+
+  const stage: StageDef = {
     index: 3,
     roomNumber: 4,
     raidId: 'goblin_camp',
     environment: 'goblin_camp',
-    name: 'Room 4/4 · War-Beast Palisade',
-    bossName: 'Grimjaw the Siege-Hulk',
-    worldWidth: G4_WIDTH,
-    worldHeight: G_HEIGHT,
-    floorY: G_FLOOR,
-    bossZoneStartX: 3280,
-    exitDoorX: 4145,
-    theme: {
-      // Goblin Room 4: Stormy Crimson-Ochre War Fortress & Bone Arches
-      skyTop: '#1f0b09',
-      skyBottom: '#471a14',
-      moonColor: '#fdba74',
-      parallaxColor: '#2e120d',
-      archColor: 'rgba(71, 28, 19, 0.72)',
-      windowColor: 'rgba(234, 88, 12, 0.36)',
-      stoneFill: '#36221c',
-      stoneTop: '#824732',
-      bossFloorTop: '#d97706',
-    },
-    platforms: G4_PLATFORMS,
+    name: 'Stage 4/5 · The Hanging Prisons & Captive Vaults',
+    bossName: 'Warden Bone-Rattle',
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    spawnX: 105,
+    spawnY: F,
+    bossZoneStartX: 3660,
+    exitDoorX: W - 110,
+    theme: GOBLIN_FORTRESS_THEMES[4],
+    platforms,
     torches: [
-      { x: 160, y: 750, phase: 0.4 },
-      { x: 465, y: 630, phase: 1.9 },
-      { x: 1180, y: 695, phase: 2.5 },
-      { x: 1920, y: 665, phase: 0.9 },
-      { x: 2705, y: 640, phase: 3.1 },
-      { x: 3470, y: 735, phase: 0.6 },
-      { x: 3780, y: 735, phase: 2.2 },
-      { x: 4070, y: 735, phase: 3.7 },
+      { x: 200, y: F - 105, phase: 0.4 },
+      { x: 760, y: F - 220, phase: 1.7 },
+      { x: 1920, y: F - 105, phase: 2.9 },
+      { x: 2980, y: F - 175, phase: 1.1 },
+      { x: 3940, y: F - 115, phase: 0.6 },
+      { x: 4480, y: F - 115, phase: 2.8 },
     ],
     interactables: [
-      { id: 'g4-brazier', kind: 'brazier', x: 205, y: G_FLOOR, label: 'War Brazier (+2 MP)', used: false },
-      { id: 'g4-chest1', kind: 'chest', x: 545, y: 525, label: 'Palisade Chest (+Potion & Shards)', used: false },
-      { id: 'g4-altar', kind: 'upgrade_altar', x: 1320, y: 805, label: 'Warchief Relic (Choose 1 of 3)', used: false },
-      { id: 'g4-font', kind: 'fountain', x: 3380, y: G_FLOOR, label: 'War Font (+2 HP / +2 MP)', used: false },
-      { id: 'g4-door', kind: 'exit_door', x: 4145, y: G_FLOOR, label: "Enter Warchief's Bone Throne (Big Boss)", used: false, locked: true },
+      { id: 'gf4-brz', kind: 'brazier', x: 220, y: F, label: 'Dungeon Brazier (+2 MP)', used: false },
+      { id: 'gf4-cage1', kind: 'captive_cage', x: 760, y: F - 255, label: 'Break Hanging Prison Cage · Free Captive', used: false },
+      { id: 'gf4-cage2', kind: 'captive_cage', x: 1580, y: F - 135, label: 'Unlock Cellblock Cage · Free Prisoner', used: false },
+      { id: 'gf4-altar', kind: 'upgrade_altar', x: 1930, y: F - 255, label: 'Cursed Prison Idol (Choose 1 of 3)', used: false },
+      { id: 'gf4-cage3', kind: 'captive_cage', x: 3320, y: F - 275, label: 'Break Deep Vault Cage · Free Captive Before the Ritual', used: false },
+      { id: 'gf4-font', kind: 'fountain', x: 3560, y: F, label: 'Prison Cistern (+2 HP / +2 MP)', used: false },
+      { id: 'gf4-door', kind: 'exit_door', x: W - 110, y: F, label: 'Uncover the Truth · The Old God Ritual Sanctum (Final Boss)', used: false, locked: true },
     ],
     hidingSpots: [
-      { id: 'g4-hide-1', x: 280, y: G_FLOOR, w: 66, h: 96, kind: 'curtain' },
-      { id: 'g4-hide-2', x: 1020, y: 805, w: 66, h: 96, kind: 'alcove' },
-      { id: 'g4-hide-3', x: 2430, y: G_FLOOR, w: 66, h: 96, kind: 'curtain' },
+      { id: 'gf4-h1', x: 1260, y: F, w: 66, h: 96, kind: 'alcove' },
+      { id: 'gf4-h2', x: 2480, y: F, w: 66, h: 96, kind: 'curtain' },
     ],
-    createEnemies: (m = 1, f = 0) => buildEnemies(G4_SPAWNS, 2, m, f),
-  },
-  {
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 1, m, f),
+  };
+
+  return withUndergroundPassage(stage, {
+    idPrefix: 'gf4',
+    startX: 1380,
+    endX: 2340,
+    grateInX: 1430,
+    grateOutX: 2200,
+    chestLabel: 'Confiscated Prisoner Belongings (+Potion & Shards)',
+  });
+}
+
+function buildGoblinStage5(): StageDef {
+  // Stage 5/5: Final Boss · The Old God's Ritual Sanctum — Very Dark Abyssal Chamber & High Shaman Malgrok with Reinforcements!
+  const W = 2240;
+  const F = G_FLOOR;
+  const H = G_HEIGHT;
+  return {
     index: 4,
     roomNumber: 5,
     raidId: 'goblin_camp',
     environment: 'goblin_camp',
     isBigBossRoom: true,
-    name: "Final Boss · Warchief's Bone Throne",
-    bossName: 'Warchief Kragmash · Goblin King',
-    worldWidth: G5_WIDTH,
-    worldHeight: G_HEIGHT,
-    floorY: G_FLOOR,
-    bossZoneStartX: 160,
-    exitDoorX: 1565,
-    theme: {
-      // Goblin Room 5: Colossal Bone-Skull Pyre Arena
-      skyTop: '#1c0f06',
-      skyBottom: '#47220a',
-      moonColor: '#fb923c',
-      parallaxColor: '#2b1608',
-      archColor: 'rgba(74, 35, 13, 0.75)',
-      windowColor: 'rgba(249, 115, 22, 0.44)',
-      stoneFill: '#382418',
-      stoneTop: '#965125',
-      bossFloorTop: '#ea580c',
-    },
-    platforms: G5_PLATFORMS,
+    name: "Final Boss · The Old God's Ritual Sanctum",
+    bossName: 'High Shaman Malgrok · Herald of the Maw',
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    spawnX: 105,
+    spawnY: F,
+    bossZoneStartX: 380,
+    exitDoorX: W - 115,
+    theme: GOBLIN_FORTRESS_THEMES[5],
+    platforms: [
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: H, style: 'palisade' },
+      { id: 'wall-right', x: W, y: 0, w: 40, h: H, style: 'palisade' },
+      { id: 'g5-floor', x: 0, y: F, w: W, h: 240, style: 'boss_floor' },
+      { id: 'g5-p1', x: 430, y: F - 125, w: 220, h: 18, oneWay: true, style: 'timber' },
+      { id: 'g5-p2', x: 1590, y: F - 125, w: 220, h: 18, oneWay: true, style: 'timber' },
+      { id: 'g5-mid', x: 960, y: F - 220, w: 320, h: 20, oneWay: true, style: 'rafter' },
+      { id: 'g5-hi', x: 1000, y: F - 355, w: 240, h: 20, oneWay: true, style: 'rafter' },
+    ],
     torches: [
-      { x: 175, y: 615, phase: 0.4 },
-      { x: 480, y: 735, phase: 1.6 },
-      { x: 830, y: 735, phase: 2.8 },
-      { x: 1180, y: 735, phase: 1.1 },
-      { x: 1470, y: 735, phase: 3.4 },
+      { x: 240, y: F - 115, phase: 0.4 },
+      { x: 700, y: F - 115, phase: 1.6 },
+      { x: 1120, y: F - 115, phase: 2.8 },
+      { x: 1540, y: F - 115, phase: 1.1 },
+      { x: 1960, y: F - 115, phase: 3.4 },
     ],
     interactables: [
-      { id: 'g5-door', kind: 'exit_door', x: 1565, y: G_FLOOR, label: 'Return Victorious to Base Camp', used: false, locked: true },
+      { id: 'g5-brz', kind: 'brazier', x: 185, y: F, label: 'Blood-Ritual Brazier (+2 MP)', used: false },
+      { id: 'g5-cage', kind: 'captive_cage', x: 295, y: F, label: 'Free Last Captive Before the Altar', used: false },
+      { id: 'g5-door', kind: 'exit_door', x: W - 115, y: F, label: 'Shatter the Macabre Rite & Escape the Fortress', used: false, locked: true },
     ],
     hidingSpots: [],
-    createEnemies: (m = 1, f = 0) => buildEnemies(G5_SPAWNS, 0, m, f),
-  },
-];
+    createEnemies: (m = 1, f = 0) =>
+      buildEnemies(
+        [
+          {
+            type: 'boss_goblin_shaman',
+            x: 1620,
+            y: F - 140,
+            facing: -1,
+            patrolRadius: 520,
+            customName: 'High Shaman Malgrok · Herald of the Maw',
+            customHp: 38,
+            isBigBoss: true,
+            customScaleW: 78,
+            customScaleH: 118,
+          },
+          { type: 'goblin_acolyte', x: 1220, y: F - 240, facing: -1, patrolRadius: 150, customHp: 2 },
+          { type: 'goblin_skulker', x: 1380, y: F, facing: -1, patrolRadius: 180, customHp: 1 },
+        ],
+        0,
+        m,
+        f
+      ),
+  };
+}
 
 export const GOBLIN_RAID_ROOMS: StageDef[] = [
-  withUndergroundPassage(RAW_GOBLIN_RAID_ROOMS[0], {
-    idPrefix: 'gc1',
-    startX: 340,
-    endX: 890,
-    grateInX: 370,
-    grateOutX: 760,
-    chestLabel: 'Goblin Sapper Tunnel (+Potion & Shards)',
-  }),
-  withUndergroundPassage(RAW_GOBLIN_RAID_ROOMS[1], {
-    idPrefix: 'gc2',
-    startX: 340,
-    endX: 860,
-    grateInX: 370,
-    grateOutX: 730,
-    chestLabel: 'Powder Smuggler Tunnel (+Potion & Shards)',
-  }),
-  withUndergroundPassage(RAW_GOBLIN_RAID_ROOMS[2], {
-    idPrefix: 'gc3',
-    startX: 320,
-    endX: 820,
-    grateInX: 350,
-    grateOutX: 690,
-    chestLabel: 'Shaman Burrow Cache (+Potion & Shards)',
-  }),
-  withUndergroundPassage(RAW_GOBLIN_RAID_ROOMS[3], {
-    idPrefix: 'gc4',
-    startX: 260,
-    endX: 760,
-    grateInX: 290,
-    grateOutX: 630,
-    chestLabel: 'War-Camp Under-Vault (+Potion & Shards)',
-  }),
-  RAW_GOBLIN_RAID_ROOMS[4],
+  buildGoblinStage1(),
+  buildGoblinStage2(),
+  buildGoblinStage3(),
+  buildGoblinStage4(),
+  buildGoblinStage5(),
 ];
 
 export const RAID_ROOMS = NOCTURNE_RAID_ROOMS;

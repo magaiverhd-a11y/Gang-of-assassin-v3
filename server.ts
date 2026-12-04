@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -63,7 +64,7 @@ const BOT_NAMES = [
   'Isolde [BOT]',
 ];
 
-const BOT_CHARACTERS = ['hunter', 'monk', 'wizard', 'assassin', 'minstrel', 'vanguard', 'bouncer'];
+const BOT_CHARACTERS = ['hunter', 'monk', 'wizard', 'assassin', 'minstrel', 'vanguard', 'bouncer', 'thief'];
 const DEFAULT_WEAPON_FOR_CHAR: Record<string, string> = {
   hunter: 'whip',
   monk: 'ash_wraps',
@@ -72,6 +73,7 @@ const DEFAULT_WEAPON_FOR_CHAR: Record<string, string> = {
   minstrel: 'ribbon_whip',
   vanguard: 'tower_shield',
   bouncer: 'kinetic_gauntlets',
+  thief: 'junk_sling',
 };
 
 function makeId(prefix: string): string {
@@ -192,6 +194,25 @@ async function startServer(): Promise<void> {
 
   app.get('/api/rooms', (_req, res) => {
     res.json({ rooms: listOpenRooms() });
+  });
+
+  const exportHtmlPath = path.join(__dirname, 'dist', 'index.html');
+  app.head('/api/export-html', (_req, res) => {
+    if (fs.existsSync(exportHtmlPath)) {
+      res.status(200).end();
+    } else {
+      res.status(404).end();
+    }
+  });
+
+  app.get('/api/export-html', (_req, res) => {
+    if (!fs.existsSync(exportHtmlPath)) {
+      res.status(404).json({ error: 'Standalone HTML build not found yet.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="index.html"');
+    res.sendFile(exportHtmlPath);
   });
 
   const server = http.createServer(app);

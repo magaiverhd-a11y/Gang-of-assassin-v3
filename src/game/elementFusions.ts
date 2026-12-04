@@ -1182,6 +1182,9 @@ export function getEnemyElement(
     case 'boss_colossus':
     case 'nautilus_crusher':
     case 'ice_juggernaut':
+    case 'stone_sentinel':
+    case 'bone_colossus':
+    case 'slag_golem':
       return 'earth';
     case 'dwarf_miner':
     case 'dwarf_sapper':
@@ -1189,15 +1192,26 @@ export function getEnemyElement(
     case 'mech_turret':
     case 'boss_executioner':
     case 'boss_goblin_warlord':
+    case 'boss_goblin_drillmaster':
+    case 'boss_goblin_warden':
+    case 'goblin_hornblower':
+    case 'goblin_jailer':
     case 'riot_mech':
+    case 'spider_bot':
+    case 'cyber_turret':
+    case 'boss_cyber_enforcer':
+    case 'boss_cyber_mech':
     case 'velvet_butler':
+    case 'bell_automaton':
+    case 'forge_smith':
       return 'metal';
     case 'spore_hopper':
     case 'mycelium_spitter':
     case 'cap_brute':
     case 'boss_mushroom_sovereign':
+    case 'goblin_skulker':
     case 'goblin_shaman':
-    case 'boss_goblin_shaman':
+    case 'plague_censer':
       return 'venom';
     case 'plasma_drone':
     case 'boss_alien_archon':
@@ -1206,18 +1220,32 @@ export function getEnemyElement(
     case 'boss_malakor':
     case 'boss_eclipse_overlord':
     case 'holo_sniper':
+    case 'drone_swarm':
+    case 'net_runner':
+    case 'boss_cyber_hacker':
+    case 'boss_cyber_warden':
     case 'clockwork_wisp':
+    case 'blood_acolyte':
       return 'arcane';
     case 'sun_acolyte':
+    case 'sand_archer':
+    case 'boss_solar_vizier':
     case 'boss_sand_pharaoh':
     case 'mirror_knight':
       return 'light';
+    case 'sand_thief':
+    case 'boss_sand_thief':
+    case 'plasma_heavy':
+    case 'magma_hound':
+    case 'cinder_seraph':
+      return 'fire';
     case 'wraith':
     case 'void_stalker':
     case 'boss_banshee':
     case 'bat':
     case 'boss_gravedigger':
     case 'rift_flicker':
+    case 'lantern_reaper':
       return 'shadow';
     case 'boss_vampire_duelist':
     case 'boss_valerius':
@@ -1226,24 +1254,43 @@ export function getEnemyElement(
     case 'boss_bone_reaver':
     case 'masquerade_fencer':
     case 'blood_berserker':
+    case 'goblin_acolyte':
+    case 'boss_goblin_shaman':
+    case 'crimson_bride':
+    case 'tomb_crawler':
       return 'blood';
     case 'cloud_wyrmling':
     case 'crane_disciple':
     case 'boss_dragon_crane':
+    case 'boss_cult_warden':
+    case 'boss_ossuary_drake':
     case 'gargoyle':
     case 'boss_gargoyle_king':
     case 'reef_parrot':
     case 'tusk_javelin':
       return 'air';
     case 'jade_sentinel':
+    case 'cult_ritualist':
+    case 'boss_ash_chanter':
+    case 'boss_wyrm_prophet':
     case 'cyber_ronin':
+    case 'corp_enforcer':
+    case 'boss_cyber_shogun':
     case 'abyssal_jelly':
       return 'storm';
+    case 'bone_drake_brute':
+    case 'boss_dune_warlord':
+    case 'boss_sand_colossus':
+      return 'earth';
     case 'corsair_duelist':
     case 'coral_lancer':
       return 'water';
     case 'glacier_valkyrie':
     case 'rime_caster':
+    case 'frost_reaper':
+    case 'ice_lancer':
+    case 'crystal_gargoyle':
+    case 'snow_warg':
       return 'glacial';
     default:
       break;

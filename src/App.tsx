@@ -4,7 +4,10 @@ import {
   BookOpen,
   Coins,
   Crown,
+  Download,
+  Droplets,
   Gem,
+  Heart,
   Info,
   Pause,
   Play,
@@ -24,11 +27,19 @@ import { AbilityIcon, ItemIcon, SpecialItemIcon, WeaponIcon, WeaponSkillIcon } f
 import { InventoryModal } from './components/InventoryModal';
 import { LoreModal } from './components/LoreModal';
 import { MobileAction, MobileControls, TouchDirectionalState, vibrate } from './components/MobileControls';
+import { MobaHud } from './components/MobaHud';
+import { EnfoHud } from './components/EnfoHud';
+import { ExpeditionHud } from './components/ExpeditionHud';
+import { EspionageHud } from './components/EspionageHud';
 import { RaidSelectModal } from './components/RaidSelectModal';
 import { VentureOfferModal } from './components/VentureOfferModal';
 import { LeftHud, RightHud } from './components/SideHuds';
 import { TuningPanel } from './components/TuningPanel';
 import { CreditsModal } from './components/CreditsModal';
+import type { MobaShopItemId, MobaTeamSize } from './game/mobaSiege';
+import type { EnfoSabotageId } from './game/enfoSurvival';
+import type { ExpeditionPartySize } from './game/coopExpedition';
+import type { EspionageMissionType, EspionagePartySize } from './game/espionageContract';
 import { MultiplayerClient, type MultiplayerSnapshot } from './game/multiplayerClient';
 import { cloneTuning, loadStoredTuning, saveStoredTuning } from './game/tuningStore';
 import { sound } from './game/audio';
@@ -58,6 +69,7 @@ import {
   InputState,
   ItemId,
   PartyMemberConfig,
+  PveHeirloomId,
   RaidId,
   SacrificeAltarStat,
   SpecialItemId,
@@ -216,6 +228,9 @@ export default function App() {
     shards: 4,
     bossCores: 0,
     ownedArtifacts: [],
+    ownedPveHeirlooms: [],
+    equippedPveHeirlooms: [],
+    isPvpZeroMode: false,
     undyingUsed: false,
     bossChestSpawned: false,
     exitDoorUnlocked: false,
@@ -347,7 +362,36 @@ export default function App() {
     playerStatuses: {},
     collectedLoreIds: [],
     lastLoreToast: null,
+    moba: null,
+    enfo: null,
+    expedition: null,
   });
+
+  const lastMobaRosterRef = useRef<{
+    teamSize?: MobaTeamSize;
+    allyChars?: CharacterId[];
+    enemyChars?: CharacterId[];
+  }>({});
+
+  const lastEnfoRosterRef = useRef<{
+    teamSize?: MobaTeamSize;
+    allyChars?: CharacterId[];
+    enemyChars?: CharacterId[];
+  }>({});
+
+  const lastExpeditionRosterRef = useRef<{
+    partySize?: ExpeditionPartySize;
+    allyChars?: CharacterId[];
+  }>({});
+
+  const lastEspionageRosterRef = useRef<{
+    missionType?: EspionageMissionType;
+    partySize?: EspionagePartySize;
+    allyChars?: CharacterId[];
+  }>({});
+
+  const [espBlueprintOpen, setEspBlueprintOpen] = useState(false);
+  const [expMapOpen, setExpMapOpen] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -365,6 +409,46 @@ export default function App() {
   const dropQueuedRef = useRef<boolean>(false);
   const touchDirsRef = useRef<TouchDirectionalState>({ left: false, right: false, up: false, down: false });
   const touchJumpHeldRef = useRef<boolean>(false);
+
+  const [canExportHtml, setCanExportHtml] = useState(false);
+  const [exportingHtml, setExportingHtml] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.location.protocol === 'file:') return;
+    let cancelled = false;
+    fetch('/api/export-html', { method: 'HEAD' })
+      .then((res) => {
+        if (!cancelled && res.ok) setCanExportHtml(true);
+      })
+      .catch(() => {
+        /* Standalone static host (e.g. itch.io) — keep export button hidden */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleExportHtml = useCallback(async () => {
+    if (exportingHtml) return;
+    setExportingHtml(true);
+    try {
+      const res = await fetch('/api/export-html');
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch {
+      /* ignore */
+    } finally {
+      setExportingHtml(false);
+    }
+  }, [exportingHtml]);
 
   useEffect(() => {
     tuningRef.current = tuning;
@@ -711,6 +795,138 @@ export default function App() {
     setHud(eng.getHudSnapshot());
   }, []);
 
+  const handleLaunchMobaSiege = useCallback(
+    (teamSize: MobaTeamSize = 2, allyChars?: CharacterId[], enemyChars?: CharacterId[]) => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      lastMobaRosterRef.current = { teamSize, allyChars, enemyChars };
+      eng.enterMobaSiege(tuningRef.current, teamSize, allyChars, enemyChars);
+      setHud(eng.getHudSnapshot());
+    },
+    []
+  );
+
+  const handleToggleMobaShop = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.toggleMobaShop();
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleBuyMobaShopItem = useCallback((itemId: MobaShopItemId) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (!eng.buyMobaShopItem(itemId, tuningRef.current)) {
+      sound.playUi('error');
+    }
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleRematchMoba = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const { teamSize = 2, allyChars, enemyChars } = lastMobaRosterRef.current;
+    eng.enterMobaSiege(tuningRef.current, teamSize, allyChars, enemyChars);
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleLaunchEnfoSurvival = useCallback(
+    (teamSize: MobaTeamSize = 3, allyChars?: CharacterId[], enemyChars?: CharacterId[]) => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      lastEnfoRosterRef.current = { teamSize, allyChars, enemyChars };
+      eng.enterEnfoSurvival(tuningRef.current, teamSize, allyChars, enemyChars);
+      setHud(eng.getHudSnapshot());
+    },
+    []
+  );
+
+  const handleToggleEnfoShop = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.toggleEnfoShop();
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleCastEnfoSabotage = useCallback((spellId: EnfoSabotageId) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (!eng.castEnfoSabotage(spellId, 'blue', tuningRef.current)) {
+      sound.playUi('error');
+    }
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleBuyEnfoShopItem = useCallback((itemId: MobaShopItemId) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (!eng.buyEnfoShopItem(itemId, tuningRef.current)) {
+      sound.playUi('error');
+    }
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleFortifyEnfoLives = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (!eng.fortifyEnfoLives(tuningRef.current)) {
+      sound.playUi('error');
+    }
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleRematchEnfo = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const { teamSize = 3, allyChars, enemyChars } = lastEnfoRosterRef.current;
+    eng.enterEnfoSurvival(tuningRef.current, teamSize, allyChars, enemyChars);
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleLaunchExpedition = useCallback(
+    (partySize: ExpeditionPartySize = 3, allyChars?: CharacterId[]) => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      lastExpeditionRosterRef.current = { partySize, allyChars };
+      eng.enterCoopExpedition(tuningRef.current, partySize, allyChars);
+      setHud(eng.getHudSnapshot());
+    },
+    []
+  );
+
+  const handleRematchExpedition = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const { partySize = 3, allyChars } = lastExpeditionRosterRef.current;
+    eng.enterCoopExpedition(tuningRef.current, partySize, allyChars);
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleLaunchEspionage = useCallback(
+    (
+      missionType: EspionageMissionType = 'full_contract',
+      partySize: EspionagePartySize = 2,
+      allyChars?: CharacterId[]
+    ) => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      lastEspionageRosterRef.current = { missionType, partySize, allyChars };
+      setEspBlueprintOpen(false);
+      eng.enterEspionageContract(tuningRef.current, missionType, partySize, allyChars);
+      setHud(eng.getHudSnapshot());
+    },
+    []
+  );
+
+  const handleRematchEspionage = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const { missionType = 'full_contract', partySize = 2, allyChars } = lastEspionageRosterRef.current;
+    setEspBlueprintOpen(false);
+    eng.enterEspionageContract(tuningRef.current, missionType, partySize, allyChars);
+    setHud(eng.getHudSnapshot());
+  }, []);
+
   const handleCancelChallenges = useCallback(() => {
     engineRef.current?.cancelChallengePick();
     if (engineRef.current) setHud(engineRef.current.getHudSnapshot());
@@ -810,6 +1026,20 @@ export default function App() {
   const handleCraftArtifact = useCallback((artifactId: ArtifactId) => {
     if (engineRef.current) {
       if (!engineRef.current.craftArtifact(artifactId, tuningRef.current)) sound.playUi('error');
+      setHud(engineRef.current.getHudSnapshot());
+    }
+  }, []);
+
+  const handleCraftPveHeirloom = useCallback((heirloomId: PveHeirloomId) => {
+    if (engineRef.current) {
+      if (!engineRef.current.craftPveHeirloom(heirloomId, tuningRef.current)) sound.playUi('error');
+      setHud(engineRef.current.getHudSnapshot());
+    }
+  }, []);
+
+  const handleToggleEquipPveHeirloom = useCallback((heirloomId: PveHeirloomId) => {
+    if (engineRef.current) {
+      if (!engineRef.current.toggleEquipPveHeirloom(heirloomId)) sound.playUi('error');
       setHud(engineRef.current.getHudSnapshot());
     }
   }, []);
@@ -916,6 +1146,21 @@ export default function App() {
     }
   }, []);
 
+  const handleSetFrostStyle = useCallback(
+    (style: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral') => {
+      if (!engineRef.current) return;
+      engineRef.current.setFrostVisualStyle(style);
+      setHud(engineRef.current.getHudSnapshot());
+    },
+    []
+  );
+
+  const handleCycleFrostStyle = useCallback(() => {
+    if (!engineRef.current) return;
+    engineRef.current.cycleFrostVisualStyle();
+    setHud(engineRef.current.getHudSnapshot());
+  }, []);
+
   // Mobile: haptic pulse on each assassination / kill streak tick.
   const lastAssassinationsRef = useRef<number>(0);
   useEffect(() => {
@@ -971,6 +1216,24 @@ export default function App() {
       const status = engineRef.current?.status;
 
       if (code === 'Escape' && !e.repeat) {
+        if (engineRef.current?.expedition?.active && engineRef.current.expedition.activeDialogue) {
+          engineRef.current.dismissExpeditionDialogue();
+          return;
+        }
+        if (engineRef.current?.expedition?.active) {
+          setExpMapOpen((prev) => {
+            if (prev) return false;
+            return prev;
+          });
+        }
+        if (engineRef.current?.moba?.active && engineRef.current.moba.shopOpen) {
+          handleToggleMobaShop();
+          return;
+        }
+        if (engineRef.current?.enfo?.active && engineRef.current.enfo.shopOpen) {
+          handleToggleEnfoShop();
+          return;
+        }
         if (
           status === 'CRAFTING' ||
           status === 'INVENTORY' ||
@@ -980,6 +1243,39 @@ export default function App() {
           handleCloseModal();
           return;
         }
+      }
+
+      if (code === 'KeyM' && !e.repeat && status === 'PLAYING') {
+        if (engineRef.current?.espionage?.active) {
+          e.preventDefault();
+          setEspBlueprintOpen((prev) => !prev);
+          return;
+        }
+        if (engineRef.current?.expedition?.active) {
+          e.preventDefault();
+          setExpMapOpen((prev) => !prev);
+          return;
+        }
+      }
+
+      if (code === 'KeyB' && !e.repeat && status === 'PLAYING') {
+        if (engineRef.current?.moba?.active) {
+          e.preventDefault();
+          handleToggleMobaShop();
+          return;
+        }
+        if (engineRef.current?.enfo?.active) {
+          e.preventDefault();
+          handleToggleEnfoShop();
+          return;
+        }
+      }
+
+      if (
+        (engineRef.current?.moba?.active && engineRef.current.moba.shopOpen) ||
+        (engineRef.current?.enfo?.active && engineRef.current.enfo.shopOpen)
+      ) {
+        return;
       }
 
       if (code === 'KeyI' && !e.repeat) {
@@ -1019,7 +1315,7 @@ export default function App() {
         const opts = engineRef.current.pendingUpgrades;
         const count = opts.length;
         if (count > 0) {
-          const cols = count > 3 ? (count <= 6 ? 3 : 5) : count;
+          const cols = count === 4 ? 4 : count > 3 ? (count <= 6 ? 3 : 5) : count;
           const cur = Math.max(0, Math.min(count - 1, upgradeFocusRef.current));
           if (code === 'KeyA' || code === 'ArrowLeft') {
             e.preventDefault();
@@ -1131,6 +1427,8 @@ export default function App() {
     handleReturnToCamp,
     handleCloseModal,
     handleToggleInventory,
+    handleToggleMobaShop,
+    handleToggleEnfoShop,
     handleSelectUpgrade,
     handleStartRaid,
   ]);
@@ -1371,6 +1669,7 @@ export default function App() {
               onSacrificeRelicAltar={handleSacrificeRelicAltar}
               onCraftRecipe={handleCraftRecipe}
               onCraftArtifact={handleCraftArtifact}
+              onCraftPveHeirloom={handleCraftPveHeirloom}
               onSacrificeArtifact={handleSacrificeArtifact}
               canSacrifice={handleCanSacrifice}
               onClose={handleCloseModal}
@@ -1388,6 +1687,7 @@ export default function App() {
               onSelectSpecialItemForSlot={handleSelectSpecialItemForSlot}
               onSetSlotMode={handleSetSlotMode}
               onSelectSkin={handleSelectSkin}
+              onToggleEquipPveHeirloom={handleToggleEquipPveHeirloom}
               onClose={handleCloseModal}
             />
           )}
@@ -1535,7 +1835,65 @@ export default function App() {
               onQuickBotSquad={handleQuickBotSquad}
               onTestArenaNow={handleTestArenaNow}
               onStartRaid={handleStartRaid}
+              onLaunchMobaSiege={handleLaunchMobaSiege}
+              onLaunchEnfoSurvival={handleLaunchEnfoSurvival}
+              onLaunchExpedition={handleLaunchExpedition}
+              onLaunchEspionage={handleLaunchEspionage}
               onClose={handleCloseModal}
+            />
+          )}
+
+          {hud.moba?.active && (
+            <MobaHud
+              moba={hud.moba}
+              gold={hud.gold}
+              onToggleShop={handleToggleMobaShop}
+              onBuyItem={handleBuyMobaShopItem}
+              onRematch={handleRematchMoba}
+              onReturnToCamp={() => handleReturnToCamp(true)}
+            />
+          )}
+
+          {hud.enfo?.active && (
+            <EnfoHud
+              enfo={hud.enfo}
+              gold={hud.gold}
+              onToggleShop={handleToggleEnfoShop}
+              onCastSabotage={handleCastEnfoSabotage}
+              onBuyItem={handleBuyEnfoShopItem}
+              onFortifyLives={handleFortifyEnfoLives}
+              onRematch={handleRematchEnfo}
+              onReturnToCamp={() => handleReturnToCamp(true)}
+            />
+          )}
+
+          {hud.expedition?.active && (
+            <ExpeditionHud
+              expedition={hud.expedition}
+              mapOpen={expMapOpen}
+              onToggleMap={() => setExpMapOpen((v) => !v)}
+              onDismissDialogue={() => engineRef.current?.dismissExpeditionDialogue()}
+              onRematch={() => {
+                setExpMapOpen(false);
+                handleRematchExpedition();
+              }}
+              onReturnToCamp={() => {
+                setExpMapOpen(false);
+                handleReturnToCamp(true);
+              }}
+            />
+          )}
+
+          {hud.espionage?.active && (
+            <EspionageHud
+              esp={hud.espionage}
+              blueprintOpen={espBlueprintOpen}
+              onToggleBlueprint={() => setEspBlueprintOpen((v) => !v)}
+              onReplay={handleRematchEspionage}
+              onReturnCamp={() => {
+                setEspBlueprintOpen(false);
+                handleReturnToCamp(Boolean(hud.espionage?.completed));
+              }}
             />
           )}
 
@@ -1587,11 +1945,15 @@ export default function App() {
 
           {/* Choose Upgrade OR Pick-ANY Elemental Affinity (WASD to focus · ONLY [0] or click to choose) */}
           {hud.status === 'CHOOSING_UPGRADE' && hud.pendingUpgrades.length > 0 && (
-            <div className="absolute inset-0 bg-[#080a10]/82 flex items-start sm:items-center justify-center p-4 sm:p-6 z-20 overflow-y-auto">
+            <div className="absolute inset-0 bg-[#080a10]/82 flex items-center justify-center p-2.5 sm:p-4 z-20 overflow-y-auto">
               <div
                 className={`${
-                  hud.pendingUpgrades.length > 3 ? 'max-w-4xl' : 'max-w-3xl'
-                } w-full bg-[#11141f] border border-[#2f364d] p-5 space-y-4`}
+                  hud.pendingUpgrades.length === 4
+                    ? 'max-w-5xl p-4 sm:p-5 space-y-3.5'
+                    : hud.pendingUpgrades.length > 3
+                      ? 'max-w-4xl p-3 sm:p-4 space-y-2.5'
+                      : 'max-w-3xl p-5 space-y-4'
+                } w-full bg-[#11141f] border border-[#2f364d]`}
               >
                 {(hud.coopPartySize ?? 1) > 1 && (
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[#2a1219] border border-[#f43f5e]/60 text-[11px] font-mono text-[#fda4af]">
@@ -1606,26 +1968,30 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="text-center space-y-1">
+                <div className="text-center space-y-0.5">
                   <h2
-                    className="text-xl font-bold tracking-wider text-[#e5a93c]"
+                    className={`${hud.pendingUpgrades.length > 4 ? 'text-base sm:text-lg' : 'text-xl'} font-bold tracking-wider text-[#e5a93c]`}
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {hud.upgradePromptTitle ||
-                      (hud.pendingUpgrades.length > 3
-                        ? 'Choose 1 of 6 Elemental Affinities'
-                        : 'Choose 1 of 3 Relics')}
+                      (hud.pendingUpgrades.length === 4
+                        ? 'Choose 1 of 4 Evolution Paths'
+                        : hud.pendingUpgrades.length > 3
+                          ? 'Choose 1 of 6 Elemental Affinities'
+                          : 'Choose 1 of 3 Relics')}
                   </h2>
-                  <p className="text-xs text-[#9aa2b8]">
-                    Use A/D or Arrows to highlight · Press <strong className="text-[#fde68a]">[0]</strong> or click a card to claim (combat keys 1–6 disabled to prevent mispicks).
+                  <p className="text-[11px] text-[#9aa2b8]">
+                    A/D or Arrows · <strong className="text-[#fde68a]">[0]</strong> or click to pick
                   </p>
                 </div>
 
                 <div
                   className={
-                    hud.pendingUpgrades.length > 3
-                      ? 'grid grid-cols-2 sm:grid-cols-3 gap-3'
-                      : 'grid grid-cols-1 md:grid-cols-3 gap-4'
+                    hud.pendingUpgrades.length === 4
+                      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3'
+                      : hud.pendingUpgrades.length > 3
+                        ? 'grid grid-cols-2 sm:grid-cols-3 gap-2'
+                        : 'grid grid-cols-1 md:grid-cols-3 gap-4'
                   }
                 >
                   {hud.pendingUpgrades.map((opt, idx) => {
@@ -1637,6 +2003,7 @@ export default function App() {
                     const isElementCard =
                       opt.kind === 'element_affinity' || opt.kind === 'element_resonance';
                     const isFocused = idx === upgradeFocusIdx;
+                    const compact = hud.pendingUpgrades.length > 3;
 
                     return (
                       <button
@@ -1648,7 +2015,7 @@ export default function App() {
                           upgradeFocusRef.current = idx;
                         }}
                         onClick={() => handleSelectUpgrade(opt.id)}
-                        className={`text-left p-4 flex flex-col justify-between gap-4 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e5a93c] border ${
+                        className={`text-left ${compact ? 'p-2.5 gap-2' : 'p-4 gap-4'} flex flex-col justify-between transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e5a93c] border ${
                           isFocused
                             ? 'bg-[#1d2438] border-[#e5a93c] ring-2 ring-[#e5a93c]/60 -translate-y-0.5'
                             : 'bg-[#161a28] hover:bg-[#1e2436] border-[#2c334a] hover:border-[#e5a93c]'
@@ -1664,7 +2031,7 @@ export default function App() {
                             : undefined
                         }
                       >
-                        <div className="space-y-2.5">
+                        <div className={compact ? 'space-y-1.5' : 'space-y-2.5'}>
                           <div className="flex items-center justify-between text-[11px]">
                             <span className="font-medium" style={{ color: opt.accent }}>
                               {opt.category}
@@ -1688,7 +2055,10 @@ export default function App() {
                             opt.kind === 'item_slot_power' ||
                             opt.kind === 'special_item_slot_power' ||
                             opt.kind === 'assassin_training' ||
-                            opt.kind === 'swift_footwork') && (
+                            opt.kind === 'swift_footwork' ||
+                            opt.kind === 'moba_hp_regen' ||
+                            opt.kind === 'moba_mp_regen' ||
+                            opt.kind === 'moba_spell_item_upgrade') && (
                             <div className="w-10 h-10 bg-[#101420] border border-[#2e364f] flex items-center justify-center">
                               {isElementCard && elVisual ? (
                                 <span
@@ -1700,6 +2070,12 @@ export default function App() {
                                     boxShadow: `0 0 12px ${elVisual.primaryColor}`,
                                   }}
                                 />
+                              ) : opt.kind === 'moba_hp_regen' ? (
+                                <Heart className="w-5 h-5 text-[#ef4444]" />
+                              ) : opt.kind === 'moba_mp_regen' ? (
+                                <Droplets className="w-5 h-5 text-[#38bdf8]" />
+                              ) : opt.kind === 'moba_spell_item_upgrade' ? (
+                                <Sparkles className="w-5 h-5 text-[#c084fc]" />
                               ) : opt.abilityId ? (
                                 <AbilityIcon id={opt.abilityId} className="w-6 h-6" />
                               ) : opt.weaponId ? (
@@ -1741,7 +2117,9 @@ export default function App() {
                               ? `Fuse ${combinedDef.name}`
                               : opt.kind === 'element_affinity'
                                 ? 'Awaken Element'
-                                : 'Choose Relic'}
+                                : hud.moba?.active || hud.enfo?.active
+                                  ? 'Evolve Hero'
+                                  : 'Choose Relic'}
                           </span>
                           {isFocused && (
                             <span className="font-mono text-[10px] text-[#fde68a]">Press 0</span>
@@ -1756,7 +2134,7 @@ export default function App() {
           )}
 
           {/* Victory / Defeat End-of-Raid Scorecard Overlay */}
-          {(hud.status === 'VICTORY' || hud.status === 'GAME_OVER') && (
+          {(hud.status === 'VICTORY' || hud.status === 'GAME_OVER') && !hud.moba?.active && !hud.enfo?.active && !hud.expedition?.active && !hud.espionage?.active && (
             <div className="absolute inset-0 bg-[#080a10]/86 flex items-center justify-center p-4 sm:p-6 z-20 overflow-y-auto">
               <div className="max-w-lg w-full bg-[#121520] border border-[#323a52] p-6 text-center space-y-4">
                 <div className="flex items-center justify-between border-b border-[#252c40] pb-3">
@@ -2039,6 +2417,41 @@ export default function App() {
               </span>
             </div>
 
+            {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+              <div className="pointer-events-auto absolute top-7 right-1.5 z-20 flex items-center gap-1 bg-[#070b16]/85 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
+                {(
+                  [
+                    { id: 'moonlit_gothic', label: 'I · Moonlit' },
+                    { id: 'crimson_eclipse', label: 'II · Eclipse' },
+                    { id: 'astral_cathedral', label: 'III · Astral' },
+                  ] as const
+                ).map((opt) => {
+                  const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={(e) => {
+                        handleSetFrostStyle(opt.id);
+                        (e.currentTarget as HTMLButtonElement).blur();
+                      }}
+                      className={`px-1.5 py-0.5 border transition-colors ${
+                        active
+                          ? opt.id === 'crimson_eclipse'
+                            ? 'bg-[#4c0d1f] border-[#f43f5e] text-[#ffe4e6] font-bold'
+                            : opt.id === 'astral_cathedral'
+                              ? 'bg-[#3b2d14] border-[#fbbf24] text-[#fef3c7] font-bold'
+                              : 'bg-[#10294a] border-[#38bdf8] text-[#e0f2fe] font-bold'
+                          : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {hud.bossActive && hud.activeBosses.length > 0 && (
               <div className="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 w-[92%] space-y-1">
                 {hud.activeBosses.map((boss) => (
@@ -2170,7 +2583,7 @@ export default function App() {
             </span>
           </span>
 
-          {!hud.inCamp && (
+          {!hud.inCamp && !hud.moba?.active && (
             <>
               <span className="text-[#353c52]" aria-hidden="true">·</span>
               <span className="whitespace-nowrap shrink-0 text-[#cbd5e1]">
@@ -2183,6 +2596,15 @@ export default function App() {
                 <span className="font-mono tabular-nums text-[#e8e4dc]">
                   {hud.enemiesRemaining}/{hud.enemiesTotal}
                 </span>
+              </span>
+            </>
+          )}
+
+          {hud.moba?.active && (
+            <>
+              <span className="text-[#353c52]" aria-hidden="true">·</span>
+              <span className="whitespace-nowrap shrink-0 font-mono text-[11px] font-bold text-[#7dd3fc]">
+                {hud.moba.teamSize}V{hud.moba.teamSize} SIEGE · STORE [B]
               </span>
             </>
           )}
@@ -2295,8 +2717,9 @@ export default function App() {
           )}
         </div>
 
-        {/* Zone 3: Minimal Utility Actions (World actions live in Base Camp stations & Raid Gate) */}
+        {/* Zone 3: Utility Actions */}
         <div className="flex items-center gap-2 shrink-0">
+
           <button
             type="button"
             onClick={(e) => {
@@ -2340,6 +2763,22 @@ export default function App() {
           >
             <Info className="w-4 h-4" />
           </button>
+
+          {canExportHtml && (
+            <button
+              type="button"
+              onClick={(e) => {
+                void handleExportHtml();
+                (e.currentTarget as HTMLButtonElement).blur();
+              }}
+              disabled={exportingHtml}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#fde68a] hover:text-white bg-[#231d14] hover:bg-[#2f2618] border border-[#e5a93c]/60 rounded transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+              title="Download standalone index.html ready to upload to itch.io"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{exportingHtml ? 'Saving...' : 'Export HTML'}</span>
+            </button>
+          )}
 
           {!hud.inCamp && (
             <button
@@ -2387,6 +2826,56 @@ export default function App() {
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
           <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
+
+          {/* Frostwarden Citadel Live 3-Design Visual Switcher */}
+          {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+            <div className="pointer-events-auto absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-[#070b16]/88 backdrop-blur-sm border border-[#38bdf8]/45 px-2.5 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.55)]">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
+                Citadel Design
+              </span>
+              {(
+                [
+                  { id: 'moonlit_gothic', label: 'I · Moonlit' },
+                  { id: 'crimson_eclipse', label: 'II · Eclipse' },
+                  { id: 'astral_cathedral', label: 'III · Astral' },
+                ] as const
+              ).map((opt) => {
+                const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={(e) => {
+                      handleSetFrostStyle(opt.id);
+                      (e.currentTarget as HTMLButtonElement).blur();
+                    }}
+                    className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+                      active
+                        ? opt.id === 'crimson_eclipse'
+                          ? 'bg-[#4c0d1f] border-[#f43f5e] text-[#ffe4e6] font-bold shadow-[0_0_10px_rgba(244,63,94,0.35)]'
+                          : opt.id === 'astral_cathedral'
+                            ? 'bg-[#3b2d14] border-[#fbbf24] text-[#fef3c7] font-bold shadow-[0_0_10px_rgba(251,191,36,0.35)]'
+                            : 'bg-[#10294a] border-[#38bdf8] text-[#e0f2fe] font-bold shadow-[0_0_10px_rgba(56,189,248,0.35)]'
+                        : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white hover:border-[#475569]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={(e) => {
+                  handleCycleFrostStyle();
+                  (e.currentTarget as HTMLButtonElement).blur();
+                }}
+                title="Cycle Frostwarden Citadel Visual Design"
+                className="ml-0.5 px-2 py-0.5 text-[11px] font-mono border border-[#475569] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d] hover:text-white transition-colors cursor-pointer"
+              >
+                Switch ↻
+              </button>
+            </div>
+          )}
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
           {hud.bossActive && hud.activeBosses.length > 0 && (

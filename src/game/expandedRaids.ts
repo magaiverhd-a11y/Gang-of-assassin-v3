@@ -317,26 +317,26 @@ const UNDERWATER_THEME_B: StageTheme = {
 };
 
 const FROST_THEME_A: StageTheme = {
-  skyTop: '#061529',
-  skyBottom: '#1d4ed8',
+  skyTop: '#040b1c',
+  skyBottom: '#162d5e',
   moonColor: '#e0f2fe',
-  parallaxColor: '#0f294a',
-  archColor: 'rgba(125, 211, 252, 0.38)',
-  windowColor: 'rgba(52, 211, 153, 0.42)',
-  stoneFill: '#1e3552',
-  stoneTop: '#7dd3fc',
+  parallaxColor: '#0a1c38',
+  archColor: 'rgba(125, 211, 252, 0.4)',
+  windowColor: 'rgba(52, 211, 153, 0.45)',
+  stoneFill: '#172d4d',
+  stoneTop: '#bae6fd',
   bossFloorTop: '#38bdf8',
 };
 
 const FROST_THEME_B: StageTheme = {
-  skyTop: '#071a2b',
-  skyBottom: '#0f766e',
+  skyTop: '#060c20',
+  skyBottom: '#1a244f',
   moonColor: '#f0f9ff',
-  parallaxColor: '#123045',
-  archColor: 'rgba(56, 189, 248, 0.4)',
-  windowColor: 'rgba(167, 243, 208, 0.45)',
-  stoneFill: '#223b54',
-  stoneTop: '#bae6fd',
+  parallaxColor: '#0e1d3b',
+  archColor: 'rgba(167, 139, 250, 0.4)',
+  windowColor: 'rgba(125, 211, 252, 0.45)',
+  stoneFill: '#1c3352',
+  stoneTop: '#7dd3fc',
   bossFloorTop: '#34d399',
 };
 
@@ -365,119 +365,549 @@ const BARBARIC_THEME_B: StageTheme = {
 };
 
 // ============================================================================
-// 10. NEON SPIRE 2099 (Cyberpunk Night City)
+// 10. NEO-TOKYO 2099 (Vertical Building-Climbing Cyberpunk Campaign · 5 Bosses)
 // ============================================================================
-export const CYBERPUNK_RAID_ROOMS: StageDef[] = [
-  makeExpandedRoom({
-    raidId: 'cyberpunk_city',
-    env: 'cyberpunk',
-    prefix: 'cy',
+const NEO_TOKYO_THEMES: Record<1 | 2 | 3 | 4 | 5, StageTheme> = {
+  1: {
+    skyTop: '#050816',
+    skyBottom: '#141e42',
+    moonColor: '#38bdf8',
+    parallaxColor: '#0b1026',
+    archColor: 'rgba(236, 72, 153, 0.34)',
+    windowColor: 'rgba(34, 211, 238, 0.42)',
+    stoneFill: '#11182c',
+    stoneTop: '#ec4899',
+    bossFloorTop: '#22d3ee',
+  },
+  2: {
+    skyTop: '#08051a',
+    skyBottom: '#231048',
+    moonColor: '#f472b6',
+    parallaxColor: '#100c29',
+    archColor: 'rgba(34, 211, 238, 0.34)',
+    windowColor: 'rgba(236, 72, 153, 0.44)',
+    stoneFill: '#151630',
+    stoneTop: '#22d3ee',
+    bossFloorTop: '#f43f5e',
+  },
+  3: {
+    skyTop: '#040a1a',
+    skyBottom: '#0d264d',
+    moonColor: '#67e8f9',
+    parallaxColor: '#0a142d',
+    archColor: 'rgba(236, 72, 153, 0.36)',
+    windowColor: 'rgba(56, 189, 248, 0.46)',
+    stoneFill: '#101b33',
+    stoneTop: '#38bdf8',
+    bossFloorTop: '#ec4899',
+  },
+  4: {
+    skyTop: '#040812',
+    skyBottom: '#0c2036',
+    moonColor: '#22d3ee',
+    parallaxColor: '#081222',
+    archColor: 'rgba(34, 211, 238, 0.38)',
+    windowColor: 'rgba(250, 204, 21, 0.38)',
+    stoneFill: '#0e172a',
+    stoneTop: '#06b6d4',
+    bossFloorTop: '#facc15',
+  },
+  5: {
+    skyTop: '#070414',
+    skyBottom: '#260b2e',
+    moonColor: '#f43f5e',
+    parallaxColor: '#120821',
+    archColor: 'rgba(250, 204, 21, 0.38)',
+    windowColor: 'rgba(244, 63, 94, 0.44)',
+    stoneFill: '#0c1022',
+    stoneTop: '#facc15',
+    bossFloorTop: '#f43f5e',
+  },
+};
+
+function buildNeoTokyoStage1(): StageDef {
+  // Stage 1/5: Sector 7 Neon Slums & 5-Story Tenement Climb -> High Neon Billboard Parkour vs Lower Street Market -> CorpSec Precinct
+  const W = 5560;
+  const F = 1280;
+  const H = 1520;
+  const bossX = 4360;
+  const platforms: Platform[] = [
+    { id: 'cy1-wl', x: -40, y: 0, w: 40, h: H, style: 'pillar' },
+    { id: 'cy1-wr', x: W, y: 0, w: 40, h: H, style: 'pillar' },
+    // Street-level rain-slicked asphalt with alley chasm
+    { id: 'cy1-f1', x: 0, y: F, w: 1520, h: 240, style: 'stone' },
+    { id: 'cy1-f2', x: 1700, y: F, w: 2540, h: 240, style: 'stone' },
+    // Tenement Building A: 5-story zig-zag exterior fire-escape + Mag-Lift shaft!
+    { id: 'cy1-fe1', x: 300, y: F - 125, w: 230, h: 18, oneWay: true, style: 'timber' },
+    { id: 'cy1-fe2', x: 610, y: F - 250, w: 230, h: 18, oneWay: true, style: 'timber' },
+    { id: 'cy1-fe3', x: 320, y: F - 375, w: 240, h: 18, oneWay: true, style: 'timber' },
+    { id: 'cy1-ac0', x: 360, y: F - 435, w: 96, h: 60, style: 'cyber_ac_unit' },
+    { id: 'cy1-fe4', x: 650, y: F - 500, w: 260, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy1-lift1', x: 100, y: F - 24, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    // Tenement A Roof Terrace with spinning HVAC units & power cell
+    { id: 'cy1-roof1', x: 960, y: F - 610, w: 460, h: 22, oneWay: true, style: 'bridge' },
+    { id: 'cy1-ac1', x: 1020, y: F - 670, w: 110, h: 60, style: 'cyber_ac_unit' },
+    // HIGH ROUTE: Glowing Neon Billboard Parkour suspended over Sector 7 alley!
+    { id: 'cy1-bb1', x: 1500, y: F - 580, w: 230, h: 26, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy1-bb2', x: 1820, y: F - 665, w: 240, h: 26, oneWay: true, style: 'cyber_billboard', crumbling: true },
+    { id: 'cy1-bb3', x: 2150, y: F - 595, w: 250, h: 26, oneWay: true, style: 'cyber_billboard' },
+    // LOW ROUTE: Street-level alley bridge & cyber-market loading belt
+    { id: 'cy1-alley-br', x: 1500, y: F - 125, w: 220, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy1-conv1', x: 1840, y: F - 140, w: 340, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    // Tenement Building B: Solid multi-story cyber apartment tower with rooftop AC bank & Mag-Lift!
+    { id: 'cy1-bldg2', x: 2460, y: F - 250, w: 460, h: 250, style: 'stone' },
+    { id: 'cy1-ac2', x: 2520, y: F - 315, w: 116, h: 65, style: 'cyber_ac_unit' },
+    { id: 'cy1-lift2', x: 2770, y: F - 274, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy1-roof2', x: 2500, y: F - 555, w: 500, h: 22, oneWay: true, style: 'rafter' },
+    // Descending neon billboards & scaffolding into the CorpSec Precinct
+    { id: 'cy1-bb4', x: 3100, y: F - 445, w: 240, h: 26, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy1-cat1', x: 3430, y: F - 320, w: 280, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy1-conv2', x: 3790, y: F - 190, w: 320, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    // CorpSec Precinct Courtyard Boss Arena (twin Mag-Lift pads + dual sniper catwalks!)
+    { id: 'cy1-boss-floor', x: 4220, y: F, w: W - 4220, h: 240, style: 'boss_floor' },
+    { id: 'cy1-boss-liftL', x: bossX + 90, y: F - 24, w: 108, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy1-boss-liftR', x: W - 260, y: F - 24, w: 108, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy1-boss-p1', x: bossX + 240, y: F - 195, w: 230, h: 24, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy1-boss-p2', x: bossX + 700, y: F - 195, w: 230, h: 24, oneWay: true, style: 'cyber_billboard' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'corp_enforcer', x: 520, y: F, facing: -1, patrolRadius: 130 },
+    { type: 'drone_swarm', x: 760, y: F - 340, facing: -1, patrolRadius: 150 },
+    { type: 'spider_bot', x: 1180, y: F - 610, facing: -1, patrolRadius: 150 },
+    { type: 'cyber_turret', x: 1620, y: F - 580, facing: -1, patrolRadius: 0 },
+    { type: 'holo_sniper', x: 1960, y: F - 750, facing: -1, patrolRadius: 170 },
+    { type: 'riot_mech', x: 2060, y: F, facing: -1, patrolRadius: 150 },
+    { type: 'net_runner', x: 2260, y: F - 595, facing: -1, patrolRadius: 110 },
+    { type: 'cyber_ronin', x: 2680, y: F - 250, facing: -1, patrolRadius: 140 },
+    { type: 'corp_enforcer', x: 2740, y: F - 555, facing: -1, patrolRadius: 150 },
+    { type: 'plasma_heavy', x: 3280, y: F, facing: -1, patrolRadius: 130 },
+    { type: 'drone_swarm', x: 3560, y: F - 440, facing: -1, patrolRadius: 160 },
+    { type: 'cyber_turret', x: 3960, y: F - 190, facing: -1, patrolRadius: 0 },
+    { type: 'boss_cyber_enforcer', x: 5060, y: F, facing: -1, patrolRadius: 380, customHp: 24, isBigBoss: false },
+  ];
+
+  const stage: StageDef = {
     index: 0,
     roomNumber: 1,
-    name: 'Room 1/4 · Rain-Slicked Sector 7 Alley',
-    bossName: 'Chrome Enforcer V-04',
-    nextLabel: 'Ascend to Holo-Highway',
-    theme: CYBERPUNK_THEME_A,
-    layoutKind: 'high_spire',
-    brazierLabel: 'Neon Power Cell (+2 MP)',
-    chestLabel: 'Black-Market Cyber Cache (+Potion & Shards)',
-    altarLabel: 'Holo-Relay Terminal (Choose 1 of 3)',
-    fountainLabel: 'Nano-Med Station (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Sub-Grid Smuggler Locker (+Potion & Shards)',
-    spawns: [
-      { type: 'cyber_ronin', x: 760, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'holo_sniper', x: 1120, y: 420, facing: -1, patrolRadius: 170 },
-      { type: 'riot_mech', x: 1720, y: FLOOR, facing: -1, patrolRadius: 110 },
-      { type: 'holo_sniper', x: 2140, y: 500, facing: -1, patrolRadius: 150 },
-      { type: 'cyber_ronin', x: 2660, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'boss_goblin_sapper', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Chrome Enforcer V-04', customHp: 15, isBigBoss: false },
-    ],
-  }),
-  makeExpandedRoom({
     raidId: 'cyberpunk_city',
-    env: 'cyberpunk',
-    prefix: 'cy',
+    environment: 'cyberpunk',
+    corruptionStage: 1,
+    name: 'Stage 1/5 · Sector 7 Slums & Tenement Climb',
+    bossName: 'Chief Enforcer Kuroda · CorpSec Captain',
+    isBigBossRoom: false,
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    bossZoneStartX: bossX,
+    exitDoorX: W - 125,
+    theme: NEO_TOKYO_THEMES[1],
+    platforms,
+    torches: [
+      { x: 240, y: F - 105, phase: 0.2 },
+      { x: 1160, y: F - 710, phase: 1.4 },
+      { x: 2720, y: F - 655, phase: 2.6 },
+      { x: 3580, y: F - 105, phase: 3.7 },
+      { x: 4620, y: F - 115, phase: 0.9 },
+      { x: 5220, y: F - 115, phase: 2.1 },
+    ],
+    interactables: [
+      { id: 'cy1-mp1', kind: 'brazier', x: 1240, y: F - 610, label: 'Neon Power Cell (+2 MP)', used: false },
+      { id: 'cy1-chest1', kind: 'chest', x: 2720, y: F - 555, label: 'Rooftop Syndicate Cache (+Potion & Shards)', used: false },
+      { id: 'cy1-altar', kind: 'upgrade_altar', x: 3640, y: F, label: 'Holo-Relay Terminal (Choose 1 of 3)', used: false },
+      { id: 'cy1-fountain', kind: 'fountain', x: 4265, y: F, label: 'Nano-Med Station (+2 HP / +2 MP)', used: false },
+      { id: 'cy1-door', kind: 'exit_door', x: W - 125, y: F, label: 'Ascend to Skyscraper Rooftops', used: false, locked: true },
+    ],
+    hidingSpots: [
+      { id: 'cy1-h1', x: 460, y: F, w: 66, h: 96, kind: 'alcove' },
+      { id: 'cy1-h2', x: 2980, y: F, w: 66, h: 96, kind: 'curtain' },
+    ],
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 0, m, f),
+  };
+
+  return withUndergroundPassage(stage, {
+    idPrefix: 'cy1',
+    startX: 2980,
+    endX: 4040,
+    grateInX: 3040,
+    grateOutX: 3920,
+    chestLabel: 'Sub-Grid Smuggler Locker (+Potion & Shards)',
+  });
+}
+
+function buildNeoTokyoStage2(): StageDef {
+  // Stage 2/5: 5-Tower Skyscraper Rooftop Run & Maglev Express Highway -> Kuro-Corp Skyport Helipad
+  const W = 5740;
+  const F = 1280;
+  const H = 1520;
+  const bossX = 4520;
+  const platforms: Platform[] = [
+    { id: 'cy2-wl', x: -40, y: 0, w: 40, h: H, style: 'pillar' },
+    { id: 'cy2-wr', x: W, y: 0, w: 40, h: H, style: 'pillar' },
+    // Skyscraper 1 (Launch Building) + HVAC Deck + Mag-Lift
+    { id: 'cy2-t1', x: 0, y: F, w: 720, h: 240, style: 'stone' },
+    { id: 'cy2-t1-up', x: 380, y: F - 160, w: 340, h: 160, style: 'stone' },
+    { id: 'cy2-ac1', x: 440, y: F - 220, w: 106, h: 60, style: 'cyber_ac_unit' },
+    { id: 'cy2-lift1', x: 580, y: F - 184, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    // High-Speed Maglev Boost Skybridge across Tower 1 -> Tower 2!
+    { id: 'cy2-mag1', x: 780, y: F - 300, w: 360, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    { id: 'cy2-low1', x: 800, y: F - 30, w: 320, h: 18, oneWay: true, style: 'timber' },
+    // Skyscraper 2 (Corporate Communications Spire) with dual AC units & antenna penthouse
+    { id: 'cy2-t2', x: 1190, y: F - 260, w: 580, h: 500, style: 'stone' },
+    { id: 'cy2-ac2', x: 1240, y: F - 325, w: 112, h: 65, style: 'cyber_ac_unit' },
+    { id: 'cy2-t2-deck', x: 1320, y: F - 440, w: 340, h: 20, oneWay: true, style: 'rafter' },
+    // Neon Billboard Sky-Crossing over Abyssal Highway!
+    { id: 'cy2-bb1', x: 1860, y: F - 360, w: 230, h: 26, oneWay: true, style: 'cyber_billboard', crumbling: true },
+    { id: 'cy2-bb2', x: 2170, y: F - 475, w: 240, h: 26, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy2-low2', x: 1880, y: F - 60, w: 520, h: 18, oneWay: true, style: 'bridge' },
+    // Skyscraper 3 (Tallest Mid-City Monolith — F - 380!)
+    { id: 'cy2-t3', x: 2490, y: F - 380, w: 620, h: 620, style: 'stone' },
+    { id: 'cy2-ac3', x: 2560, y: F - 445, w: 120, h: 65, style: 'cyber_ac_unit' },
+    { id: 'cy2-t3-top', x: 2640, y: F - 565, w: 360, h: 22, oneWay: true, style: 'cyber_billboard' },
+    // Maglev Express Twin-Deck Viaduct (Upper Boost Track + Lower Crumbling Glass Catwalk)
+    { id: 'cy2-mag2', x: 3190, y: F - 420, w: 380, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    { id: 'cy2-sb2', x: 3220, y: F - 190, w: 320, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+    // Skyscraper 4 (Radar Relay Roof) descending to Skyport Helipad
+    { id: 'cy2-t4', x: 3650, y: F - 260, w: 460, h: 500, style: 'stone' },
+    { id: 'cy2-ac4', x: 3920, y: F - 320, w: 108, h: 60, style: 'cyber_ac_unit' },
+    { id: 'cy2-desc1', x: 4180, y: F - 135, w: 200, h: 18, oneWay: true, style: 'bridge' },
+    // Kuro-Corp Skyport Helipad Boss Arena (Mag-Lift flanking pads + radar towers!)
+    { id: 'cy2-boss-floor', x: 4400, y: F, w: W - 4400, h: 240, style: 'boss_floor' },
+    { id: 'cy2-boss-liftL', x: bossX + 80, y: F - 24, w: 110, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy2-boss-liftR', x: W - 260, y: F - 24, w: 110, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy2-boss-p1', x: bossX + 220, y: F - 205, w: 230, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy2-boss-p2', x: bossX + 520, y: F - 335, w: 240, h: 24, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy2-boss-p3', x: bossX + 820, y: F - 205, w: 230, h: 18, oneWay: true, style: 'bridge' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'spider_bot', x: 540, y: F - 160, facing: -1, patrolRadius: 110 },
+    { type: 'drone_swarm', x: 960, y: F - 430, facing: -1, patrolRadius: 160 },
+    { type: 'corp_enforcer', x: 1450, y: F - 260, facing: -1, patrolRadius: 150 },
+    { type: 'cyber_turret', x: 1640, y: F - 260, facing: -1, patrolRadius: 0 },
+    { type: 'cyber_ronin', x: 1490, y: F - 440, facing: -1, patrolRadius: 120 },
+    { type: 'holo_sniper', x: 2040, y: F - 560, facing: -1, patrolRadius: 170 },
+    { type: 'net_runner', x: 2290, y: F - 475, facing: -1, patrolRadius: 95 },
+    { type: 'plasma_heavy', x: 2760, y: F - 380, facing: -1, patrolRadius: 140 },
+    { type: 'spider_bot', x: 2940, y: F - 380, facing: -1, patrolRadius: 130 },
+    { type: 'drone_swarm', x: 3380, y: F - 550, facing: -1, patrolRadius: 170 },
+    { type: 'riot_mech', x: 3820, y: F - 260, facing: -1, patrolRadius: 120 },
+    { type: 'cyber_turret', x: 4040, y: F - 260, facing: -1, patrolRadius: 0 },
+    { type: 'holo_sniper', x: 4220, y: F - 340, facing: -1, patrolRadius: 150 },
+    { type: 'boss_cyber_mech', x: 5260, y: F, facing: -1, patrolRadius: 380, customHp: 30, isBigBoss: false },
+  ];
+
+  return {
     index: 1,
     roomNumber: 2,
-    name: 'Room 2/4 · Magenta Holo-Highway',
-    bossName: 'Pulse-Drone Matriarch',
-    nextLabel: 'Enter Chrome Server Core',
-    theme: CYBERPUNK_THEME_B,
-    layoutKind: 'split_decks',
-    brazierLabel: 'Neon Power Cell (+2 MP)',
-    chestLabel: 'Syndicate Drop-Pod (+Potion & Shards)',
-    altarLabel: 'Neural Upgrade Deck (Choose 1 of 3)',
-    fountainLabel: 'Nano-Med Station (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Maintenance Conduit Stash (+Potion & Shards)',
-    spawns: [
-      { type: 'holo_sniper', x: 740, y: 540, facing: -1, patrolRadius: 170 },
-      { type: 'cyber_ronin', x: 1080, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'riot_mech', x: 1690, y: 615, facing: -1, patrolRadius: 110 },
-      { type: 'holo_sniper', x: 2220, y: 460, facing: -1, patrolRadius: 180 },
-      { type: 'cyber_ronin', x: 2780, y: FLOOR, facing: -1, patrolRadius: 180 },
-      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Pulse-Drone Matriarch', customHp: 18, isBigBoss: false },
-    ],
-  }),
-  makeExpandedRoom({
     raidId: 'cyberpunk_city',
-    env: 'cyberpunk',
-    prefix: 'cy',
+    environment: 'cyberpunk',
+    corruptionStage: 2,
+    name: 'Stage 2/5 · Skyscraper Rooftop Run & Maglev',
+    bossName: 'Aegis-X9 · Rooftop Siege-Mech',
+    isBigBossRoom: false,
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    bossZoneStartX: bossX,
+    exitDoorX: W - 125,
+    theme: NEO_TOKYO_THEMES[2],
+    platforms,
+    torches: [
+      { x: 220, y: F - 105, phase: 0.4 },
+      { x: 1480, y: F - 540, phase: 1.6 },
+      { x: 2820, y: F - 665, phase: 2.9 },
+      { x: 3860, y: F - 360, phase: 3.4 },
+      { x: 4780, y: F - 115, phase: 0.8 },
+      { x: 5380, y: F - 115, phase: 2.2 },
+    ],
+    interactables: [
+      { id: 'cy2-mp1', kind: 'brazier', x: 1520, y: F - 440, label: 'Neon Power Cell (+2 MP)', used: false },
+      { id: 'cy2-chest1', kind: 'chest', x: 2820, y: F - 565, label: 'Maglev Courier Drop-Pod (+Potion & Shards)', used: false },
+      { id: 'cy2-altar', kind: 'upgrade_altar', x: 3780, y: F - 260, label: 'Neural Upgrade Deck (Choose 1 of 3)', used: false },
+      { id: 'cy2-fountain', kind: 'fountain', x: 4450, y: F, label: 'Nano-Med Station (+2 HP / +2 MP)', used: false },
+      { id: 'cy2-door', kind: 'exit_door', x: W - 125, y: F, label: 'Scale Kuro-Corp Megatower', used: false, locked: true },
+    ],
+    hidingSpots: [
+      { id: 'cy2-h1', x: 1360, y: F - 260, w: 66, h: 96, kind: 'alcove' },
+      { id: 'cy2-h2', x: 2680, y: F - 380, w: 66, h: 96, kind: 'curtain' },
+    ],
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 0, m, f),
+  };
+}
+
+function buildNeoTokyoStage3(): StageDef {
+  // Stage 3/5: Kuro-Corp Megatower Vertical Ascent (True 860px Dual-Spire Skyscraper Climb!) -> Holo-Relay Sky-Deck
+  const W = 5480;
+  const F = 1420;
+  const H = 1660;
+  const bossX = 4300;
+  const platforms: Platform[] = [
+    { id: 'cy3-wl', x: -40, y: 0, w: 40, h: H, style: 'pillar' },
+    { id: 'cy3-wr', x: W, y: 0, w: 40, h: H, style: 'pillar' },
+    // Megatower Ground Plaza & Sub-Atrium
+    { id: 'cy3-base1', x: 0, y: F, w: 1480, h: 240, style: 'stone' },
+    { id: 'cy3-base2', x: 1620, y: F, w: 2560, h: 240, style: 'stone' },
+    // WEST GLASS SPIRE: True 860px vertical exterior climb using Mag-Lifts, Fire-Escapes & Neon Billboards!
+    { id: 'cy3-lift1', x: 240, y: F - 24, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy3-c1', x: 380, y: F - 165, w: 260, h: 18, oneWay: true, style: 'timber' },
+    { id: 'cy3-c2', x: 720, y: F - 300, w: 280, h: 24, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy3-c3', x: 340, y: F - 435, w: 300, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy3-lift2', x: 420, y: F - 459, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy3-c4', x: 720, y: F - 595, w: 320, h: 24, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy3-c5', x: 380, y: F - 730, w: 290, h: 18, oneWay: true, style: 'rafter' },
+    { id: 'cy3-summit', x: 760, y: F - 860, w: 540, h: 22, oneWay: true, style: 'bridge' },
+    { id: 'cy3-ac-top', x: 820, y: F - 920, w: 112, h: 60, style: 'cyber_ac_unit' },
+    // ULTRA-HIGH SKY-CRANE & SUSPENDED BILLBOARD HIGHWAY (800px above street!)
+    { id: 'cy3-crane1', x: 1410, y: F - 800, w: 360, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    { id: 'cy3-crane2', x: 1870, y: F - 715, w: 260, h: 26, oneWay: true, style: 'cyber_billboard', crumbling: true },
+    { id: 'cy3-crane3', x: 2220, y: F - 775, w: 340, h: 22, oneWay: true, style: 'rafter' },
+    // MID-TOWER CORPORATE OFFICE SKY-FLOOR (Alternative Mid-Elevation Route!)
+    { id: 'cy3-mid-lift', x: 1740, y: F - 24, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy3-mid1', x: 1890, y: F - 280, w: 420, h: 20, oneWay: true, style: 'bridge' },
+    { id: 'cy3-mid-conv', x: 2390, y: F - 365, w: 380, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    // EAST SPIRE RELAY TOWER (Convergence Point + High/Low Descent!)
+    { id: 'cy3-east-high', x: 2660, y: F - 640, w: 460, h: 22, oneWay: true, style: 'bridge' },
+    { id: 'cy3-east-ac', x: 2940, y: F - 700, w: 116, h: 60, style: 'cyber_ac_unit' },
+    { id: 'cy3-east-mid', x: 2860, y: F - 390, w: 440, h: 22, oneWay: true, style: 'bridge' },
+    { id: 'cy3-desc1', x: 3390, y: F - 510, w: 250, h: 26, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy3-desc2', x: 3720, y: F - 310, w: 260, h: 18, oneWay: true, style: 'timber' },
+    { id: 'cy3-desc3', x: 3960, y: F - 145, w: 220, h: 18, oneWay: true, style: 'bridge' },
+    // Holo-Relay Sky-Deck Boss Arena (3-tier aerial platforms + twin Mag-Lifts for flying Viper-09!)
+    { id: 'cy3-boss-floor', x: 4200, y: F, w: W - 4200, h: 240, style: 'boss_floor' },
+    { id: 'cy3-boss-liftL', x: bossX + 80, y: F - 24, w: 110, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy3-boss-liftR', x: W - 260, y: F - 24, w: 110, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy3-boss-p1', x: bossX + 210, y: F - 185, w: 220, h: 24, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy3-boss-p2', x: bossX + 510, y: F - 340, w: 260, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'cy3-boss-p3', x: bossX + 820, y: F - 185, w: 220, h: 24, oneWay: true, style: 'cyber_billboard' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'corp_enforcer', x: 820, y: F - 300, facing: -1, patrolRadius: 100 },
+    { type: 'spider_bot', x: 480, y: F - 435, facing: 1, patrolRadius: 110 },
+    { type: 'drone_swarm', x: 900, y: F - 680, facing: -1, patrolRadius: 160 },
+    { type: 'cyber_ronin', x: 1080, y: F - 860, facing: -1, patrolRadius: 150 },
+    { type: 'cyber_turret', x: 1640, y: F - 800, facing: -1, patrolRadius: 0 },
+    { type: 'net_runner', x: 2380, y: F - 775, facing: -1, patrolRadius: 120 },
+    { type: 'riot_mech', x: 2100, y: F - 280, facing: -1, patrolRadius: 140 },
+    { type: 'plasma_heavy', x: 2560, y: F, facing: -1, patrolRadius: 160 },
+    { type: 'holo_sniper', x: 2880, y: F - 740, facing: -1, patrolRadius: 170 },
+    { type: 'cyber_ronin', x: 3060, y: F - 390, facing: -1, patrolRadius: 150 },
+    { type: 'drone_swarm', x: 3540, y: F - 620, facing: -1, patrolRadius: 160 },
+    { type: 'cyber_turret', x: 3840, y: F - 310, facing: -1, patrolRadius: 0 },
+    { type: 'spider_bot', x: 3440, y: F, facing: -1, patrolRadius: 160 },
+    { type: 'boss_cyber_hacker', x: 5000, y: F - 205, facing: -1, patrolRadius: 380, customHp: 32, isBigBoss: false },
+  ];
+
+  return {
     index: 2,
     roomNumber: 3,
-    name: 'Room 3/4 · Overclock Server Core',
-    bossName: 'Mecha-Sentinel K-12',
-    nextLabel: 'Ascend to Penthouse Skybridge',
-    theme: CYBERPUNK_THEME_A,
-    layoutKind: 'stepped_keep',
-    brazierLabel: 'Neon Power Cell (+2 MP)',
-    chestLabel: 'Encrypted Vault Pod (+Potion & Shards)',
-    altarLabel: 'Mainframe Shrine (Choose 1 of 3)',
-    fountainLabel: 'Nano-Med Station (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Cooling-Duct Stash (+Potion & Shards)',
-    spawns: [
-      { type: 'riot_mech', x: 840, y: 605, facing: -1, patrolRadius: 110 },
-      { type: 'cyber_ronin', x: 1420, y: FLOOR, facing: -1, patrolRadius: 180 },
-      { type: 'holo_sniper', x: 1960, y: 480, facing: -1, patrolRadius: 190 },
-      { type: 'cyber_ronin', x: 2620, y: 640, facing: -1, patrolRadius: 130 },
-      { type: 'riot_mech', x: 2940, y: FLOOR, facing: -1, patrolRadius: 120 },
-      { type: 'boss_colossus', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Mecha-Sentinel K-12', customHp: 22, isBigBoss: false },
-    ],
-  }),
-  makeExpandedRoom({
     raidId: 'cyberpunk_city',
-    env: 'cyberpunk',
-    prefix: 'cy',
+    environment: 'cyberpunk',
+    corruptionStage: 3,
+    name: 'Stage 3/5 · Kuro-Corp Megatower Vertical Ascent',
+    bossName: 'Viper-09 · Syndicate Net-Assassin',
+    isBigBossRoom: false,
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    bossZoneStartX: bossX,
+    exitDoorX: W - 125,
+    theme: NEO_TOKYO_THEMES[3],
+    platforms,
+    torches: [
+      { x: 220, y: F - 105, phase: 0.3 },
+      { x: 1060, y: F - 960, phase: 1.5 },
+      { x: 2380, y: F - 875, phase: 2.2 },
+      { x: 3060, y: F - 490, phase: 2.9 },
+      { x: 4580, y: F - 115, phase: 1.0 },
+      { x: 5160, y: F - 115, phase: 2.4 },
+    ],
+    interactables: [
+      { id: 'cy3-chest1', kind: 'chest', x: 1180, y: F - 860, label: 'Sky-Crane Summit Executive Cache (+Potion & Shards)', used: false },
+      { id: 'cy3-mp1', kind: 'brazier', x: 2820, y: F - 640, label: 'Neon Power Cell (+2 MP)', used: false },
+      { id: 'cy3-altar', kind: 'upgrade_altar', x: 3040, y: F - 390, label: 'Mainframe Relay Shrine (Choose 1 of 3)', used: false },
+      { id: 'cy3-fountain', kind: 'fountain', x: 4240, y: F, label: 'Nano-Med Station (+2 HP / +2 MP)', used: false },
+      { id: 'cy3-door', kind: 'exit_door', x: W - 125, y: F, label: 'Breach Robotics Foundry', used: false, locked: true },
+    ],
+    hidingSpots: [
+      { id: 'cy3-h1', x: 1840, y: F, w: 66, h: 96, kind: 'alcove' },
+      { id: 'cy3-h2', x: 3180, y: F, w: 66, h: 96, kind: 'curtain' },
+    ],
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 1, m, f),
+  };
+}
+
+function buildNeoTokyoStage4(): StageDef {
+  // Stage 4/5: Kuro-Corp Robotics Foundry & Server Vault (Opposing Conveyor Assembly Lines, Cargo Mag-Lifts & Sub-Grid Conduit!)
+  const W = 5760;
+  const F = 1280;
+  const H = 1520;
+  const bossX = 4540;
+  const platforms: Platform[] = [
+    { id: 'cy4-wl', x: -40, y: 0, w: 40, h: H, style: 'pillar' },
+    { id: 'cy4-wr', x: W, y: 0, w: 40, h: H, style: 'pillar' },
+    // Clean-room robotics foundry deck with recessed assembly pit
+    { id: 'cy4-f1', x: 0, y: F, w: 1620, h: 240, style: 'stone' },
+    { id: 'cy4-f2', x: 1780, y: F, w: 2660, h: 240, style: 'stone' },
+    // Section 1: Opposing Robot Assembly Conveyor Belts + Cargo Mag-Lift
+    { id: 'cy4-conv1', x: 320, y: F - 145, w: 380, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    { id: 'cy4-conv2', x: 780, y: F - 285, w: 400, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: -1 },
+    { id: 'cy4-g3', x: 1250, y: F - 430, w: 380, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'cy4-lift1', x: 1120, y: F - 24, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy4-gap-br', x: 1600, y: F - 115, w: 200, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+    // Section 2: Server Vault Mainframe Pillars + Triple-Tier Gantries
+    { id: 'cy4-srv1', x: 1960, y: F - 220, w: 130, h: 220, style: 'pillar' },
+    { id: 'cy4-ac1', x: 1970, y: F - 280, w: 110, h: 60, style: 'cyber_ac_unit' },
+    { id: 'cy4-g4', x: 2150, y: F - 220, w: 400, h: 20, oneWay: true, style: 'bridge' },
+    { id: 'cy4-conv3', x: 2220, y: F - 410, w: 420, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: 1 },
+    { id: 'cy4-srv2', x: 2740, y: F - 260, w: 130, h: 260, style: 'pillar' },
+    // Section 3: High-Voltage Mech Testing Bay (Opposing Conveyor + Overhead Coolant Deck)
+    { id: 'cy4-lift2', x: 2920, y: F - 24, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy4-conv4', x: 3060, y: F - 240, w: 440, h: 20, oneWay: true, style: 'cyber_conveyor', conveyorDir: -1 },
+    { id: 'cy4-g6', x: 3140, y: F - 455, w: 460, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'cy4-ac2', x: 3440, y: F - 515, w: 116, h: 60, style: 'cyber_ac_unit' },
+    { id: 'cy4-g7', x: 3680, y: F - 320, w: 340, h: 20, oneWay: true, style: 'bridge' },
+    { id: 'cy4-g8', x: 4060, y: F - 165, w: 280, h: 18, oneWay: true, style: 'timber' },
+    // Foundry Control Core Boss Arena (Twin Mag-Lifts + Triple Hover-Combat Gantries!)
+    { id: 'cy4-boss-floor', x: 4420, y: F, w: W - 4420, h: 240, style: 'boss_floor' },
+    { id: 'cy4-boss-liftL', x: bossX + 80, y: F - 24, w: 110, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy4-boss-liftR', x: W - 260, y: F - 24, w: 110, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy4-boss-p1', x: bossX + 210, y: F - 180, w: 230, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy4-boss-p2', x: bossX + 520, y: F - 335, w: 260, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'cy4-boss-p3', x: bossX + 830, y: F - 180, w: 230, h: 18, oneWay: true, style: 'bridge' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'riot_mech', x: 560, y: F, facing: -1, patrolRadius: 130 },
+    { type: 'cyber_turret', x: 1090, y: F - 285, facing: -1, patrolRadius: 0 },
+    { type: 'spider_bot', x: 960, y: F - 285, facing: -1, patrolRadius: 140 },
+    { type: 'net_runner', x: 1420, y: F - 430, facing: -1, patrolRadius: 120 },
+    { type: 'drone_swarm', x: 1720, y: F - 360, facing: -1, patrolRadius: 170 },
+    { type: 'plasma_heavy', x: 2340, y: F - 220, facing: -1, patrolRadius: 140 },
+    { type: 'cyber_ronin', x: 2420, y: F - 410, facing: -1, patrolRadius: 150 },
+    { type: 'riot_mech', x: 2560, y: F, facing: -1, patrolRadius: 140 },
+    { type: 'cyber_turret', x: 3420, y: F - 240, facing: -1, patrolRadius: 0 },
+    { type: 'spider_bot', x: 3260, y: F - 240, facing: -1, patrolRadius: 150 },
+    { type: 'corp_enforcer', x: 3320, y: F - 455, facing: -1, patrolRadius: 140 },
+    { type: 'holo_sniper', x: 3820, y: F - 460, facing: -1, patrolRadius: 170 },
+    { type: 'plasma_heavy', x: 3920, y: F, facing: -1, patrolRadius: 150 },
+    { type: 'net_runner', x: 4180, y: F - 165, facing: -1, patrolRadius: 90 },
+    { type: 'boss_cyber_warden', x: 5260, y: F - 190, facing: -1, patrolRadius: 380, customHp: 36, isBigBoss: false },
+  ];
+
+  const stage: StageDef = {
     index: 3,
     roomNumber: 4,
-    name: 'Room 4/4 · Spire Penthouse Skybridge',
-    bossName: 'Cyber-Vanguard Executioner',
-    nextLabel: 'Enter Spire 2099 Crown',
-    theme: CYBERPUNK_THEME_B,
-    layoutKind: 'gauntlet_hall',
-    brazierLabel: 'Neon Power Cell (+2 MP)',
-    chestLabel: 'Executive Armory Case (+Potion & Shards)',
-    altarLabel: 'Overclock Terminal (Choose 1 of 3)',
-    fountainLabel: 'Nano-Med Station (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Cable-Tray Smuggler Box (+Potion & Shards)',
-    spawns: [
-      { type: 'cyber_ronin', x: 760, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'holo_sniper', x: 1220, y: 500, facing: -1, patrolRadius: 190 },
-      { type: 'riot_mech', x: 1700, y: FLOOR, facing: -1, patrolRadius: 120 },
-      { type: 'cyber_ronin', x: 2220, y: FLOOR, facing: -1, patrolRadius: 190 },
-      { type: 'holo_sniper', x: 2760, y: 490, facing: -1, patrolRadius: 180 },
-      { type: 'boss_executioner', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Cyber-Vanguard Executioner', customHp: 25, isBigBoss: false },
-    ],
-  }),
-  makeFinalBossRoom({
     raidId: 'cyberpunk_city',
-    env: 'cyberpunk',
-    prefix: 'cy',
-    name: 'Final Boss · Neon Spire 2099 Penthouse',
-    bossName: 'Synth-Shogun Zero · Chrome Overlord',
-    bossType: 'boss_alien_archon',
-    doorLabel: 'Claim Overclock Neural Chip & Return to Camp',
-    theme: CYBERPUNK_THEME_A,
-  }),
+    environment: 'cyberpunk',
+    corruptionStage: 4,
+    name: 'Stage 4/5 · Kuro-Corp Robotics Foundry',
+    bossName: 'Director Vex · Foundry Overseer',
+    isBigBossRoom: false,
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    bossZoneStartX: bossX,
+    exitDoorX: W - 125,
+    theme: NEO_TOKYO_THEMES[4],
+    platforms,
+    torches: [
+      { x: 240, y: F - 105, phase: 0.2 },
+      { x: 1420, y: F - 530, phase: 1.4 },
+      { x: 2420, y: F - 510, phase: 2.5 },
+      { x: 3340, y: F - 555, phase: 3.6 },
+      { x: 4820, y: F - 115, phase: 0.9 },
+      { x: 5400, y: F - 115, phase: 2.3 },
+    ],
+    interactables: [
+      { id: 'cy4-mp1', kind: 'brazier', x: 1440, y: F - 430, label: 'Foundry Power Cell (+2 MP)', used: false },
+      { id: 'cy4-chest1', kind: 'chest', x: 3320, y: F - 455, label: 'Encrypted Vault Pod (+Potion & Shards)', used: false },
+      { id: 'cy4-altar', kind: 'upgrade_altar', x: 3680, y: F, label: 'Overclock Terminal (Choose 1 of 3)', used: false },
+      { id: 'cy4-fountain', kind: 'fountain', x: 4465, y: F, label: 'Nano-Med Station (+2 HP / +2 MP)', used: false },
+      { id: 'cy4-door', kind: 'exit_door', x: W - 125, y: F, label: 'Ride Express Lift to Sky-Penthouse', used: false, locked: true },
+    ],
+    hidingSpots: [
+      { id: 'cy4-h1', x: 960, y: F, w: 66, h: 96, kind: 'alcove' },
+      { id: 'cy4-h2', x: 3260, y: F, w: 66, h: 96, kind: 'curtain' },
+    ],
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 1, m, f),
+  };
+
+  return withUndergroundPassage(stage, {
+    idPrefix: 'cy4',
+    startX: 2980,
+    endX: 4140,
+    grateInX: 3040,
+    grateOutX: 4020,
+    chestLabel: 'Cooling-Duct Stash (+Potion & Shards)',
+  });
+}
+
+function buildNeoTokyoStage5(): StageDef {
+  // Stage 5/5: Final Boss · Spire 2099 Executive Sky-Penthouse Summit (3-Tier Storm-Lit Penthouse + Mag-Lift Flanking Pads!)
+  const W = 2640;
+  const F = 1120;
+  const H = 1360;
+  const bossX = 560;
+  const platforms: Platform[] = [
+    { id: 'cy5-wl', x: -40, y: 0, w: 40, h: H, style: 'pillar' },
+    { id: 'cy5-wr', x: W, y: 0, w: 40, h: H, style: 'pillar' },
+    { id: 'cy5-foyer', x: 0, y: F, w: 560, h: 240, style: 'stone' },
+    { id: 'cy5-boss-floor', x: 560, y: F, w: W - 560, h: 240, style: 'boss_floor' },
+    // Flanking Anti-Grav Mag-Lift Pads for hyper-agile vertical dodging!
+    { id: 'cy5-liftL', x: 640, y: F - 24, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    { id: 'cy5-liftR', x: W - 280, y: F - 24, w: 112, h: 24, oneWay: true, style: 'cyber_jump_pad' },
+    // 3-Tier Executive Gold-Trimmed Glass Sky-Balconies & Neon Hologram Perches!
+    { id: 'cy5-bal1', x: 840, y: F - 175, w: 260, h: 24, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy5-bal2', x: 1860, y: F - 175, w: 260, h: 24, oneWay: true, style: 'cyber_billboard' },
+    { id: 'cy5-mid1', x: 1080, y: F - 335, w: 260, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy5-mid2', x: 1620, y: F - 335, w: 260, h: 18, oneWay: true, style: 'bridge' },
+    { id: 'cy5-crown', x: 1320, y: F - 485, w: 320, h: 20, oneWay: true, style: 'rafter' },
+  ];
+
+  const spawns: EnemySpawn[] = [
+    { type: 'boss_cyber_shogun', x: 1880, y: F, facing: -1, patrolRadius: 620, customHp: 52, isBigBoss: true },
+  ];
+
+  return {
+    index: 4,
+    roomNumber: 5,
+    raidId: 'cyberpunk_city',
+    environment: 'cyberpunk',
+    corruptionStage: 5,
+    name: 'Final Boss · Spire 2099 Sky-Penthouse',
+    bossName: 'Chairman Zero · Synth-Shogun CEO',
+    isBigBossRoom: true,
+    worldWidth: W,
+    worldHeight: H,
+    floorY: F,
+    bossZoneStartX: bossX,
+    exitDoorX: W - 135,
+    theme: NEO_TOKYO_THEMES[5],
+    platforms,
+    torches: [
+      { x: 240, y: F - 105, phase: 0.3 },
+      { x: 960, y: F - 280, phase: 1.4 },
+      { x: 1480, y: F - 585, phase: 2.6 },
+      { x: 1980, y: F - 280, phase: 3.7 },
+    ],
+    interactables: [
+      { id: 'cy5-fountain', kind: 'fountain', x: 250, y: F, label: 'Executive Nano-Med Station (+2 HP / +2 MP)', used: false },
+      { id: 'cy5-altar', kind: 'upgrade_altar', x: 420, y: F, label: 'Overclock Terminal (Choose 1 of 3)', used: false },
+      { id: 'cy5-door', kind: 'exit_door', x: W - 135, y: F, label: 'Claim Kuro-Corp Neural Core & Return to Camp', used: false, locked: true },
+    ],
+    hidingSpots: [],
+    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, 2, m, f),
+  };
+}
+
+export const CYBERPUNK_RAID_ROOMS: StageDef[] = [
+  buildNeoTokyoStage1(),
+  buildNeoTokyoStage2(),
+  buildNeoTokyoStage3(),
+  buildNeoTokyoStage4(),
+  buildNeoTokyoStage5(),
 ];
 
 // ============================================================================
@@ -993,12 +1423,21 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
     altarLabel: 'Ice-Rune Pillar (Choose 1 of 3)',
     fountainLabel: 'Thermal Melt-Pool (+2 HP / +2 MP)',
     tunnelChestLabel: 'Glacier Vault Stash (+Potion & Shards)',
+    extraPlatforms: [
+      { id: 'fw1-gale1', x: 520, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+      { id: 'fw1-slide1', x: 1410, y: 844, w: 290, h: 16, oneWay: true, style: 'frost_glacier_slide' },
+      { id: 'fw1-bridge1', x: 1120, y: 500, w: 260, h: 20, oneWay: true, style: 'frost_stained_bridge' },
+      { id: 'fw1-balc1', x: 2210, y: 465, w: 230, h: 20, oneWay: true, style: 'frost_rune_balcony' },
+      { id: 'fw1-gale2', x: 2880, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+    ],
     spawns: [
-      { type: 'ice_juggernaut', x: 780, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'rime_caster', x: 1100, y: 520, facing: -1, patrolRadius: 150 },
-      { type: 'glacier_valkyrie', x: 1720, y: 500, facing: -1, patrolRadius: 170 },
-      { type: 'rime_caster', x: 2180, y: 520, facing: -1, patrolRadius: 170 },
-      { type: 'ice_juggernaut', x: 2760, y: FLOOR, facing: -1, patrolRadius: 160 },
+      { type: 'snow_warg', x: 740, y: FLOOR, facing: -1, patrolRadius: 170 },
+      { type: 'crystal_gargoyle', x: 1090, y: 455, facing: -1, patrolRadius: 175 },
+      { type: 'ice_lancer', x: 1560, y: FLOOR, facing: -1, patrolRadius: 165 },
+      { type: 'frost_reaper', x: 1940, y: 475, facing: -1, patrolRadius: 185 },
+      { type: 'rime_caster', x: 2320, y: 460, facing: -1, patrolRadius: 160 },
+      { type: 'snow_warg', x: 2640, y: FLOOR, facing: -1, patrolRadius: 175 },
+      { type: 'ice_juggernaut', x: 2960, y: FLOOR, facing: -1, patrolRadius: 160 },
       { type: 'boss_cinder_warden', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Glacier Halberdier Captain', customHp: 15, isBigBoss: false },
     ],
   }),
@@ -1018,12 +1457,21 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
     altarLabel: 'Aurora Obelisk (Choose 1 of 3)',
     fountainLabel: 'Thermal Melt-Pool (+2 HP / +2 MP)',
     tunnelChestLabel: 'Sub-Ice Tunnel Cache (+Potion & Shards)',
+    extraPlatforms: [
+      { id: 'fw2-gale1', x: 890, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+      { id: 'fw2-balc1', x: 1310, y: 420, w: 250, h: 20, oneWay: true, style: 'frost_rune_balcony' },
+      { id: 'fw2-bridge1', x: 1790, y: 435, w: 240, h: 20, oneWay: true, style: 'frost_stained_bridge' },
+      { id: 'fw2-slide1', x: 2140, y: 844, w: 310, h: 16, oneWay: true, style: 'frost_glacier_slide' },
+      { id: 'fw2-gale2', x: 2620, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+    ],
     spawns: [
-      { type: 'rime_caster', x: 780, y: 540, facing: -1, patrolRadius: 160 },
-      { type: 'glacier_valkyrie', x: 1180, y: 465, facing: -1, patrolRadius: 180 },
-      { type: 'ice_juggernaut', x: 1760, y: FLOOR, facing: -1, patrolRadius: 140 },
-      { type: 'glacier_valkyrie', x: 2240, y: 500, facing: -1, patrolRadius: 180 },
-      { type: 'ice_juggernaut', x: 2780, y: FLOOR, facing: -1, patrolRadius: 160 },
+      { type: 'ice_lancer', x: 760, y: FLOOR, facing: -1, patrolRadius: 165 },
+      { type: 'crystal_gargoyle', x: 1120, y: 410, facing: -1, patrolRadius: 185 },
+      { type: 'frost_reaper', x: 1450, y: 405, facing: -1, patrolRadius: 180 },
+      { type: 'snow_warg', x: 1820, y: FLOOR, facing: -1, patrolRadius: 175 },
+      { type: 'glacier_valkyrie', x: 2220, y: 470, facing: -1, patrolRadius: 185 },
+      { type: 'ice_lancer', x: 2580, y: FLOOR, facing: -1, patrolRadius: 165 },
+      { type: 'crystal_gargoyle', x: 2940, y: 475, facing: -1, patrolRadius: 180 },
       { type: 'boss_pyre_matriarch', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Cryo-Seer Isolde', customHp: 18, isBigBoss: false },
     ],
   }),
@@ -1043,12 +1491,22 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
     altarLabel: 'Warden Oathstone (Choose 1 of 3)',
     fountainLabel: 'Thermal Melt-Pool (+2 HP / +2 MP)',
     tunnelChestLabel: 'Ice-Cellar Stash (+Potion & Shards)',
+    extraPlatforms: [
+      { id: 'fw3-slide1', x: 640, y: 844, w: 320, h: 16, oneWay: true, style: 'frost_glacier_slide' },
+      { id: 'fw3-bridge1', x: 1090, y: 520, w: 280, h: 20, oneWay: true, style: 'frost_stained_bridge' },
+      { id: 'fw3-gale1', x: 1460, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+      { id: 'fw3-balc1', x: 2150, y: 455, w: 270, h: 20, oneWay: true, style: 'frost_rune_balcony' },
+      { id: 'fw3-slide2', x: 2520, y: 844, w: 300, h: 16, oneWay: true, style: 'frost_glacier_slide' },
+      { id: 'fw3-gale2', x: 3020, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+    ],
     spawns: [
-      { type: 'ice_juggernaut', x: 800, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'glacier_valkyrie', x: 1520, y: 520, facing: -1, patrolRadius: 170 },
-      { type: 'ice_juggernaut', x: 1940, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'rime_caster', x: 2360, y: 540, facing: -1, patrolRadius: 160 },
-      { type: 'glacier_valkyrie', x: 2820, y: 500, facing: -1, patrolRadius: 180 },
+      { type: 'snow_warg', x: 780, y: FLOOR, facing: -1, patrolRadius: 185 },
+      { type: 'frost_reaper', x: 1220, y: 475, facing: -1, patrolRadius: 185 },
+      { type: 'ice_lancer', x: 1640, y: FLOOR, facing: -1, patrolRadius: 165 },
+      { type: 'crystal_gargoyle', x: 1960, y: 440, facing: -1, patrolRadius: 185 },
+      { type: 'rime_caster', x: 2290, y: 450, facing: -1, patrolRadius: 165 },
+      { type: 'snow_warg', x: 2640, y: FLOOR, facing: -1, patrolRadius: 185 },
+      { type: 'glacier_valkyrie', x: 2940, y: 495, facing: -1, patrolRadius: 185 },
       { type: 'boss_slag_titan', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Rime-Forged Golem', customHp: 22, isBigBoss: false },
     ],
   }),
@@ -1068,12 +1526,21 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
     altarLabel: 'Glacier Crest Shrine (Choose 1 of 3)',
     fountainLabel: 'Thermal Melt-Pool (+2 HP / +2 MP)',
     tunnelChestLabel: 'Frozen Crypt Stash (+Potion & Shards)',
+    extraPlatforms: [
+      { id: 'fw4-gale1', x: 580, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+      { id: 'fw4-balc1', x: 1020, y: 465, w: 250, h: 20, oneWay: true, style: 'frost_rune_balcony' },
+      { id: 'fw4-slide1', x: 1540, y: 844, w: 300, h: 16, oneWay: true, style: 'frost_glacier_slide' },
+      { id: 'fw4-bridge1', x: 2240, y: 470, w: 270, h: 20, oneWay: true, style: 'frost_stained_bridge' },
+      { id: 'fw4-gale2', x: 2880, y: 842, w: 76, h: 18, oneWay: true, style: 'frost_gale_spire' },
+    ],
     spawns: [
-      { type: 'ice_juggernaut', x: 780, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'glacier_valkyrie', x: 1220, y: 500, facing: -1, patrolRadius: 180 },
-      { type: 'ice_juggernaut', x: 1720, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'glacier_valkyrie', x: 2260, y: 510, facing: -1, patrolRadius: 180 },
-      { type: 'rime_caster', x: 2780, y: 520, facing: -1, patrolRadius: 160 },
+      { type: 'ice_lancer', x: 760, y: FLOOR, facing: -1, patrolRadius: 170 },
+      { type: 'frost_reaper', x: 1140, y: 455, facing: -1, patrolRadius: 190 },
+      { type: 'snow_warg', x: 1640, y: FLOOR, facing: -1, patrolRadius: 180 },
+      { type: 'crystal_gargoyle', x: 1960, y: 470, facing: -1, patrolRadius: 185 },
+      { type: 'ice_juggernaut', x: 2240, y: FLOOR, facing: -1, patrolRadius: 165 },
+      { type: 'frost_reaper', x: 2560, y: 465, facing: -1, patrolRadius: 190 },
+      { type: 'ice_lancer', x: 2860, y: FLOOR, facing: -1, patrolRadius: 170 },
       { type: 'boss_infernal_knight', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Frost-Blade Champion', customHp: 25, isBigBoss: false },
     ],
   }),
@@ -1086,6 +1553,13 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
     bossType: 'boss_colossus',
     doorLabel: 'Claim Glacial Warden Shard & Return to Camp',
     theme: FROST_THEME_A,
+    extraPlatforms: [
+      { id: 'fw5-galeL', x: 135, y: 842, w: 72, h: 18, oneWay: true, style: 'frost_gale_spire' },
+      { id: 'fw5-galeR', x: 1510, y: 842, w: 72, h: 18, oneWay: true, style: 'frost_gale_spire' },
+      { id: 'fw5-balcL', x: 180, y: 515, w: 220, h: 20, oneWay: true, style: 'frost_rune_balcony' },
+      { id: 'fw5-balcR', x: 1310, y: 515, w: 220, h: 20, oneWay: true, style: 'frost_rune_balcony' },
+      { id: 'fw5-slideC', x: 640, y: 844, w: 440, h: 16, oneWay: true, style: 'frost_glacier_slide' },
+    ],
   }),
 ];
 

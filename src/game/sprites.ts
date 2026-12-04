@@ -84,11 +84,16 @@ export function drawPlatformTile(
   theme: StageTheme,
   crumble?: { state: 'intact' | 'shaking' | 'broken'; timer: number },
   time = 0,
-  environment: StageDef['environment'] = 'castle'
+  environment: StageDef['environment'] = 'castle',
+  corruptionStage = 1,
+  frostStyle: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral' = 'moonlit_gothic'
 ): void {
   let { x, y } = p;
   const { w, h, style } = p;
   const env = environment ?? 'castle';
+  const depth = Math.max(0, Math.min(5, corruptionStage));
+  const isFrostEclipse = frostStyle === 'crimson_eclipse';
+  const isFrostAstral = frostStyle === 'astral_cathedral';
 
   if (p.crumbling && crumble?.state === 'broken') {
     // Faint dashed ghost outline so players can anticipate when the crumbling ledge reforms
@@ -168,6 +173,954 @@ export function drawPlatformTile(
     return;
   }
 
+  if (style === 'gothic_chandelier') {
+    // NOCTURNE HANGING CRYSTAL CHANDELIER: Wrought-iron ceiling chain, gilded frame, crystal drops & flickering candles!
+    const cx = x + w * 0.5;
+    // Hanging wrought-iron support chains ascending toward cathedral vault
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(cx, y);
+    ctx.lineTo(cx, Math.max(0, y - 360));
+    if (w >= 160) {
+      ctx.moveTo(x + 28, y);
+      ctx.lineTo(x + 28, Math.max(0, y - 280));
+      ctx.moveTo(x + w - 28, y);
+      ctx.lineTo(x + w - 28, Math.max(0, y - 280));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Ornate wrought-iron & burnished gold chandelier crossbar deck
+    ctx.fillStyle = '#291c14';
+    ctx.fillRect(x, y + 3, w, Math.max(8, h - 5));
+    ctx.fillStyle = isShaking ? '#fca5a5' : '#d4a13f';
+    ctx.fillRect(x, y, w, 4.5);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(x + 4, y + h - 3, w - 8, 3);
+
+    // Suspended scalloped gold filigree & dangling crystal prism teardrops underneath
+    ctx.strokeStyle = 'rgba(212, 161, 63, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + h);
+    ctx.quadraticCurveTo(cx, y + h + 18, x + w - 8, y + h);
+    ctx.stroke();
+    for (let px = x + 18; px < x + w - 12; px += 28) {
+      const shimmer = 0.55 + Math.sin(time * 5 + px * 0.08) * 0.35;
+      ctx.fillStyle = `rgba(224, 242, 254, ${shimmer})`;
+      ctx.beginPath();
+      ctx.moveTo(px, y + h + 2);
+      ctx.lineTo(px + 3.5, y + h + 10);
+      ctx.lineTo(px, y + h + 16);
+      ctx.lineTo(px - 3.5, y + h + 10);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Flickering gothic ivory wax candles perched along the rim
+    for (let wx = x + 16; wx < x + w - 12; wx += 36) {
+      ctx.fillStyle = '#f5f0e1';
+      ctx.fillRect(wx - 2.5, y - 10, 5, 10);
+      const flick = Math.sin(time * 13 + wx * 0.2) * 1.6;
+      const glow = ctx.createRadialGradient(wx, y - 13, 1, wx, y - 13, 13);
+      glow.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+      glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(wx, y - 13, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(wx, y - 19 - flick * 0.5);
+      ctx.lineTo(wx + 3, y - 11);
+      ctx.lineTo(wx - 3, y - 11);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+    return;
+  }
+
+  if (style === 'gothic_gear_belt') {
+    // NOCTURNE CLOCKWORK GEAR-DECK: Meshing rotating brass cogs & sliding toothed iron track!
+    const dir = p.conveyorDir ?? 1;
+    ctx.fillStyle = '#1c140d';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#785024';
+    ctx.fillRect(x, y, w, 4);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(x, y + h - 3, w, 3);
+    // Rotating inlaid brass cogwheels along the underside/face
+    ctx.save();
+    for (let gx = x + 18; gx < x + w - 12; gx += 34) {
+      const gy = y + h * 0.55;
+      const ang = time * 3.4 * dir + gx * 0.05;
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let t = 0; t < 4; t++) {
+        const a = ang + (t * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(gx + Math.cos(a) * 3, gy + Math.sin(a) * 3);
+        ctx.lineTo(gx + Math.cos(a) * 9, gy + Math.sin(a) * 9);
+        ctx.stroke();
+      }
+    }
+    // Animated directional amber-gold chevrons showing belt travel direction
+    const shift = ((time * 74 * dir) % 28 + 28) % 28;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    for (let cx = x - 28 + shift; cx < x + w + 28; cx += 28) {
+      if (cx < x + 6 || cx > x + w - 6) continue;
+      ctx.beginPath();
+      ctx.moveTo(cx - 5 * dir, y + 4);
+      ctx.lineTo(cx + 3 * dir, y + h * 0.5);
+      ctx.lineTo(cx - 5 * dir, y + h - 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'gothic_blood_fount') {
+    // NOCTURNE SANGUINE UPDRAFT GLYPH PAD: Carved obsidian sigil plinth launching hero skyward in crimson mist!
+    ctx.fillStyle = '#1a0910';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#4c1122';
+    ctx.fillRect(x, y + 4, 10, h - 4);
+    ctx.fillRect(x + w - 10, y + 4, 10, h - 4);
+    const pulse = 0.65 + Math.sin(time * 6.5 + x * 0.04) * 0.3;
+    ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
+    ctx.fillRect(x + 6, y, w - 12, 4.5);
+    ctx.fillStyle = `rgba(229, 169, 60, ${pulse * 0.8})`;
+    ctx.fillRect(x + 14, y + 5, w - 28, 2.5);
+    // Rising crimson night-mist chevrons & drifting gothic wisps
+    ctx.save();
+    const cx = x + w * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const lift = (time * 88 + k * 24) % 72;
+      const alpha = Math.max(0.12, 1 - lift / 72);
+      ctx.strokeStyle = k % 2 === 0 ? `rgba(244, 63, 94, ${alpha * 0.85})` : `rgba(251, 113, 133, ${alpha * 0.72})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 17, y - 5 - lift);
+      ctx.lineTo(cx, y - 15 - lift);
+      ctx.lineTo(cx + 17, y - 5 - lift);
+      ctx.stroke();
+    }
+    // Tiny rising crimson mist ribbons along edges
+    ctx.strokeStyle = 'rgba(225, 29, 72, 0.52)';
+    ctx.lineWidth = 1.6;
+    for (let wx = x + 14; wx < x + w - 10; wx += 22) {
+      const lift = (time * 70 + wx * 2) % 48;
+      ctx.beginPath();
+      ctx.moveTo(wx, y - lift);
+      ctx.quadraticCurveTo(wx + 5, y - lift - 8, wx, y - lift - 18);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'gothic_iron_balcony') {
+    // NOCTURNE WROUGHT-IRON CATHEDRAL BALCONY: Velvet crimson runner, iron filigree pickets & gothic brackets!
+    ctx.fillStyle = '#181a24';
+    ctx.fillRect(x, y, w, h);
+    // Royal crimson velvet carpet top runner with gold trim
+    ctx.fillStyle = isShaking ? '#fca5a5' : '#9f1239';
+    ctx.fillRect(x, y, w, 4.5);
+    ctx.fillStyle = '#d4a13f';
+    ctx.fillRect(x + 2, y + 4.5, w - 4, 2);
+    // Wrought-iron gothic spears & filigree pickets along front face
+    ctx.fillStyle = '#475569';
+    for (let bx = x + 8; bx < x + w - 6; bx += 14) {
+      ctx.fillRect(bx, y + 6, 2.5, Math.max(6, h - 5));
+    }
+    // Gothic stone corbel brackets supporting underneath
+    ctx.fillStyle = '#2b2436';
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + h);
+    ctx.lineTo(x + 22, y + h);
+    ctx.lineTo(x + 4, y + h + 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + w - 4, y + h);
+    ctx.lineTo(x + w - 22, y + h);
+    ctx.lineTo(x + w - 4, y + h + 14);
+    ctx.closePath();
+    ctx.fill();
+    if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+    return;
+  }
+
+  if (style === 'necro_soul_geyser') {
+    // WEEPING NECROPOLIS SPECTRAL SOUL-VENT: Cracked crypt rune-grate blasting teal-violet soul updrafts skyward!
+    ctx.fillStyle = '#0f1b24';
+    ctx.fillRect(x, y, w, h);
+    // Stone tomb-curb side blocks
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x, y + 2, 11, h - 2);
+    ctx.fillRect(x + w - 11, y + 2, 11, h - 2);
+    // Iron crypt vent bars
+    ctx.fillStyle = '#1e293b';
+    for (let bx = x + 15; bx < x + w - 12; bx += 11) {
+      ctx.fillRect(bx, y + 4, 4, Math.max(4, h - 6));
+    }
+    const pulse = 0.62 + Math.sin(time * 6.2 + x * 0.04) * 0.3;
+    ctx.fillStyle = `rgba(45, 212, 191, ${pulse})`;
+    ctx.fillRect(x + 8, y, w - 16, 4);
+    ctx.fillStyle = `rgba(192, 132, 252, ${pulse * 0.8})`;
+    ctx.fillRect(x + 14, y + 4.5, w - 28, 2.5);
+    // Rising ethereal teal & violet soul chevrons + wisp sparks
+    ctx.save();
+    const cx = x + w * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const lift = (time * 86 + k * 25) % 76;
+      const alpha = Math.max(0.1, 1 - lift / 76);
+      ctx.strokeStyle = k % 2 === 0 ? `rgba(94, 234, 212, ${alpha * 0.85})` : `rgba(192, 132, 252, ${alpha * 0.78})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, y - 5 - lift);
+      ctx.lineTo(cx, y - 16 - lift);
+      ctx.lineTo(cx + 18, y - 5 - lift);
+      ctx.stroke();
+    }
+    for (let wx = x + 16; wx < x + w - 12; wx += 24) {
+      const lift = (time * 64 + wx * 3.1) % 58;
+      const sway = Math.sin(time * 5 + wx) * 4;
+      ctx.fillStyle = 'rgba(153, 246, 228, 0.55)';
+      ctx.beginPath();
+      ctx.arc(wx + sway, y - 6 - lift, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'necro_bone_bridge') {
+    // WEEPING NECROPOLIS CHAINED OSSUARY BONE-BRIDGE: Linked femur & rib planks bound with mortuary iron!
+    ctx.save();
+    // Hanging rusted chains anchoring ends
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.62)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x + 14, y);
+    ctx.lineTo(x + 14, y - 48);
+    ctx.moveTo(x + w - 14, y);
+    ctx.lineTo(x + w - 14, y - 48);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Dark iron spine bar underneath
+    ctx.fillStyle = '#1e2530';
+    ctx.fillRect(x, y + 5, w, Math.max(4, h - 5));
+    // Bleached femur & rib slabs across top
+    ctx.fillStyle = isShaking ? '#fde68a' : '#d6d0c4';
+    for (let bx = x + 2; bx < x + w - 10; bx += 22) {
+      const bw = Math.min(18, x + w - bx - 2);
+      ctx.fillRect(bx, y, bw, 6);
+      // Bone joint knuckle ends
+      ctx.fillStyle = isShaking ? '#fca5a5' : '#ede9df';
+      ctx.fillRect(bx, y - 1, 3, 7);
+      ctx.fillRect(bx + bw - 3, y - 1, 3, 7);
+      ctx.fillStyle = isShaking ? '#fde68a' : '#d6d0c4';
+    }
+    // Small engraved skull rivets along the beam face
+    ctx.fillStyle = '#94a3b8';
+    for (let sx = x + 16; sx < x + w - 14; sx += 44) {
+      ctx.beginPath();
+      ctx.arc(sx, y + h * 0.65, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx - 2, y + h * 0.62, 1.3, 1.5);
+      ctx.fillRect(sx + 0.8, y + h * 0.62, 1.3, 1.5);
+      ctx.fillStyle = '#94a3b8';
+    }
+    ctx.restore();
+    if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+    return;
+  }
+
+  if (style === 'necro_bell_platform') {
+    // WEEPING NECROPOLIS BELFRY BELL-BEAM: Tarnished bronze timber crossbeam with swaying miniature funeral bells!
+    ctx.fillStyle = '#251a2e';
+    ctx.fillRect(x, y + 3, w, Math.max(5, h - 3));
+    ctx.fillStyle = isShaking ? '#fde047' : '#6b5344';
+    ctx.fillRect(x, y, w, 5);
+    // Tarnished verdigris-bronze end caps & rivets
+    ctx.fillStyle = '#4f7a74';
+    ctx.fillRect(x, y, 10, h);
+    ctx.fillRect(x + w - 10, y, 10, h);
+    ctx.fillStyle = '#a78bfa';
+    ctx.fillRect(x + 10, y + 5, w - 20, 2);
+    // Hanging bronze funeral bells & tattered violet mourning ribbons below beam
+    ctx.save();
+    for (let bx = x + 36; bx < x + w - 28; bx += 76) {
+      const sway = Math.sin(time * 2.4 + bx * 0.03) * 3.5;
+      // Chain
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx, y + h);
+      ctx.lineTo(bx + sway, y + h + 8);
+      ctx.stroke();
+      // Flared verdigris bronze bell
+      ctx.fillStyle = '#5c7c72';
+      ctx.beginPath();
+      ctx.moveTo(bx + sway - 4, y + h + 7);
+      ctx.lineTo(bx + sway + 4, y + h + 7);
+      ctx.lineTo(bx + sway + 8, y + h + 19);
+      ctx.lineTo(bx + sway - 8, y + h + 19);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#d4a13f';
+      ctx.beginPath();
+      ctx.arc(bx + sway, y + h + 20, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+    return;
+  }
+
+  if (style === 'necro_miasma_bog') {
+    // WEEPING NECROPOLIS CURSED PLAGUE-MIRE: Sunken mossy grave-bog bubbling with necrotic jade-violet fog & grasping skeletal hands!
+    ctx.fillStyle = '#101d1c';
+    ctx.fillRect(x, y, w, h);
+    // Dark cracked grave-earth base
+    ctx.fillStyle = '#1b2b29';
+    ctx.fillRect(x, y + 7, w, Math.max(4, h - 7));
+    // Churning toxic emerald-teal & violet mire crust
+    const shimmer = 0.65 + Math.sin(time * 4.5 + x * 0.04) * 0.25;
+    ctx.fillStyle = `rgba(16, 185, 129, ${shimmer * 0.85})`;
+    ctx.fillRect(x + 2, y, w - 4, 5.5);
+    ctx.fillStyle = `rgba(168, 85, 247, ${shimmer * 0.52})`;
+    ctx.fillRect(x + 6, y + 4.5, w - 12, 3);
+    // Stone grave-curb framing ends
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x, y, 8, h);
+    ctx.fillRect(x + w - 8, y, 8, h);
+    // Animated bubbling miasma & tiny skeletal fingers poking out
+    ctx.save();
+    for (let mx = x + 20; mx < x + w - 18; mx += 34) {
+      const cycle = (time * 1.3 + mx * 0.07) % 1;
+      const by = y - cycle * 16;
+      const r = 2.2 + (1 - cycle) * 2.2;
+      ctx.fillStyle = mx % 68 === 0
+        ? `rgba(52, 211, 153, ${(1 - cycle) * 0.72})`
+        : `rgba(192, 132, 252, ${(1 - cycle) * 0.65})`;
+      ctx.beginPath();
+      ctx.arc(mx + Math.sin(time * 3 + mx) * 3, by, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Pale skeletal fingers reaching out of mire
+    ctx.strokeStyle = 'rgba(226, 222, 213, 0.65)';
+    ctx.lineWidth = 1.6;
+    for (let hx = x + 38; hx < x + w - 34; hx += 88) {
+      const reach = Math.sin(time * 2.5 + hx) * 2;
+      ctx.beginPath();
+      ctx.moveTo(hx, y + 2);
+      ctx.lineTo(hx - 2, y - 7 - reach);
+      ctx.moveTo(hx + 3, y + 2);
+      ctx.lineTo(hx + 4, y - 9 - reach);
+      ctx.moveTo(hx + 6, y + 2);
+      ctx.lineTo(hx + 8, y - 6 - reach);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'brimstone_thermal_vent') {
+    // BRIMSTONE VOLCANIC THERMAL VENT: Cast-iron caldera exhaust grate with searing molten slits & rising fiery updraft chevrons!
+    ctx.fillStyle = '#1c100e';
+    ctx.fillRect(x, y, w, h);
+    // Heavy riveted obsidian-iron end housings
+    ctx.fillStyle = '#44403c';
+    ctx.fillRect(x, y, 12, h);
+    ctx.fillRect(x + w - 12, y, 12, h);
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(x + 2, y + 2, 8, 3);
+    ctx.fillRect(x + w - 10, y + 2, 8, 3);
+    // Glowing molten furnace core beneath iron grill bars
+    const pulse = 0.72 + Math.sin(time * 8 + x * 0.05) * 0.25;
+    ctx.fillStyle = `rgba(251, 146, 60, ${pulse})`;
+    ctx.fillRect(x + 12, y + 1, w - 24, 6);
+    ctx.fillStyle = `rgba(254, 240, 138, ${pulse * 0.85})`;
+    ctx.fillRect(x + 18, y + 2, w - 36, 3);
+    // Forged grate slats
+    ctx.fillStyle = '#292524';
+    for (let gx = x + 16; gx < x + w - 16; gx += 12) {
+      ctx.fillRect(gx, y, 4, h);
+    }
+    // Rising volcanic heat updraft chevrons & ember wisps!
+    ctx.save();
+    ctx.lineWidth = 2.4;
+    const cx = x + w * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const lift = (time * 105 + k * 28) % 84;
+      const alpha = Math.max(0.1, 1 - lift / 84);
+      ctx.strokeStyle =
+        k % 2 === 0 ? `rgba(251, 146, 60, ${alpha * 0.9})` : `rgba(253, 224, 71, ${alpha * 0.78})`;
+      ctx.beginPath();
+      ctx.moveTo(cx - 20, y - 5 - lift);
+      ctx.lineTo(cx, y - 16 - lift);
+      ctx.lineTo(cx + 20, y - 5 - lift);
+      ctx.stroke();
+    }
+    // Rising ember sparks
+    for (let s = 0; s < 4; s++) {
+      const sp = (time * 1.9 + s * 0.26) % 1;
+      const sx = x + 16 + ((s * 23 + Math.sin(time * 6 + s) * 8) % Math.max(20, w - 32));
+      ctx.fillStyle = `rgba(254, 215, 170, ${(1 - sp) * 0.85})`;
+      ctx.fillRect(sx, y - sp * 78, 2.6, 2.6);
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'brimstone_chain_walkway') {
+    // BRIMSTONE CHAINED SMELTER CATWALK: Forged black-iron grate suspended by glowing heated chains & dripping molten slag!
+    ctx.save();
+    // Heated suspension chains rising from corners
+    ctx.strokeStyle = '#57534e';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y);
+    ctx.lineTo(x + 12, y - 48);
+    ctx.moveTo(x + w - 12, y);
+    ctx.lineTo(x + w - 12, y - 48);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Glowing orange heat reflection on lower links
+    ctx.strokeStyle = 'rgba(249, 115, 22, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y);
+    ctx.lineTo(x + 12, y - 18);
+    ctx.moveTo(x + w - 12, y);
+    ctx.lineTo(x + w - 12, y - 18);
+    ctx.stroke();
+    // Heavy iron walkway deck
+    ctx.fillStyle = '#291d1b';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(x, y, w, 4);
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(x + 4, y + 4, w - 8, 2);
+    // Punched industrial catwalk diamond slots & bronze rivets
+    ctx.fillStyle = '#180d0b';
+    for (let sx = x + 10; sx < x + w - 14; sx += 18) {
+      ctx.fillRect(sx, y + 7, 10, Math.max(4, h - 10));
+    }
+    ctx.fillStyle = '#fb923c';
+    for (let rx = x + 6; rx < x + w - 6; rx += 36) {
+      ctx.beginPath();
+      ctx.arc(rx, y + 2.5, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Dripping molten slag bead beneath center
+    const dripCycle = (time * 1.15 + x * 0.03) % 1;
+    const dx = x + w * 0.5;
+    ctx.fillStyle = `rgba(249, 115, 22, ${(1 - dripCycle) * 0.9})`;
+    ctx.beginPath();
+    ctx.arc(dx, y + h + dripCycle * 26, 2.5 * (1 - dripCycle * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+    return;
+  }
+
+  if (style === 'brimstone_slag_conveyor') {
+    // BRIMSTONE MOLTEN FOUNDRY BELT: Rotating cast-iron & brass ingot conveyor actively driving hero along the smelter line!
+    const dir = p.conveyorDir ?? 1;
+    ctx.fillStyle = '#1f1412';
+    ctx.fillRect(x, y, w, h);
+    // Brass foundry rail casing
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(x, y + h - 5, w, 5);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(x, y, w, 3);
+    // Animated moving glowing smelter treads
+    const scroll = ((time * 145 * dir) % 24 + 24) % 24;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 6, y + 2, w - 12, h - 6);
+    ctx.clip();
+    for (let tx = x - 24 + scroll; tx < x + w + 24; tx += 24) {
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(tx, y + 3, 14, h - 8);
+      // Glowing directional arrow chevron on each tread
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath();
+      if (dir >= 0) {
+        ctx.moveTo(tx + 4, y + 5);
+        ctx.lineTo(tx + 11, y + h * 0.5);
+        ctx.lineTo(tx + 4, y + h - 6);
+      } else {
+        ctx.moveTo(tx + 10, y + 5);
+        ctx.lineTo(tx + 3, y + h * 0.5);
+        ctx.lineTo(tx + 10, y + h - 6);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // End drive gears
+    for (const gx of [x + 8, x + w - 8]) {
+      ctx.save();
+      ctx.translate(gx, y + h * 0.5);
+      ctx.rotate(time * 4.5 * dir);
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.min(8, h * 0.48), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(-5, -1.5, 10, 3);
+      ctx.fillRect(-1.5, -5, 3, 10);
+      ctx.restore();
+    }
+    return;
+  }
+
+  if (style === 'brimstone_magma_grate') {
+    // BRIMSTONE SEARING MAGMA GRATE: Cracked volcanic basalt slab oozing bubbling white-orange magma!
+    ctx.fillStyle = '#1f0d0a';
+    ctx.fillRect(x, y, w, h);
+    const heat = 0.72 + Math.sin(time * 5.2 + x * 0.04) * 0.24;
+    // Glowing molten top surface & lava veins
+    ctx.fillStyle = `rgba(234, 88, 12, ${heat * 0.92})`;
+    ctx.fillRect(x + 2, y, w - 4, 6);
+    ctx.fillStyle = `rgba(253, 224, 71, ${heat * 0.8})`;
+    ctx.fillRect(x + 10, y + 1, w - 20, 2.5);
+    // Charred iron curbing on ends
+    ctx.fillStyle = '#44403c';
+    ctx.fillRect(x, y, 8, h);
+    ctx.fillRect(x + w - 8, y, 8, h);
+    // Cracked slag grate bars over lava
+    ctx.fillStyle = '#291513';
+    for (let bx = x + 14; bx < x + w - 14; bx += 22) {
+      ctx.fillRect(bx, y + 2, 7, h - 2);
+    }
+    // Bubbling lava pops & rising heat sparks
+    ctx.save();
+    for (let mx = x + 22; mx < x + w - 20; mx += 36) {
+      const cycle = (time * 1.45 + mx * 0.06) % 1;
+      const by = y - cycle * 15;
+      const r = 2 + (1 - cycle) * 2.4;
+      ctx.fillStyle =
+        mx % 72 === 0
+          ? `rgba(253, 224, 71, ${(1 - cycle) * 0.85})`
+          : `rgba(249, 115, 22, ${(1 - cycle) * 0.8})`;
+      ctx.beginPath();
+      ctx.arc(mx + Math.sin(time * 3.5 + mx) * 2.5, by, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'frost_gale_spire') {
+    // FROSTWARDEN BOREALIS UPDRAFT PEDESTAL: Adapts to Moonlit Sapphire / Crimson Eclipse / Golden Astral Marble!
+    const pulse = 0.68 + Math.sin(time * 5.8 + x * 0.04) * 0.28;
+    const baseGrad = ctx.createLinearGradient(x, y, x, y + h);
+    if (isFrostEclipse) {
+      baseGrad.addColorStop(0, '#441528');
+      baseGrad.addColorStop(0.5, '#240916');
+      baseGrad.addColorStop(1, '#11040b');
+    } else if (isFrostAstral) {
+      baseGrad.addColorStop(0, '#cbd5e1');
+      baseGrad.addColorStop(0.5, '#94a3b8');
+      baseGrad.addColorStop(1, '#475569');
+    } else {
+      baseGrad.addColorStop(0, '#1e3a5f');
+      baseGrad.addColorStop(0.5, '#0f2442');
+      baseGrad.addColorStop(1, '#081428');
+    }
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(x, y + 3, w, h - 3);
+    ctx.fillStyle = isFrostEclipse ? '#6b2139' : isFrostAstral ? '#d9a441' : '#334e70';
+    ctx.fillRect(x, y, 12, h);
+    ctx.fillRect(x + w - 12, y, 12, h);
+    ctx.strokeStyle = isFrostEclipse
+      ? 'rgba(251, 191, 36, 0.6)'
+      : isFrostAstral
+        ? 'rgba(254, 243, 199, 0.78)'
+        : 'rgba(186, 230, 253, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    const ventGrad = ctx.createLinearGradient(x + 12, y, x + w - 12, y);
+    if (isFrostEclipse) {
+      ventGrad.addColorStop(0, `rgba(244, 63, 94, ${pulse})`);
+      ventGrad.addColorStop(0.5, `rgba(254, 240, 138, ${Math.min(1, pulse + 0.2)})`);
+      ventGrad.addColorStop(1, `rgba(251, 113, 133, ${pulse})`);
+    } else if (isFrostAstral) {
+      ventGrad.addColorStop(0, `rgba(251, 191, 36, ${pulse})`);
+      ventGrad.addColorStop(0.5, `rgba(255, 251, 235, ${Math.min(1, pulse + 0.2)})`);
+      ventGrad.addColorStop(1, `rgba(56, 189, 248, ${pulse})`);
+    } else {
+      ventGrad.addColorStop(0, `rgba(52, 211, 153, ${pulse})`);
+      ventGrad.addColorStop(0.5, `rgba(186, 230, 253, ${Math.min(1, pulse + 0.2)})`);
+      ventGrad.addColorStop(1, `rgba(56, 189, 248, ${pulse})`);
+    }
+    ctx.fillStyle = ventGrad;
+    ctx.fillRect(x + 12, y, w - 24, 5);
+    ctx.save();
+    const cx = x + w * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const cycle = (time * 1.9 + k * 0.33) % 1;
+      const cy = y - 6 - cycle * 44;
+      const alpha = (1 - cycle) * 0.78;
+      ctx.strokeStyle = isFrostEclipse
+        ? k % 2 === 0
+          ? `rgba(253, 164, 175, ${alpha})`
+          : `rgba(251, 191, 36, ${alpha})`
+        : isFrostAstral
+          ? k % 2 === 0
+            ? `rgba(254, 240, 138, ${alpha})`
+            : `rgba(186, 230, 253, ${alpha})`
+          : k % 2 === 0
+            ? `rgba(186, 230, 253, ${alpha})`
+            : `rgba(52, 211, 153, ${alpha})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, cy + 7);
+      ctx.lineTo(cx, cy - 3);
+      ctx.lineTo(cx + 16, cy + 7);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'frost_stained_bridge') {
+    // FROSTWARDEN RUINED GOTHIC ICE-ARCH BRIDGE: Adapts cleanly across all 3 Frostwarden themes!
+    const stoneGrad = ctx.createLinearGradient(x, y, x, y + h);
+    if (isFrostEclipse) {
+      stoneGrad.addColorStop(0, '#4a1b30');
+      stoneGrad.addColorStop(0.55, '#2b0e1d');
+      stoneGrad.addColorStop(1, '#14050e');
+    } else if (isFrostAstral) {
+      stoneGrad.addColorStop(0, '#e2e8f0');
+      stoneGrad.addColorStop(0.55, '#94a3b8');
+      stoneGrad.addColorStop(1, '#475569');
+    } else {
+      stoneGrad.addColorStop(0, '#365880');
+      stoneGrad.addColorStop(0.55, '#1d3759');
+      stoneGrad.addColorStop(1, '#0e1e36');
+    }
+    ctx.fillStyle = stoneGrad;
+    ctx.fillRect(x, y + 3, w, h - 3);
+    ctx.fillStyle = isFrostEclipse ? '#ffe4e6' : isFrostAstral ? '#fffbeb' : '#e0f2fe';
+    ctx.fillRect(x, y, w, 4);
+    ctx.fillStyle = isFrostEclipse ? '#f43f5e' : isFrostAstral ? '#f59e0b' : '#7dd3fc';
+    ctx.fillRect(x, y + 4, w, 2.5);
+    ctx.strokeStyle = isFrostEclipse
+      ? 'rgba(251, 191, 36, 0.45)'
+      : isFrostAstral
+        ? 'rgba(217, 164, 65, 0.65)'
+        : 'rgba(186, 230, 253, 0.38)';
+    ctx.lineWidth = 1.4;
+    for (let bx = x + 16; bx < x + w - 16; bx += 36) {
+      ctx.fillStyle = isFrostEclipse
+        ? 'rgba(244, 63, 94, 0.55)'
+        : isFrostAstral
+          ? 'rgba(56, 189, 248, 0.55)'
+          : 'rgba(56, 189, 248, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(bx + 10, y + 7);
+      ctx.lineTo(bx + 16, y + h * 0.56);
+      ctx.lineTo(bx + 10, y + h - 3);
+      ctx.lineTo(bx + 4, y + h * 0.56);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isFrostEclipse ? '#1d0814' : isFrostAstral ? '#64748b' : '#142947';
+      ctx.beginPath();
+      ctx.moveTo(bx - 4, y + h);
+      ctx.quadraticCurveTo(bx + 10, y + h + 13, bx + 24, y + h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.strokeStyle = isFrostEclipse
+      ? 'rgba(251, 113, 133, 0.48)'
+      : isFrostAstral
+        ? 'rgba(251, 191, 36, 0.58)'
+        : 'rgba(148, 197, 238, 0.42)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y - 14);
+    ctx.lineTo(x + w - 4, y - 14);
+    for (let rx = x + 10; rx <= x + w - 10; rx += 22) {
+      ctx.moveTo(rx, y);
+      ctx.lineTo(rx, y - 14);
+    }
+    ctx.stroke();
+    ctx.fillStyle = isFrostEclipse
+      ? 'rgba(253, 164, 175, 0.58)'
+      : isFrostAstral
+        ? 'rgba(224, 242, 254, 0.72)'
+        : 'rgba(186, 230, 253, 0.62)';
+    for (let ix = x + 12; ix < x + w - 10; ix += 26) {
+      const ilen = 7 + ((ix * 7) % 10);
+      ctx.beginPath();
+      ctx.moveTo(ix, y + h);
+      ctx.lineTo(ix + 3.5, y + h + ilen);
+      ctx.lineTo(ix + 7, y + h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    return;
+  }
+
+  if (style === 'frost_glacier_slide') {
+    // FROSTWARDEN MIRROR-ICE GLIDE DECK: Adapts across Sapphire / Blood-Crystal / Celestial Pearl-Ice!
+    const iceGrad = ctx.createLinearGradient(x, y, x, y + h);
+    if (isFrostEclipse) {
+      iceGrad.addColorStop(0, '#fda4af');
+      iceGrad.addColorStop(0.28, '#e11d48');
+      iceGrad.addColorStop(0.7, '#4c0519');
+      iceGrad.addColorStop(1, '#1f040d');
+    } else if (isFrostAstral) {
+      iceGrad.addColorStop(0, '#fef9c3');
+      iceGrad.addColorStop(0.28, '#7dd3fc');
+      iceGrad.addColorStop(0.7, '#0369a1');
+      iceGrad.addColorStop(1, '#1e3a5f');
+    } else {
+      iceGrad.addColorStop(0, '#bae6fd');
+      iceGrad.addColorStop(0.28, '#38bdf8');
+      iceGrad.addColorStop(0.7, '#0c4a6e');
+      iceGrad.addColorStop(1, '#08233c');
+    }
+    ctx.fillStyle = iceGrad;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = isFrostEclipse ? '#fff1f2' : isFrostAstral ? '#fffbeb' : '#f0f9ff';
+    ctx.fillRect(x, y, w, 3.5);
+    const shimmer = (time * 36) % 54;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.fillStyle = isFrostAstral ? 'rgba(254, 249, 195, 0.34)' : 'rgba(240, 249, 255, 0.28)';
+    for (let sx = x - 30 + shimmer; sx < x + w + 30; sx += 54) {
+      ctx.beginPath();
+      ctx.moveTo(sx, y);
+      ctx.lineTo(sx + 16, y);
+      ctx.lineTo(sx + 4, y + h);
+      ctx.lineTo(sx - 12, y + h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = isFrostEclipse
+      ? 'rgba(254, 205, 211, 0.72)'
+      : isFrostAstral
+        ? 'rgba(254, 243, 199, 0.8)'
+        : 'rgba(224, 242, 254, 0.72)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    ctx.fillStyle = isFrostEclipse ? 'rgba(251, 113, 133, 0.6)' : 'rgba(125, 211, 252, 0.58)';
+    for (let ix = x + 10; ix < x + w - 12; ix += 24) {
+      ctx.beginPath();
+      ctx.moveTo(ix, y + h);
+      ctx.lineTo(ix + 5, y + h + 9 + ((ix * 5) % 8));
+      ctx.lineTo(ix + 10, y + h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    return;
+  }
+
+  if (style === 'frost_rune_balcony') {
+    // FROSTWARDEN ANCIENT FROST-IRON BALCONY: Adapts to Sapphire Iron / Crimson-Gold Iron / Gilded Alabaster!
+    const pulse = 0.65 + Math.sin(time * 4.4 + x * 0.03) * 0.3;
+    ctx.fillStyle = isFrostEclipse ? '#210915' : isFrostAstral ? '#64748b' : '#13243e';
+    ctx.fillRect(x, y + 3, w, h - 3);
+    ctx.fillStyle = isFrostEclipse ? '#b45309' : isFrostAstral ? '#d9a441' : '#94a3b8';
+    ctx.fillRect(x, y, w, 4);
+    ctx.fillStyle = isFrostEclipse ? '#ffe4e6' : isFrostAstral ? '#fffbeb' : '#e0f2fe';
+    ctx.fillRect(x, y, w, 2);
+    ctx.fillStyle = isFrostEclipse
+      ? `rgba(244, 63, 94, ${pulse * 0.85})`
+      : isFrostAstral
+        ? `rgba(254, 240, 138, ${pulse * 0.85})`
+        : `rgba(125, 211, 252, ${pulse * 0.75})`;
+    for (let rx = x + 14; rx < x + w - 14; rx += 28) {
+      ctx.fillRect(rx, y + 8, 12, 3);
+    }
+    ctx.strokeStyle = isFrostEclipse
+      ? 'rgba(217, 119, 6, 0.72)'
+      : isFrostAstral
+        ? 'rgba(251, 191, 36, 0.78)'
+        : 'rgba(148, 163, 184, 0.68)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y - 18);
+    ctx.lineTo(x + w - 4, y - 18);
+    for (let px = x + 14; px < x + w - 12; px += 24) {
+      ctx.moveTo(px, y);
+      ctx.lineTo(px, y - 18);
+      ctx.arc(px + 12, y - 9, 5, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+    for (const fx of [x + 6, x + w - 6]) {
+      ctx.fillStyle = isFrostAstral ? '#b45309' : '#334155';
+      ctx.fillRect(fx - 3, y - 24, 6, 24);
+      ctx.fillStyle = isFrostEclipse
+        ? `rgba(251, 113, 133, ${pulse})`
+        : isFrostAstral
+          ? `rgba(254, 243, 199, ${pulse})`
+          : `rgba(186, 230, 253, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(fx, y - 26, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return;
+  }
+
+  if (style === 'cyber_jump_pad') {
+    // NEO-TOKYO ANTI-GRAV MAG-LIFT PAD: High-voltage vertical launcher pad with rising holo chevrons!
+    ctx.fillStyle = '#0c1224';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x, y + 4, 10, h - 4);
+    ctx.fillRect(x + w - 10, y + 4, 10, h - 4);
+    const pulse = 0.65 + Math.sin(time * 7 + x * 0.04) * 0.3;
+    ctx.fillStyle = `rgba(34, 211, 238, ${pulse})`;
+    ctx.fillRect(x + 8, y, w - 16, 4.5);
+    ctx.fillStyle = `rgba(236, 72, 153, ${pulse * 0.85})`;
+    ctx.fillRect(x + 14, y + 5, w - 28, 3);
+    // Rising holographic upward chevrons (visual cue for vertical sky-launch!)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.72)';
+    ctx.lineWidth = 2.2;
+    const cx = x + w * 0.5;
+    for (let k = 0; k < 3; k++) {
+      const lift = ((time * 95 + k * 24) % 72);
+      const alpha = Math.max(0.1, 1 - lift / 72);
+      ctx.strokeStyle = k % 2 === 0 ? `rgba(34, 211, 238, ${alpha * 0.8})` : `rgba(236, 72, 153, ${alpha * 0.72})`;
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, y - 6 - lift);
+      ctx.lineTo(cx, y - 16 - lift);
+      ctx.lineTo(cx + 18, y - 6 - lift);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'cyber_billboard') {
+    // NEO-TOKYO HOLOGRAPHIC NEON BILLBOARD LEDGE: Glowing signbox with scanlines & steel wall-brackets!
+    const isCyan = Math.floor((x + y) / 170) % 2 === 0;
+    const primary = isShaking ? '#fde047' : isCyan ? '#22d3ee' : '#ec4899';
+    const glowFill = isCyan ? 'rgba(6, 182, 212, 0.24)' : 'rgba(219, 39, 119, 0.24)';
+    // Dark steel mounting strut underneath
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + 6, y + h, 8, 12);
+    ctx.fillRect(x + w - 14, y + h, 8, 12);
+    // Holographic sign chassis
+    ctx.fillStyle = '#090d1c';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = glowFill;
+    ctx.fillRect(x + 3, y + 3, w - 6, Math.max(4, h - 6));
+    // Bright neon top & bottom tubes
+    ctx.fillStyle = primary;
+    ctx.fillRect(x, y, w, 4);
+    ctx.fillRect(x + 4, y + h - 2.5, w - 8, 2.5);
+    // Stylized illuminated neon glyph blocks along the sign face
+    const flicker = 0.75 + Math.sin(time * 9 + x * 0.05) * 0.2;
+    ctx.fillStyle = isCyan ? `rgba(165, 243, 252, ${flicker})` : `rgba(251, 207, 232, ${flicker})`;
+    for (let gx = x + 14; gx < x + w - 20; gx += 26) {
+      ctx.fillRect(gx, y + 7, 14, Math.max(3, h - 13));
+    }
+    if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+    return;
+  }
+
+  if (style === 'cyber_ac_unit') {
+    // NEO-TOKYO ROOFTOP HVAC / AC COMPRESSOR UNIT: Heavy steel box, spinning fan grille & exhaust steam!
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(x, y, w, 5);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    // Recessed circular cooling fan grille(s)
+    const fanR = Math.min(18, Math.max(8, h * 0.32));
+    for (let fx = x + fanR + 14; fx < x + w - fanR - 12; fx += fanR * 2 + 22) {
+      const fy = y + h * 0.54;
+      ctx.fillStyle = '#0b1020';
+      ctx.beginPath();
+      ctx.arc(fx, fy, fanR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(time * 5.2 + fx * 0.02);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.4;
+      for (let b = 0; b < 3; b++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(fanR - 2, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // Status LED + gentle rising exhaust steam
+    ctx.fillStyle = Math.sin(time * 4 + x) > 0 ? '#22c55e' : '#f59e0b';
+    ctx.fillRect(x + w - 12, y + 8, 5, 4);
+    const puff = ((time * 28 + x * 0.1) % 26);
+    ctx.fillStyle = `rgba(186, 230, 253, ${0.22 * (1 - puff / 26)})`;
+    ctx.beginPath();
+    ctx.arc(x + w * 0.5, y - 4 - puff, 7 + puff * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  if (style === 'cyber_conveyor') {
+    // NEO-TOKYO MAGLEV CONVEYOR / BOOST BELT: Animated directional chevrons pushing hero along the belt!
+    const dir = p.conveyorDir ?? 1;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x + 2, y + 3, w - 4, Math.max(4, h - 6));
+    // Glowing top track rails
+    ctx.fillStyle = dir > 0 ? '#22d3ee' : '#f43f5e';
+    ctx.fillRect(x, y, w, 3.5);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(x, y + h - 3, 12, 3);
+    ctx.fillRect(x + w - 12, y + h - 3, 12, 3);
+    // Animated directional chevrons scrolling smoothly across the belt
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 4, y + 3, Math.max(0, w - 8), Math.max(2, h - 6));
+    ctx.clip();
+    const spacing = 28;
+    const shift = ((time * 115 * dir) % spacing + spacing) % spacing;
+    ctx.strokeStyle = dir > 0 ? '#38bdf8' : '#fb7185';
+    ctx.lineWidth = 2.2;
+    const midY = y + h * 0.52;
+    for (let cx = x - spacing + shift; cx < x + w + spacing; cx += spacing) {
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * 6, midY - 4);
+      ctx.lineTo(cx + dir * 4, midY);
+      ctx.lineTo(cx - dir * 6, midY + 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
   if (style === 'underground') {
     // Subterranean Vault Floor with dark carved masonry & glowing mineral veins
     ctx.fillStyle = '#141722';
@@ -205,74 +1158,198 @@ export function drawPlatformTile(
     }
 
     if (env === 'dragon') {
-      // Dragon Crane: Curved Vermilion Pagoda Deck with Upturned Gilded Eaves & Jade Trim!
-      ctx.fillStyle = p.crumbling ? '#5c1919' : '#7f1d1d';
+      if (depth === 0) {
+        // OUTDOOR DRAGON COVE APPROACH: Weathered Driftwood Pier & Lashed Bleached Dragon-Rib Planks
+        ctx.fillStyle = p.crumbling ? '#4d3a2c' : '#5e4b3c';
+        ctx.fillRect(x, y + 4, w, Math.max(4, h - 4));
+        // Bleached bone-plank highlights & driftwood grain
+        ctx.fillStyle = '#9ca3af';
+        for (let sx = x + 6; sx < x + w - 10; sx += 24) {
+          ctx.fillRect(sx, y + 6, 12, Math.max(3, h - 9));
+        }
+        // Misty sea-salt & pale teal moss top strip
+        ctx.fillStyle = isShaking ? '#fde047' : '#d6d3d1';
+        ctx.fillRect(x, y, w, 4);
+        ctx.fillStyle = '#2dd4bf';
+        ctx.fillRect(x, y + 4, w, 2);
+        // Rope & bronze bindings
+        ctx.fillStyle = '#b45309';
+        for (let rx = x + 16; rx < x + w - 12; rx += 46) {
+          ctx.fillRect(rx, y + 2, 4, Math.max(6, h - 2));
+        }
+        if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+        return;
+      }
+
+      // DEPTHS 1..5: Progressive Dragon-Bone Bridges & Crimson-Jade Cult Shrines!
+      const bodyColors = ['#4a2d28', '#5e1f22', '#471522', '#2f0e1c', '#1f0b18'];
+      const topColors = ['#5eead4', '#34d399', '#10b981', '#f59e0b', '#fbbf24'];
+      const boneTrim = ['#e7e5e4', '#d6d3d1', '#cbd5e1', '#fde68a', '#fef08a'];
+      const idx = Math.max(0, Math.min(4, depth - 1));
+
+      ctx.fillStyle = p.crumbling ? '#3b1518' : bodyColors[idx];
       ctx.fillRect(x, y, w, h);
-      // Scalloped jade ceramic top edge
-      ctx.fillStyle = isShaking ? '#fde047' : '#10b981';
-      ctx.fillRect(x, y, w, 5);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(x, y + 5, w, 2);
-      ctx.fillStyle = '#450a0a';
+      // Carved bone-and-jade top cap
+      ctx.fillStyle = isShaking ? '#fde047' : topColors[idx];
+      ctx.fillRect(x, y, w, 4.5);
+      ctx.fillStyle = boneTrim[idx];
+      ctx.fillRect(x, y + 4.5, w, 2);
+      ctx.fillStyle = '#18070d';
       ctx.fillRect(x, y + h - 3, w, 3);
-      // Upturned pagoda eave tips on both ends
-      ctx.fillStyle = '#fbbf24';
+
+      // Upturned horned bone / cult pagoda eave tips on both ends
+      ctx.fillStyle = depth >= 4 ? '#fbbf24' : '#e7e5e4';
       ctx.beginPath();
       ctx.moveTo(x, y + 5);
-      ctx.lineTo(x - 10, y - 3);
+      ctx.lineTo(x - (depth >= 3 ? 12 : 9), y - (depth >= 3 ? 5 : 3));
       ctx.lineTo(x + 8, y);
       ctx.closePath();
       ctx.fill();
       ctx.beginPath();
       ctx.moveTo(x + w, y + 5);
-      ctx.lineTo(x + w + 10, y - 3);
+      ctx.lineTo(x + w + (depth >= 3 ? 12 : 9), y - (depth >= 3 ? 5 : 3));
       ctx.lineTo(x + w - 8, y);
       ctx.closePath();
       ctx.fill();
-      // Carved golden lattice squares along beam
-      ctx.fillStyle = 'rgba(251, 191, 36, 0.45)';
-      for (let bx = x + 18; bx < x + w - 14; bx += 28) {
-        ctx.fillRect(bx, y + 9, 10, Math.max(3, h - 13));
+
+      // Embedded vertebra ribs / glowing cult lattice along beam
+      ctx.fillStyle = depth >= 4 ? 'rgba(251, 191, 36, 0.55)' : depth >= 2 ? 'rgba(52, 211, 153, 0.48)' : 'rgba(231, 229, 228, 0.42)';
+      for (let bx = x + 16; bx < x + w - 14; bx += 26) {
+        ctx.fillRect(bx, y + 8, 9, Math.max(3, h - 12));
       }
       if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
       return;
     }
 
     if (env === 'dwarven_mines') {
-      // Corrupted Dwarven Mines: Riveted Iron Minecart Rail Trestle with Timber Sleepers & Amethyst Bolts!
-      ctx.fillStyle = p.crumbling ? '#3b2421' : '#3a2b28';
+      if (depth === 0) {
+        // IRONSPINE MOUNTAIN EXTERIOR: Crisp Alpine Cedar Viaduct & Steel Ore-Cart Rails (Zero Corruption!)
+        ctx.fillStyle = p.crumbling ? '#5c341d' : '#633e22';
+        ctx.fillRect(x, y + 4, w, Math.max(4, h - 4));
+        ctx.fillStyle = '#8c5a32';
+        for (let sx = x + 6; sx < x + w - 8; sx += 22) {
+          ctx.fillRect(sx, y + 5, 11, Math.max(3, h - 7));
+        }
+        ctx.fillStyle = isShaking ? '#fde047' : '#cbd5e1';
+        ctx.fillRect(x, y, w, 4);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x, y + 4, w, 2);
+        // Subtle alpine frost glints & brass bolts
+        ctx.fillStyle = '#f59e0b';
+        for (let rx = x + 16; rx < x + w - 12; rx += 42) {
+          ctx.fillRect(rx, y + 7, 4, 4);
+        }
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.42)';
+        for (let fx = x + 10; fx < x + w - 24; fx += 68) {
+          ctx.fillRect(fx, y, 18, 2);
+        }
+        if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
+        return;
+      }
+
+      // KHAZ-VAELOR CORRUPTED MINES: Timber & Iron Minecart Trestle evolving across Depths 1 -> 5
+      const baseColors = ['#473123', '#362b2c', '#292136', '#1c1429', '#160d24'];
+      const sleeperColors = ['#71492c', '#4d362d', '#34263a', '#261a36', '#211333'];
+      const railColors = ['#cbd5e1', '#94a3b8', '#818cf8', '#c084fc', '#e879f9'];
+      const boltColors = ['#f59e0b', '#c084fc', '#d946ef', '#e879f9', '#f0abfc'];
+      const dIdx = depth - 1;
+
+      ctx.fillStyle = p.crumbling ? '#3b2421' : baseColors[dIdx];
       ctx.fillRect(x, y + 4, w, Math.max(4, h - 4));
-      // Wooden cross-ties / sleepers
-      ctx.fillStyle = '#5c4033';
+      // Timber cross-ties / iron sleepers
+      ctx.fillStyle = sleeperColors[dIdx];
       for (let sx = x + 6; sx < x + w - 8; sx += 22) {
         ctx.fillRect(sx, y + 5, 11, Math.max(3, h - 7));
       }
-      // Gleaming iron minecart top rail bar
-      ctx.fillStyle = isShaking ? '#fde047' : '#94a3b8';
+      // Top minecart rail bar (shifts from bright steel to wet slate to corrupted arcane iron)
+      ctx.fillStyle = isShaking ? '#fde047' : railColors[dIdx];
       ctx.fillRect(x, y, w, 4);
-      ctx.fillStyle = '#475569';
+      ctx.fillStyle = depth >= 4 ? '#581c87' : '#475569';
       ctx.fillRect(x, y + 4, w, 2);
-      // Glowing amethyst rivet accents
-      ctx.fillStyle = '#c084fc';
-      for (let rx = x + 14; rx < x + w - 12; rx += 44) {
+
+      // Humid condensation sheen on top rail (Depths 2-4)
+      if (depth >= 2 && depth <= 4) {
+        ctx.fillStyle = `rgba(125, 211, 252, ${depth === 2 ? 0.22 : 0.3})`;
+        ctx.fillRect(x + 2, y + 1, w - 4, 1.5);
+      }
+
+      // Rivet / crystal bolt accents (brass in Depth 1 -> glowing Vaelite shards in Depths 2-5)
+      ctx.fillStyle = boltColors[dIdx];
+      const step = depth >= 4 ? 32 : 44;
+      for (let rx = x + 14; rx < x + w - 12; rx += step) {
         ctx.fillRect(rx, y + 7, 4, 4);
+      }
+
+      // Dripping moisture beads hanging under wet timber (Depths 2-4)
+      if (depth >= 2 && depth <= 4) {
+        ctx.fillStyle = depth >= 3 ? 'rgba(192, 132, 252, 0.55)' : 'rgba(148, 197, 232, 0.52)';
+        for (let dx = x + 24; dx < x + w - 20; dx += depth === 2 ? 96 : 64) {
+          const dropPhase = (time * (0.7 + (dx % 5) * 0.14) + dx * 0.03) % 1;
+          const dropY = y + h + dropPhase * 28;
+          ctx.fillRect(dx, dropY, 2, 4 + dropPhase * 3);
+        }
+      }
+
+      // Crystalline amethyst stalactite crusts growing beneath planks (Depths 3-5)
+      if (depth >= 3) {
+        const pulse = 0.55 + Math.sin(time * 3.4 + x * 0.02) * 0.2;
+        ctx.fillStyle = depth >= 5 ? `rgba(240, 171, 252, ${pulse})` : `rgba(168, 85, 247, ${pulse})`;
+        for (let cx = x + 36; cx < x + w - 30; cx += depth >= 4 ? 72 : 112) {
+          const spireH = depth === 3 ? 9 : depth === 4 ? 14 : 18;
+          ctx.beginPath();
+          ctx.moveTo(cx - 5, y + h);
+          ctx.lineTo(cx, y + h + spireH);
+          ctx.lineTo(cx + 5, y + h);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
       if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
       return;
     }
 
     if (env === 'cyberpunk') {
-      // Neon Spire 2099: Brushed Chrome Catwalk with Magenta/Cyan Neon Circuit Strip!
-      ctx.fillStyle = '#0f172a';
+      // NEO-TOKYO 2099: Stage-Aware Fire-Escapes (1), Skybridges (2-3), Foundry Gantries (4) & Penthouse Balconies (5)
+      const isPenthouse = depth >= 5;
+      const isFoundry = depth === 4;
+      ctx.fillStyle = isPenthouse ? '#0c1020' : '#0f172a';
       ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#334155';
+      ctx.fillStyle = isPenthouse ? '#1e293b' : isFoundry ? '#334155' : '#273449';
       ctx.fillRect(x, y + 3, w, Math.max(4, h - 6));
+
       const neonPulse = 0.72 + Math.sin(time * 5 + x * 0.03) * 0.22;
-      ctx.fillStyle = isShaking ? '#fde047' : (Math.floor(x / 180) % 2 === 0 ? `rgba(236,72,153,${neonPulse})` : `rgba(34,211,238,${neonPulse})`);
+      const topStrip = isShaking
+        ? '#fde047'
+        : isPenthouse
+          ? `rgba(250, 204, 21, ${neonPulse})`
+          : isFoundry
+            ? `rgba(34, 211, 238, ${neonPulse})`
+            : (Math.floor(x / 180) % 2 === 0
+              ? `rgba(236, 72, 153, ${neonPulse})`
+              : `rgba(34, 211, 238, ${neonPulse})`);
+      ctx.fillStyle = topStrip;
       ctx.fillRect(x, y, w, 3.5);
-      ctx.fillStyle = '#1e293b';
-      for (let gx = x + 10; gx < x + w - 8; gx += 18) {
-        ctx.fillRect(gx, y + 6, 8, Math.max(3, h - 9));
+
+      if (isFoundry) {
+        // Industrial yellow/black hazard diagonal bars on foundry catwalks
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+        for (let gx = x + 8; gx < x + w - 10; gx += 20) {
+          ctx.fillRect(gx, y + 6, 8, Math.max(3, h - 9));
+        }
+      } else if (isPenthouse) {
+        // Executive crimson/cyan LED inlay strip
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.65)';
+        ctx.fillRect(x + 6, y + Math.max(5, h - 4), Math.max(0, w - 12), 2);
+      } else {
+        // Fire-escape steel grate / skyscraper catwalk truss ribs
+        ctx.fillStyle = '#1e293b';
+        for (let gx = x + 10; gx < x + w - 8; gx += 18) {
+          ctx.fillRect(gx, y + 6, 8, Math.max(3, h - 9));
+        }
+        // Underside steel truss brackets
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.55)';
+        ctx.fillRect(x + 4, y + h, 5, 5);
+        ctx.fillRect(x + w - 9, y + h, 5, 5);
       }
       if (p.crumbling) drawCrumbleCracks(ctx, x, y, w, h, isShaking);
       return;
@@ -380,17 +1457,89 @@ export function drawPlatformTile(
     }
 
     if (env === 'frost') {
-      // Frostwarden Citadel: Frosted Glacial Ice-Beam with Hanging Icicle Tips!
-      ctx.fillStyle = '#1e3a5f';
-      ctx.fillRect(x, y + 3, w, Math.max(4, h - 3));
-      ctx.fillStyle = isShaking ? '#fde047' : '#bae6fd';
-      ctx.fillRect(x, y, w, 5);
-      ctx.fillStyle = '#7dd3fc';
-      for (let ix = x + 12; ix < x + w - 10; ix += 24) {
+      // Frostwarden Citadel: Ornate SotN Carved Balcony Beam adapted across Moonlit / Crimson Eclipse / Astral Marble!
+      const beamGrad = ctx.createLinearGradient(x, y, x, y + h);
+      if (isFrostEclipse) {
+        beamGrad.addColorStop(0, '#44162b');
+        beamGrad.addColorStop(0.55, '#250a18');
+        beamGrad.addColorStop(1, '#12040b');
+      } else if (isFrostAstral) {
+        beamGrad.addColorStop(0, '#dbe4f0');
+        beamGrad.addColorStop(0.55, '#94a3b8');
+        beamGrad.addColorStop(1, '#475569');
+      } else {
+        beamGrad.addColorStop(0, '#2c4c76');
+        beamGrad.addColorStop(0.55, '#172e50');
+        beamGrad.addColorStop(1, '#0c1b33');
+      }
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(x, y + 4, w, Math.max(5, h - 4));
+      ctx.fillStyle = isShaking
+        ? '#fde047'
+        : isFrostEclipse
+          ? '#ffe4e6'
+          : isFrostAstral
+            ? '#fffbeb'
+            : '#e0f2fe';
+      ctx.fillRect(x, y, w, 4);
+      ctx.fillStyle = isShaking
+        ? '#f59e0b'
+        : isFrostEclipse
+          ? '#e11d48'
+          : isFrostAstral
+            ? '#d9a441'
+            : '#38bdf8';
+      ctx.fillRect(x, y + 4, w, 2.5);
+      ctx.strokeStyle = isFrostEclipse
+        ? 'rgba(251, 191, 36, 0.36)'
+        : isFrostAstral
+          ? 'rgba(217, 164, 65, 0.52)'
+          : 'rgba(186, 230, 253, 0.34)';
+      ctx.lineWidth = 1.2;
+      for (let bx = x + 16; bx < x + w - 12; bx += 32) {
+        ctx.beginPath();
+        ctx.moveTo(bx, y + 6);
+        ctx.lineTo(bx, y + h);
+        ctx.stroke();
+        ctx.fillStyle = isFrostEclipse
+          ? 'rgba(244, 63, 94, 0.5)'
+          : isFrostAstral
+            ? 'rgba(251, 191, 36, 0.55)'
+            : 'rgba(125, 211, 252, 0.42)';
+        ctx.beginPath();
+        ctx.moveTo(bx + 16, y + 8);
+        ctx.lineTo(bx + 20, y + 12);
+        ctx.lineTo(bx + 16, y + 16);
+        ctx.lineTo(bx + 12, y + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = isFrostEclipse
+        ? 'rgba(28, 7, 18, 0.9)'
+        : isFrostAstral
+          ? 'rgba(71, 85, 105, 0.85)'
+          : 'rgba(15, 32, 58, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + h);
+      ctx.lineTo(x + 22, y + h);
+      ctx.lineTo(x + 2, y + h + 14);
+      ctx.closePath();
+      ctx.moveTo(x + w - 2, y + h);
+      ctx.lineTo(x + w - 22, y + h);
+      ctx.lineTo(x + w - 2, y + h + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = isFrostEclipse
+        ? 'rgba(253, 164, 175, 0.58)'
+        : isFrostAstral
+          ? 'rgba(224, 242, 254, 0.72)'
+          : 'rgba(186, 230, 253, 0.65)';
+      for (let ix = x + 14; ix < x + w - 12; ix += 22) {
+        const len = 6 + ((ix * 11) % 9);
         ctx.beginPath();
         ctx.moveTo(ix, y + h);
-        ctx.lineTo(ix + 5, y + h + 8);
-        ctx.lineTo(ix + 10, y + h);
+        ctx.lineTo(ix + 3.5, y + h + len);
+        ctx.lineTo(ix + 7, y + h);
         ctx.closePath();
         ctx.fill();
       }
@@ -691,31 +1840,48 @@ export function drawPlatformTile(
   }
 
   if (env === 'dragon') {
-    // DRAGON CRANE: Mountain Cliff Crags + Imperial Scalloped Jade Roof Tiles & Vermilion Pillars!
+    // DRAGON CRANE · BONE-COVE: Coastal Sea-Cliffs (0) -> Damp Bone-Grotto (1) -> Ossuary Catacombs (2-3) -> Abyssal Dragon Lair (4-5)
     ctx.fillStyle = theme.stoneFill;
     ctx.fillRect(x, y, w, h);
 
     if (isPillar) {
-      // Vermilion lacquered pagoda column with gold collars & jade band!
-      ctx.fillStyle = '#7f1d1d';
+      if (depth === 0) {
+        // Sea-carved limestone sea-stack column with bleached dragon rib ribs
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x + 3, y, Math.max(4, w * 0.25), h);
+        ctx.fillStyle = '#5eead4';
+        ctx.fillRect(x, y, w, 7);
+        // Embedded pale rib-notches
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.48)';
+        for (let ry = y + 26; ry < y + h - 18; ry += 34) {
+          ctx.fillRect(x + 5, ry, Math.max(6, w - 10), 6);
+        }
+        return;
+      }
+      // Cultist Vermilion & Bone-Carved Ossuary Column (darkens deeper in the cove!)
+      const colFill = depth >= 4 ? '#2b0d17' : depth >= 2 ? '#59161b' : '#6e2222';
+      ctx.fillStyle = colFill;
       ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(248, 113, 113, 0.22)';
+      ctx.fillStyle = depth >= 4 ? 'rgba(251, 191, 36, 0.16)' : 'rgba(248, 113, 113, 0.18)';
       ctx.fillRect(x + 4, y, Math.max(4, w * 0.24), h);
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(x, y, w, 10);
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(x, y + 10, w, 4);
+      ctx.fillStyle = depth >= 4 ? '#f59e0b' : '#10b981';
+      ctx.fillRect(x, y, w, 9);
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(x, y + 9, w, 4);
       if (h > 90) {
+        ctx.fillStyle = depth >= 3 ? '#fbbf24' : '#34d399';
         ctx.fillRect(x, y + Math.floor(h * 0.5), w, 4);
       }
       return;
     }
 
-    // Layered jagged mountain rock strata + carved cloud-scroll reliefs
-    ctx.strokeStyle = 'rgba(6, 20, 24, 0.55)';
-    ctx.lineWidth = 1.2;
+    // Stratified sea-cavern & ossuary rock courses
+    ctx.strokeStyle = depth === 0 ? 'rgba(15, 23, 42, 0.48)' : 'rgba(4, 12, 16, 0.62)';
+    ctx.lineWidth = 1.25;
     const bh = 26;
-    const bw = 56;
+    const bw = 58;
     ctx.beginPath();
     for (let row = 0; row * bh < h - 18; row++) {
       const by = y + 18 + row * bh;
@@ -729,35 +1895,96 @@ export function drawPlatformTile(
     }
     ctx.stroke();
 
-    // Imperial scalloped jade-ceramic roof tile top strip!
-    ctx.fillStyle = isBoss ? '#991b1b' : '#065f46';
-    ctx.fillRect(x, y, w, 14);
-    ctx.fillStyle = isBoss ? '#fbbf24' : '#34d399';
+    // Embedded fossilized dragon bones & glowing abyssal dragon-veins in the rock face!
+    for (let bx = x + 28; bx < x + w - 26; bx += 78) {
+      const seed = Math.abs(Math.sin(bx * 0.037 + y * 0.019));
+      if (seed > 0.32 && h >= 44) {
+        // Fossilized pale vertebra / curved rib embedded in cemetery stone
+        const fy = y + 26 + Math.floor(seed * Math.min(48, Math.max(6, h - 42)));
+        ctx.strokeStyle = depth >= 4 ? 'rgba(214, 211, 209, 0.28)' : 'rgba(231, 229, 228, 0.42)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(bx - 10, fy + 6);
+        ctx.quadraticCurveTo(bx, fy - 7, bx + 12, fy + 5);
+        ctx.stroke();
+      }
+      if (depth >= 3 && seed < 0.52 && h >= 42) {
+        // Glowing jade / molten-amber dragon-ley fissure cracking through deep cavern rock!
+        const pulse = 0.45 + Math.sin(time * 2.4 + bx * 0.03) * 0.25;
+        ctx.strokeStyle = depth === 5 ? `rgba(251, 191, 36, ${pulse})` : `rgba(52, 211, 153, ${pulse})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bx, y + 14);
+        ctx.lineTo(bx + 7, y + 32);
+        ctx.lineTo(bx - 4, Math.min(y + h - 8, y + 54));
+        ctx.stroke();
+      }
+    }
+
+    if (depth === 0) {
+      // Outdoor Sea-Cliff Cap: Misty coastal moss + bleached bone-gravel rim
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(x, y, w, 10);
+      ctx.fillStyle = '#5eead4';
+      for (let tx = x; tx < x + w; tx += 20) {
+        const tw = Math.min(18, x + w - tx);
+        ctx.fillRect(tx, y, tw, 4);
+      }
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.fillRect(x, y + 10, w, 2);
+      return;
+    }
+
+    // Subterranean Cove & Cultist Shrine Top Rim (transitions from damp bone-flagstones -> crimson-jade ritual -> molten obsidian)
+    const rimBase = isBoss
+      ? depth >= 4
+        ? '#7f1d1d'
+        : '#991b1b'
+      : depth === 1
+        ? '#115e59'
+        : depth === 2
+          ? '#065f46'
+          : depth === 3
+            ? '#064e3b'
+            : '#3b0f1c';
+    ctx.fillStyle = rimBase;
+    ctx.fillRect(x, y, w, 13);
+
+    // Scalloped bone-tile / jade-scale top edge
+    const scaleColor = isBoss
+      ? '#fbbf24'
+      : depth === 1
+        ? '#99f6e4'
+        : depth === 2
+          ? '#34d399'
+          : depth === 3
+            ? '#10b981'
+            : depth === 4
+              ? '#f59e0b'
+              : '#fbbf24';
+    ctx.fillStyle = scaleColor;
     for (let tx = x; tx < x + w; tx += 22) {
       const tw = Math.min(20, x + w - tx);
       ctx.beginPath();
-      ctx.arc(tx + tw * 0.5, y + 8, tw * 0.48, Math.PI, 0);
+      ctx.arc(tx + tw * 0.5, y + 8, tw * 0.46, Math.PI, 0);
       ctx.fill();
     }
-    // Crisp imperial gold ridge bar & cloud-scroll motifs
-    ctx.fillStyle = isBoss ? '#fef08a' : '#fbbf24';
-    ctx.fillRect(x, y + 11, w, 2.5);
-    ctx.strokeStyle = isBoss ? 'rgba(251, 191, 36, 0.42)' : 'rgba(52, 211, 153, 0.34)';
-    ctx.lineWidth = 1.4;
-    for (let cx = x + 26; cx < x + w - 26; cx += 64) {
-      ctx.beginPath();
-      ctx.arc(cx, y + 26, 7, Math.PI, 0);
-      ctx.arc(cx + 12, y + 26, 5, 0, Math.PI);
-      ctx.stroke();
-    }
+    ctx.fillStyle = isBoss || depth >= 4 ? '#fef08a' : '#d6d3d1';
+    ctx.fillRect(x, y + 11, w, 2);
     return;
   }
 
   if (env === 'cyberpunk') {
-    // NEON SPIRE 2099: Rain-Slicked Cyber-Asphalt, Steel Panel Grid & Glowing Neon Curb!
-    ctx.fillStyle = '#111626';
+    // NEO-TOKYO 2099: Rain-Slicked Cyber-Asphalt, Skyscraper Wall Panels, Foundry Deck & Penthouse Obsidian!
+    const isPenthouse = depth >= 5;
+    const isFoundry = depth === 4;
+    ctx.fillStyle = isPenthouse ? '#0c1022' : isFoundry ? '#0f172a' : '#111626';
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
+
+    // Structural architectural steel panel grid
+    ctx.strokeStyle = isPenthouse
+      ? 'rgba(250, 204, 21, 0.16)'
+      : 'rgba(34, 211, 238, 0.16)';
     ctx.lineWidth = 1.2;
     for (let gx = x + 48; gx < x + w; gx += 48) {
       ctx.beginPath();
@@ -771,9 +1998,28 @@ export function drawPlatformTile(
       ctx.lineTo(x + w, gy);
       ctx.stroke();
     }
-    ctx.fillStyle = isBoss ? '#22d3ee' : '#ec4899';
+
+    // Tall skyscraper/building solid volumes (h >= 72) display glowing corporate office windows!
+    if (h >= 72 && !isFoundry && !isPenthouse) {
+      for (let wy = y + 22; wy < y + h - 22; wy += 36) {
+        for (let wx = x + 16; wx < x + w - 28; wx += 48) {
+          const lit = ((Math.floor(wx) + Math.floor(wy)) % 96) !== 0;
+          ctx.fillStyle = lit ? 'rgba(56, 189, 248, 0.24)' : 'rgba(236, 72, 153, 0.22)';
+          ctx.fillRect(wx, wy, 24, 14);
+        }
+      }
+    }
+
+    // Neon top curb / rooftop safety lip
+    ctx.fillStyle = isPenthouse
+      ? '#facc15'
+      : isBoss
+        ? '#22d3ee'
+        : isFoundry
+          ? '#06b6d4'
+          : '#ec4899';
     ctx.fillRect(x, y, w, 5);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillStyle = isPenthouse ? 'rgba(244, 63, 94, 0.55)' : 'rgba(255, 255, 255, 0.35)';
     ctx.fillRect(x, y + 5, w, 2);
     return;
   }
@@ -936,21 +2182,181 @@ export function drawPlatformTile(
   }
 
   if (env === 'frost') {
-    // FROSTWARDEN CITADEL: Glazed Ice-Crystal Ashlar Blocks & Shimmering Snow-Drift Top!
-    ctx.fillStyle = '#1b3454';
+    // FROSTWARDEN CITADEL — 3 SWITCHABLE SYMPHONY OF THE NIGHT ASHLAR MASONRY & FRIEZE SETS!
+    const baseGrad = ctx.createLinearGradient(x, y, x, y + Math.min(h, 240));
+    if (isFrostEclipse) {
+      baseGrad.addColorStop(0, '#361325');
+      baseGrad.addColorStop(0.22, '#240b19');
+      baseGrad.addColorStop(0.65, '#160610');
+      baseGrad.addColorStop(1, '#0b0208');
+    } else if (isFrostAstral) {
+      baseGrad.addColorStop(0, '#cbd5e4');
+      baseGrad.addColorStop(0.22, '#99a8c2');
+      baseGrad.addColorStop(0.65, '#647494');
+      baseGrad.addColorStop(1, '#3b4866');
+    } else {
+      baseGrad.addColorStop(0, '#223e66');
+      baseGrad.addColorStop(0.22, '#172d4d');
+      baseGrad.addColorStop(0.65, '#0f203b');
+      baseGrad.addColorStop(1, '#091326');
+    }
+    ctx.fillStyle = baseGrad;
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
-    ctx.lineWidth = 1.4;
-    for (let rx = x + 52; rx < x + w; rx += 52) {
+
+    if (style === 'pillar') {
+      ctx.fillStyle = isFrostEclipse
+        ? 'rgba(251, 113, 133, 0.14)'
+        : isFrostAstral
+          ? 'rgba(255, 251, 235, 0.24)'
+          : 'rgba(186, 230, 253, 0.12)';
+      ctx.fillRect(x + 6, y + 14, 10, h - 20);
+      ctx.fillRect(x + w - 16, y + 14, 10, h - 20);
+      ctx.strokeStyle = isFrostEclipse ? 'rgba(12, 3, 9, 0.72)' : 'rgba(9, 19, 38, 0.55)';
+      ctx.lineWidth = 1.6;
+      for (let py = y + 34; py < y + h - 10; py += 34) {
+        ctx.beginPath();
+        ctx.moveTo(x, py);
+        ctx.lineTo(x + w, py);
+        ctx.stroke();
+      }
+      ctx.fillStyle = isFrostEclipse ? '#5b1e36' : isFrostAstral ? '#d9a441' : '#365880';
+      ctx.fillRect(x - 3, y, w + 6, 12);
+      ctx.fillStyle = isFrostEclipse ? '#ffe4e6' : isFrostAstral ? '#fffbeb' : '#e0f2fe';
+      ctx.fillRect(x - 3, y, w + 6, 4);
+      ctx.strokeStyle = isFrostEclipse
+        ? 'rgba(251, 191, 36, 0.45)'
+        : isFrostAstral
+          ? 'rgba(254, 243, 199, 0.65)'
+          : 'rgba(186, 230, 253, 0.42)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+      return;
+    }
+
+    // 1. Staggered Ashlar Stone Blocks with Subtle Per-Block Shading & Bevels
+    const rowH = 30;
+    const blockW = 58;
+    const maxY = Math.min(y + h, y + 230);
+    for (let row = 0, by = y + 26; by < maxY; row++, by += rowH) {
+      const offset = (row % 2) * (blockW * 0.5);
+      for (let bx = x - offset; bx < x + w; bx += blockW) {
+        const drawX = Math.max(x, bx);
+        const drawW = Math.min(x + w, bx + blockW) - drawX;
+        if (drawW <= 4) continue;
+        const hash = Math.abs(Math.sin(bx * 0.13 + by * 0.27));
+        if (isFrostEclipse) {
+          ctx.fillStyle =
+            hash > 0.72
+              ? 'rgba(244, 63, 94, 0.12)'
+              : hash > 0.4
+                ? 'rgba(251, 191, 36, 0.06)'
+                : 'rgba(10, 2, 7, 0.28)';
+        } else if (isFrostAstral) {
+          ctx.fillStyle =
+            hash > 0.72
+              ? 'rgba(255, 251, 235, 0.22)'
+              : hash > 0.4
+                ? 'rgba(186, 230, 253, 0.12)'
+                : 'rgba(30, 41, 68, 0.14)';
+        } else {
+          ctx.fillStyle =
+            hash > 0.72
+              ? 'rgba(56, 189, 248, 0.1)'
+              : hash > 0.4
+                ? 'rgba(186, 230, 253, 0.06)'
+                : 'rgba(6, 15, 30, 0.22)';
+        }
+        ctx.fillRect(drawX + 2, by + 2, drawW - 4, Math.min(rowH - 4, maxY - by - 2));
+        ctx.fillStyle = isFrostEclipse
+          ? 'rgba(253, 164, 175, 0.12)'
+          : isFrostAstral
+            ? 'rgba(255, 255, 255, 0.26)'
+            : 'rgba(224, 242, 254, 0.11)';
+        ctx.fillRect(drawX + 2, by + 2, drawW - 4, 2);
+        ctx.fillStyle = isFrostAstral ? 'rgba(51, 65, 95, 0.45)' : 'rgba(5, 12, 26, 0.55)';
+        ctx.fillRect(drawX, by, drawW, 1.8);
+        ctx.fillRect(drawX, by, 1.8, Math.min(rowH, maxY - by));
+      }
+    }
+
+    // 2. Carved Gothic Stone Frieze & Cathedral Relief Band directly beneath the snow cornice!
+    ctx.fillStyle = isFrostEclipse ? '#2d0e1e' : isFrostAstral ? '#7c8fae' : '#1b3559';
+    ctx.fillRect(x, y + 11, w, 15);
+    ctx.fillStyle = isFrostAstral ? 'rgba(51, 65, 95, 0.5)' : 'rgba(5, 12, 26, 0.55)';
+    ctx.fillRect(x, y + 25, w, 2);
+    for (let fx = x + 12; fx < x + w - 12; fx += 28) {
+      ctx.fillStyle = isFrostEclipse
+        ? isBoss
+          ? 'rgba(251, 191, 36, 0.58)'
+          : 'rgba(244, 63, 94, 0.5)'
+        : isFrostAstral
+          ? isBoss
+            ? 'rgba(56, 189, 248, 0.62)'
+            : 'rgba(251, 191, 36, 0.65)'
+          : isBoss
+            ? 'rgba(52, 211, 153, 0.45)'
+            : 'rgba(125, 211, 252, 0.34)';
       ctx.beginPath();
-      ctx.moveTo(rx, y + 10);
-      ctx.lineTo(rx - 14, y + h);
+      ctx.moveTo(fx + 8, y + 13);
+      ctx.lineTo(fx + 14, y + 18.5);
+      ctx.lineTo(fx + 8, y + 24);
+      ctx.lineTo(fx + 2, y + 18.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = isFrostEclipse
+        ? 'rgba(251, 191, 36, 0.35)'
+        : isFrostAstral
+          ? 'rgba(254, 249, 195, 0.55)'
+          : 'rgba(224, 242, 254, 0.28)';
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillRect(x, y, w, 7);
-    ctx.fillStyle = '#38bdf8';
+
+    // 3. Crystalline Ice-Veins & Fractures across deeper stone
+    ctx.strokeStyle = isFrostEclipse
+      ? 'rgba(244, 63, 94, 0.26)'
+      : isFrostAstral
+        ? 'rgba(254, 243, 199, 0.32)'
+        : 'rgba(186, 230, 253, 0.2)';
+    ctx.lineWidth = 1.3;
+    for (let rx = x + 64; rx < x + w - 24; rx += 92) {
+      ctx.beginPath();
+      ctx.moveTo(rx, y + 28);
+      ctx.lineTo(rx - 12, y + 62);
+      ctx.lineTo(rx - 4, y + 96);
+      ctx.stroke();
+    }
+
+    // 4. Sculpted Snowdrift Crown, Beveled Rim & Shimmering Top!
+    ctx.fillStyle = isFrostEclipse
+      ? isBoss
+        ? '#f59e0b'
+        : '#e11d48'
+      : isFrostAstral
+        ? isBoss
+          ? '#38bdf8'
+          : '#d9a441'
+        : isBoss
+          ? '#34d399'
+          : '#38bdf8';
     ctx.fillRect(x, y + 7, w, 4);
+    ctx.fillStyle = isFrostEclipse ? '#ffe4e6' : isFrostAstral ? '#fffbeb' : '#e0f2fe';
+    ctx.fillRect(x, y, w, 7);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, y, w, 2.2);
+    ctx.fillStyle = isFrostEclipse
+      ? 'rgba(255, 228, 230, 0.82)'
+      : isFrostAstral
+        ? 'rgba(255, 251, 235, 0.9)'
+        : 'rgba(224, 242, 254, 0.85)';
+    for (let sx = x + 14; sx < x + w - 18; sx += 44) {
+      const dip = 4 + ((sx * 7) % 5);
+      ctx.beginPath();
+      ctx.moveTo(sx, y + 7);
+      ctx.quadraticCurveTo(sx + 12, y + 7 + dip, sx + 24, y + 7);
+      ctx.closePath();
+      ctx.fill();
+    }
     return;
   }
 
@@ -975,20 +2381,82 @@ export function drawPlatformTile(
   }
 
   if (env === 'dwarven_mines') {
-    // CORRUPTED DWARVEN MINES: Chiseled Dwarven Basalt, Glowing Amethyst Ore Veins & Gilded Keystone Pillars!
+    if (depth === 0) {
+      // IRONSPINE MOUNTAIN EXTERIOR: Craggy Alpine Granite Cliffs, Snow-Dusted Ledges & Carved Dwarven Masonry!
+      ctx.fillStyle = theme.stoneFill;
+      ctx.fillRect(x, y, w, h);
+
+      if (isPillar) {
+        ctx.fillStyle = '#4c566a';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(x, y, w, 8);
+        ctx.fillRect(x, y + h - 8, w, 8);
+        ctx.fillStyle = '#2e3440';
+        ctx.fillRect(x + Math.floor(w * 0.32), y + 14, Math.max(6, Math.floor(w * 0.36)), Math.max(8, h - 28));
+        ctx.fillStyle = '#f59e0b';
+        for (let ry = y + 26; ry < y + h - 22; ry += 34) {
+          ctx.fillRect(x + w * 0.5 - 4, ry - 4, 8, 8);
+        }
+        return;
+      }
+
+      // Rugged mountain granite block seams
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.lineWidth = 1.5;
+      const bh = 30;
+      const bw = 66;
+      ctx.beginPath();
+      for (let row = 0; row * bh < h - 16; row++) {
+        const by = y + 16 + row * bh;
+        ctx.moveTo(x, by);
+        ctx.lineTo(x + w, by);
+        const off = row % 2 === 0 ? 0 : bw / 2;
+        for (let bx = x + off; bx < x + w; bx += bw) {
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx, Math.min(by + bh, y + h));
+        }
+      }
+      ctx.stroke();
+
+      // Natural golden-iron ore glints in mountain cliff stone
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.38)';
+      for (let gx = x + 28; gx < x + w - 24; gx += 108) {
+        ctx.fillRect(gx, y + 32, 7, 4);
+      }
+
+      // Snow-dusted alpine cliff flagstone top
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(x, y, w, 12);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(x, y, w, 5);
+      // Draped snow/frost scallops along cliff lip
+      ctx.fillStyle = '#cbd5e1';
+      for (let sx = x + 8; sx < x + w - 16; sx += 34) {
+        ctx.fillRect(sx, y + 5, 16, 3);
+      }
+      return;
+    }
+
+    // KHAZ-VAELOR CORRUPTED MINES: Progressive granite -> wet basalt -> obsidian prison rock with growing Vaelite corruption!
+    const dIdx = depth - 1;
     ctx.fillStyle = theme.stoneFill;
     ctx.fillRect(x, y, w, h);
 
     if (isPillar) {
-      // Gilded dwarven rune-pillar with angular chevrons and amethyst inlay
-      ctx.fillStyle = '#2c253d';
+      const pillarBodies = ['#463b33', '#312b3f', '#241d38', '#171029', '#120a22'];
+      const pillarTrims = ['#d97706', '#b45309', '#9333ea', '#c026d3', '#fbbf24'];
+      const pillarCores = ['#2d2520', '#2e1f4d', '#4c1d95', '#6b21a8', '#86198f'];
+      const gemColors = ['#f59e0b', '#a855f7', '#c084fc', '#e879f9', '#f5d0fe'];
+
+      ctx.fillStyle = pillarBodies[dIdx];
       ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#d97706';
+      ctx.fillStyle = pillarTrims[dIdx];
       ctx.fillRect(x, y, w, 8);
       ctx.fillRect(x, y + h - 8, w, 8);
-      ctx.fillStyle = '#4c1d95';
+      ctx.fillStyle = pillarCores[dIdx];
       ctx.fillRect(x + Math.floor(w * 0.3), y + 14, Math.max(6, Math.floor(w * 0.4)), Math.max(8, h - 28));
-      ctx.fillStyle = '#c084fc';
+      ctx.fillStyle = gemColors[dIdx];
       for (let ry = y + 24; ry < y + h - 22; ry += 32) {
         ctx.beginPath();
         ctx.moveTo(x + w * 0.5, ry - 6);
@@ -998,11 +2466,16 @@ export function drawPlatformTile(
         ctx.closePath();
         ctx.fill();
       }
+      // Wet glossy highlight streak in humid depths 2-4
+      if (depth >= 2 && depth <= 4) {
+        ctx.fillStyle = 'rgba(148, 197, 232, 0.14)';
+        ctx.fillRect(x + 3, y + 10, 4, Math.max(4, h - 20));
+      }
       return;
     }
 
     // Crisp angular dwarven ashlar masonry courses
-    ctx.strokeStyle = 'rgba(10, 7, 20, 0.62)';
+    ctx.strokeStyle = depth >= 4 ? 'rgba(6, 3, 14, 0.8)' : 'rgba(10, 7, 20, 0.62)';
     ctx.lineWidth = 1.4;
     const bh = 28;
     const bw = 60;
@@ -1019,27 +2492,88 @@ export function drawPlatformTile(
     }
     ctx.stroke();
 
-    // Glowing corrupted amethyst ore veins running diagonally through stone
-    ctx.strokeStyle = 'rgba(192, 132, 252, 0.36)';
-    ctx.lineWidth = 2.5;
-    for (let vx = x + 38; vx < x + w - 40; vx += 140) {
-      ctx.beginPath();
-      ctx.moveTo(vx, y + 20);
-      ctx.lineTo(vx + 22, y + 48);
-      ctx.lineTo(vx + 10, y + 76);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(232, 121, 249, 0.55)';
-      ctx.fillRect(vx + 18, y + 44, 6, 6);
+    // Depth 1: Rich natural gold/iron ore flecks alongside first subtle Vaelite fissures
+    if (depth <= 2) {
+      ctx.fillStyle = depth === 1 ? 'rgba(245, 158, 11, 0.46)' : 'rgba(217, 119, 6, 0.24)';
+      for (let gx = x + 22; gx < x + w - 24; gx += 92) {
+        ctx.fillRect(gx, y + 26, 7, 4);
+        if (h > 64) ctx.fillRect(gx + 34, y + 54, 5, 4);
+      }
     }
 
-    // Top surface: Heavy dwarven flagstone with iron rail trim (or gilded royal vault floor for boss)
-    ctx.fillStyle = isBoss ? '#92400e' : '#3b2e5a';
+    // Progressive Vaelite amethyst corruption veins running through stone (scales smoothly 1 -> 5!)
+    const veinAlpha = [0.16, 0.34, 0.54, 0.72, 0.86][dIdx];
+    const veinStep = [220, 155, 118, 92, 76][dIdx];
+    const pulse = 0.85 + Math.sin(time * (2.2 + depth * 0.4) + x * 0.015) * 0.15;
+    ctx.strokeStyle = depth >= 4
+      ? `rgba(232, 121, 249, ${veinAlpha * pulse})`
+      : `rgba(192, 132, 252, ${veinAlpha * pulse})`;
+    ctx.lineWidth = depth >= 4 ? 3.0 : depth === 3 ? 2.4 : 1.7;
+    for (let vx = x + 34; vx < x + w - 34; vx += veinStep) {
+      ctx.beginPath();
+      ctx.moveTo(vx, y + 18);
+      ctx.lineTo(vx + 20, y + Math.min(h - 10, 46));
+      if (h > 56) ctx.lineTo(vx + 8, y + Math.min(h - 6, 76));
+      if (depth >= 4 && h > 42) {
+        ctx.moveTo(vx + 20, y + Math.min(h - 10, 46));
+        ctx.lineTo(vx + 38, y + Math.min(h - 8, 64));
+      }
+      ctx.stroke();
+      if (depth >= 2) {
+        ctx.fillStyle = depth >= 4 ? `rgba(245, 208, 254, ${0.65 * pulse})` : `rgba(232, 121, 249, ${0.48 * pulse})`;
+        ctx.fillRect(vx + 16, y + Math.min(h - 12, 42), depth >= 4 ? 7 : 5, depth >= 4 ? 7 : 5);
+      }
+    }
+
+    // Ancient Blight-Wizard sealing glyph diamonds etched into Depths 4-5 bedrock
+    if (depth >= 4 && h >= 50) {
+      ctx.strokeStyle = depth === 5 ? `rgba(251, 191, 36, ${0.34 * pulse})` : `rgba(192, 132, 252, ${0.26 * pulse})`;
+      ctx.lineWidth = 1.4;
+      for (let rx = x + 64; rx < x + w - 50; rx += 160) {
+        const cy = y + Math.min(h - 18, 44);
+        ctx.beginPath();
+        ctx.moveTo(rx, cy - 11);
+        ctx.lineTo(rx + 11, cy);
+        ctx.lineTo(rx, cy + 11);
+        ctx.lineTo(rx - 11, cy);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+
+    // Top surface: Heavy dwarven flagstone evolving from warm carved stone -> wet dark slate -> corrupted obsidian vault!
+    const topBodyColors = ['#5b4634', '#39324a', '#2e224b', '#261442', '#321048'];
+    const topLipColors = ['#d6c7a9', '#94a3b8', '#a78bfa', '#d946ef', '#f0abfc'];
+    const trimColors = ['#f59e0b', '#a855f7', '#c084fc', '#e879f9', '#fbbf24'];
+
+    ctx.fillStyle = isBoss ? (depth >= 4 ? '#581c87' : '#92400e') : topBodyColors[dIdx];
     ctx.fillRect(x, y, w, 12);
-    ctx.fillStyle = isBoss ? '#fbbf24' : '#94a3b8';
+    ctx.fillStyle = isBoss ? '#fbbf24' : topLipColors[dIdx];
     ctx.fillRect(x, y, w, 4);
-    ctx.fillStyle = isBoss ? '#e879f9' : '#a855f7';
+
+    // Humid top condensation glaze on Depths 2-4 flagstones
+    if (depth >= 2 && depth <= 4) {
+      ctx.fillStyle = `rgba(186, 230, 253, ${depth === 2 ? 0.2 : 0.28})`;
+      ctx.fillRect(x, y + 4, w, 2);
+    }
+
+    ctx.fillStyle = isBoss ? '#e879f9' : trimColors[dIdx];
     for (let tx = x + 16; tx < x + w - 16; tx += 48) {
       ctx.fillRect(tx, y + 6, 14, 3);
+    }
+
+    // Small protruding crystal clusters along top surface seams in Depths 3-5
+    if (depth >= 3) {
+      ctx.fillStyle = depth === 5 ? '#f0abfc' : '#c084fc';
+      for (let cx = x + 48; cx < x + w - 40; cx += depth === 3 ? 190 : 120) {
+        const ch = depth === 3 ? 7 : depth === 4 ? 10 : 13;
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, y);
+        ctx.lineTo(cx, y - ch);
+        ctx.lineTo(cx + 4, y);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
     return;
   }
@@ -2309,6 +3843,73 @@ export function drawInteractable(
       break;
     }
 
+    case 'captive_cage': {
+      // Heavy Iron Fortress Prisoner Cage holding a captured villager for ransom!
+      // Wooden base plank + dark cage interior
+      ctx.fillStyle = '#3b2416';
+      ctx.fillRect(-26, -6, 52, 6);
+      ctx.fillStyle = item.used ? 'rgba(251, 191, 36, 0.12)' : 'rgba(15, 23, 42, 0.72)';
+      ctx.fillRect(-23, -62, 46, 56);
+
+      if (!item.used) {
+        // Warm distress halo so player notices cages immediately
+        const pulse = 0.55 + Math.sin(time * 4.2) * 0.25;
+        const glow = ctx.createRadialGradient(0, -36, 6, 0, -36, 46);
+        glow.addColorStop(0, `rgba(250, 204, 21, ${0.26 * pulse})`);
+        glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, -36, 46, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hooded/cloaked townsfolk captive inside waving through the iron bars
+        const wave = Math.sin(time * 6.5) * 3.5;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-9, -34, 18, 28); // traveler cloak
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, -42, 7, 0, Math.PI * 2); // head
+        ctx.fill();
+        ctx.fillStyle = '#7c2d12';
+        ctx.beginPath();
+        ctx.arc(0, -44, 7.5, Math.PI, 0); // hood/hair
+        ctx.fill();
+        // Hands gripping bars / waving for rescue
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-13, -34 + wave * 0.5, 4, 4);
+        ctx.fillRect(9, -36 - wave * 0.5, 4, 4);
+      }
+
+      // Iron cage frame & vertical prison bars
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-23, -62, 46, 56);
+      // Top iron chain ring
+      ctx.beginPath();
+      ctx.arc(0, -68, 6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      if (!item.used) {
+        for (let bx = -14; bx <= 14; bx += 9) {
+          ctx.fillRect(bx - 1.5, -62, 3, 56);
+        }
+        // Horizontal lock crossbar + brass padlock
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-23, -34, 46, 4);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-4, -36, 8, 9);
+      } else {
+        // Unlocked cage: side bars remain, front door swung wide open!
+        ctx.fillRect(-15.5, -62, 3, 56);
+        ctx.fillRect(12.5, -62, 3, 56);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(23, -58, 16, 50);
+      }
+      break;
+    }
+
     case 'upgrade_altar': {
       ctx.fillStyle = '#2c2938';
       ctx.fillRect(-18, -10, 36, 10);
@@ -2387,6 +3988,481 @@ export function drawInteractable(
       ctx.stroke();
       break;
     }
+
+    case 'moba_shop': {
+      // Ornate Blue Citadel Battle Store Canopy & Glowing Potion Counter
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-30, -30, 60, 30);
+      ctx.fillStyle = '#0f2942';
+      ctx.fillRect(-34, -34, 68, 7);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-32, -62, 5, 30);
+      ctx.fillRect(27, -62, 5, 30);
+      // Striped Merchant Awning
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(-38, -58);
+      ctx.lineTo(38, -58);
+      ctx.lineTo(32, -74);
+      ctx.lineTo(-32, -74);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-34, -60, 68, 3);
+      // Glowing shop bottles & blade on counter
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-20, -42, 6, 8);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-8, -43, 6, 9);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(6, -44, 14, 4);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('STORE [B]', 0, -80);
+      break;
+    }
+
+    case 'enfo_shop': {
+      // Sanctuary Arcane Armory & Sabotage Pedestal
+      ctx.fillStyle = '#1b1429';
+      ctx.fillRect(-32, -32, 64, 32);
+      ctx.fillStyle = '#2e1065';
+      ctx.fillRect(-36, -36, 72, 7);
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(-32, -64, 5, 30);
+      ctx.fillRect(27, -64, 5, 30);
+      ctx.fillStyle = '#4c1d95';
+      ctx.beginPath();
+      ctx.moveTo(-40, -60);
+      ctx.lineTo(40, -60);
+      ctx.lineTo(32, -76);
+      ctx.lineTo(-32, -76);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-36, -62, 72, 3);
+      // Glowing Sabotage Orb & Elixir on counter
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.arc(-14, -44, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(0, -45, 6, 9);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(10, -44, 14, 4);
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ARMORY [B]', 0, -82);
+      break;
+    }
+
+    case 'expedition_bonfire': {
+      // Souls-like Coiled Sword Stone Bonfire Wayshrine
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(-26, -12, 52, 12);
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(-20, -18, 40, 8);
+      // Ash pile & charred logs
+      ctx.fillStyle = '#57534e';
+      ctx.beginPath();
+      ctx.arc(0, -16, 14, Math.PI, 0);
+      ctx.fill();
+      // Coiled iron blade planted in the ash
+      ctx.fillStyle = item.used ? '#fde68a' : '#94a3b8';
+      ctx.fillRect(-2, -62, 4, 46);
+      ctx.fillRect(-10, -48, 20, 4);
+      // Blazing flames when kindled, faint dying ember when unlit
+      if (item.used) {
+        const flicker = Math.sin(time * 11 + item.x) * 4;
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.moveTo(-16, -14);
+        ctx.quadraticCurveTo(0, -56 - flicker, 16, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(-9, -14);
+        ctx.quadraticCurveTo(0, -42 + flicker * 0.6, 9, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('CHECKPOINT LIT', 0, -70);
+      } else {
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.75)';
+        ctx.beginPath();
+        ctx.arc(0, -18, 4 + Math.sin(time * 5) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fb923c';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('BONFIRE [E]', 0, -70);
+      }
+      break;
+    }
+
+    case 'expedition_rune': {
+      // Carved Fantasy Ancient Rune Monolith
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(-18, -10, 36, 10);
+      ctx.fillStyle = item.used ? '#134e4a' : '#27272a';
+      ctx.beginPath();
+      ctx.moveTo(-14, -10);
+      ctx.lineTo(-10, -64);
+      ctx.lineTo(0, -76);
+      ctx.lineTo(10, -64);
+      ctx.lineTo(14, -10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = item.used ? '#34d399' : '#64748b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Carved glowing rune sigil
+      ctx.strokeStyle = item.used ? '#6ee7b7' : '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -60);
+      ctx.lineTo(0, -24);
+      ctx.moveTo(-6, -50);
+      ctx.lineTo(6, -38);
+      ctx.moveTo(6, -50);
+      ctx.lineTo(-6, -38);
+      ctx.stroke();
+      ctx.fillStyle = item.used ? '#6ee7b7' : '#cbd5e1';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.used ? 'RUNE AWAKENED' : 'ANCIENT RUNE [E]', 0, -84);
+      break;
+    }
+
+    case 'espionage_intel': {
+      // Gilded Royal Strongbox with Wax-Sealed Intelligence Dossier
+      ctx.fillStyle = '#1e1b2e';
+      ctx.fillRect(-18, -28, 36, 28);
+      ctx.strokeStyle = item.used ? '#475569' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-18, -28, 36, 28);
+      if (!item.used) {
+        const bob = Math.sin(time * 4.5 + item.x * 0.02) * 3;
+        // Floating gilded parchment dossier with crimson wax seal
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(-10, -54 + bob, 20, 22);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-10, -54 + bob, 20, 22);
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(0, -40 + bob, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('INTEL RELIC [E]', 0, -64 + bob);
+      } else {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('STOLEN', 0, -36);
+      }
+      break;
+    }
+
+    case 'espionage_sabotage': {
+      // Palace Brass Alarm Bell & Security Relay Pedestal
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-14, -44, 28, 44);
+      ctx.strokeStyle = item.used ? '#475569' : '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(-14, -44, 28, 44);
+      // Brass alarm bell dome on top
+      ctx.fillStyle = item.used ? '#52525b' : '#eab308';
+      ctx.beginPath();
+      ctx.arc(0, -46, 11, Math.PI, 0);
+      ctx.lineTo(13, -38);
+      ctx.lineTo(-13, -38);
+      ctx.closePath();
+      ctx.fill();
+      if (!item.used) {
+        const pulse = 0.5 + 0.5 * Math.sin(time * 6);
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.5 + pulse * 0.5})`;
+        ctx.fillRect(-6, -30, 12, 6);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SABOTAGE [E]', 0, -64);
+      } else {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('DISABLED', 0, -64);
+      }
+      break;
+    }
+
+    case 'expedition_npc': {
+      // 4 Distinct Fantasy Quest NPCs: Elder Aldric, Mira the Scout, Forgemaster Torin, Sister Isolde
+      const id = item.id;
+      const isElder = id.includes('aldric');
+      const isScout = id.includes('mira');
+      const isSmith = id.includes('torin');
+      const isCleric = id.includes('isolde');
+      const breathe = Math.sin(time * 2.8 + item.x * 0.01) * 1.4;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isSmith) {
+        // Forgemaster Torin: Dwarven Smith + Glowing Forge Anvil beside him!
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(14, -14, 24, 14);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(10, -22, 32, 8);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(16, -24, 14, 3);
+        // Stocky bronze-armored dwarf body
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-14, -40 + breathe, 24, 30);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-12, -38 + breathe, 20, 14);
+        // Thick orange-gray braided beard & horned smith cap
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-9, -54 + breathe, 14, 14);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(-10, -44 + breathe, 16, 12);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-12, -60 + breathe, 20, 8);
+        // Forge hammer held upright
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(-20, -46 + breathe, 4, 28);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-26, -54 + breathe, 16, 10);
+      } else if (isScout) {
+        // Mira the Wayfarer: Emerald-cloaked ranger with hooded mantle & hanging lantern
+        ctx.fillStyle = '#064e3b';
+        ctx.beginPath();
+        ctx.moveTo(-14, -4);
+        ctx.lineTo(-10, -48 + breathe);
+        ctx.lineTo(10, -48 + breathe);
+        ctx.lineTo(15, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        // Hood & face
+        ctx.fillStyle = '#065f46';
+        ctx.beginPath();
+        ctx.arc(0, -54 + breathe, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-5, -56 + breathe, 10, 8);
+        // Hanging emerald-gold trail lantern
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(11, -38 + breathe);
+        ctx.lineTo(19, -38 + breathe);
+        ctx.lineTo(19, -28 + breathe);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(19, -25 + breathe, 4.5 + Math.sin(time * 6) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (isCleric) {
+        // Sister Isolde: Veiled ivory & violet sanctuary cleric with glowing candle halo
+        ctx.fillStyle = '#312e81';
+        ctx.beginPath();
+        ctx.moveTo(-14, -2);
+        ctx.lineTo(-9, -50 + breathe);
+        ctx.lineTo(9, -50 + breathe);
+        ctx.lineTo(14, -2);
+        ctx.closePath();
+        ctx.fill();
+        // White ceremonial stole
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-4, -48 + breathe, 8, 42);
+        // Veiled hood & golden halo
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, -58 + breathe, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#4c1d95';
+        ctx.beginPath();
+        ctx.arc(0, -56 + breathe, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(-4, -58 + breathe, 8, 7);
+      } else {
+        // Elder Aldric (default / oathkeeper): Tall crimson-gold robed sage with tall lantern staff
+        ctx.fillStyle = isElder ? '#451a03' : '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(-15, -2);
+        ctx.lineTo(-10, -52 + breathe);
+        ctx.lineTo(10, -52 + breathe);
+        ctx.lineTo(15, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        // Silver beard & hood
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(-5, -62 + breathe, 10, 10);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-6, -54 + breathe, 12, 12);
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.arc(0, -64 + breathe, 10, Math.PI, 0);
+        ctx.fill();
+        // Tall oak staff crowned with golden sun orb
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(15, -74, 4, 74);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(17, -76, 6 + Math.sin(time * 4.5) * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      const npcShort = isElder
+        ? 'ELDER ALDRIC [E]'
+        : isScout
+          ? 'MIRA SCOUT [E]'
+          : isSmith
+            ? 'FORGEMASTER TORIN [E]'
+            : 'SISTER ISOLDE [E]';
+      ctx.fillText(npcShort, 0, -82);
+      break;
+    }
+
+    case 'expedition_quest_item': {
+      // Pure Astral Ore Crystal Cluster tucked inside the High Crag Cavern
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(-20, -10, 40, 10);
+      if (!item.used) {
+        const pulse = 0.75 + 0.25 * Math.sin(time * 5.2);
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(-16, -10);
+        ctx.lineTo(-10, -40);
+        ctx.lineTo(-2, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(-6, -10);
+        ctx.lineTo(2, -56);
+        ctx.lineTo(10, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#a855f7';
+        ctx.beginPath();
+        ctx.moveTo(6, -10);
+        ctx.lineTo(15, -36);
+        ctx.lineTo(20, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `rgba(224, 242, 254, ${pulse})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('PURE ASTRAL ORE [E]', 0, -64);
+      } else {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ORE MINED', 0, -20);
+      }
+      break;
+    }
+
+    case 'expedition_reward': {
+      // Grand Sovereign Crown & Royal Pilgrimage Reward Vault Chest
+      const unlocked = !item.locked;
+      // Stone dais
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(-34, -12, 68, 12);
+      ctx.fillStyle = unlocked ? '#78350f' : '#27272a';
+      ctx.fillRect(-26, -42, 52, 30);
+      ctx.strokeStyle = unlocked ? '#facc15' : '#52525b';
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(-26, -42, 52, 30);
+      // Ornate curved gilded lid
+      ctx.fillStyle = unlocked ? '#b45309' : '#3f3f46';
+      ctx.beginPath();
+      ctx.arc(0, -42, 26, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Floating Sovereign Crown above chest once Malakor is slain!
+      if (unlocked) {
+        const bob = Math.sin(time * 4.2) * 4;
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(-14, -74 + bob);
+        ctx.lineTo(-16, -92 + bob);
+        ctx.lineTo(-7, -83 + bob);
+        ctx.lineTo(0, -98 + bob);
+        ctx.lineTo(7, -83 + bob);
+        ctx.lineTo(16, -92 + bob);
+        ctx.lineTo(14, -74 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '700 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('CLAIM GRAND REWARD [E]', 0, -108 + bob);
+      } else {
+        // Heavy iron seal chains
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-26, -42);
+        ctx.lineTo(26, -12);
+        ctx.moveTo(26, -42);
+        ctx.lineTo(-26, -12);
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SEALED · SLAY MALAKOR', 0, -78);
+      }
+      break;
+    }
+
+    case 'espionage_extract': {
+      // Shadow Skiff Mooring / Rooftop Rope Extraction Beacon
+      const unlocked = !item.locked;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-20, -10, 40, 10);
+      ctx.fillStyle = unlocked ? '#065f46' : '#334155';
+      ctx.fillRect(-4, -68, 8, 58);
+      // Hanging extraction lantern
+      ctx.fillStyle = unlocked ? '#34d399' : '#64748b';
+      ctx.beginPath();
+      ctx.arc(0, -66, unlocked ? 9 + Math.sin(time * 6) * 1.5 : 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = unlocked ? '#6ee7b7' : '#94a3b8';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(unlocked ? 'EXTRACT NOW [E]' : 'EXTRACTION (LOCKED)', 0, -82);
+      break;
+    }
   }
 
   // Interactive prompt label
@@ -2409,21 +4485,29 @@ export function drawInteractable(
     const bob = Math.sin(time * 6) * 2.5;
     ctx.font = '600 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    const text = item.locked ? 'LOCKED — Defeat Room Boss' : `[0] ${item.label}`;
+    const text = item.locked
+      ? item.kind === 'expedition_reward'
+        ? 'LOCKED — Slay Malakor the Unforgiven'
+        : 'LOCKED — Defeat Room Boss'
+      : `[0] ${item.label}`;
     const tw = ctx.measureText(text).width;
     const py =
       item.kind === 'exit_door' || item.kind === 'cursed_door' || item.kind === 'camp_raid_gate'
         ? -164
-        : item.kind === 'camp_lore_altar'
-          ? -96
-          : item.kind === 'upgrade_altar' ||
-              item.kind === 'item_altar' ||
-              item.kind === 'arsenal_relic' ||
-              item.kind === 'cursed_shrine' ||
-              item.kind === 'boss_chest' ||
-              item.kind === 'boss_relic'
-            ? -108
-            : -76;
+        : item.kind === 'expedition_reward'
+          ? -124
+          : item.kind === 'expedition_npc'
+            ? -106
+            : item.kind === 'camp_lore_altar' || item.kind === 'captive_cage'
+              ? -96
+              : item.kind === 'upgrade_altar' ||
+                  item.kind === 'item_altar' ||
+                  item.kind === 'arsenal_relic' ||
+                  item.kind === 'cursed_shrine' ||
+                  item.kind === 'boss_chest' ||
+                  item.kind === 'boss_relic'
+                ? -108
+                : -76;
     ctx.fillStyle = 'rgba(11, 13, 19, 0.92)';
     ctx.fillRect(-tw / 2 - 8, py + bob, tw + 16, 20);
     ctx.strokeStyle =
