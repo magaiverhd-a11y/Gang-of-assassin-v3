@@ -2418,12 +2418,12 @@ export default function App() {
             </div>
 
             {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
-              <div className="pointer-events-auto absolute top-7 right-1.5 z-20 flex items-center gap-1 bg-[#070b16]/85 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
+              <div className="pointer-events-auto absolute top-7 right-1.5 z-20 flex items-center gap-1 bg-[#070b16]/88 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
                 {(
                   [
-                    { id: 'moonlit_gothic', label: 'I · Moonlit' },
-                    { id: 'crimson_eclipse', label: 'II · Eclipse' },
-                    { id: 'astral_cathedral', label: 'III · Astral' },
+                    { id: 'moonlit_gothic', label: 'I · Glacial' },
+                    { id: 'crimson_eclipse', label: 'II · Blood' },
+                    { id: 'astral_cathedral', label: 'III · Borealis' },
                   ] as const
                 ).map((opt) => {
                   const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
@@ -2449,6 +2449,17 @@ export default function App() {
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    handleCycleFrostStyle();
+                    (e.currentTarget as HTMLButtonElement).blur();
+                  }}
+                  title="Switch Frostwarden Pixel-Art Backdrop"
+                  className="px-1.5 py-0.5 border border-[#475569] bg-[#162036] text-[#e2e8f0]"
+                >
+                  ↻
+                </button>
               </div>
             )}
 
@@ -2827,17 +2838,17 @@ export default function App() {
           <canvas ref={canvasRef} className="block w-full h-full" />
           <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
 
-          {/* Frostwarden Citadel Live 3-Design Visual Switcher */}
+          {/* Frostwarden Citadel Live 3-Design Pixel-Art Backdrop Switcher */}
           {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
             <div className="pointer-events-auto absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-[#070b16]/88 backdrop-blur-sm border border-[#38bdf8]/45 px-2.5 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.55)]">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
-                Citadel Design
+                Backdrop
               </span>
               {(
                 [
-                  { id: 'moonlit_gothic', label: 'I · Moonlit' },
-                  { id: 'crimson_eclipse', label: 'II · Eclipse' },
-                  { id: 'astral_cathedral', label: 'III · Astral' },
+                  { id: 'moonlit_gothic', label: 'I · Glacial Nocturne' },
+                  { id: 'crimson_eclipse', label: 'II · Blood Frost' },
+                  { id: 'astral_cathedral', label: 'III · Emerald Borealis' },
                 ] as const
               ).map((opt) => {
                 const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
@@ -2869,7 +2880,7 @@ export default function App() {
                   handleCycleFrostStyle();
                   (e.currentTarget as HTMLButtonElement).blur();
                 }}
-                title="Cycle Frostwarden Citadel Visual Design"
+                title="Switch Frostwarden Citadel Pixel-Art Backdrop"
                 className="ml-0.5 px-2 py-0.5 text-[11px] font-mono border border-[#475569] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d] hover:text-white transition-colors cursor-pointer"
               >
                 Switch ↻

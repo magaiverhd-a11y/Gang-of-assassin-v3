@@ -10,6 +10,7 @@ import { drawAffinitySwing } from './fxSwing';
 import { drawAnimatedPlayer, drawCampHeroFigure } from './characterAnim';
 import { BOSS_CHARMS, getActiveElementDef } from './defaults';
 import { drawDetailedEnemySprite, drawGroundHazard } from './enemyRenderer';
+import { drawVelvetChateauPlatformTile } from './velvetChateauTiles';
 export { drawGroundHazard };
 import {
   Afterimage,
@@ -111,6 +112,12 @@ export function drawPlatformTile(
   if (isShaking) {
     x += Math.sin(time * 72) * 2.8;
     y += Math.cos(time * 58) * 1.4;
+  }
+
+  if (env === 'mansion' || (style && style.startsWith('velvet_'))) {
+    if (drawVelvetChateauPlatformTile(ctx, p, x, y, isShaking, time)) {
+      return;
+    }
   }
 
   if (style === 'grate') {

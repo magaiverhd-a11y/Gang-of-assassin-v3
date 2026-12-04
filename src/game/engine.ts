@@ -2799,41 +2799,75 @@ export class GameEngine {
         });
       }
 
-      // Breakable Secret Wall #1: Far-left hidden wall niche near entry (classic Castlevania secret!)
-      this.secretWalls.push({
-        id: `secret-left-${clamped}`,
-        x: 26,
-        y: this.currentStage.floorY - 86,
-        w: 36,
-        h: 86,
-        hp: 2,
-        maxHp: 2,
-        broken: false,
-        flashTimer: 0,
-        rewardRelic: false,
-      });
-
-      // Breakable Secret Wall #2: Elevated High-Road platform secret masonry cache (grants bonus Relic Blessing!)
-      const highPlat = this.platforms.find(
-        (pl) =>
-          !pl.id.startsWith('wall-') &&
-          pl.y < this.currentStage.floorY - 190 &&
-          pl.w >= 130 &&
-          pl.x > 460 &&
-          pl.x + pl.w < this.currentStage.bossZoneStartX - 180
-      );
-      if (highPlat) {
+      if (this.currentStage.customSecretWalls && this.currentStage.customSecretWalls.length > 0) {
+        for (const sw of this.currentStage.customSecretWalls) {
+          this.secretWalls.push({
+            id: sw.id,
+            x: sw.x,
+            y: sw.y,
+            w: sw.w,
+            h: sw.h,
+            hp: sw.hp ?? 2,
+            maxHp: sw.hp ?? 2,
+            broken: false,
+            flashTimer: 0,
+            rewardRelic: Boolean(sw.rewardRelic),
+            blocking: sw.blocking,
+          });
+        }
+      } else {
+        // Breakable Secret Wall #1: Far-left hidden wall niche near entry (classic Castlevania secret!)
         this.secretWalls.push({
-          id: `secret-high-${clamped}`,
-          x: highPlat.x + highPlat.w - 42,
-          y: highPlat.y - 76,
+          id: `secret-left-${clamped}`,
+          x: 26,
+          y: this.currentStage.floorY - 86,
           w: 36,
-          h: 76,
+          h: 86,
           hp: 2,
           maxHp: 2,
           broken: false,
           flashTimer: 0,
-          rewardRelic: true,
+          rewardRelic: false,
+        });
+
+        // Breakable Secret Wall #2: Elevated High-Road platform secret masonry cache (grants bonus Relic Blessing!)
+        const highPlat = this.platforms.find(
+          (pl) =>
+            !pl.id.startsWith('wall-') &&
+            pl.y < this.currentStage.floorY - 190 &&
+            pl.w >= 130 &&
+            pl.x > 460 &&
+            pl.x + pl.w < this.currentStage.bossZoneStartX - 180
+        );
+        if (highPlat) {
+          this.secretWalls.push({
+            id: `secret-high-${clamped}`,
+            x: highPlat.x + highPlat.w - 42,
+            y: highPlat.y - 76,
+            w: 36,
+            h: 76,
+            hp: 2,
+            maxHp: 2,
+            broken: false,
+            flashTimer: 0,
+            rewardRelic: true,
+          });
+        }
+      }
+    } else if (this.currentStage.customSecretWalls && this.currentStage.customSecretWalls.length > 0) {
+      for (const sw of this.currentStage.customSecretWalls) {
+        this.secretWalls.push({
+          id: sw.id,
+          x: sw.x,
+          y: sw.y,
+          w: sw.w,
+          h: sw.h,
+          hp: sw.hp ?? 2,
+          maxHp: sw.hp ?? 2,
+          broken: false,
+          flashTimer: 0,
+          rewardRelic: Boolean(sw.rewardRelic),
+          blocking: sw.blocking,
         });
       }
     }
@@ -12844,6 +12878,22 @@ export class GameEngine {
       }
     }
 
+    for (const sw of this.secretWalls) {
+      if (sw.broken || !sw.blocking) continue;
+      const pRect: Rect = { x: p.x - halfW, y: p.y - h, w: halfW * 2, h };
+      if (rectsOverlap(pRect, sw)) {
+        const overlapTop = p.y - sw.y;
+        if (overlapTop > 10) {
+          if (p.vx > 0) {
+            p.x = sw.x - halfW;
+          } else if (p.vx < 0) {
+            p.x = sw.x + sw.w + halfW;
+          }
+          p.vx = 0;
+        }
+      }
+    }
+
     p.x = Math.max(halfW + 4, Math.min(this.currentStage.worldWidth - halfW - 4, p.x));
 
     const wasOnGround = p.onGround;
@@ -13018,6 +13068,26 @@ export class GameEngine {
             });
             this.spawnSparkles(p.x, plat.y + 2, 18, '#bae6fd', '#34d399', 1.25);
             this.spawnDamageNumber(p.x, plat.y - 16, 'BOREALIS LIFT!', '#bae6fd', 0.94);
+            continue;
+          }
+          if (plat.style === 'velvet_blood_basin') {
+            // Velvet Blood Chateau Crimson Fountain Spring — launches hero gracefully skyward on a rose-petal updraft!
+            p.y = plat.y - 2;
+            p.vy = -805;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: 90,
+              color: '#e6445e',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 18, '#e6445e', '#fce48a', 1.25);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'CRIMSON LIFT!', '#ff92aa', 0.94);
             continue;
           }
           p.y = plat.y;

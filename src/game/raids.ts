@@ -36,7 +36,7 @@ export const RAIDS_BY_ID: Record<RaidId, StageDef[]> = {
   cyberpunk_city: CYBERPUNK_RAID_ROOMS,
   pirate_armada: elaborateRaidRooms('pirate_armada', 10, PIRATE_RAID_ROOMS),
   ghost_paradox: elaborateRaidRooms('ghost_paradox', 11, GHOST_PARADOX_RAID_ROOMS),
-  noble_mansion: elaborateRaidRooms('noble_mansion', 12, NOBLE_MANSION_RAID_ROOMS),
+  noble_mansion: NOBLE_MANSION_RAID_ROOMS,
   underwater_city: elaborateRaidRooms('underwater_city', 13, UNDERWATER_RAID_ROOMS),
   frost_wardens: elaborateRaidRooms('frost_wardens', 14, FROST_WARDENS_RAID_ROOMS),
   barbaric_nation: elaborateRaidRooms('barbaric_nation', 15, BARBARIC_RAID_ROOMS),

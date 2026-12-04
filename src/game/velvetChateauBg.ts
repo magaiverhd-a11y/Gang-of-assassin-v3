@@ -1802,6 +1802,7 @@ export function drawVelvetChateauArchitecture(
   time: number
 ): void {
   const worldW = stage.worldWidth;
+  const worldH = stage.worldHeight;
   const floorY = stage.floorY;
 
   ctx.save();
@@ -1809,6 +1810,72 @@ export function drawVelvetChateauArchitecture(
 
   // Pixel step size in world space so framing architecture matches crisp pixel-art aesthetic
   const P = 4;
+
+  // 0. Subterranean Royal Wine-Cellar & Deep Blood-Crypt Vault Backdrop (below main floorY)
+  if (worldH > floorY + 240) {
+    const cellarTop = floorY + 14;
+    const cellarH = worldH - cellarTop;
+    ctx.fillStyle = '#0d0511';
+    ctx.fillRect(0, cellarTop, worldW, cellarH);
+
+    // Repeating vaulted burgundy-stone cellar bays with vintage wine casks & deep crypt arches
+    const bayW = 240;
+    for (let x = 0; x < worldW; x += bayW) {
+      // Recessed gothic brick arch bay
+      ctx.fillStyle = '#1b0c1f';
+      ctx.fillRect(x + 18, cellarTop + 10, bayW - 36, cellarH - 24);
+      // Vault rib stone piers
+      ctx.fillStyle = '#2d1632';
+      ctx.fillRect(x, cellarTop, 18, cellarH);
+      ctx.fillStyle = '#4f2c52';
+      ctx.fillRect(x + 14, cellarTop, 4, cellarH);
+      // Pointed pixel-stepped vault arch header (Level 1 Cellar & Level 2 Deep Crypt)
+      for (const tierY of [cellarTop + 14, floorY + 186]) {
+        if (tierY + 40 > worldH) continue;
+        ctx.fillStyle = '#26122b';
+        ctx.fillRect(x + 18, tierY, bayW - 36, 12);
+        ctx.fillStyle = '#3f2044';
+        ctx.fillRect(x + 18, tierY + 12, 36, 12);
+        ctx.fillRect(x + bayW - 54, tierY + 12, 36, 12);
+        ctx.fillRect(x + 18, tierY + 24, 18, 12);
+        ctx.fillRect(x + bayW - 36, tierY + 24, 18, 12);
+        // Gilded keystone diamond
+        ctx.fillStyle = '#9c6922';
+        ctx.fillRect(x + bayW / 2 - 6, tierY + 4, 12, 10);
+        ctx.fillStyle = '#d49b38';
+        ctx.fillRect(x + bayW / 2 - 3, tierY + 6, 6, 6);
+      }
+
+      // Vintage oak wine casks resting in the Upper Wine-Cellar niche!
+      const caskY = floorY + 114;
+      for (const ox of [54, 134]) {
+        ctx.fillStyle = '#2d1115';
+        ctx.fillRect(x + ox, caskY, 52, 36);
+        ctx.fillStyle = '#4e1f22';
+        ctx.fillRect(x + ox + 4, caskY + 4, 44, 28);
+        // Iron barrel hoops
+        ctx.fillStyle = '#5e3c14';
+        ctx.fillRect(x + ox + 10, caskY, 4, 36);
+        ctx.fillRect(x + ox + 38, caskY, 4, 36);
+        // Crimson wax barrel seal
+        ctx.fillStyle = '#9c1234';
+        ctx.fillRect(x + ox + 22, caskY + 14, 8, 8);
+      }
+
+      // Subtle flickering cellar wall candle between bays
+      const cx = x + bayW / 2;
+      const cy = floorY + 84;
+      const flick = Math.sin(time * 10 + x * 0.03) > 0 ? 1 : 0;
+      ctx.fillStyle = 'rgba(248, 174, 52, 0.12)';
+      ctx.fillRect(cx - 16, cy - 18, 32, 32);
+      ctx.fillStyle = '#d49b38';
+      ctx.fillRect(cx - 4, cy + 2, 8, 4);
+      ctx.fillStyle = '#da5e20';
+      ctx.fillRect(cx - 2, cy - 6 - flick * 2, 4, 8 + flick * 2);
+      ctx.fillStyle = '#fff5cc';
+      ctx.fillRect(cx - 1, cy - 3, 2, 4);
+    }
+  }
 
   // 1. Widely spaced slender Gothic colonnade piers (every 560px) — keeps 90%+ vista wide open!
   const baySpan = 560;
@@ -1833,26 +1900,22 @@ export function drawVelvetChateauArchitecture(
     ctx.fillRect(x - 8, floorY - 24, 40, 4);
 
     // Pulled-back crimson velvet corner swag curtains tucked high at pier top
-    for (let s = 0; s < 6; s++) {
-      const swW = (6 - s) * 14;
-      const sy = 46 + s * 8;
+    for (let s = 0; s < 5; s++) {
+      const swW = (5 - s) * 14;
+      const sy = 44 + s * 7;
       ctx.fillStyle = s % 2 === 0 ? 'rgba(98, 12, 34, 0.78)' : 'rgba(138, 18, 46, 0.72)';
-      // Right swag from pier
-      ctx.fillRect(x + 24, sy, swW, 8);
-      // Left swag into pier
-      ctx.fillRect(x - swW, sy, swW, 8);
-      // Gold scalloped trim on lowest pixel of swag
+      ctx.fillRect(x + 24, sy, swW, 7);
+      ctx.fillRect(x - swW, sy, swW, 7);
       ctx.fillStyle = 'rgba(216, 158, 58, 0.75)';
-      ctx.fillRect(x + 24 + swW - 6, sy + 5, 6, 3);
-      ctx.fillRect(x - swW, sy + 5, 6, 3);
+      ctx.fillRect(x + 24 + swW - 6, sy + 4, 6, 3);
+      ctx.fillRect(x - swW, sy + 4, 6, 3);
     }
 
     // Delicate suspended pixel-art Gothic crystal & gold chandelier centered high in bay
     const cx = x + baySpan / 2;
     if (cx < worldW - 180) {
       const sway = Math.round(Math.sin(time * 0.9 + x * 0.01) * 2);
-      const chY = 122;
-      // Wrought-iron suspension chain
+      const chY = 94;
       ctx.fillStyle = '#5e3c14';
       ctx.fillRect(cx - 2 + sway * 0.3, 38, 4, chY - 38);
       ctx.fillStyle = '#d49b38';
@@ -1860,7 +1923,6 @@ export function drawVelvetChateauArchitecture(
         ctx.fillRect(cx - 2 + sway * 0.4, cy, 4, 4);
       }
 
-      // Chandelier baroque cross-arm & crystal teardrops
       const bx = cx + sway;
       ctx.fillStyle = '#9c6922';
       ctx.fillRect(bx - 36, chY, 72, 6);
@@ -1869,19 +1931,16 @@ export function drawVelvetChateauArchitecture(
       ctx.fillRect(bx - 16, chY + 6, 32, 4);
       ctx.fillRect(bx - 4, chY + 10, 8, 8);
 
-      // Hanging crystal drops
       ctx.fillStyle = 'rgba(255, 240, 200, 0.65)';
       for (const ox of [-28, -14, 0, 14, 28]) {
         ctx.fillRect(bx + ox - 2, chY + 8, 4, 8);
       }
 
-      // 5 flickering pixel taper candles along chandelier arms
       for (const ox of [-32, -16, 0, 16, 32]) {
-        const candleTop = chY - (ox === 0 ? 18 : 12);
+        const candleTop = chY - (ox === 0 ? 16 : 10);
         ctx.fillStyle = '#f8d4a8';
         ctx.fillRect(bx + ox - 2, candleTop, 4, chY - candleTop);
         const flick = Math.sin(time * 12 + ox + x) > 0 ? 1 : 0;
-        // Soft warm pixel glow
         ctx.fillStyle = 'rgba(248, 174, 52, 0.14)';
         ctx.fillRect(bx + ox - 12, candleTop - 14, 24, 24);
         ctx.fillStyle = '#da5e20';

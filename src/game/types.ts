@@ -1031,7 +1031,12 @@ export interface Platform extends Rect {
     | 'frost_gale_spire'
     | 'frost_stained_bridge'
     | 'frost_glacier_slide'
-    | 'frost_rune_balcony';
+    | 'frost_rune_balcony'
+    | 'velvet_carpet_balcony'
+    | 'velvet_stair_step'
+    | 'velvet_chandelier_deck'
+    | 'velvet_blood_basin'
+    | 'velvet_gothic_wall';
 }
 
 export interface HangingBrazier {
@@ -1117,6 +1122,8 @@ export interface SecretWall {
   broken: boolean;
   flashTimer: number;
   rewardRelic: boolean;
+  /** When true, unbroken secret wall physically blocks horizontal passage until smashed open! */
+  blocking?: boolean;
 }
 
 export interface PhantomAlly {
@@ -1213,6 +1220,17 @@ export interface StageDef {
   torches: TorchProp[];
   interactables: Interactable[];
   hidingSpots: HidingSpot[];
+  /** Optional hand-placed breakable secret walls (passages, hidden attic/crypt vaults). */
+  customSecretWalls?: Array<{
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    hp?: number;
+    rewardRelic?: boolean;
+    blocking?: boolean;
+  }>;
   createEnemies: (hpMult?: number, flatHpBonus?: number) => Enemy[];
 }
 

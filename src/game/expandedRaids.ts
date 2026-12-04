@@ -1168,119 +1168,744 @@ export const GHOST_PARADOX_RAID_ROOMS: StageDef[] = [
 ];
 
 // ============================================================================
-// 13. VELVET BLOOD CHATEAU (Rich Noble Mansion)
+// 13. VELVET BLOOD CHATEAU — GRAND 4-STRATUM SYMPHONY OF THE NIGHT LABYRINTH
+// Massive 5400px-wide x 1480px-tall interconnected Gothic Chateau wings:
+//   - Stratum 4 (Top of Screen, y=195..275): Sky-Attic Belfries & Chandelier Catwalks
+//   - Stratum 3 (Upper Mezzanines, y=450..690): Velvet Balconies, Bookcase Lofts & Bridges
+//   - Stratum 2 (Main Hall, y=740..920): Checkered Rose-Marble Floors, Stairs & Dais Walls
+//   - Stratum 1 (Two-Tier Underworld, y=1085 & y=1275): Wine Cellars & Deep Blood-Crypts
+// Plus blocking breakable Secret Masonry Walls sealing hidden attic & crypt vaults!
 // ============================================================================
-export const NOBLE_MANSION_RAID_ROOMS: StageDef[] = [
-  makeExpandedRoom({
+
+const VC_FLOOR = 920;
+const VC_HEIGHT = 1480;
+const VC_CELLAR_Y = 1085;
+const VC_CRYPT_Y = 1275;
+
+function makeVelvetChateauRoom(cfg: {
+  index: number;
+  roomNumber: number;
+  name: string;
+  bossName: string;
+  nextLabel: string;
+  theme: StageTheme;
+  brazierLabel: string;
+  chestLabel: string;
+  chestX: number;
+  chestY: number;
+  atticChestLabel: string;
+  atticChestX: number;
+  atticChestY: number;
+  cellarChestLabel: string;
+  cellarChestX: number;
+  cellarChestY: number;
+  cryptBrazierX: number;
+  cryptBrazierY: number;
+  altarLabel: string;
+  altarX: number;
+  altarY: number;
+  fountainLabel: string;
+  platforms: Platform[];
+  extraTorches?: Array<{ x: number; y: number; phase: number }>;
+  extraHiding?: Array<{ id: string; x: number; y: number; w: number; h: number; kind: 'alcove' | 'curtain' }>;
+  secretWalls: NonNullable<StageDef['customSecretWalls']>;
+  spawns: EnemySpawn[];
+}): StageDef {
+  const W = 5400;
+  return {
+    index: cfg.index,
+    roomNumber: cfg.roomNumber,
     raidId: 'noble_mansion',
-    env: 'mansion',
-    prefix: 'nm',
+    environment: 'mansion',
+    name: cfg.name,
+    bossName: cfg.bossName,
+    worldWidth: W,
+    worldHeight: VC_HEIGHT,
+    floorY: VC_FLOOR,
+    bossZoneStartX: 4320,
+    exitDoorX: 5280,
+    theme: cfg.theme,
+    platforms: [
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: VC_HEIGHT, style: 'velvet_gothic_wall' },
+      { id: 'wall-right', x: W, y: 0, w: 40, h: VC_HEIGHT, style: 'velvet_gothic_wall' },
+      ...cfg.platforms,
+    ],
+    torches: [
+      { x: 180, y: VC_FLOOR - 108, phase: 0.3 },
+      { x: 960, y: VC_FLOOR - 108, phase: 1.2 },
+      { x: 1940, y: VC_FLOOR - 108, phase: 2.1 },
+      { x: 2920, y: VC_FLOOR - 108, phase: 3.0 },
+      { x: 3820, y: VC_FLOOR - 108, phase: 3.9 },
+      { x: 4620, y: VC_FLOOR - 118, phase: 0.8 },
+      { x: 5080, y: VC_FLOOR - 118, phase: 2.4 },
+      ...(cfg.extraTorches ?? []),
+    ],
+    interactables: [
+      { id: `nm${cfg.roomNumber}-brz`, kind: 'brazier', x: 210, y: VC_FLOOR, label: cfg.brazierLabel, used: false },
+      {
+        id: `nm${cfg.roomNumber}-chest`,
+        kind: 'chest',
+        x: cfg.chestX,
+        y: cfg.chestY,
+        label: cfg.chestLabel,
+        used: false,
+      },
+      {
+        id: `nm${cfg.roomNumber}-attic-chest`,
+        kind: 'chest',
+        x: cfg.atticChestX,
+        y: cfg.atticChestY,
+        label: cfg.atticChestLabel,
+        used: false,
+      },
+      {
+        id: `nm${cfg.roomNumber}-cellar-chest`,
+        kind: 'chest',
+        x: cfg.cellarChestX,
+        y: cfg.cellarChestY,
+        label: cfg.cellarChestLabel,
+        used: false,
+      },
+      {
+        id: `nm${cfg.roomNumber}-crypt-brz`,
+        kind: 'brazier',
+        x: cfg.cryptBrazierX,
+        y: cfg.cryptBrazierY,
+        label: 'Sunken Blood-Crypt Brazier (+2 MP)',
+        used: false,
+      },
+      { id: `nm${cfg.roomNumber}-altar`, kind: 'upgrade_altar', x: cfg.altarX, y: cfg.altarY, label: cfg.altarLabel, used: false },
+      { id: `nm${cfg.roomNumber}-font`, kind: 'fountain', x: 4410, y: VC_FLOOR, label: cfg.fountainLabel, used: false },
+      { id: `nm${cfg.roomNumber}-door`, kind: 'exit_door', x: 5280, y: VC_FLOOR, label: cfg.nextLabel, used: false, locked: true },
+    ],
+    hidingSpots: [
+      { id: `nm${cfg.roomNumber}-h1`, x: 460, y: VC_FLOOR, w: 66, h: 96, kind: 'curtain' },
+      { id: `nm${cfg.roomNumber}-h2`, x: 2480, y: VC_FLOOR, w: 66, h: 96, kind: 'alcove' },
+      { id: `nm${cfg.roomNumber}-h3`, x: 3560, y: VC_FLOOR, w: 66, h: 96, kind: 'curtain' },
+      ...(cfg.extraHiding ?? []),
+    ],
+    customSecretWalls: cfg.secretWalls,
+    createEnemies: (m = 1, f = 0) => buildEnemies(cfg.spawns, Math.floor(cfg.index / 2), m, f),
+  };
+}
+
+export const NOBLE_MANSION_RAID_ROOMS: StageDef[] = [
+  // ==========================================================================
+  // ROOM 1/4 · GRAND MARBLE VESTIBULE
+  // 4-Stratum Vestibule: Entry Secret Wall, Twin Grand Staircases, Top-of-Screen
+  // Attic Belfry Secret Vault (y=225), 3-Grate Wine Cellar (y=1085) & Sealed Deep
+  // Blood-Crypt Sub-Vault (y=1275)!
+  // ==========================================================================
+  makeVelvetChateauRoom({
     index: 0,
     roomNumber: 1,
     name: 'Room 1/4 · Grand Marble Vestibule',
     bossName: 'Captain of the House Guard',
-    nextLabel: 'Enter the Velvet Ballroom',
+    nextLabel: 'Enter the Chandelier Banquet Gallery',
     theme: MANSION_THEME_A,
-    layoutKind: 'stepped_keep',
     brazierLabel: 'Gilded Candelabra (+2 MP)',
     chestLabel: 'Aristocrat Jewelry Coffer (+Potion & Shards)',
+    chestX: 1460,
+    chestY: 505,
+    atticChestLabel: 'Secret Belfry Crown Coffer (+Potion & Shards)',
+    atticChestX: 2440,
+    atticChestY: 225,
+    cellarChestLabel: 'Vintage 1699 Wine-Cellar Chest (+Potion & Shards)',
+    cellarChestX: 2980,
+    cellarChestY: VC_CELLAR_Y,
+    cryptBrazierX: 2560,
+    cryptBrazierY: VC_CRYPT_Y,
     altarLabel: 'Marble Bust Shrine (Choose 1 of 3)',
+    altarX: 3060,
+    altarY: VC_FLOOR,
     fountainLabel: 'Rose-Wine Fountain (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Vintage Wine-Cellar Chest (+Potion & Shards)',
+    platforms: [
+      // --- STRATUM 2: MAIN MARBLE HALL FLOORS (with 3 gilded wine-cellar grates!) ---
+      { id: 'nm1-f1', x: 0, y: VC_FLOOR, w: 1220, h: 560, style: 'stone' },
+      // West Cellar Drop Grate #1 (x=1220..1336)
+      { id: 'nm1-gr1', x: 1220, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm1-f2', x: 1336, y: VC_FLOOR, w: 844, h: 28, style: 'stone' },
+      // Central Atrium Cellar Drop Grate #2 (x=2180..2296)
+      { id: 'nm1-gr2', x: 2180, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm1-f3', x: 2296, y: VC_FLOOR, w: 1184, h: 28, style: 'stone' },
+      // East Wine-Cellar Exit Grate #3 (x=3480..3596)
+      { id: 'nm1-gr3', x: 3480, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm1-f4', x: 3596, y: VC_FLOOR, w: 664, h: 560, style: 'stone' },
+
+      // --- STRATUM 1A: UPPER WINE CELLAR (y=1085, spanning x=1160..3660!) ---
+      { id: 'nm1-cel-wallL', x: 1140, y: VC_FLOOR + 28, w: 80, h: 530, style: 'underground' },
+      { id: 'nm1-cel-fL', x: 1220, y: VC_CELLAR_Y, w: 680, h: 395, style: 'underground' },
+      // Sub-Grate #1 dropping into Deep Blood-Crypt (x=1900..2016)
+      { id: 'nm1-subgr1', x: 1900, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm1-cel-fM', x: 2016, y: VC_CELLAR_Y, w: 724, h: 28, style: 'underground' },
+      // Sub-Grate #2 ascending from Deep Blood-Crypt (x=2740..2856)
+      { id: 'nm1-subgr2', x: 2740, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm1-cel-fR', x: 2856, y: VC_CELLAR_Y, w: 740, h: 395, style: 'underground' },
+      // Climb-out rungs beneath every main cellar grate
+      { id: 'nm1-rung1', x: 1232, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm1-rung2', x: 2192, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm1-rung3', x: 3492, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      // Cellar interior wine-cask mezzanine shelf
+      { id: 'nm1-cel-shelf', x: 3140, y: 1005, w: 220, h: 16, oneWay: true, style: 'timber' },
+
+      // --- STRATUM 1B: DEEP BLOOD-CRYPT SUB-VAULT (y=1275, x=1860..2900!) ---
+      { id: 'nm1-crypt-floor', x: 1860, y: VC_CRYPT_Y, w: 1040, h: 205, style: 'underground' },
+      { id: 'nm1-crypt-rung1', x: 1912, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm1-crypt-rung2', x: 2752, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      // Crimson Spring Basin inside Deep Crypt aligns directly under sub-grate #1 to rocket you upward!
+      { id: 'nm1-crypt-basin', x: 1919, y: VC_CRYPT_Y - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+
+      // --- STRATUM 2 & 3: GRAND ENTRY STAIRCASES, DAIS WALLS & VELVET MEZZANINES ---
+      { id: 'nm1-st1', x: 300, y: 840, w: 150, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm1-st2', x: 440, y: 755, w: 160, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm1-mez1', x: 600, y: 665, w: 340, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm1-wall1', x: 980, y: 745, w: 104, h: 175, style: 'velvet_gothic_wall' },
+      { id: 'nm1-basin1', x: 1115, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm1-ch1', x: 1320, y: 505, w: 290, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm1-br1', x: 1130, y: 695, w: 240, h: 18, oneWay: true, style: 'bridge' },
+
+      // Central Grand Atrium Multi-Tier Structures (x=1620..3120)
+      { id: 'nm1-wall2', x: 1680, y: 760, w: 120, h: 160, style: 'velvet_gothic_wall' },
+      { id: 'nm1-st3', x: 1840, y: 675, w: 160, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm1-mez2', x: 2020, y: 580, w: 360, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm1-basin2', x: 1885, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm1-ch2', x: 2440, y: 475, w: 260, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm1-wall3', x: 2740, y: 735, w: 115, h: 185, style: 'velvet_gothic_wall' },
+      { id: 'nm1-mez3', x: 2890, y: 635, w: 320, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm1-st4', x: 3230, y: 730, w: 160, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm1-wall4', x: 3680, y: 745, w: 115, h: 175, style: 'velvet_gothic_wall' },
+      { id: 'nm1-mez4', x: 3820, y: 615, w: 290, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm1-st5', x: 3920, y: 775, w: 160, h: 18, oneWay: true, style: 'velvet_stair_step' },
+
+      // --- STRATUM 4: TOP-OF-SCREEN ATTIC BELFRY & CROWN CHANDELIER SKYWAY (y=225..360!) ---
+      { id: 'nm1-sky-basin', x: 1415, y: 487, w: 74, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm1-sky1', x: 1580, y: 315, w: 250, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm1-sky-br', x: 1860, y: 265, w: 210, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+      // Secret Attic Belfry Vault Deck (x=2100..2680, y=225) — sealed by breakable secret wall!
+      { id: 'nm1-attic-floor', x: 2100, y: 225, w: 580, h: 24, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm1-attic-roof', x: 2260, y: 60, w: 420, h: 48, style: 'velvet_gothic_wall' },
+      { id: 'nm1-attic-back', x: 2640, y: 108, w: 44, h: 117, style: 'velvet_gothic_wall' },
+      // High Exit Catwalk descending toward East Hall
+      { id: 'nm1-sky2', x: 2790, y: 325, w: 260, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm1-sky3', x: 3180, y: 415, w: 260, h: 20, oneWay: true, style: 'rafter' },
+
+      // --- BOSS WING · HOUSE GUARD COURTYARD (x=4320..5400) ---
+      { id: 'nm1-boss', x: 4320, y: VC_FLOOR, w: 1080, h: 560, style: 'boss_floor' },
+      { id: 'nm1-bp1', x: 4480, y: 760, w: 240, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm1-bp2', x: 4960, y: 760, w: 240, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm1-bch', x: 4700, y: 600, w: 280, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+    ],
+    extraTorches: [
+      { x: 1520, y: VC_CELLAR_Y - 72, phase: 0.5 },
+      { x: 2420, y: VC_CELLAR_Y - 72, phase: 1.9 },
+      { x: 3220, y: VC_CELLAR_Y - 72, phase: 3.1 },
+      { x: 2150, y: VC_CRYPT_Y - 72, phase: 1.1 },
+      { x: 2660, y: VC_CRYPT_Y - 72, phase: 2.7 },
+      { x: 2440, y: 165, phase: 0.4 },
+    ],
+    extraHiding: [
+      { id: 'nm1-cel-h', x: 1680, y: VC_CELLAR_Y, w: 66, h: 92, kind: 'alcove' },
+    ],
+    secretWalls: [
+      // Classic Castlevania Entry Left Wall Secret
+      { id: 'nm1-sec-entry', x: 24, y: VC_FLOOR - 92, w: 38, h: 92, hp: 2, rewardRelic: false, blocking: false },
+      // Blocking Breakable Attic Belfry Vault Wall at the TOP of the screen!
+      { id: 'nm1-sec-attic', x: 2262, y: 108, w: 42, h: 117, hp: 2, rewardRelic: true, blocking: true },
+      // Blocking Breakable Deep Blood-Crypt Wall sealing the Sunken Vault!
+      { id: 'nm1-sec-crypt', x: 2455, y: VC_CELLAR_Y + 28, w: 42, h: VC_CRYPT_Y - (VC_CELLAR_Y + 28), hp: 2, rewardRelic: true, blocking: true },
+    ],
     spawns: [
-      { type: 'masquerade_fencer', x: 760, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'chandelier_imp', x: 1160, y: 490, facing: -1, patrolRadius: 170 },
-      { type: 'velvet_butler', x: 1720, y: FLOOR, facing: -1, patrolRadius: 150 },
-      { type: 'chandelier_imp', x: 2140, y: 500, facing: -1, patrolRadius: 150 },
-      { type: 'masquerade_fencer', x: 2740, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_vampire_duelist', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Captain of the House Guard', customHp: 15, isBigBoss: false },
+      { type: 'masquerade_fencer', x: 760, y: 665, facing: -1, patrolRadius: 130 },
+      { type: 'chandelier_imp', x: 1460, y: 505, facing: -1, patrolRadius: 160 },
+      { type: 'velvet_butler', x: 1960, y: VC_FLOOR, facing: -1, patrolRadius: 170 },
+      { type: 'masquerade_fencer', x: 1600, y: VC_CELLAR_Y, facing: -1, patrolRadius: 160 },
+      { type: 'chandelier_imp', x: 2560, y: 475, facing: -1, patrolRadius: 160 },
+      { type: 'velvet_butler', x: 3180, y: VC_FLOOR, facing: -1, patrolRadius: 170 },
+      { type: 'masquerade_fencer', x: 3920, y: 615, facing: -1, patrolRadius: 120 },
+      { type: 'boss_vampire_duelist', x: 4920, y: VC_FLOOR, facing: -1, patrolRadius: 360, customName: 'Captain of the House Guard', customHp: 15, isBigBoss: false },
     ],
   }),
-  makeExpandedRoom({
-    raidId: 'noble_mansion',
-    env: 'mansion',
-    prefix: 'nm',
+
+  // ==========================================================================
+  // ROOM 2/4 · CHANDELIER BANQUET GALLERY
+  // Massive Multi-Story Aerial Ballroom: Top-of-Screen 5-Chandelier Skyway
+  // (y=200..265), Secret Sky-Belfry Vault, Dual Separate Underground Servant
+  // Cellars (West Secret Cellar + East 2-Tier Sunken Wine Vault)!
+  // ==========================================================================
+  makeVelvetChateauRoom({
     index: 1,
     roomNumber: 2,
     name: 'Room 2/4 · Chandelier Banquet Gallery',
     bossName: 'Lady Carmilla the Maître',
-    nextLabel: 'Ascend to the Royal Library',
+    nextLabel: 'Ascend to the Gilded Portrait Library',
     theme: MANSION_THEME_B,
-    layoutKind: 'high_spire',
     brazierLabel: 'Gilded Candelabra (+2 MP)',
     chestLabel: 'Silverware Treasury (+Potion & Shards)',
+    chestX: 1980,
+    chestY: 505,
+    atticChestLabel: 'Imperial Sky-Gallery Coffer (+Potion & Shards)',
+    atticChestX: 2820,
+    atticChestY: 210,
+    cellarChestLabel: 'West Servant-Cellar Stash (+Potion & Shards)',
+    cellarChestX: 1120,
+    cellarChestY: VC_CELLAR_Y,
+    cryptBrazierX: 3160,
+    cryptBrazierY: VC_CRYPT_Y,
     altarLabel: 'Velvet Canopy Altar (Choose 1 of 3)',
+    altarX: 2740,
+    altarY: VC_FLOOR,
     fountainLabel: 'Crystal Chalice Font (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Servant Corridor Stash (+Potion & Shards)',
+    platforms: [
+      // --- STRATUM 2: BANQUET FLOOR WITH DUAL CELLAR SYSTEMS ---
+      { id: 'nm2-f1', x: 0, y: VC_FLOOR, w: 680, h: 560, style: 'stone' },
+      // West Servant Cellar Entry Grate (x=680..796)
+      { id: 'nm2-gr1', x: 680, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm2-f2', x: 796, y: VC_FLOOR, w: 604, h: 28, style: 'stone' },
+      // West Servant Cellar Exit Grate (x=1400..1516)
+      { id: 'nm2-gr2', x: 1400, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm2-f3', x: 1516, y: VC_FLOOR, w: 804, h: 560, style: 'stone' },
+      // East Wine-Vault Entry Grate (x=2320..2436)
+      { id: 'nm2-gr3', x: 2320, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm2-f4', x: 2436, y: VC_FLOOR, w: 1204, h: 28, style: 'stone' },
+      // East Wine-Vault Exit Grate (x=3640..3756)
+      { id: 'nm2-gr4', x: 3640, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm2-f5', x: 3756, y: VC_FLOOR, w: 504, h: 560, style: 'stone' },
+
+      // --- STRATUM 1A: WEST SERVANT CORRIDOR (y=1085, x=660..1540) ---
+      { id: 'nm2-wcel-floor', x: 660, y: VC_CELLAR_Y, w: 880, h: 395, style: 'underground' },
+      { id: 'nm2-rung1', x: 692, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm2-rung2', x: 1412, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+
+      // --- STRATUM 1B: EAST TWO-TIER SUNKEN WINE VAULT (y=1085 & y=1275, x=2300..3780) ---
+      { id: 'nm2-ecel-fL', x: 2300, y: VC_CELLAR_Y, w: 460, h: 395, style: 'underground' },
+      { id: 'nm2-subgr1', x: 2760, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm2-ecel-fM', x: 2876, y: VC_CELLAR_Y, w: 444, h: 28, style: 'underground' },
+      { id: 'nm2-subgr2', x: 3320, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm2-ecel-fR', x: 3436, y: VC_CELLAR_Y, w: 344, h: 395, style: 'underground' },
+      { id: 'nm2-rung3', x: 2332, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm2-rung4', x: 3652, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      // Deep Sunken Vintage Crypt (y=1275)
+      { id: 'nm2-crypt-floor', x: 2720, y: VC_CRYPT_Y, w: 760, h: 205, style: 'underground' },
+      { id: 'nm2-crypt-rung1', x: 2772, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm2-crypt-rung2', x: 3332, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm2-crypt-basin', x: 2779, y: VC_CRYPT_Y - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+
+      // --- STRATUM 2 & 3: RAISED BANQUET DAIS WALLS, VELVET BALCONIES & MID CHANDELIERS ---
+      { id: 'nm2-basin1', x: 330, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm2-dais1', x: 540, y: 785, w: 120, h: 135, style: 'velvet_gothic_wall' },
+      { id: 'nm2-ch1', x: 640, y: 585, w: 280, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-br1', x: 960, y: 695, w: 220, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+      { id: 'nm2-bal1', x: 1200, y: 615, w: 300, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm2-dais2', x: 1580, y: 765, w: 145, h: 155, style: 'velvet_gothic_wall' },
+      { id: 'nm2-ch2', x: 1830, y: 505, w: 310, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-basin2', x: 1755, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm2-br2', x: 2190, y: 635, w: 230, h: 18, oneWay: true, style: 'bridge' },
+      { id: 'nm2-dais3', x: 2520, y: 770, w: 140, h: 150, style: 'velvet_gothic_wall' },
+      { id: 'nm2-bal2', x: 2860, y: 625, w: 320, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm2-ch3', x: 3220, y: 515, w: 280, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-basin3', x: 3440, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm2-dais4', x: 3820, y: 755, w: 135, h: 165, style: 'velvet_gothic_wall' },
+      { id: 'nm2-st1', x: 3980, y: 660, w: 170, h: 18, oneWay: true, style: 'velvet_stair_step' },
+
+      // --- STRATUM 4: TOP-OF-SCREEN IMPERIAL CHANDELIER SKYWAY (y=210..330!) ---
+      { id: 'nm2-sky-basin', x: 740, y: 567, w: 74, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm2-sky-ch1', x: 960, y: 295, w: 260, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-sky-ch2', x: 1340, y: 240, w: 260, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-sky-ch3', x: 1720, y: 215, w: 260, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-sky-br', x: 2020, y: 260, w: 220, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+      // Top-of-Screen Secret Banquet Belfry Vault (x=2320..3020, y=210)
+      { id: 'nm2-sky-vault', x: 2320, y: 210, w: 700, h: 24, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm2-sky-roof', x: 2560, y: 58, w: 460, h: 46, style: 'velvet_gothic_wall' },
+      { id: 'nm2-sky-back', x: 2980, y: 104, w: 42, h: 106, style: 'velvet_gothic_wall' },
+      { id: 'nm2-sky-ch4', x: 3160, y: 275, w: 270, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-sky-ch5', x: 3560, y: 355, w: 270, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+
+      // --- BOSS WING · LADY CARMILLA'S GRAND BANQUET STAGE (x=4320..5400) ---
+      { id: 'nm2-boss', x: 4320, y: VC_FLOOR, w: 1080, h: 560, style: 'boss_floor' },
+      { id: 'nm2-bp1', x: 4480, y: 745, w: 240, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-bp2', x: 4960, y: 745, w: 240, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm2-bmez', x: 4690, y: 585, w: 300, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm2-btop', x: 4720, y: 395, w: 240, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+    ],
+    extraTorches: [
+      { x: 960, y: VC_CELLAR_Y - 72, phase: 0.4 },
+      { x: 1320, y: VC_CELLAR_Y - 72, phase: 1.8 },
+      { x: 2580, y: VC_CELLAR_Y - 72, phase: 2.3 },
+      { x: 3120, y: VC_CRYPT_Y - 72, phase: 3.5 },
+      { x: 2820, y: 155, phase: 0.9 },
+    ],
+    extraHiding: [
+      { id: 'nm2-cel-h', x: 2540, y: VC_CELLAR_Y, w: 66, h: 92, kind: 'alcove' },
+    ],
+    secretWalls: [
+      // Blocking West Servant Cellar Secret Stash Wall
+      { id: 'nm2-sec-wcel', x: 1010, y: VC_FLOOR + 28, w: 42, h: VC_CELLAR_Y - (VC_FLOOR + 28), hp: 2, rewardRelic: false, blocking: true },
+      // Blocking Top-of-Screen Imperial Sky-Belfry Vault Wall!
+      { id: 'nm2-sec-sky', x: 2562, y: 104, w: 42, h: 106, hp: 2, rewardRelic: true, blocking: true },
+      // Blocking Deep Sunken Wine Vault Relic Wall!
+      { id: 'nm2-sec-crypt', x: 3095, y: VC_CELLAR_Y + 28, w: 42, h: VC_CRYPT_Y - (VC_CELLAR_Y + 28), hp: 2, rewardRelic: true, blocking: true },
+    ],
     spawns: [
-      { type: 'masquerade_fencer', x: 760, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'chandelier_imp', x: 1120, y: 455, facing: -1, patrolRadius: 160 },
-      { type: 'chandelier_imp', x: 1680, y: 510, facing: -1, patrolRadius: 170 },
-      { type: 'velvet_butler', x: 2220, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'masquerade_fencer', x: 2780, y: 555, facing: -1, patrolRadius: 140 },
-      { type: 'boss_banshee', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Lady Carmilla the Maître', customHp: 18, isBigBoss: false },
+      { type: 'masquerade_fencer', x: 820, y: VC_FLOOR, facing: -1, patrolRadius: 150 },
+      { type: 'chandelier_imp', x: 1420, y: 240, facing: -1, patrolRadius: 160 },
+      { type: 'velvet_butler', x: 1960, y: VC_FLOOR, facing: -1, patrolRadius: 170 },
+      { type: 'chandelier_imp', x: 1980, y: 505, facing: -1, patrolRadius: 170 },
+      { type: 'masquerade_fencer', x: 2980, y: 625, facing: -1, patrolRadius: 130 },
+      { type: 'velvet_butler', x: 3560, y: VC_CELLAR_Y, facing: -1, patrolRadius: 130 },
+      { type: 'chandelier_imp', x: 3340, y: 515, facing: -1, patrolRadius: 160 },
+      { type: 'boss_banshee', x: 4920, y: VC_FLOOR, facing: -1, patrolRadius: 360, customName: 'Lady Carmilla the Maître', customHp: 18, isBigBoss: false },
     ],
   }),
-  makeExpandedRoom({
-    raidId: 'noble_mansion',
-    env: 'mansion',
-    prefix: 'nm',
+
+  // ==========================================================================
+  // ROOM 3/4 · GILDED PORTRAIT LIBRARY
+  // True Symphony of the Night "Long Library": 4 Stacked Reading Mezzanine Floors
+  // right up to the Forbidden Attic Stacks (y=215), Tall Carved Bookcase Partition
+  // Walls, Switchback Staircases & Deep Subterranean Restricted Scriptorium!
+  // ==========================================================================
+  makeVelvetChateauRoom({
     index: 2,
     roomNumber: 3,
     name: 'Room 3/4 · Gilded Portrait Library',
     bossName: 'Clockwork Majordomo',
-    nextLabel: 'Enter the Crimson Conservatory',
+    nextLabel: 'Step onto the Masquerade Moonlit Terrace',
     theme: MANSION_THEME_A,
-    layoutKind: 'split_decks',
     brazierLabel: 'Gilded Candelabra (+2 MP)',
     chestLabel: 'Sealed Tax-Vault Chest (+Potion & Shards)',
+    chestX: 980,
+    chestY: 505,
+    atticChestLabel: 'Forbidden Grimoire Attic Vault (+Potion & Shards)',
+    atticChestX: 2560,
+    atticChestY: 215,
+    cellarChestLabel: 'Restricted Scriptorium Stash (+Potion & Shards)',
+    cellarChestX: 2140,
+    cellarChestY: VC_CELLAR_Y,
+    cryptBrazierX: 2740,
+    cryptBrazierY: VC_CRYPT_Y,
     altarLabel: 'Archivist Lectern (Choose 1 of 3)',
+    altarX: 2960,
+    altarY: VC_FLOOR,
     fountainLabel: 'Rose-Wine Fountain (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Secret Bookcase Stash (+Potion & Shards)',
+    platforms: [
+      // --- STRATUM 2: LIBRARY MAIN GALLERY FLOOR + 3 SCRIPTORIUM GRATES ---
+      { id: 'nm3-f1', x: 0, y: VC_FLOOR, w: 1460, h: 560, style: 'stone' },
+      { id: 'nm3-gr1', x: 1460, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm3-f2', x: 1576, y: VC_FLOOR, w: 944, h: 28, style: 'stone' },
+      { id: 'nm3-gr2', x: 2520, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm3-f3', x: 2636, y: VC_FLOOR, w: 904, h: 28, style: 'stone' },
+      { id: 'nm3-gr3', x: 3540, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm3-f4', x: 3656, y: VC_FLOOR, w: 604, h: 560, style: 'stone' },
+
+      // --- STRATUM 1: SUBTERRANEAN SCRIPTORIUM (y=1085) & DEEP ARCHIVE CRYPT (y=1275) ---
+      { id: 'nm3-cel-fL', x: 1440, y: VC_CELLAR_Y, w: 860, h: 395, style: 'underground' },
+      { id: 'nm3-subgr1', x: 2300, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm3-cel-fM', x: 2416, y: VC_CELLAR_Y, w: 644, h: 28, style: 'underground' },
+      { id: 'nm3-subgr2', x: 3060, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm3-cel-fR', x: 3176, y: VC_CELLAR_Y, w: 504, h: 395, style: 'underground' },
+      { id: 'nm3-rung1', x: 1472, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm3-rung2', x: 2532, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm3-rung3', x: 3552, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      // Deep Forbidden Archive Crypt (y=1275)
+      { id: 'nm3-crypt-floor', x: 2260, y: VC_CRYPT_Y, w: 960, h: 205, style: 'underground' },
+      { id: 'nm3-crypt-rung1', x: 2312, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm3-crypt-rung2', x: 3072, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm3-crypt-basin', x: 2319, y: VC_CRYPT_Y - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+
+      // --- STRATUM 2 & 3: STACKED LONG-LIBRARY BOOKCASE PARTITIONS & READING TIERS ---
+      { id: 'nm3-st1', x: 280, y: 825, w: 150, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm3-lib1', x: 380, y: 705, w: 260, h: 20, oneWay: true, style: 'timber' },
+      { id: 'nm3-wall1', x: 660, y: 695, w: 92, h: 225, style: 'velvet_gothic_wall' },
+      { id: 'nm3-lib2', x: 780, y: 710, w: 380, h: 20, oneWay: true, style: 'timber' },
+      { id: 'nm3-loft1', x: 820, y: 505, w: 340, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm3-br1', x: 1190, y: 610, w: 220, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+      { id: 'nm3-basin1', x: 1320, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+
+      // Central Portrait Reading Tower (4 stacked vertical levels!)
+      { id: 'nm3-wall2', x: 1620, y: 705, w: 94, h: 215, style: 'velvet_gothic_wall' },
+      { id: 'nm3-lib3', x: 1740, y: 700, w: 420, h: 20, oneWay: true, style: 'timber' },
+      { id: 'nm3-loft2', x: 1760, y: 500, w: 380, h: 20, oneWay: true, style: 'rafter' },
+      { id: 'nm3-st2', x: 2180, y: 785, w: 160, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm3-lib4', x: 2360, y: 685, w: 380, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm3-wall3', x: 2770, y: 700, w: 94, h: 220, style: 'velvet_gothic_wall' },
+      { id: 'nm3-ch1', x: 2440, y: 490, w: 290, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm3-basin2', x: 3110, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm3-lib5', x: 3180, y: 690, w: 340, h: 20, oneWay: true, style: 'timber' },
+      { id: 'nm3-loft3', x: 3220, y: 510, w: 360, h: 20, oneWay: true, style: 'rafter' },
+      { id: 'nm3-wall4', x: 3740, y: 705, w: 94, h: 215, style: 'velvet_gothic_wall' },
+      { id: 'nm3-st3', x: 3880, y: 765, w: 170, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm3-bal-end', x: 3940, y: 605, w: 280, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+
+      // --- STRATUM 4: FORBIDDEN ATTIC ARCHIVE STACKS AT TOP OF SCREEN (y=215..345!) ---
+      { id: 'nm3-sky-basin', x: 960, y: 487, w: 74, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm3-attic1', x: 1120, y: 315, w: 320, h: 20, oneWay: true, style: 'rafter' },
+      { id: 'nm3-attic2', x: 1520, y: 245, w: 360, h: 20, oneWay: true, style: 'timber' },
+      { id: 'nm3-attic-br', x: 1920, y: 270, w: 200, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+      // Sealed Forbidden Grimoire Attic Vault (x=2160..2800, y=215)
+      { id: 'nm3-attic-vault', x: 2160, y: 215, w: 640, h: 24, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm3-attic-roof', x: 2380, y: 58, w: 420, h: 48, style: 'velvet_gothic_wall' },
+      { id: 'nm3-attic-back', x: 2760, y: 106, w: 42, h: 109, style: 'velvet_gothic_wall' },
+      // East Sky Catwalk returning to Upper Library Rafters
+      { id: 'nm3-attic3', x: 2940, y: 300, w: 320, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm3-attic4', x: 3380, y: 360, w: 320, h: 20, oneWay: true, style: 'rafter' },
+
+      // --- BOSS WING · CLOCKWORK MAJORDOMO'S GRAND ARCHIVE (x=4320..5400) ---
+      { id: 'nm3-boss', x: 4320, y: VC_FLOOR, w: 1080, h: 560, style: 'boss_floor' },
+      { id: 'nm3-bp1', x: 4480, y: 755, w: 240, h: 20, oneWay: true, style: 'timber' },
+      { id: 'nm3-bp2', x: 4960, y: 755, w: 240, h: 20, oneWay: true, style: 'timber' },
+      { id: 'nm3-br', x: 4690, y: 590, w: 300, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm3-btop', x: 4720, y: 410, w: 240, h: 20, oneWay: true, style: 'rafter' },
+    ],
+    extraTorches: [
+      { x: 1760, y: VC_CELLAR_Y - 72, phase: 0.6 },
+      { x: 2820, y: VC_CELLAR_Y - 72, phase: 2.1 },
+      { x: 2480, y: VC_CRYPT_Y - 72, phase: 3.3 },
+      { x: 2560, y: 158, phase: 1.2 },
+    ],
+    extraHiding: [
+      { id: 'nm3-lib-h', x: 1920, y: 700, w: 66, h: 92, kind: 'curtain' },
+      { id: 'nm3-cel-h', x: 1840, y: VC_CELLAR_Y, w: 66, h: 92, kind: 'alcove' },
+    ],
+    secretWalls: [
+      // Blocking Top-of-Screen Secret Bookcase Attic Wall!
+      { id: 'nm3-sec-attic', x: 2382, y: 106, w: 42, h: 109, hp: 2, rewardRelic: true, blocking: true },
+      // Blocking Underground Scriptorium Secret Shelf Wall
+      { id: 'nm3-sec-cel', x: 2020, y: VC_FLOOR + 28, w: 42, h: VC_CELLAR_Y - (VC_FLOOR + 28), hp: 2, rewardRelic: false, blocking: true },
+      // Blocking Deep Forbidden Archive Crypt Relic Wall!
+      { id: 'nm3-sec-crypt', x: 2675, y: VC_CELLAR_Y + 28, w: 42, h: VC_CRYPT_Y - (VC_CELLAR_Y + 28), hp: 2, rewardRelic: true, blocking: true },
+    ],
     spawns: [
-      { type: 'velvet_butler', x: 800, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'masquerade_fencer', x: 1520, y: 615, facing: -1, patrolRadius: 140 },
-      { type: 'velvet_butler', x: 1960, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'chandelier_imp', x: 2380, y: 500, facing: -1, patrolRadius: 180 },
-      { type: 'masquerade_fencer', x: 2820, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_colossus', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Clockwork Majordomo', customHp: 22, isBigBoss: false },
+      { type: 'velvet_butler', x: 960, y: VC_FLOOR, facing: -1, patrolRadius: 160 },
+      { type: 'masquerade_fencer', x: 1920, y: 700, facing: -1, patrolRadius: 150 },
+      { type: 'chandelier_imp', x: 1680, y: 245, facing: -1, patrolRadius: 150 },
+      { type: 'velvet_butler', x: 2380, y: VC_FLOOR, facing: -1, patrolRadius: 170 },
+      { type: 'masquerade_fencer', x: 2740, y: VC_CELLAR_Y, facing: -1, patrolRadius: 150 },
+      { type: 'chandelier_imp', x: 2560, y: 490, facing: -1, patrolRadius: 180 },
+      { type: 'masquerade_fencer', x: 3360, y: 690, facing: -1, patrolRadius: 150 },
+      { type: 'boss_colossus', x: 4920, y: VC_FLOOR, facing: -1, patrolRadius: 360, customName: 'Clockwork Majordomo', customHp: 22, isBigBoss: false },
     ],
   }),
-  makeExpandedRoom({
-    raidId: 'noble_mansion',
-    env: 'mansion',
-    prefix: 'nm',
+
+  // ==========================================================================
+  // ROOM 4/4 · MASQUERADE MOONLIT TERRACE
+  // Epic Grand Chateau Citadel Ascent: 5 Stepped Bastion Towers, Sky-Roof
+  // Moonlit Promenade (y=195) with Sealed Belfry, Mid-Tower Treasury Wall &
+  // Deep Under-Terrace Dungeon Catacombs!
+  // ==========================================================================
+  makeVelvetChateauRoom({
     index: 3,
     roomNumber: 4,
-    name: 'Room 4/4 · Masquerade Terrace',
+    name: 'Room 4/4 · Masquerade Moonlit Terrace',
     bossName: 'Inquisitor of House Vane',
-    nextLabel: 'Enter Duke Vane’s Salon',
+    nextLabel: 'Enter Duke Vane’s Velvet Blood Grand Salon',
     theme: MANSION_THEME_B,
-    layoutKind: 'gauntlet_hall',
     brazierLabel: 'Gilded Candelabra (+2 MP)',
     chestLabel: 'Duke’s Tribute Chest (+Potion & Shards)',
+    chestX: 3420,
+    chestY: 575,
+    atticChestLabel: 'Blood-Moon Spire Belfry Chest (+Potion & Shards)',
+    atticChestX: 2300,
+    atticChestY: 200,
+    cellarChestLabel: 'Under-Terrace Dungeon Coffer (+Potion & Shards)',
+    cellarChestX: 1840,
+    cellarChestY: VC_CELLAR_Y,
+    cryptBrazierX: 2660,
+    cryptBrazierY: VC_CRYPT_Y,
     altarLabel: 'Crimson Signet Shrine (Choose 1 of 3)',
+    altarX: 2680,
+    altarY: VC_FLOOR,
     fountainLabel: 'Crystal Chalice Font (+2 HP / +2 MP)',
-    tunnelChestLabel: 'Under-Terrace Vault (+Potion & Shards)',
+    platforms: [
+      // --- STRATUM 2: TERRACE PROMENADE FLOOR + 3 DUNGEON GRATES ---
+      { id: 'nm4-f1', x: 0, y: VC_FLOOR, w: 1380, h: 560, style: 'stone' },
+      { id: 'nm4-gr1', x: 1380, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm4-f2', x: 1496, y: VC_FLOOR, w: 1024, h: 28, style: 'stone' },
+      { id: 'nm4-gr2', x: 2520, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm4-f3', x: 2636, y: VC_FLOOR, w: 1024, h: 28, style: 'stone' },
+      { id: 'nm4-gr3', x: 3660, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm4-f4', x: 3776, y: VC_FLOOR, w: 484, h: 560, style: 'stone' },
+
+      // --- STRATUM 1: UNDER-TERRACE CATACOMBS (y=1085) & DEEP DUNGEON VAULT (y=1275) ---
+      { id: 'nm4-cel-fL', x: 1360, y: VC_CELLAR_Y, w: 800, h: 395, style: 'underground' },
+      { id: 'nm4-subgr1', x: 2160, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm4-cel-fM', x: 2276, y: VC_CELLAR_Y, w: 724, h: 28, style: 'underground' },
+      { id: 'nm4-subgr2', x: 3000, y: VC_CELLAR_Y, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm4-cel-fR', x: 3116, y: VC_CELLAR_Y, w: 684, h: 395, style: 'underground' },
+      { id: 'nm4-rung1', x: 1392, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm4-rung2', x: 2532, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm4-rung3', x: 3672, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      // Deep Dungeon Vault (y=1275)
+      { id: 'nm4-crypt-floor', x: 2120, y: VC_CRYPT_Y, w: 1040, h: 205, style: 'underground' },
+      { id: 'nm4-crypt-rung1', x: 2172, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm4-crypt-rung2', x: 3012, y: 1185, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm4-crypt-basin', x: 2179, y: VC_CRYPT_Y - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+
+      // --- STRATUM 2 & 3: 5 STEPPED BASTION RAMPART WALLS & MOONLIT PROMENADES ---
+      { id: 'nm4-st1', x: 280, y: 830, w: 150, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm4-wall1', x: 560, y: 760, w: 130, h: 160, style: 'velvet_gothic_wall' },
+      { id: 'nm4-prom1', x: 720, y: 610, w: 360, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm4-basin1', x: 1185, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm4-br1', x: 1120, y: 725, w: 230, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+      { id: 'nm4-ch1', x: 1160, y: 495, w: 280, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+
+      { id: 'nm4-wall2', x: 1560, y: 735, w: 120, h: 185, style: 'velvet_gothic_wall' },
+      { id: 'nm4-prom2', x: 1720, y: 645, w: 320, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm4-ch2', x: 2070, y: 505, w: 280, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm4-wall3', x: 2370, y: 725, w: 120, h: 195, style: 'velvet_gothic_wall' },
+      { id: 'nm4-basin2', x: 2840, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+
+      // Mid-Tower Sealed Treasury Alcove (x=3120..3560, y=575) behind blocking breakable bastion wall!
+      { id: 'nm4-prom3', x: 2940, y: 575, w: 620, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm4-mid-roof', x: 3240, y: 430, w: 320, h: 36, style: 'velvet_gothic_wall' },
+      { id: 'nm4-mid-back', x: 3520, y: 466, w: 40, h: 109, style: 'velvet_gothic_wall' },
+
+      { id: 'nm4-wall4', x: 3820, y: 745, w: 130, h: 175, style: 'velvet_gothic_wall' },
+      { id: 'nm4-st2', x: 3980, y: 660, w: 180, h: 18, oneWay: true, style: 'velvet_stair_step' },
+
+      // --- STRATUM 4: SKY-ROOF MOONLIT PROMENADE & BELFRY VAULT AT TOP OF SCREEN (y=200..330!) ---
+      { id: 'nm4-sky-basin', x: 1265, y: 477, w: 74, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm4-sky1', x: 1460, y: 295, w: 300, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm4-sky-vault', x: 1840, y: 200, w: 620, h: 24, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm4-sky-roof', x: 2060, y: 54, w: 400, h: 46, style: 'velvet_gothic_wall' },
+      { id: 'nm4-sky-back', x: 2420, y: 100, w: 42, h: 100, style: 'velvet_gothic_wall' },
+      { id: 'nm4-sky-br', x: 2540, y: 265, w: 220, h: 18, oneWay: true, style: 'bridge', crumbling: true },
+      { id: 'nm4-sky2', x: 2820, y: 295, w: 300, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm4-sky3', x: 3260, y: 315, w: 320, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm4-sky4', x: 3680, y: 405, w: 280, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+
+      // --- BOSS WING · INQUISITOR'S MOONLIT TERRACE (x=4320..5400) ---
+      { id: 'nm4-boss', x: 4320, y: VC_FLOOR, w: 1080, h: 560, style: 'boss_floor' },
+      { id: 'nm4-bp1', x: 4480, y: 750, w: 240, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm4-bp2', x: 4960, y: 750, w: 240, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm4-bch', x: 4690, y: 585, w: 300, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm4-btop', x: 4720, y: 390, w: 240, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+    ],
+    extraTorches: [
+      { x: 1620, y: VC_CELLAR_Y - 72, phase: 0.7 },
+      { x: 3260, y: VC_CELLAR_Y - 72, phase: 2.0 },
+      { x: 2540, y: VC_CRYPT_Y - 72, phase: 3.1 },
+      { x: 2300, y: 148, phase: 0.4 },
+      { x: 3420, y: 515, phase: 1.8 },
+    ],
+    extraHiding: [
+      { id: 'nm4-cel-h', x: 2740, y: VC_CELLAR_Y, w: 66, h: 92, kind: 'alcove' },
+    ],
+    secretWalls: [
+      // Blocking Top-of-Screen Blood-Moon Belfry Wall!
+      { id: 'nm4-sec-sky', x: 2062, y: 100, w: 42, h: 100, hp: 2, rewardRelic: true, blocking: true },
+      // Blocking Mid-Tower Sealed Treasury Wall!
+      { id: 'nm4-sec-mid', x: 3242, y: 466, w: 42, h: 109, hp: 2, rewardRelic: false, blocking: true },
+      // Blocking Deep Under-Terrace Dungeon Vault Relic Wall!
+      { id: 'nm4-sec-crypt', x: 2565, y: VC_CELLAR_Y + 28, w: 42, h: VC_CRYPT_Y - (VC_CELLAR_Y + 28), hp: 2, rewardRelic: true, blocking: true },
+    ],
     spawns: [
-      { type: 'masquerade_fencer', x: 760, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'chandelier_imp', x: 1220, y: 490, facing: -1, patrolRadius: 180 },
-      { type: 'velvet_butler', x: 1680, y: 680, facing: -1, patrolRadius: 140 },
-      { type: 'velvet_butler', x: 2240, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'chandelier_imp', x: 2800, y: 490, facing: -1, patrolRadius: 180 },
-      { type: 'boss_malakor', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Inquisitor of House Vane', customHp: 25, isBigBoss: false },
+      { type: 'masquerade_fencer', x: 860, y: 610, facing: -1, patrolRadius: 150 },
+      { type: 'chandelier_imp', x: 1280, y: 495, facing: -1, patrolRadius: 170 },
+      { type: 'velvet_butler', x: 1860, y: 645, facing: -1, patrolRadius: 140 },
+      { type: 'chandelier_imp', x: 1600, y: 295, facing: -1, patrolRadius: 160 },
+      { type: 'velvet_butler', x: 2140, y: VC_FLOOR, facing: -1, patrolRadius: 170 },
+      { type: 'masquerade_fencer', x: 2740, y: VC_CELLAR_Y, facing: -1, patrolRadius: 160 },
+      { type: 'chandelier_imp', x: 3780, y: 405, facing: -1, patrolRadius: 160 },
+      { type: 'boss_malakor', x: 4920, y: VC_FLOOR, facing: -1, patrolRadius: 360, customName: 'Inquisitor of House Vane', customHp: 25, isBigBoss: false },
     ],
   }),
-  makeFinalBossRoom({
+
+  // ==========================================================================
+  // FINAL BOSS · VELVET BLOOD GRAND SALON (Expanded 2240px x 1360px 4-Tier Arena)
+  // Sub-Floor Secret Blood-Cellar Escape Vault (y=1085), Flanking Throne Daises,
+  // Twin Crimson Spring Basins, Sweeping Staircases, Royal Balconies, Dual
+  // Crystal Chandeliers & Top-of-Screen Sovereign Crown Rafter Loft (y=245)!
+  // ==========================================================================
+  {
+    index: 4,
+    roomNumber: 5,
     raidId: 'noble_mansion',
-    env: 'mansion',
-    prefix: 'nm',
+    environment: 'mansion',
+    isBigBossRoom: true,
     name: 'Final Boss · Velvet Blood Grand Salon',
     bossName: 'Duke Aurelius Vane · Gilded Sovereign',
-    bossType: 'boss_valerius',
-    doorLabel: 'Claim Gilded Velvet Signet & Return to Camp',
+    worldWidth: 2240,
+    worldHeight: 1360,
+    floorY: VC_FLOOR,
+    bossZoneStartX: 220,
+    exitDoorX: 2120,
     theme: MANSION_THEME_A,
-  }),
+    platforms: [
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: 1360, style: 'velvet_gothic_wall' },
+      { id: 'wall-right', x: 2240, y: 0, w: 40, h: 1360, style: 'velvet_gothic_wall' },
+      // Imperial Boss Salon Floor with 3 gilded sub-cellar escape grates (center grate aligns over spring basin!)
+      { id: 'nm5-floorL', x: 0, y: VC_FLOOR, w: 580, h: 440, style: 'boss_floor' },
+      { id: 'nm5-grL', x: 580, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm5-floorML', x: 696, y: VC_FLOOR, w: 366, h: 28, style: 'boss_floor' },
+      { id: 'nm5-grC', x: 1062, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm5-floorMR', x: 1178, y: VC_FLOOR, w: 366, h: 28, style: 'boss_floor' },
+      { id: 'nm5-grR', x: 1544, y: VC_FLOOR, w: 116, h: 18, oneWay: true, style: 'grate' },
+      { id: 'nm5-floorR', x: 1660, y: VC_FLOOR, w: 580, h: 440, style: 'boss_floor' },
+      // Sub-Floor Secret Blood-Cellar Escape Passage beneath the Grand Salon!
+      { id: 'nm5-cellar-floor', x: 560, y: VC_CELLAR_Y, w: 1120, h: 275, style: 'underground' },
+      { id: 'nm5-rungL', x: 592, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm5-rungR', x: 1556, y: 1005, w: 92, h: 16, oneWay: true, style: 'bridge' },
+      { id: 'nm5-cel-basin', x: 1081, y: VC_CELLAR_Y - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+
+      // Symmetrical Carved Throne-Hall Dais Pedestals (clear of spawn & exit door)
+      { id: 'nm5-daisL', x: 220, y: 830, w: 130, h: 90, style: 'velvet_gothic_wall' },
+      { id: 'nm5-daisR', x: 1890, y: 830, w: 130, h: 90, style: 'velvet_gothic_wall' },
+      // Twin Crimson Blood-Wine Spring Basins for vertical boss aerial dodges
+      { id: 'nm5-basinL', x: 96, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      { id: 'nm5-basinR', x: 1775, y: VC_FLOOR - 18, w: 78, h: 18, oneWay: true, style: 'velvet_blood_basin' },
+      // Twin Sweeping Marble Staircase Landings -> Royal Velvet Balconies (Stratum 3)
+      { id: 'nm5-stL', x: 380, y: 765, w: 170, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm5-stR', x: 1690, y: 765, w: 170, h: 18, oneWay: true, style: 'velvet_stair_step' },
+      { id: 'nm5-balL', x: 470, y: 635, w: 280, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      { id: 'nm5-balR', x: 1490, y: 635, w: 280, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+      // Dual Imperial Chandelier Decks (y=465)
+      { id: 'nm5-chL', x: 740, y: 465, w: 260, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      { id: 'nm5-chR', x: 1240, y: 465, w: 260, h: 22, oneWay: true, style: 'velvet_chandelier_deck' },
+      // Top-of-Screen Sovereign Crown Rafter Loft beneath the Blood Moon (y=265)!
+      { id: 'nm5-crown', x: 940, y: 265, w: 360, h: 22, oneWay: true, style: 'velvet_carpet_balcony' },
+    ],
+    torches: [
+      { x: 160, y: 780, phase: 0.3 },
+      { x: 640, y: 805, phase: 1.4 },
+      { x: 1120, y: 805, phase: 2.1 },
+      { x: 1600, y: 805, phase: 2.9 },
+      { x: 2060, y: 780, phase: 3.7 },
+      { x: 900, y: VC_CELLAR_Y - 72, phase: 1.1 },
+      { x: 1340, y: VC_CELLAR_Y - 72, phase: 2.5 },
+    ],
+    interactables: [
+      {
+        id: 'nm5-cellar-fount',
+        kind: 'brazier',
+        x: 920,
+        y: VC_CELLAR_Y,
+        label: 'Hidden Blood-Cellar Candelabra (+2 MP)',
+        used: false,
+      },
+      {
+        id: 'nm5-door',
+        kind: 'exit_door',
+        x: 2120,
+        y: VC_FLOOR,
+        label: 'Claim Gilded Velvet Signet & Return to Camp',
+        used: false,
+        locked: true,
+      },
+    ],
+    hidingSpots: [],
+    customSecretWalls: [
+      // Secret Sovereign Relic Wall tucked high on the Top-of-Screen Crown Loft!
+      { id: 'nm5-sec-crown', x: 1252, y: 175, w: 38, h: 90, hp: 2, rewardRelic: true, blocking: false },
+      // Secret Sub-Floor Blood-Cellar Cache Wall!
+      { id: 'nm5-sec-cellar', x: 1380, y: VC_CELLAR_Y - 88, w: 38, h: 88, hp: 2, rewardRelic: false, blocking: false },
+    ],
+    createEnemies: (m = 1, f = 0) =>
+      buildEnemies(
+        [{ type: 'boss_valerius', x: 1640, y: VC_FLOOR, facing: -1, patrolRadius: 520, customName: 'Duke Aurelius Vane · Gilded Sovereign', customHp: 29, isBigBoss: true }],
+        2,
+        m,
+        f
+      ),
+  },
 ];
 
 // ============================================================================
