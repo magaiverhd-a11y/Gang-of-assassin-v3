@@ -122,6 +122,63 @@ function BalanceDebugBar({
   );
 }
 
+const FROST_TEST_FLOORS: { index: number; label: string; title: string }[] = [
+  { index: 0, label: '1', title: 'Floor 1 · Aurora Outer Ramparts' },
+  { index: 1, label: '2', title: 'Floor 2 · Permafrost Bell-Tower' },
+  { index: 2, label: '3', title: 'Floor 3 · Frozen Battlement Bridges' },
+  { index: 3, label: '4', title: 'Floor 4 · Hall of Frozen Kings' },
+  { index: 4, label: 'Boss', title: 'Floor 5 · Final Boss, Summit of Frostwarden Citadel' },
+];
+
+/** TEST-only floor jumper. Lives outside the game canvas so it cannot ship as in-game UI. */
+function FrostFloorTestBar({
+  currentIndex,
+  inFrostRaid,
+  onJump,
+}: {
+  currentIndex: number;
+  inFrostRaid: boolean;
+  onJump: (index: number) => void;
+}) {
+  return (
+    <div
+      data-testid="frost-floor-test-bar"
+      className="shrink-0 flex items-center flex-wrap gap-1.5 px-3 py-1 border-b border-[#38bdf8]/40 bg-[#0a1220] text-[#e2e8f0]"
+      role="region"
+      aria-label="TEST frost floor switcher"
+    >
+      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#fde68a] border border-[#e5a93c]/70 px-1.5 py-0.5">
+        TEST
+      </span>
+      <span className="font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">
+        Frost floors
+      </span>
+      {FROST_TEST_FLOORS.map((f) => {
+        const active = inFrostRaid && currentIndex === f.index;
+        return (
+          <button
+            key={f.index}
+            type="button"
+            data-testid={`frost-floor-test-${f.index + 1}`}
+            title={f.title}
+            onClick={(e) => {
+              onJump(f.index);
+              (e.currentTarget as HTMLButtonElement).blur();
+            }}
+            className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+              active
+                ? 'border-[#38bdf8] bg-[#164e63] text-white'
+                : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+            }`}
+          >
+            {f.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function useMobileLayout(): boolean {
   const [mobile, setMobile] = useState<boolean>(() => detectMobileLayout());
   useEffect(() => {
@@ -1177,6 +1234,15 @@ export default function App() {
     }
     setHud(eng.getHudSnapshot());
   }, []);
+
+  const handleTestFrostFloor = useCallback((index: number) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.debugJumpFrostRoom(index, tuningRef.current);
+    setHud(eng.getHudSnapshot());
+    setPaused(false);
+  }, []);
+
 
   // Mobile: haptic pulse on each assassination / kill streak tick.
   const lastAssassinationsRef = useRef<number>(0);
@@ -2400,6 +2466,12 @@ export default function App() {
           </div>
         </header>
 
+        <FrostFloorTestBar
+          currentIndex={hud.isBigBossRoom ? 4 : hud.stageIndex}
+          inFrostRaid={!hud.inCamp && hud.activeRaidId === 'frost_wardens'}
+          onJump={handleTestFrostFloor}
+        />
+
         <main className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
           {/* Game view: fills the top part, never covered by controls */}
           <div
@@ -2853,6 +2925,12 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      <FrostFloorTestBar
+        currentIndex={hud.isBigBossRoom ? 4 : hud.stageIndex}
+        inFrostRaid={!hud.inCamp && hud.activeRaidId === 'frost_wardens'}
+        onJump={handleTestFrostFloor}
+      />
 
       {/* Main Layout: Left HUD (Health + Item [5] + Special [6]) | Pure Game Screen | Right HUD (Mana + Spell [4]) */}
       <main className="flex-1 flex min-h-0 relative overflow-hidden">

@@ -927,6 +927,27 @@ export class GameEngine {
     this.launchRaid(tuning, raidId);
   }
 
+  /** TEST control: jump straight into a Frostwarden room (0-3 = floors 1-4, 4 = final boss). */
+  public debugJumpFrostRoom(roomIndex: number, tuning: TuningConfig): void {
+    const idx = Math.max(0, Math.min(4, Math.floor(roomIndex)));
+    const alreadyInFrost = this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp;
+    if (!alreadyInFrost) {
+      this.debugBalanceRun('frost_wardens', 0, 0, tuning);
+      if (this.transitionPhase !== 'none') {
+        // launchRaid queued loadStage(0) at fade midpoint — land in the chosen floor instead
+        this.transitionMidCallback = () => {
+          this.loadStage(idx, tuning, true, false, false);
+        };
+        return;
+      }
+    } else if (this.transitionPhase !== 'none') {
+      this.transitionMidCallback = null;
+      this.transitionPhase = 'none';
+      this.transitionAlpha = 0;
+    }
+    this.loadStage(idx, tuning, true, false, false);
+  }
+
   private challengeOn(id: RaidChallengeId): boolean {
     return this.raidChallenges.includes(id);
   }
