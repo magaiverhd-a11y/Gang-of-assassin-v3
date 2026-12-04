@@ -538,7 +538,18 @@ export function renderGame(
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
-    !(frostV9 && drawFrostV9Background(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom))
+    !(frostV9 && drawFrostV9Background(
+        ctx,
+        stage,
+        engine.camera.x,
+        viewportW,
+        viewportH,
+        engine.time,
+        tuning.zoom,
+        engine.camera.y,
+        engine.camera.offsetY,
+        engine.frostBgV11 === true
+      ))
   ) {
     drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
   }

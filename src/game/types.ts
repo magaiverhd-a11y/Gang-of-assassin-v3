@@ -1868,6 +1868,7 @@ export interface HudSnapshot {
   frostVisualStyle?: FrostVisualStyle;
   /** Frostwarden v9 art on (5-stage frost map backdrop + pixel tiles). */
   frostV9Art?: boolean;
+  frostBgV11?: boolean;
   raidOrderTier: number;
   raidsClearedInRun: RaidId[];
   offeredRaids: RaidId[];

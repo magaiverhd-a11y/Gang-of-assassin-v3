@@ -316,6 +316,13 @@ export class GameEngine {
     this.frostV9Art = on;
   }
 
+  /** TEST: Frostwarden backdrop v11 (raised backdrop + snow banks + zoomed-out distance). Off by default = v9 look. */
+  public frostBgV11 =
+    typeof window !== 'undefined' && /[?&]bg=v11\b/.test(window.location?.search || '');
+  public setFrostBgV11(on: boolean): void {
+    this.frostBgV11 = on;
+  }
+
   public cycleFrostVisualStyle(): void {
     const order: Array<'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral'> = [
       'moonlit_gothic',
@@ -31349,6 +31356,7 @@ export class GameEngine {
       activeRaidName: RAIDS[this.activeRaidId].name,
       frostVisualStyle: this.frostVisualStyle,
       frostV9Art: this.frostV9Art,
+      frostBgV11: this.frostBgV11,
       raidOrderTier: this.getRaidOrderTier(),
       raidsClearedInRun: [...this.raidsClearedInRun],
       offeredRaids: [...this.offeredRaids],

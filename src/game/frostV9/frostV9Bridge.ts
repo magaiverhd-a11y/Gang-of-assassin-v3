@@ -33,7 +33,10 @@ export function drawFrostV9Background(
   viewportW: number,
   viewportH: number,
   time: number,
-  zoom: number
+  zoom: number,
+  camY: number = NaN,
+  camOffsetY: number = 0,
+  bgV11: boolean = false
 ): boolean {
   if (!active) return false;
   const idx = frostV9StageIndex(stage);
@@ -50,7 +53,14 @@ export function drawFrostV9Background(
     // mockup camera units: a par-1 layer moves cam*1.5 internal px; match it to world scroll on screen
     const camUnits = (camX * (zoom || 1)) / (1.5 * s);
     ctx.save();
-    art.render(ctx, camUnits, time, dt, viewportW, viewportH);
+    if (bgV11 && Number.isFinite(camY) && typeof art.renderV11 === 'function') {
+      // v11 (TEST): raised backdrop + snow banks + zoomed-out distance. Needs the floor line in backdrop units.
+      const floorScreenY = viewportH / 2 + camOffsetY + ((stage.floorY ?? camY) - camY) * (zoom || 1);
+      const oy = (viewportH - art.LH * s) / 2;
+      art.renderV11(ctx, camUnits, time, dt, viewportW, viewportH, (floorScreenY - oy) / s);
+    } else {
+      art.render(ctx, camUnits, time, dt, viewportW, viewportH);
+    }
     ctx.restore();
     return true;
   } catch (err) {
