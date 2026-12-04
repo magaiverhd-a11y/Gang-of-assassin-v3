@@ -31,6 +31,8 @@ const TILEPAL={
      M:hx(['#08080c','#141419','#211f27','#302d38','#433f4c','#5c5866']),warm:4,nv:24,cap:[5,8],noRune:1,
      LK:hx(['#060c22','#0e1a3e','#1a2e5e','#2e4e8a','#5a86c0','#a8d0f2','#e8f6ff']),RD:hx(['#2a0610','#5e0c1c','#a8182c','#f04450','#ffb0a0']),
      SS:hx(['#07070c','#13131c','#22222e','#343444','#4a4a5e','#666680']),DR:hexc('#24384c')}};
+// v10 boss arena: same lake palette, but no dithered red dots inside the ice slabs (v9 weak spot)
+TILEPAL.s6=Object.assign({},TILEPAL.s5,{noRed:1});
 // stone block pixel: staggered blocks, bevel light top-left, shadow bottom-right, dithered inner falloff; some blocks warm/mossy
 function tStone(P,x,y,v,depth){const bw=P.bw||8,bh=P.bh||8,off=P.off||4,row=(y/bh)|0,bx=(x+(row&1)*off)&15,bi=(bx/bw)|0,blk=row*4+bi,lx=bx%bw,ly=y%bh;
   if(lx===0||ly===0)return P.S[0];
@@ -125,12 +127,12 @@ function makeTile(P,kind,v){const c=cvs(TS,TS),x=c.getContext('2d'),id=x.createI
       else{const shine=((X*2-yy+v*7)%23+23)%23<2&&yy<20,g=Math.min(5,Math.floor((yy-3)/5));
         col=shine?Lk[5]:yy<6?(bay(X,Y)<.5?Lk[4]:Lk[3]):yy<12?(bay(X,Y)<.35?Lk[4]:Lk[3]):yy<20?(bay(X,Y)<.4?Lk[3]:Lk[2]):yy<30?(bay(X,Y)<.4?Lk[2]:Lk[1]):Lk[1];
         // red glow from far below bleeds up through the slab
-        const red=(hsh(v,(X>>3)+(Y>>3)*3+500)%5)<(dp>0?2:1)?1:0;if(red&&yy>10){const k=yy>28?1:0;if(bay(X,Y)<.12+k*.12+(yy-10)*.006)col=Rd[k];}}
+        const red=!P.noRed&&(hsh(v,(X>>3)+(Y>>3)*3+500)%5)<(dp>0?2:1)?1:0;if(red&&yy>10){const k=yy>28?1:0;if(bay(X,Y)<.12+k*.12+(yy-10)*.006)col=Rd[k];}}
       set(X,Y,col);}
     // bubbles (ring + highlight)
     for(let i=0;i<1+v%3;i++){const X=2+hsh(v,i+40)%11,Y=(top?5:2)+hsh(v,i+60)%9;set(X,Y,Lk[5]);set(X+1,Y,Lk[2]);set(X,Y+1,Lk[2]);set(X-1,Y,Lk[4]);}
     // cracks: white fracture, red-lit near the glow
-    if(v%3!==1){const r=rng(v*313+dp);let X=1+(r()*13|0),Y=top?3:0;const hot=v%4===0;for(let k=0;k<14;k++){set(X,Y,hot&&Y>6?Rd[3]:Lk[6]);if(X<15)set(X+1,Y,hot&&Y>6?Rd[1]:Lk[2]);X+=r()<.5?1:-1;Y+=r()<.65?1:0;if(Y>15||X<1||X>14)break;}}
+    if(v%3!==1){const r=rng(v*313+dp);let X=1+(r()*13|0),Y=top?3:0;const hot=P.noRed?v%13===0:v%4===0;for(let k=0;k<14;k++){set(X,Y,hot&&Y>6?Rd[3]:Lk[6]);if(X<15)set(X+1,Y,hot&&Y>6?Rd[1]:Lk[2]);X+=r()<.5?1:-1;Y+=r()<.65?1:0;if(Y>15||X<1||X>14)break;}}
     // slab seam every few tiles
     if(v%5===0)for(let Y=top?1:0;Y<16;Y++){set(15,Y,Y<4?Lk[5]:P.OUT);set(14,Y,Lk[4]);}
     if(L)for(let Y=0;Y<16;Y++){set(0,Y,P.OUT);set(1,Y,Lk[5]);set(2,Y,Y%3?Lk[4]:Lk[6]);}

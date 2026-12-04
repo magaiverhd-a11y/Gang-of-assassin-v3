@@ -119,7 +119,8 @@ export function drawFrostV9Platform(ctx: CanvasRenderingContext2D, p: Platform, 
 function bakePlatform(p: Platform, idx: number): HTMLCanvasElement | null {
   try {
     const art = getFrostV9Art();
-    const pal = 's' + (idx + 1);
+    // v14: floor 5 (frozen lake / boss arena) uses the clean s6 ice palette (same colours, no red dots inside the slabs)
+    const pal = idx === 4 && art.pal('s6') ? 's6' : 's' + (idx + 1);
     const nv: number = (art.pal(pal) && art.pal(pal).nv) || 12;
     const h0 = hashStr(p.id || `${p.w},${p.h}`);
     const V = (c: number, r: number) => (Math.imul(h0 ^ (c * 374761393), 668265263) ^ (r * 2246822519)) >>> 0;

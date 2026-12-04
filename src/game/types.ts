@@ -1870,6 +1870,7 @@ export interface HudSnapshot {
   frostV9Art?: boolean;
   frostBgV11?: boolean;
   frostLayoutV12?: boolean;
+  frostBossV13?: boolean;
   raidOrderTier: number;
   raidsClearedInRun: RaidId[];
   offeredRaids: RaidId[];

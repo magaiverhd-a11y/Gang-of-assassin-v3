@@ -17,6 +17,7 @@ import { drawVelvetChateauArchitecture, drawVelvetChateauParallax } from './velv
 import { drawVelvetPlatformSupport } from './velvetChateauTiles';
 import { drawFrostwardenArchitecture, drawFrostwardenParallax } from './frostwardenBg';
 import { drawFrostV9Background, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
   drawBossDeathSequence,
@@ -545,6 +546,11 @@ export function renderGame(
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
+    engine.lakeBoss &&
+    drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
+  ) {
+    // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
         stage,
@@ -590,8 +596,10 @@ export function renderGame(
 
   drawSoftPlatformSupports(ctx, engine.platforms, stage);
 
-  for (const plat of engine.platforms) {
-    if (frostV9 && drawFrostV9Platform(ctx, plat, stage)) continue;
+  // v13 boss arena: floor first, then HER (hole, body, claws on the rim, attacks), then the floes in front
+  const lakeBoss = engine.lakeBoss;
+  const drawPlat = (plat: (typeof engine.platforms)[number]) => {
+    if (frostV9 && drawFrostV9Platform(ctx, plat, stage)) return;
     drawPlatformTile(
       ctx,
       plat,
@@ -602,6 +610,15 @@ export function renderGame(
       stage.corruptionStage ?? stage.roomNumber ?? 1,
       frostStyle
     );
+  };
+  for (const plat of engine.platforms) {
+    if (lakeBoss && plat.oneWay) continue;
+    drawPlat(plat);
+  }
+  if (lakeBoss) {
+    setLakeBossPlatforms(engine.platforms);
+    drawLakeBossWorld(ctx, lakeBoss, engine.time);
+    for (const plat of engine.platforms) if (plat.oneWay) drawPlat(plat);
   }
   drawFrostV12Props(ctx, stage, engine.time);
 
@@ -1435,6 +1452,7 @@ export function renderGame(
   }
 
   drawFrostV12Title(ctx, stage, viewportW, viewportH, engine.time);
+  if (engine.lakeBoss) drawLakeBossScreen(ctx, engine.lakeBoss, viewportW, viewportH);
 
   // 3. Smooth Room / Camp Transition Curtain Fade
   if (engine.transitionAlpha > 0.005) {
