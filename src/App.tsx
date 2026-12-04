@@ -1149,16 +1149,33 @@ export default function App() {
   const handleSetFrostStyle = useCallback(
     (style: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral') => {
       if (!engineRef.current) return;
+      engineRef.current.setFrostV9Art(false);
       engineRef.current.setFrostVisualStyle(style);
       setHud(engineRef.current.getHudSnapshot());
     },
     []
   );
 
+  // Frostwarden v9 art (5-stage frost map + pixel tiles) — the default backdrop
+  const handleSetFrostV9 = useCallback(() => {
+    if (!engineRef.current) return;
+    engineRef.current.setFrostV9Art(true);
+    setHud(engineRef.current.getHudSnapshot());
+  }, []);
+
   const handleCycleFrostStyle = useCallback(() => {
     if (!engineRef.current) return;
-    engineRef.current.cycleFrostVisualStyle();
-    setHud(engineRef.current.getHudSnapshot());
+    const eng = engineRef.current;
+    // order: v9 -> I -> II -> III -> v9
+    if (eng.frostV9Art) {
+      eng.setFrostV9Art(false);
+      eng.setFrostVisualStyle('moonlit_gothic');
+    } else if (eng.frostVisualStyle === 'astral_cathedral') {
+      eng.setFrostV9Art(true);
+    } else {
+      eng.cycleFrostVisualStyle();
+    }
+    setHud(eng.getHudSnapshot());
   }, []);
 
   // Mobile: haptic pulse on each assassination / kill streak tick.
@@ -2419,6 +2436,20 @@ export default function App() {
 
             {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
               <div className="pointer-events-auto absolute top-7 right-1.5 z-20 flex items-center gap-1 bg-[#070b16]/88 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    handleSetFrostV9();
+                    (e.currentTarget as HTMLButtonElement).blur();
+                  }}
+                  className={`px-1.5 py-0.5 border ${
+                    hud.frostV9Art !== false
+                      ? 'bg-[#1c1240] border-[#a78bfa] text-[#ede9fe] font-bold'
+                      : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white'
+                  }`}
+                >
+                  IV · v9
+                </button>
                 {(
                   [
                     { id: 'moonlit_gothic', label: 'I · Glacial' },
@@ -2426,7 +2457,7 @@ export default function App() {
                     { id: 'astral_cathedral', label: 'III · Borealis' },
                   ] as const
                 ).map((opt) => {
-                  const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
+                  const active = hud.frostV9Art === false && (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
                   return (
                     <button
                       key={opt.id}
@@ -2844,6 +2875,21 @@ export default function App() {
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
                 Backdrop
               </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  handleSetFrostV9();
+                  (e.currentTarget as HTMLButtonElement).blur();
+                }}
+                title="Frostwarden v9: 5-stage frost map backdrop + pixel tiles"
+                className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+                  hud.frostV9Art !== false
+                    ? 'bg-[#1c1240] border-[#a78bfa] text-[#ede9fe] font-bold shadow-[0_0_10px_rgba(167,139,250,0.35)]'
+                    : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white hover:border-[#475569]'
+                }`}
+              >
+                IV · v9 Frozen Saga
+              </button>
               {(
                 [
                   { id: 'moonlit_gothic', label: 'I · Glacial Nocturne' },
@@ -2851,7 +2897,7 @@ export default function App() {
                   { id: 'astral_cathedral', label: 'III · Emerald Borealis' },
                 ] as const
               ).map((opt) => {
-                const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
+                const active = hud.frostV9Art === false && (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
                 return (
                   <button
                     key={opt.id}

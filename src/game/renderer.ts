@@ -9,6 +9,7 @@ import { drawEspionageWorld } from './espionageRenderer';
 import { drawVelvetChateauArchitecture, drawVelvetChateauParallax } from './velvetChateauBg';
 import { drawVelvetPlatformSupport } from './velvetChateauTiles';
 import { drawFrostwardenArchitecture, drawFrostwardenParallax } from './frostwardenBg';
+import { drawFrostV9Background, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
 import {
   drawAfterimage,
   drawBossDeathSequence,
@@ -532,9 +533,13 @@ export function renderGame(
     ctx.fill();
   }
 
+  // Frostwarden v9 art (5-stage frost map backdrop + pixel tiles) — on by default, switchable in the Backdrop bar
+  const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
-  } else {
+  } else if (
+    !(frostV9 && drawFrostV9Background(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom))
+  ) {
     drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
   }
 
@@ -564,6 +569,7 @@ export function renderGame(
   drawSoftPlatformSupports(ctx, engine.platforms, stage);
 
   for (const plat of engine.platforms) {
+    if (frostV9 && drawFrostV9Platform(ctx, plat, stage)) continue;
     drawPlatformTile(
       ctx,
       plat,
@@ -4679,7 +4685,7 @@ function drawRoomArchitecture(
 
   if (env === 'frost') {
     // Frostwarden Citadel: Open Pixel-Art Gothic Terrace Framing & Summit Rose-Arch
-    drawFrostwardenArchitecture(ctx, stage, time, frostStyle);
+    if (!isFrostV9Active()) drawFrostwardenArchitecture(ctx, stage, time, frostStyle);
     ctx.restore();
     return;
   }

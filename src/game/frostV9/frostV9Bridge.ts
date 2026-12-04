@@ -1,0 +1,167 @@
+// Frostwarden v9 art bridge: plugs the v9 frost map (5 stages of SotN-style parallax + pixel tiles)
+// into the Frostwarden Citadel raid. Gameplay data (platform rects, collision, enemies, bosses) is untouched;
+// this only changes how the backdrop and the platform surfaces are drawn.
+import { getFrostV9Art } from './frostV9Art.js';
+import type { Platform, StageDef } from '../types';
+
+let active = false;
+let loadedStage = -1;
+let lastTime = -1;
+let failed = false;
+
+/** v9 stage (0..4) for a Frostwarden room, or -1 if this stage is not part of the Frostwarden map. */
+export function frostV9StageIndex(stage: StageDef): number {
+  if (stage.raidId !== 'frost_wardens' || stage.environment !== 'frost' || stage.isCamp) return -1;
+  if (stage.isBigBossRoom) return 4;
+  return Math.max(0, Math.min(3, (stage.roomNumber || 1) - 1));
+}
+
+/** Set once per frame by the renderer: is the v9 art on for the stage being drawn? */
+export function setFrostV9Active(on: boolean, stage: StageDef): boolean {
+  active = on && !failed && frostV9StageIndex(stage) >= 0;
+  return active;
+}
+export function isFrostV9Active(): boolean {
+  return active;
+}
+
+/** Draws the v9 parallax backdrop for the current Frostwarden room in screen space. Returns false to fall back. */
+export function drawFrostV9Background(
+  ctx: CanvasRenderingContext2D,
+  stage: StageDef,
+  camX: number,
+  viewportW: number,
+  viewportH: number,
+  time: number,
+  zoom: number
+): boolean {
+  if (!active) return false;
+  const idx = frostV9StageIndex(stage);
+  if (idx < 0) return false;
+  try {
+    const art = getFrostV9Art();
+    if (loadedStage !== idx) {
+      art.load(idx);
+      loadedStage = idx;
+    }
+    const dt = lastTime < 0 ? 1 / 60 : Math.max(0, Math.min(0.05, time - lastTime));
+    lastTime = time;
+    const s = Math.max(viewportW / art.LW, viewportH / art.LH);
+    // mockup camera units: a par-1 layer moves cam*1.5 internal px; match it to world scroll on screen
+    const camUnits = (camX * (zoom || 1)) / (1.5 * s);
+    ctx.save();
+    art.render(ctx, camUnits, time, dt, viewportW, viewportH);
+    ctx.restore();
+    return true;
+  } catch (err) {
+    failed = true;
+    active = false;
+    console.error('[frostV9] backdrop failed, falling back to the previous Frostwarden art', err);
+    return false;
+  }
+}
+
+// ---------- platform surfaces with the v9 pixel tile sets ----------
+const TILE = 32; // one 16px v9 tile drawn at 2x in world space
+const KEEP_ORIGINAL = new Set(['frost_gale_spire', 'frost_glacier_slide', 'bounce_cap', 'wind_pad', 'cyber_jump_pad']);
+
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function thinRows(idx: number, h: number): string[] {
+  switch (idx) {
+    case 0: return ['t', 'ub'];
+    case 1: return ['it', 'ub'];
+    case 2: return ['t', 'kb'];
+    case 3: return ['t', 'st'];
+    default: return h % 3 === 0 ? ['fl'] : ['ss', 'ub'];
+  }
+}
+
+/** Draws a platform with the stage's v9 tiles. Returns false when the original renderer should draw it.
+ *  Each platform is pre-rendered once into its own canvas (cached per stage + platform size), then blitted. */
+const platCache = new Map<string, HTMLCanvasElement | null>();
+export function drawFrostV9Platform(ctx: CanvasRenderingContext2D, p: Platform, stage: StageDef): boolean {
+  if (!active) return false;
+  const idx = frostV9StageIndex(stage);
+  if (idx < 0) return false;
+  if (p.crumbling || (p.style && KEEP_ORIGINAL.has(p.style))) return false;
+  if (p.x < 0 || p.x >= stage.worldWidth) return false; // invisible boundary walls
+  const key = `${idx}|${p.id}|${p.w}|${p.h}|${p.style}|${p.oneWay ? 1 : 0}`;
+  let c = platCache.get(key);
+  if (c === undefined) {
+    c = bakePlatform(p, idx);
+    platCache.set(key, c);
+  }
+  if (!c) return false;
+  ctx.drawImage(c, Math.round(p.x), Math.round(p.y));
+  return true;
+}
+
+function bakePlatform(p: Platform, idx: number): HTMLCanvasElement | null {
+  try {
+    const art = getFrostV9Art();
+    const pal = 's' + (idx + 1);
+    const nv: number = (art.pal(pal) && art.pal(pal).nv) || 12;
+    const h0 = hashStr(p.id || `${p.w},${p.h}`);
+    const V = (c: number, r: number) => (Math.imul(h0 ^ (c * 374761393), 668265263) ^ (r * 2246822519)) >>> 0;
+    const cols = Math.max(1, Math.round(p.w / TILE));
+    const tw = p.w / cols;
+    const thin = p.oneWay || p.h <= 30;
+    const rows = thin ? thinRows(idx, h0) : [];
+    const W = Math.ceil(p.w) + 1;
+    const H = thin ? rows.length * TILE : Math.ceil(p.h);
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, W);
+    cv.height = Math.max(1, H);
+    const ctx = cv.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    if (thin) {
+      for (let c = 0; c < cols; c++) {
+        const l = c === 0, r = c === cols - 1;
+        rows.forEach((k, j) => {
+          const kind = k === 'ub' || k === 'kb' || k === 'st' ? k + (l ? 'l' : r ? 'r' : '') : k + (l ? 'l' : '') + (r ? 'r' : '');
+          ctx.drawImage(art.tile(pal, kind, V(c, j) % nv), Math.round(c * tw), j * TILE, Math.ceil(tw), TILE);
+        });
+      }
+    } else {
+      const lake = idx === 4 && p.style === 'boss_floor';
+      const rowsN = Math.max(1, Math.ceil(p.h / TILE));
+      for (let rI = 0; rI < rowsN; rI++) {
+        for (let c = 0; c < cols; c++) {
+          const ed = (c === 0 ? 'l' : '') + (c === cols - 1 ? 'r' : '');
+          const d = Math.min(2, rI);
+          if (lake && rI >= 2) continue; // deep lake: smooth dark ice instead of busy tiles
+          let kind: string;
+          if (rI === 0) kind = (lake ? 'lk' : 't') + ed;
+          else kind = lake ? 'lf' + ed + Math.max(0, d - 1) : (ed || 'f') + d;
+          ctx.drawImage(art.tile(pal, kind, V(c, rI) % nv), Math.round(c * tw), rI * TILE, Math.ceil(tw), TILE);
+        }
+      }
+      if (lake && rowsN > 2) {
+        const lg = ctx.createLinearGradient(0, 2 * TILE, 0, H);
+        lg.addColorStop(0, '#1a2d4a');
+        lg.addColorStop(0.35, '#0b1528');
+        lg.addColorStop(1, '#03050c');
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, 2 * TILE, W, H);
+      }
+      // deep blocks fade into darkness below the walkable surface (depth + hides tile repetition)
+      if (p.h > 3 * TILE) {
+        const g = ctx.createLinearGradient(0, 2.5 * TILE, 0, Math.min(p.h, 8 * TILE));
+        g.addColorStop(0, 'rgba(2,3,10,0)');
+        g.addColorStop(1, 'rgba(2,3,10,0.78)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 2.5 * TILE, W, H);
+      }
+    }
+    return cv;
+  } catch (err) {
+    console.error('[frostV9] tile bake failed', err);
+    return null;
+  }
+}

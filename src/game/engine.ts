@@ -310,6 +310,12 @@ export class GameEngine {
     this.frostVisualStyle = style;
   }
 
+  /** Frostwarden v9 art (5-stage frost map backdrops + pixel tiles). On by default; off = the previous backdrop styles. */
+  public frostV9Art = true;
+  public setFrostV9Art(on: boolean): void {
+    this.frostV9Art = on;
+  }
+
   public cycleFrostVisualStyle(): void {
     const order: Array<'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral'> = [
       'moonlit_gothic',
@@ -31321,6 +31327,7 @@ export class GameEngine {
       activeRaidId: this.activeRaidId,
       activeRaidName: RAIDS[this.activeRaidId].name,
       frostVisualStyle: this.frostVisualStyle,
+      frostV9Art: this.frostV9Art,
       raidOrderTier: this.getRaidOrderTier(),
       raidsClearedInRun: [...this.raidsClearedInRun],
       offeredRaids: [...this.offeredRaids],
