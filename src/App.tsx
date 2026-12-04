@@ -135,11 +135,37 @@ function FrostFloorTestBar({
   currentIndex,
   inFrostRaid,
   onJump,
+  boss,
 }: {
   currentIndex: number;
   inFrostRaid: boolean;
   onJump: (index: number) => void;
+  boss?: {
+    active: boolean;
+    god: boolean;
+    onFight: () => void;
+    onSkip: () => void;
+    onGod: () => void;
+    onHp10: () => void;
+  };
 }) {
+  const bossBtn = (id: string, label: string, title: string, onClick: () => void, on = false, disabled = false) => (
+    <button
+      type="button"
+      data-testid={id}
+      title={title}
+      disabled={disabled}
+      onClick={(e) => {
+        onClick();
+        (e.currentTarget as HTMLButtonElement).blur();
+      }}
+      className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+        on ? 'border-[#f87171] bg-[#4c1d24] text-white' : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+      }`}
+    >
+      {label}
+    </button>
+  );
   return (
     <div
       data-testid="frost-floor-test-bar"
@@ -175,6 +201,15 @@ function FrostFloorTestBar({
           </button>
         );
       })}
+      {boss && (
+        <>
+          <span className="mx-1 h-4 w-px bg-[#334155]" aria-hidden="true" />
+          {bossBtn('frost-boss-fight', 'Boss Fight', 'v13 TEST: the lake-hole boss fight (The Drowned Queen)', boss.onFight, boss.active)}
+          {bossBtn('frost-boss-skip', 'Phase ▸', 'TEST: skip to her next phase', boss.onSkip, false, !boss.active)}
+          {bossBtn('frost-boss-god', boss.god ? 'God: ON' : 'God: off', 'TEST: player takes no damage in the boss arena', boss.onGod, boss.god, !boss.active)}
+          {bossBtn('frost-boss-hp10', 'Boss HP 10%', 'TEST: set her HP to 10%', boss.onHp10, false, !boss.active)}
+        </>
+      )}
     </div>
   );
 }
@@ -1242,6 +1277,31 @@ export default function App() {
     setHud(eng.getHudSnapshot());
     setPaused(false);
   }, []);
+
+  // v13 TEST: lake boss fight controls (outside the game view)
+  const [lakeBossGod, setLakeBossGod] = useState(false);
+  const lakeBossTest = {
+    active: Boolean(engineRef.current?.lakeBoss),
+    god: lakeBossGod,
+    onFight: () => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      eng.debugLoadLakeBossArena(tuningRef.current);
+      setHud(eng.getHudSnapshot());
+      setPaused(false);
+    },
+    onSkip: () => engineRef.current?.debugLakeBossSkipPhase(),
+    onGod: () => {
+      const eng = engineRef.current;
+      if (eng) setLakeBossGod(eng.debugLakeBossToggleGod());
+    },
+    onHp10: () => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      eng.debugLakeBossHp10();
+      setHud(eng.getHudSnapshot());
+    },
+  };
 
 
   // Mobile: haptic pulse on each assassination / kill streak tick.
@@ -2467,9 +2527,10 @@ export default function App() {
         </header>
 
         <FrostFloorTestBar
-          currentIndex={hud.isBigBossRoom ? 4 : hud.stageIndex}
+          currentIndex={lakeBossTest.active ? -1 : hud.isBigBossRoom ? 4 : hud.stageIndex}
           inFrostRaid={!hud.inCamp && hud.activeRaidId === 'frost_wardens'}
           onJump={handleTestFrostFloor}
+          boss={lakeBossTest}
         />
 
         <main className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
@@ -2927,9 +2988,10 @@ export default function App() {
       </header>
 
       <FrostFloorTestBar
-        currentIndex={hud.isBigBossRoom ? 4 : hud.stageIndex}
+        currentIndex={lakeBossTest.active ? -1 : hud.isBigBossRoom ? 4 : hud.stageIndex}
         inFrostRaid={!hud.inCamp && hud.activeRaidId === 'frost_wardens'}
         onJump={handleTestFrostFloor}
+        boss={lakeBossTest}
       />
 
       {/* Main Layout: Left HUD (Health + Item [5] + Special [6]) | Pure Game Screen | Right HUD (Mana + Spell [4]) */}
