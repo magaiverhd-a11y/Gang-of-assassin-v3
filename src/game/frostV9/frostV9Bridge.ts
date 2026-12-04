@@ -3,6 +3,8 @@
 // this only changes how the backdrop and the platform surfaces are drawn.
 import { getFrostV9Art } from './frostV9Art.js';
 import type { Platform, StageDef } from '../types';
+import { drawFrostV12Backdrop } from '../frostV12/frostV12Render';
+import { frostV12Meta } from '../frostV12/frostLayoutV12';
 
 let active = false;
 let loadedStage = -1;
@@ -53,7 +55,10 @@ export function drawFrostV9Background(
     // mockup camera units: a par-1 layer moves cam*1.5 internal px; match it to world scroll on screen
     const camUnits = (camX * (zoom || 1)) / (1.5 * s);
     ctx.save();
-    if (bgV11 && Number.isFinite(camY) && typeof art.renderV11 === 'function') {
+    if (frostV12Meta(stage) && Number.isFinite(camY)) {
+      // layout v12 (TEST): taller/deeper floors -> v9 backdrop with vertical parallax + sky / mine fill
+      drawFrostV12Backdrop(ctx, stage, () => art.render(ctx, camUnits, time, dt, viewportW, viewportH), camX, camY, viewportW, viewportH, zoom, time);
+    } else if (bgV11 && Number.isFinite(camY) && typeof art.renderV11 === 'function') {
       // v11 (TEST): raised backdrop + snow banks + zoomed-out distance. Needs the floor line in backdrop units.
       const floorScreenY = viewportH / 2 + camOffsetY + ((stage.floorY ?? camY) - camY) * (zoom || 1);
       const oy = (viewportH - art.LH * s) / 2;

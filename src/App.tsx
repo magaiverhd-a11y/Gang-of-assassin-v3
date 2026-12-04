@@ -137,12 +137,16 @@ function FrostFloorTestBar({
   onJump,
   bgV11,
   onSetBg,
+  layoutV12,
+  onSetLayout,
 }: {
   currentIndex: number;
   inFrostRaid: boolean;
   onJump: (index: number) => void;
   bgV11: boolean;
   onSetBg: (v11: boolean) => void;
+  layoutV12: boolean;
+  onSetLayout: (v12: boolean) => void;
 }) {
   return (
     <div
@@ -197,6 +201,26 @@ function FrostFloorTestBar({
           }`}
         >
           {v ? 'v11' : 'v9'}
+        </button>
+      ))}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">Layout:</span>
+      {[false, true].map((v) => (
+        <button
+          key={v ? 'l12' : 'lold'}
+          type="button"
+          data-testid={v ? 'frost-layout-v12' : 'frost-layout-old'}
+          title={v ? 'Layout v12: taller outside floors, deeper inside floors, cues of what comes next' : 'Current layout'}
+          onClick={(e) => {
+            onSetLayout(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            layoutV12 === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'v12' : 'old'}
         </button>
       ))}
     </div>
@@ -1272,6 +1296,14 @@ export default function App() {
     if (!eng) return;
     eng.setFrostBgV11(v11);
     setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleTestFrostLayout = useCallback((v12: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostLayoutV12(v12, tuningRef.current);
+    setHud(eng.getHudSnapshot());
+    setPaused(false);
   }, []);
 
 
@@ -2503,6 +2535,8 @@ export default function App() {
           onJump={handleTestFrostFloor}
           bgV11={hud.frostBgV11 === true}
           onSetBg={handleTestFrostBg}
+          layoutV12={hud.frostLayoutV12 === true}
+          onSetLayout={handleTestFrostLayout}
         />
 
         <main className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
@@ -2965,6 +2999,8 @@ export default function App() {
         onJump={handleTestFrostFloor}
         bgV11={hud.frostBgV11 === true}
         onSetBg={handleTestFrostBg}
+        layoutV12={hud.frostLayoutV12 === true}
+        onSetLayout={handleTestFrostLayout}
       />
 
       {/* Main Layout: Left HUD (Health + Item [5] + Special [6]) | Pure Game Screen | Right HUD (Mana + Spell [4]) */}

@@ -1,4 +1,5 @@
 import { sound } from './audio';
+import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
 import { AffinityFx } from './fxSystem';
 import { tierLook, visualElement } from './affinityFx';
 import {
@@ -321,6 +322,18 @@ export class GameEngine {
     typeof window !== 'undefined' && /[?&]bg=v11\b/.test(window.location?.search || '');
   public setFrostBgV11(on: boolean): void {
     this.frostBgV11 = on;
+  }
+
+  /** TEST: Frost Warden layout v12 (taller outside floors, deeper inside floors, end-of-floor cues). Off by default. */
+  public frostLayoutV12 =
+    typeof window !== 'undefined' && /[?&]layout=v12\b/.test(window.location?.search || '');
+  private frostTremorTimer = 0;
+  public setFrostLayoutV12(on: boolean, tuning: TuningConfig): void {
+    if (this.frostLayoutV12 === on) return;
+    this.frostLayoutV12 = on;
+    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp) {
+      this.debugJumpFrostRoom(this.stageIndex, tuning);
+    }
   }
 
   public cycleFrostVisualStyle(): void {
@@ -986,6 +999,9 @@ export class GameEngine {
     }
     if (this.expedition?.active && this.expeditionStages.length > 0) {
       return this.expeditionStages;
+    }
+    if (this.frostLayoutV12 && this.activeRaidId === 'frost_wardens') {
+      return getFrostV12Rooms(RAIDS_BY_ID.frost_wardens);
     }
     return RAIDS_BY_ID[this.activeRaidId];
   }
@@ -30710,6 +30726,14 @@ export class GameEngine {
 
   private updateCameraShake(dt: number): void {
     const cam = this.camera;
+    // Frost Warden layout v12 (TEST): low tremors in the lair and on the lake - something huge stirs below
+    if (this.frostLayoutV12 && this.status === 'PLAYING' && frostV12Meta(this.currentStage)?.tremor) {
+      this.frostTremorTimer += dt;
+      if (this.frostTremorTimer > 11) {
+        this.frostTremorTimer = 0;
+        this.triggerShake(7, 0.75);
+      }
+    }
     if (cam.shakeTime > 0) {
       cam.shakeTime = Math.max(0, cam.shakeTime - dt);
       const progress = cam.shakeDuration > 0 ? cam.shakeTime / cam.shakeDuration : 0;
@@ -31357,6 +31381,7 @@ export class GameEngine {
       frostVisualStyle: this.frostVisualStyle,
       frostV9Art: this.frostV9Art,
       frostBgV11: this.frostBgV11,
+      frostLayoutV12: this.frostLayoutV12,
       raidOrderTier: this.getRaidOrderTier(),
       raidsClearedInRun: [...this.raidsClearedInRun],
       offeredRaids: [...this.offeredRaids],

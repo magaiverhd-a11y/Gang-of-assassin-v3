@@ -1,3 +1,10 @@
+import {
+  drawFrostV12CuesScreen,
+  drawFrostV12Props,
+  drawFrostV12Title,
+  drawFrostV12WorldBack,
+  drawFrostV12WorldFront,
+} from './frostV12/frostV12Render';
 import { setFxRenderContext } from './affinityFx';
 import { drawAffinityZones, drawFxBehind, drawFxFront } from './fxDraw';
 import { GameEngine } from './engine';
@@ -553,6 +560,8 @@ export function renderGame(
   ) {
     drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
   }
+  // Frost Warden layout v12 (TEST): distant foreshadowing landmark (only on v12 rooms)
+  drawFrostV12CuesScreen(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, tuning.zoom, engine.time);
 
   // 2. World Space Transform (Zoom + Impact Zoom-Punch + Camera + Shake)
   const effectiveZoom = tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
@@ -573,6 +582,8 @@ export function renderGame(
     }
   }
 
+  drawFrostV12WorldBack(ctx, stage, engine.time);
+
   for (const torch of stage.torches) {
     drawTorch(ctx, torch, engine.time);
   }
@@ -592,6 +603,7 @@ export function renderGame(
       frostStyle
     );
   }
+  drawFrostV12Props(ctx, stage, engine.time);
 
   // Breakable Secret Walls (cracked masonry with subtle golden/violet fracture glint)
   for (const sw of engine.secretWalls) {
@@ -1149,6 +1161,7 @@ export function renderGame(
     ctx.restore();
   }
 
+  drawFrostV12WorldFront(ctx, stage, engine.time);
   ctx.restore();
 
   // 2A-00. Khaz-Vaelor Corrupted Mines: Progressive Subterranean Darkness & Humid Cavern Mist (Depths 1 -> 5; skipped outdoors)
@@ -1420,6 +1433,8 @@ export function renderGame(
     ctx.fillRect(0, 0, viewportW, viewportH);
     ctx.restore();
   }
+
+  drawFrostV12Title(ctx, stage, viewportW, viewportH, engine.time);
 
   // 3. Smooth Room / Camp Transition Curtain Fade
   if (engine.transitionAlpha > 0.005) {
