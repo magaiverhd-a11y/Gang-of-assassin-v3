@@ -101,7 +101,7 @@ export function CastlevaniaFeelToggle(): React.ReactElement {
       )}
       <div className="mt-1 text-[10px] leading-snug text-[#b7b1a6]">
         {cv
-          ? `Castlevania feel is live only on ${CV_TEST_STAGE_LABEL}. Camera Mid is halfway between Original and v1 close. Other stages stay original.`
+          ? `Castlevania feel is live only on ${CV_TEST_STAGE_LABEL}. Camera Original is the real game camera. Mid zoom is halfway to v1 close. Other stages stay original.`
           : 'Original: current movement, combat, and camera.'}
       </div>
     </div>

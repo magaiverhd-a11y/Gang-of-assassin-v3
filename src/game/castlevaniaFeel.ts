@@ -38,7 +38,8 @@ export const CV_CAMERA_PRESETS: { id: CastlevaniaCameraPreset; label: string }[]
   { id: 'v1Close', label: 'v1 close' },
 ];
 
-export const CV_CAMERA_DEFAULT: CastlevaniaCameraPreset = 'mid';
+/** Real Original-mode camera is the default. v2 defaulted to Mid and labeled a tighter camera "Original". */
+export const CV_CAMERA_DEFAULT: CastlevaniaCameraPreset = 'original';
 
 /**
  * Extra draw/hitbox size on top of enemyScale, Stage 1 Castlevania only.
@@ -59,6 +60,7 @@ export const CV_JUMP_FORCE = 504;
 export const CV_GRAVITY = 1150;
 export const CV_AIR_DRAG = 95;
 export const CV_SPEED_MULT = 0.7;
+/** v2 Castlevania framing. Every preset except Original uses these. */
 export const CV_CAMERA_OFFSET_Y = -70;
 export const CV_CAMERA_DEADZONE_X = 20;
 export const CV_CAMERA_SMOOTHING = 0.4;
@@ -94,7 +96,8 @@ export const DEFAULT_CASTLEVANIA_FEEL: CastlevaniaFeelState = {
   camera: CV_CAMERA_DEFAULT,
 };
 
-const STORAGE_KEY = 'nocturne-castle.castlevania-feel.v2';
+/** v3 key so a saved v2 choice (camera Mid) does not override the Original default. */
+const STORAGE_KEY = 'nocturne-castle.castlevania-feel.v3';
 
 function sanitizeCamera(raw: unknown): CastlevaniaCameraPreset {
   if (raw === 'original' || raw === 'midFar' || raw === 'mid' || raw === 'midClose' || raw === 'v1Close') {
@@ -170,8 +173,10 @@ export function castlevaniaAppliesTo(
 }
 
 /**
- * Zoom for one preset. Original is exactly 1.08.
- * The others blend visible world height between that view and v1's 351px height.
+ * Zoom for Mid-far, Mid, Mid-close, and v1 close.
+ * Visible world height blends from the untouched 1.08 view to v1's 351px height.
+ * The Original preset does not use this. It keeps the live Original-mode zoom
+ * (desktop default 1.08, from DEFAULT_TUNING).
  */
 export function castlevaniaZoom(preset: CastlevaniaCameraPreset, viewportH: number): number {
   const h = Math.max(1, viewportH);
@@ -205,7 +210,12 @@ export function syncCastlevaniaEnemySizes(enemies: { type: string; baseW: number
  */
 export function applyCastlevaniaTuning(base: TuningConfig, viewportH: number): TuningConfig {
   if (!frameActive) return base;
-  const zoom = castlevaniaZoom(state.camera, viewportH);
+  // Original preset is the real game camera: zoom, offset, deadzone, and smoothing
+  // stay on the tuning object Original mode already built. Desktop defaults are
+  // zoom 1.08, offset Y -125, deadzone X 95, smoothing 0.14. The other presets
+  // keep the v2 Castlevania framing (offset -70, deadzone 20, smoothing 0.4).
+  const realCamera = state.camera === 'original';
+  const zoom = realCamera ? base.zoom : castlevaniaZoom(state.camera, viewportH);
   return {
     ...base,
     zoom,
@@ -215,9 +225,9 @@ export function applyCastlevaniaTuning(base: TuningConfig, viewportH: number): T
     gravity: CV_GRAVITY,
     airDrag: CV_AIR_DRAG,
     playerSpeedMult: CV_SPEED_MULT,
-    cameraOffsetY: CV_CAMERA_OFFSET_Y,
-    cameraDeadzoneX: CV_CAMERA_DEADZONE_X,
-    cameraSmoothing: CV_CAMERA_SMOOTHING,
+    cameraOffsetY: realCamera ? base.cameraOffsetY : CV_CAMERA_OFFSET_Y,
+    cameraDeadzoneX: realCamera ? base.cameraDeadzoneX : CV_CAMERA_DEADZONE_X,
+    cameraSmoothing: realCamera ? base.cameraSmoothing : CV_CAMERA_SMOOTHING,
     playerHitStunMs: CV_HIT_STUN_MS,
     playerInvulnSec: CV_INVULN_SEC,
     shakeMult: state.screenShake ? base.shakeMult : 0,
