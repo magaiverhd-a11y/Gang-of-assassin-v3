@@ -267,11 +267,7 @@ export function fxTime(): number {
   return RC.time;
 }
 
-export function visualElement(p: Player, fx: FxTuning | null = RC.fx): FxProfile | null {
-  if (fx && fx.previewElement > 0) {
-    const id = FX_ELEMENT_ORDER[Math.round(fx.previewElement) - 1];
-    if (id) return getFxProfile(id);
-  }
+export function visualElement(p: Player, _fx: FxTuning | null = RC.fx): FxProfile | null {
   const def = getActiveElementDef(p.baseElements, p.combinedElement);
   return def ? getFxProfile(def.id) : null;
 }

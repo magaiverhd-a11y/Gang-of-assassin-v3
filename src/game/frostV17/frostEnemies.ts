@@ -6,7 +6,8 @@ import type { Enemy, EnemyType, StageDef } from '../types';
 import { FROST_ATLAS_PNG, FROST_ENEMY_META, FROST_GLOW_PNG } from './frostEnemiesArt';
 
 export const frostEnemyFlag = {
-  newOn: !(typeof window !== 'undefined' && /[?&]enemies=old\b/.test(window.location?.search || '')),
+  /** Locked on: the new Frost Warden roster (mockup v1). The old/new switch is not wired. */
+  newOn: true,
 };
 
 /** skin id -> the AI the enemy runs on. */

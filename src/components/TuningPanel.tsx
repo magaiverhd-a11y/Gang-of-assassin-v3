@@ -5,10 +5,10 @@ import {
   ChevronRight,
   ClipboardCopy,
   ClipboardPaste,
+  Download,
   Info,
   RotateCcw,
   Search,
-  Snowflake,
   X,
 } from 'lucide-react';
 import { DEFAULT_TUNING } from '../game/defaults';
@@ -29,10 +29,17 @@ import {
 interface TuningPanelProps {
   tuning: TuningConfig;
   onReplace: (next: TuningConfig) => void;
-  onTestFreeze?: () => void;
+  /** God mode lives here, in the panel header, next to Export HTML. */
+  godMode?: boolean;
+  onGodMode?: (on: boolean) => void;
+  onExportHtml?: () => void;
+  exportingHtml?: boolean;
   onOpenCredits?: () => void;
   onClose?: () => void;
 }
+
+const GOD_MODE_HELP =
+  'While on, your hero takes no damage from enemies, bosses, and hazards. Your own attacks still land. It stays off until you turn it on.';
 
 interface HoverInfo {
   title: string;
@@ -239,7 +246,16 @@ function Group({
 const btn =
   'inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-[#b6bccf] hover:text-white bg-[#191d2b] hover:bg-[#23293b] border border-[#2a3145] rounded transition-colors whitespace-nowrap';
 
-export const TuningPanel: React.FC<TuningPanelProps> = ({ tuning, onReplace, onTestFreeze, onOpenCredits, onClose }) => {
+export const TuningPanel: React.FC<TuningPanelProps> = ({
+  tuning,
+  onReplace,
+  godMode = false,
+  onGodMode,
+  onExportHtml,
+  exportingHtml = false,
+  onOpenCredits,
+  onClose,
+}) => {
   const [hovered, setHovered] = useState<HoverInfo | null>(null);
   const [tabId, setTabId] = useState<string>(TUNING_TABS[0].id);
   const [query, setQuery] = useState('');
@@ -376,6 +392,66 @@ export const TuningPanel: React.FC<TuningPanelProps> = ({ tuning, onReplace, onT
             )}
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="tune-god-mode"
+            aria-pressed={godMode}
+            onMouseEnter={() => setHovered({ title: 'God mode', description: GOD_MODE_HELP })}
+            onFocus={() => setHovered({ title: 'God mode', description: GOD_MODE_HELP })}
+            onMouseLeave={() => setHovered(null)}
+            onClick={(e) => {
+              onGodMode?.(!godMode);
+              (e.currentTarget as HTMLButtonElement).blur();
+            }}
+            className="flex-1 min-w-[9.5rem] flex items-center justify-between gap-2 px-2 py-1.5 text-left rounded border border-[#2a3145] bg-[#141824] hover:bg-[#171b27]"
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#e8e4dc]">
+              <Info className="w-3.5 h-3.5 text-[#5c647a]" />
+              God mode
+            </span>
+            <span
+              className={`shrink-0 w-9 h-5 rounded-sm border flex items-center px-0.5 ${
+                godMode ? 'bg-[#c82333] border-[#e03e4e]' : 'bg-[#1a1e2b] border-[#2c3347]'
+              }`}
+              aria-hidden="true"
+            >
+              <span
+                className={`w-3.5 h-3.5 rounded-[1px] bg-[#f4f1ea] transition-transform duration-150 ${
+                  godMode ? 'translate-x-4' : 'translate-x-0'
+                }`}
+              />
+            </span>
+          </button>
+          {onExportHtml && (
+            <button
+              type="button"
+              data-testid="tune-export-html"
+              disabled={exportingHtml}
+              onMouseEnter={() =>
+                setHovered({
+                  title: 'Export HTML',
+                  description: 'Download a standalone index.html, ready to upload to itch.io.',
+                })
+              }
+              onFocus={() =>
+                setHovered({
+                  title: 'Export HTML',
+                  description: 'Download a standalone index.html, ready to upload to itch.io.',
+                })
+              }
+              onMouseLeave={() => setHovered(null)}
+              onClick={(e) => {
+                onExportHtml();
+                (e.currentTarget as HTMLButtonElement).blur();
+              }}
+              className={`${btn} !text-[#fde68a] !bg-[#231d14] !border-[#e5a93c]/60 disabled:opacity-60`}
+            >
+              <Download className="w-3 h-3" />
+              {exportingHtml ? 'Saving...' : 'Export HTML'}
+            </button>
+          )}
+        </div>
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-[#5c647a]" />
           <input
@@ -439,19 +515,6 @@ export const TuningPanel: React.FC<TuningPanelProps> = ({ tuning, onReplace, onT
           <>
             {tab.note && <p className="text-[11px] leading-snug text-[#7d859b]">{tab.note}</p>}
             <div className="flex flex-wrap items-center gap-1">
-              {tab.action === 'testFreeze' && onTestFreeze && (
-                <button
-                  type="button"
-                  className={`${btn} !text-white !bg-[#5a1520] !border-[#c82333]`}
-                  onClick={(e) => {
-                    onTestFreeze();
-                    (e.currentTarget as HTMLButtonElement).blur();
-                  }}
-                  data-action="test-freeze"
-                >
-                  <Snowflake className="w-3 h-3" /> Test Freeze
-                </button>
-              )}
               {tab.action === 'credits' && onOpenCredits && (
                 <button
                   type="button"

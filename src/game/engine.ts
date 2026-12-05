@@ -327,62 +327,50 @@ export class GameEngine {
     this.frostVisualStyle = style;
   }
 
-  /** Frostwarden v9 art (5-stage frost map backdrops + pixel tiles). On by default; off = the previous backdrop styles. */
+  /** Frostwarden v9 art is the base of backdrop v11. Locked on; the I / II / III style switch is not wired. */
   public frostV9Art = true;
-  public setFrostV9Art(on: boolean): void {
-    this.frostV9Art = on;
+  public setFrostV9Art(_on: boolean): void {
+    this.frostV9Art = true;
   }
 
-  /** TEST: Frostwarden backdrop v11 (raised backdrop + snow banks + zoomed-out distance). Off by default = v9 look. */
-  public frostBgV11 =
-    typeof window !== 'undefined' && /[?&]bg=v11\b/.test(window.location?.search || '');
-  public setFrostBgV11(on: boolean): void {
-    this.frostBgV11 = on;
+  /** Locked: Frostwarden backdrop v11 (raised backdrop, snow banks, zoomed-out distance). */
+  public frostBgV11 = true;
+  public setFrostBgV11(_on: boolean): void {
+    this.frostBgV11 = true;
   }
 
-  /** TEST: Frost Warden layout v12 (taller outside floors, deeper inside floors, end-of-floor cues). Default ON since v14 (?layout=old or the TEST bar switch brings back the old layout). */
-  public frostLayoutV12 =
-    !(typeof window !== 'undefined' && /[?&]layout=old\b/.test(window.location?.search || ''));
+  /** Locked: Frost Warden layout v12 (taller outside floors, deeper inside floors, end-of-floor cues). */
+  public frostLayoutV12 = true;
   private frostTremorTimer = 0;
-  public setFrostLayoutV12(on: boolean, tuning: TuningConfig): void {
-    if (this.frostLayoutV12 === on) return;
-    this.frostLayoutV12 = on;
-    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp) {
-      this.debugJumpFrostRoom(this.stageIndex, tuning);
-    }
+  public setFrostLayoutV12(_on: boolean, _tuning: TuningConfig): void {
+    this.frostLayoutV12 = true;
   }
 
-  /** v17 TEST: new Frost Warden enemies (mockup v1) on floors 1-4. Default ON (?enemies=old or the TEST bar switch brings back the old roster). */
+  /** Locked: new Frost Warden enemies (mockup v1) on floors 1-4. */
   public get frostEnemiesNew(): boolean {
     return frostEnemyFlag.newOn;
   }
-  public setFrostEnemiesNew(on: boolean, tuning: TuningConfig): void {
-    if (frostEnemyFlag.newOn === on) return;
-    frostEnemyFlag.newOn = on;
-    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp && !this.lakeBoss && !this.currentStage.isBigBossRoom) {
-      this.debugJumpFrostRoom(this.stageIndex, tuning);
-    }
+  public setFrostEnemiesNew(_on: boolean, _tuning: TuningConfig): void {
+    frostEnemyFlag.newOn = true;
   }
-  /** v17 TEST: Frost Warden sound pack (audio v2). Default ON (?sound=old or the TEST bar switch brings back the old sound). */
+  /** Locked: Frost Warden sound pack (audio v2). */
   public get frostSoundNew(): boolean {
     return frostSnd.newOn;
   }
-  public setFrostSoundNew(on: boolean): void {
-    frostSnd.newOn = on;
+  public setFrostSoundNew(_on: boolean): void {
+    frostSnd.newOn = true;
   }
 
-  // ===== v13 TEST: the Frostwarden lake boss fight (The Drowned Queen) — only active in its own TEST arena =====
-  /** v14: floor 5 of the Frost Warden raid plays the v13 lake boss fight (default ON; ?boss=old or the TEST bar toggle brings back the old boss room). */
-  public frostBossV13 =
-    !(typeof window !== 'undefined' && /[?&]boss=old\b/.test(window.location?.search || ''));
-  public setFrostBossV13(on: boolean, tuning: TuningConfig): void {
-    if (this.frostBossV13 === on) return;
-    this.frostBossV13 = on;
-    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp && (this.lakeBoss || this.currentStage.isBigBossRoom)) {
-      this.debugJumpFrostRoom(4, tuning);
-    }
+  // ===== v13: Frost Warden floor 5 is the lake boss fight (The Drowned Queen) =====
+  /** Locked: floor 5 plays the v13 lake boss fight. */
+  public frostBossV13 = true;
+  public setFrostBossV13(_on: boolean, _tuning: TuningConfig): void {
+    this.frostBossV13 = true;
   }
   public lakeBoss: LakeBossState | null = null;
+  /** God mode, toggled from the TUNE panel. The hero takes no damage. */
+  public godMode = false;
+  /** Mirrors godMode so the lake boss skips its own damage application. */
   public lakeBossGod = false;
   private lakeBossHost: LakeHost | null = null;
 
@@ -491,10 +479,15 @@ export class GameEngine {
   public debugLakeBossHp10(): void {
     if (this.lakeBoss) lakeBossSetHpPct(this.lakeBoss, 0.1);
   }
+  /** God mode. On = the hero takes no damage (any fight, including the lake boss). */
+  public setGodMode(on: boolean): void {
+    this.godMode = on;
+    this.lakeBossGod = on;
+    if (this.lakeBoss) this.lakeBoss.god = on;
+  }
   public debugLakeBossToggleGod(): boolean {
-    this.lakeBossGod = !this.lakeBossGod;
-    if (this.lakeBoss) this.lakeBoss.god = this.lakeBossGod;
-    return this.lakeBossGod;
+    this.setGodMode(!this.godMode);
+    return this.godMode;
   }
   public debugLakeBossInfo() {
     if (!this.lakeBoss) return null;
@@ -42581,7 +42574,7 @@ export class GameEngine {
     tuning: TuningConfig
   ): void {
     const p = this.player;
-    if (this.lakeBoss && this.lakeBossGod) return; // v13 TEST god mode (boss arena only)
+    if (this.godMode) return;
     if (damage <= 0 || p.invulnTimer > 0 || this.status !== 'PLAYING') return;
     // Shadow Contract: Guards strike +50% harder when they catch you in open combat!
     if (this.espionage?.active) {

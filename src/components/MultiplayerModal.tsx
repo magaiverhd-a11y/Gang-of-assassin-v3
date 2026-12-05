@@ -41,7 +41,6 @@ interface MultiplayerModalProps {
   onRemoveBot: (botId: string) => void;
   onQuickBotSquad: (totalPlayers: 2 | 3 | 4) => void;
   onPickRaid: () => void;
-  onTestArenaNow: () => void;
   onClose: () => void;
 }
 
@@ -63,7 +62,6 @@ export function MultiplayerModal({
   onRemoveBot,
   onQuickBotSquad,
   onPickRaid,
-  onTestArenaNow,
   onClose,
 }: MultiplayerModalProps) {
   const [joinCode, setJoinCode] = useState('');
@@ -507,18 +505,7 @@ export function MultiplayerModal({
             </div>
 
             {/* Launch Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-              <button
-                type="button"
-                disabled={partySize < 2 || !isHost}
-                onClick={onTestArenaNow}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#23152a] hover:bg-[#311d3b] disabled:opacity-40 border border-[#c084fc]/60 text-xs font-mono font-bold text-[#e9d5ff]"
-                title="Jump straight into the PvP Arena with your current squad to test bot combat!"
-              >
-                <Swords className="w-4 h-4 text-[#c084fc]" />
-                Test Arena Now ({partySize}P)
-              </button>
-
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
               <button
                 type="button"
                 disabled={partySize < 2 || !isHost}

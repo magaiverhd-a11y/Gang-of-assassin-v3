@@ -1,5 +1,4 @@
 import { BOSS_ORDER, CHARACTERS, CHARACTER_ORDER, REGULAR_ENEMY_ORDER } from '../game/defaults';
-import { FX_ELEMENT_ORDER, fxElementLabel } from '../game/affinityFx';
 import { ENEMY_SPECS } from '../game/level';
 import { CharacterId, TuningConfig } from '../game/types';
 
@@ -51,7 +50,7 @@ export interface TabDef {
   roots: string[];
   groups: GroupDef[];
   /** Extra action rendered at the top of the tab. */
-  action?: 'testFreeze' | 'credits';
+  action?: 'credits';
   note?: string;
 }
 
@@ -297,8 +296,7 @@ const killTab: TabDef = {
   label: 'Kill FX',
   accent: '#ff334b',
   roots: ['killFreeze'],
-  action: 'testFreeze',
-  note: 'Fires on every stealth assassination (backstab, drop attack, ambush). Use Test Freeze to preview on your hero.',
+  note: 'Fires on every stealth assassination (backstab, drop attack, ambush).',
   groups: [
     {
       id: 'k-freeze',
@@ -342,7 +340,7 @@ const fxTab: TabDef = {
   label: 'Affinity FX',
   accent: '#c2763a',
   roots: ['fx'],
-  note: 'Visual only — none of these change damage or power. Preview options let you see any affinity / weapon tier on your current hero.',
+  note: 'Visual only — none of these change damage or power. Weapon-tier preview shows a tier on your current hero.',
   groups: [
     {
       id: 'fx-aff',
@@ -373,9 +371,8 @@ const fxTab: TabDef = {
     },
     {
       id: 'fx-preview',
-      title: 'Preview (visual only)',
+      title: 'Weapon tier preview',
       items: [
-        SEL(F('previewElement'), 'Preview Affinity', 'Shows the effects of any affinity on your hero. The real element effects in combat do not change.', ['Off', ...FX_ELEMENT_ORDER.map(fxElementLabel)]),
         SEL(F('previewEvoTier'), 'Preview Weapon Tier', 'Shows a weapon tier on your hero. Damage does not change.', ['Off', 'Base', 'Awakened', 'Mythic', 'Transcendent']),
       ],
     },

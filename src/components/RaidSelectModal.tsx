@@ -80,7 +80,6 @@ interface RaidSelectModalProps {
   onUpdateBot: (botId: string, charId: CharacterId) => void;
   onRemoveBot: (botId: string) => void;
   onQuickBotSquad: (totalPlayers: 2 | 3 | 4) => void;
-  onTestArenaNow: () => void;
   onStartRaid: (raidId: RaidId) => void;
   onLaunchMobaSiege: (teamSize: MobaTeamSize, allyChars: CharacterId[], enemyChars: CharacterId[]) => void;
   onLaunchEnfoSurvival: (teamSize: MobaTeamSize, allyChars: CharacterId[], enemyChars: CharacterId[]) => void;
@@ -301,7 +300,6 @@ export function RaidSelectModal({
   onUpdateBot,
   onRemoveBot,
   onQuickBotSquad,
-  onTestArenaNow,
   onStartRaid,
   onLaunchMobaSiege,
   onLaunchEnfoSurvival,
@@ -801,15 +799,6 @@ export function RaidSelectModal({
                     Foes {diff.enemyHpMult.toFixed(2)}x HP · +{diff.extraEnemyPct}%
                   </span>
                 </div>
-                {localParty.length > 1 && isHost && (
-                  <button
-                    type="button"
-                    onClick={onTestArenaNow}
-                    className="px-2 py-0.5 text-[10px] font-mono bg-[#23152a] hover:bg-[#311d3b] border border-[#c084fc]/50 text-[#e9d5ff] cursor-pointer"
-                  >
-                    Test Arena
-                  </button>
-                )}
               </div>
             )}
 
