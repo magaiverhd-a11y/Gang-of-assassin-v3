@@ -1,5 +1,4 @@
 import { affinityFxEnabled, visualElement, visualTier } from './affinityFx';
-import { castlevaniaHurtBlinkSuppressed } from './castlevaniaFeel';
 import { drawBruteHammerEvo, drawFistEvo, drawHeldWeaponEvo, drawStaffEvo, heldScale, setHeldEvo } from './weaponEvo';
 import { getActiveElementDef, HERO_SKINS } from './defaults';
 import { CharacterId, Facing, Player, WeaponId } from './types';
@@ -2524,7 +2523,6 @@ export function drawAnimatedPlayer(
   if (player.isHidden) {
     ctx.globalAlpha = 0.64;
   } else if (
-    !castlevaniaHurtBlinkSuppressed() &&
     player.invulnTimer > 0 &&
     player.backdashTimer <= 0 &&
     player.dashAttackTimer <= 0 &&

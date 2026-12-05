@@ -41,7 +41,7 @@ import type { EnfoSabotageId } from './game/enfoSurvival';
 import type { ExpeditionPartySize } from './game/coopExpedition';
 import type { EspionageMissionType, EspionagePartySize } from './game/espionageContract';
 import { MultiplayerClient, type MultiplayerSnapshot } from './game/multiplayerClient';
-import { applyCastlevaniaTuning, castlevaniaAppliesTo, setCastlevaniaFrameActive } from './game/castlevaniaFeel';
+import { applyCastlevaniaTuning, castlevaniaAppliesTo, nocturneStage1EnemyScale, setCastlevaniaFrameActive, setCastlevaniaStage1Sizes } from './game/castlevaniaFeel';
 import { cloneTuning, loadStoredTuning, saveStoredTuning } from './game/tuningStore';
 import { sound } from './game/audio';
 import { soundDirector } from './game/soundDirector';
@@ -1568,11 +1568,12 @@ export default function App() {
       } else {
         frameTuning = tuningRef.current;
       }
-      // Castlevania feel is a per-frame overlay. Original mode and every other stage
-      // keep the same tuning object the loop already built.
+      // Castlevania feel is always on. The camera stays the live Original camera
+      // unless the Far button is down. Stage 1 still adds its extra enemy sizes.
       const baseTuning = frameTuning;
       let castlevaniaHere = castlevaniaAppliesTo(engine.activeRaidId, engine.currentStage);
       setCastlevaniaFrameActive(castlevaniaHere);
+      setCastlevaniaStage1Sizes(nocturneStage1EnemyScale(engine.activeRaidId, engine.currentStage));
       let liveTuning = castlevaniaHere ? applyCastlevaniaTuning(baseTuning, viewportH) : baseTuning;
       if (!pausedRef.current && !showLoreRef.current) {
         engine.update(dt, input, liveTuning, viewportW, viewportH);
@@ -1580,6 +1581,7 @@ export default function App() {
         if (appliesNow !== castlevaniaHere) {
           castlevaniaHere = appliesNow;
           setCastlevaniaFrameActive(appliesNow);
+          setCastlevaniaStage1Sizes(nocturneStage1EnemyScale(engine.activeRaidId, engine.currentStage));
           liveTuning = appliesNow ? applyCastlevaniaTuning(baseTuning, viewportH) : baseTuning;
           engine.buildEffectiveTuning(liveTuning);
         }

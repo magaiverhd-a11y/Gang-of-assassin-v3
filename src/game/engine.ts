@@ -8,7 +8,6 @@ import {
   CV_WHIP_RECOVERY_SEC,
   CV_WHIP_STARTUP_SEC,
   castlevaniaFrameActive,
-  castlevaniaHitstopSuppressed,
   syncCastlevaniaEnemySizes,
 } from './castlevaniaFeel';
 import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
@@ -5463,9 +5462,6 @@ export class GameEngine {
     // Presses made during hit-freeze are latched and replayed on the first live frame (otherwise a
     // tap of [3]/[4] landing inside a freeze was silently dropped — very noticeable with rapid wizard bolts).
     const latch = this.latchedPresses;
-    // Castlevania test: hit-stop toggle off drops every freeze before it can hold the frame.
-    // Original mode never sets the flag, so this assignment does not run.
-    if (castlevaniaHitstopSuppressed()) this.hitstopTimer = 0;
     if (this.hitstopTimer > 0) {
       latch.attack ||= input.attackJustPressed;
       latch.skill ||= input.backdashJustPressed;
