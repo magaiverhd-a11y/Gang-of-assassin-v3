@@ -1,4 +1,12 @@
 import { sound } from './audio';
+import {
+  CV_KATANA_ACTIVE_SEC,
+  CV_KATANA_ATTACK_RANGE,
+  CV_KATANA_RECOVERY_SEC,
+  CV_KATANA_STARTUP_SEC,
+  castlevaniaFrameActive,
+  castlevaniaHitstopSuppressed,
+} from './castlevaniaFeel';
 import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
 import { applyFrostSkins, frostEnemyFlag } from './frostV17/frostEnemies';
 import { frostSnd } from './frostV17/frostSoundState';
@@ -5133,7 +5141,10 @@ export class GameEngine {
 
     if (p.attackWeapon === 'katana') {
       // Wide sweeping iaijutsu slash — wider & faster than broadsword!
-      const slashW = reach * (weaponLv >= 4 ? 1.5 : 1.28);
+      const katanaReach = castlevaniaFrameActive()
+        ? CV_KATANA_ATTACK_RANGE * scale * attackReachMul(p.attackWeapon, evoT, flags, c) * techReachMul
+        : reach;
+      const slashW = katanaReach * (weaponLv >= 4 ? 1.5 : 1.28);
       const slashH = h * (weaponLv >= 4 ? 2.0 : 1.8) * heightMul;
       const startX = p.facing === 1 ? p.x - 10 * scale : p.x + 10 * scale - slashW;
       return {
@@ -5447,6 +5458,9 @@ export class GameEngine {
     // Presses made during hit-freeze are latched and replayed on the first live frame (otherwise a
     // tap of [3]/[4] landing inside a freeze was silently dropped — very noticeable with rapid wizard bolts).
     const latch = this.latchedPresses;
+    // Castlevania test: hit-stop toggle off drops every freeze before it can hold the frame.
+    // Original mode never sets the flag, so this assignment does not run.
+    if (castlevaniaHitstopSuppressed()) this.hitstopTimer = 0;
     if (this.hitstopTimer > 0) {
       latch.attack ||= input.attackJustPressed;
       latch.skill ||= input.backdashJustPressed;
@@ -6750,7 +6764,9 @@ export class GameEngine {
         p.attackTimer = p.attackTotalStartup;
         sound.playNaginataSlash(wepEvoTier);
       } else if (p.weapon === 'katana') {
-        p.attackTotalStartup = (tuning.attackStartupMs / 1000) * 0.72;
+        p.attackTotalStartup = castlevaniaFrameActive()
+          ? CV_KATANA_STARTUP_SEC
+          : (tuning.attackStartupMs / 1000) * 0.72;
         p.attackTimer = p.attackTotalStartup;
         sound.playKatanaSlash(wepEvoTier);
       } else if (p.weapon === 'sword') {
@@ -12657,7 +12673,7 @@ export class GameEngine {
             0.95
           );
         } else if (p.attackWeapon === 'katana') {
-          p.attackTimer = (tuning.attackActiveMs / 1000) * 1.05;
+          p.attackTimer = castlevaniaFrameActive() ? CV_KATANA_ACTIVE_SEC : (tuning.attackActiveMs / 1000) * 1.05;
           if (p.fireWeaponTimer > 0 || weaponLv >= 4) {
             this.spawnSparkles(
               p.x + p.facing * 58 * scale,
@@ -13065,7 +13081,9 @@ export class GameEngine {
                   : p.attackWeapon === 'shield_mace'
                     ? Math.max(0.16, (tuning.attackRecoveryMs / 1000) * 1.32)
                 : p.attackWeapon === 'katana'
-                  ? (tuning.attackRecoveryMs / 1000) * 0.78
+                  ? castlevaniaFrameActive()
+                    ? CV_KATANA_RECOVERY_SEC
+                    : (tuning.attackRecoveryMs / 1000) * 0.78
                   : p.attackWeapon === 'sword' || p.attackWeapon === 'naginata'
                     ? (tuning.attackRecoveryMs / 1000) * 0.88
                     : tuning.attackRecoveryMs / 1000;
