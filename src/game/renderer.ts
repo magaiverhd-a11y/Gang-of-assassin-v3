@@ -1,3 +1,11 @@
+import { drawFrostDeath, drawFrostSkin } from './frostV17/frostEnemies';
+import {
+  drawFrostV12CuesScreen,
+  drawFrostV12Props,
+  drawFrostV12Title,
+  drawFrostV12WorldBack,
+  drawFrostV12WorldFront,
+} from './frostV12/frostV12Render';
 import { setFxRenderContext } from './affinityFx';
 import { drawAffinityZones, drawFxBehind, drawFxFront } from './fxDraw';
 import { GameEngine } from './engine';
@@ -46,6 +54,8 @@ import {
   drawNecropolisParallax,
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
+import { drawFrostV9Background, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
   drawBossDeathSequence,
@@ -570,11 +580,33 @@ export function renderGame(
     ctx.fill();
   }
 
+  // Frostwarden v9 art (5-stage frost map backdrop + pixel tiles) — on by default, switchable in the Backdrop bar
+  const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
-  } else {
+  } else if (
+    engine.lakeBoss &&
+    drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
+  ) {
+    // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
+    !(frostV9 && drawFrostV9Background(
+        ctx,
+        stage,
+        engine.camera.x,
+        viewportW,
+        viewportH,
+        engine.time,
+        tuning.zoom,
+        engine.camera.y,
+        engine.camera.offsetY,
+        engine.frostBgV11 === true
+      ))
+  ) {
     drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
   }
+  // Frost Warden layout v12 (TEST): distant foreshadowing landmark (only on v12 rooms)
+  drawFrostV12CuesScreen(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, tuning.zoom, engine.time);
 
   // 2. World Space Transform (Zoom + Impact Zoom-Punch + Camera + Shake)
   const effectiveZoom = tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
@@ -595,13 +627,18 @@ export function renderGame(
     }
   }
 
+  drawFrostV12WorldBack(ctx, stage, engine.time);
+
   for (const torch of stage.torches) {
     drawTorch(ctx, torch, engine.time);
   }
 
   drawSoftPlatformSupports(ctx, engine.platforms, stage, frostStyle);
 
-  for (const plat of engine.platforms) {
+  // v13 boss arena: floor first, then HER (hole, body, claws on the rim, attacks), then the floes in front
+  const lakeBoss = engine.lakeBoss;
+  const drawPlat = (plat: (typeof engine.platforms)[number]) => {
+    if (frostV9 && drawFrostV9Platform(ctx, plat, stage)) return;
     drawPlatformTile(
       ctx,
       plat,
@@ -613,7 +650,17 @@ export function renderGame(
       frostStyle,
       Boolean(stage.isCamp)
     );
+  };
+  for (const plat of engine.platforms) {
+    if (lakeBoss && plat.oneWay) continue;
+    drawPlat(plat);
   }
+  if (lakeBoss) {
+    setLakeBossPlatforms(engine.platforms);
+    drawLakeBossWorld(ctx, lakeBoss, engine.time);
+    for (const plat of engine.platforms) if (plat.oneWay) drawPlat(plat);
+  }
+  drawFrostV12Props(ctx, stage, engine.time);
 
   // Breakable Secret Walls (cracked masonry with subtle golden/violet fracture glint)
   for (const sw of engine.secretWalls) {
@@ -718,7 +765,10 @@ export function renderGame(
   }
 
   for (const enemy of engine.enemies) {
-    if (enemy.dead) continue;
+    if (enemy.dead) {
+      if (enemy.skin) drawFrostDeath(ctx, enemy, tuning.enemyScale); // v17: death animation of the new Frost Warden art
+      continue;
+    }
 
     // Subtle readable patrol vision cone for unalerted enemies (and unaware bosses in Assassination / Shadow Contract!)
     const assMode = engine.isAssassinationMode();
@@ -785,7 +835,7 @@ export function renderGame(
       ctx.restore();
     }
 
-    drawEnemySprite(ctx, enemy, tuning.enemyScale, tuning.assassinationEnabled);
+    if (!(enemy.skin && drawFrostSkin(ctx, enemy, tuning.enemyScale))) drawEnemySprite(ctx, enemy, tuning.enemyScale, tuning.assassinationEnabled);
 
     // Pulsing EXECUTE reticle when player can land a Backstab, Ambush, or Vertical Drop-Assassination!
     const allowBossExec = assMode && !enemy.alerted;
@@ -1171,6 +1221,7 @@ export function renderGame(
     ctx.restore();
   }
 
+  drawFrostV12WorldFront(ctx, stage, engine.time);
   ctx.restore();
 
   if (stage.environment === 'eclipse' && !stage.isCamp) {
@@ -1494,6 +1545,9 @@ export function renderGame(
     ctx.fillRect(0, 0, viewportW, viewportH);
     ctx.restore();
   }
+
+  drawFrostV12Title(ctx, stage, viewportW, viewportH, engine.time);
+  if (engine.lakeBoss) drawLakeBossScreen(ctx, engine.lakeBoss, viewportW, viewportH);
 
   // 3. Smooth Room / Camp Transition Curtain Fade
   if (engine.transitionAlpha > 0.005) {
@@ -4484,8 +4538,8 @@ function drawRoomArchitecture(
   }
 
   if (env === 'frost') {
-    // Classic Frostwarden Citadel: Open Pixel-Art Gothic Terrace Framing
-    drawFrostwardenArchitecture(ctx, stage, time, frostStyle);
+    // Classic terrace when v9 Frozen Saga art is off. v9 draws its own backdrop and tiles.
+    if (!isFrostV9Active()) drawFrostwardenArchitecture(ctx, stage, time, frostStyle);
     ctx.restore();
     return;
   }
