@@ -20,6 +20,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { CastlevaniaFeelToggle } from './components/CastlevaniaFeelToggle';
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
@@ -41,6 +42,7 @@ import type { EnfoSabotageId } from './game/enfoSurvival';
 import type { ExpeditionPartySize } from './game/coopExpedition';
 import type { EspionageMissionType, EspionagePartySize } from './game/espionageContract';
 import { MultiplayerClient, type MultiplayerSnapshot } from './game/multiplayerClient';
+import { applyCastlevaniaTuning, castlevaniaAppliesTo, setCastlevaniaFrameActive } from './game/castlevaniaFeel';
 import { cloneTuning, loadStoredTuning, saveStoredTuning } from './game/tuningStore';
 import { sound } from './game/audio';
 import { soundDirector } from './game/soundDirector';
@@ -1869,6 +1871,7 @@ export default function App() {
     let rafId = 0;
     let lastTime = performance.now();
     let hudSyncAccum = 0;
+    let cvOverlayLive = false;
 
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -1914,11 +1917,27 @@ export default function App() {
       } else {
         frameTuning = tuningRef.current;
       }
+      // Castlevania feel is a per-frame overlay. Original mode and every other stage
+      // keep the same tuning object the loop already built.
+      const baseTuning = frameTuning;
+      let castlevaniaHere = castlevaniaAppliesTo(engine.activeRaidId, engine.currentStage);
+      setCastlevaniaFrameActive(castlevaniaHere);
+      let liveTuning = castlevaniaHere ? applyCastlevaniaTuning(baseTuning, viewportH) : baseTuning;
       if (!pausedRef.current && !showLoreRef.current) {
-        engine.update(dt, input, frameTuning, viewportW, viewportH);
+        engine.update(dt, input, liveTuning, viewportW, viewportH);
+        const appliesNow = castlevaniaAppliesTo(engine.activeRaidId, engine.currentStage);
+        if (appliesNow !== castlevaniaHere) {
+          castlevaniaHere = appliesNow;
+          setCastlevaniaFrameActive(appliesNow);
+          liveTuning = appliesNow ? applyCastlevaniaTuning(baseTuning, viewportH) : baseTuning;
+          engine.buildEffectiveTuning(liveTuning);
+        }
+      } else if (castlevaniaHere || cvOverlayLive) {
+        engine.buildEffectiveTuning(liveTuning);
       }
-      soundDirector.update(engine, dt, frameTuning);
-      renderGame(ctx, engine, frameTuning, viewportW, viewportH);
+      cvOverlayLive = castlevaniaHere;
+      soundDirector.update(engine, dt, liveTuning);
+      renderGame(ctx, engine, liveTuning, viewportW, viewportH);
 
       hudSyncAccum += dt;
       if (hudSyncAccum >= 0.06) {
@@ -2771,6 +2790,7 @@ export default function App() {
             onPointerDownCapture={handleReleaseFreeze}
           >
             <canvas ref={canvasRef} className="block w-full h-full touch-none" />
+            <CastlevaniaFeelToggle />
             <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
 
             {/* Small status chips over the top edge of the view */}
@@ -3252,6 +3272,7 @@ export default function App() {
           }}
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
+          <CastlevaniaFeelToggle />
           <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
