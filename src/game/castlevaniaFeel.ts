@@ -9,10 +9,52 @@ export const CV_TEST_RAID_ID = 'nocturne_castle';
 export const CV_TEST_ROOM_NUMBER = 1;
 export const CV_TEST_STAGE_LABEL = 'Nocturne Castle · Stage 1/5 · Moonlit Gatehouse & Ramparts';
 
-/** 52px ronin × 1.35 / 0.20 screen height = 351 world px of viewport height. */
+/**
+ * Vampire Hunter is the calibration hero (baseH 52, jumpMult 1.0, same body as the v1 ronin note).
+ * v1 close shows 351 world px of height: viewportH / 351.
+ * Original zoom is the untouched default, 1.08.
+ */
 export const CV_ZOOM_DIVISOR = 351;
+export const CV_ORIGINAL_ZOOM = 1.08;
 export const CV_HERO_SCALE = 1.35;
 export const CV_ENEMY_SCALE = 1.35;
+
+export type CastlevaniaCameraPreset = 'original' | 'midFar' | 'mid' | 'midClose' | 'v1Close';
+
+/** Blend of visible world height from Original (0) to v1 close (1). Mid is halfway. */
+export const CV_CAMERA_BLEND: Record<CastlevaniaCameraPreset, number> = {
+  original: 0,
+  midFar: 0.25,
+  mid: 0.5,
+  midClose: 0.75,
+  v1Close: 1,
+};
+
+export const CV_CAMERA_PRESETS: { id: CastlevaniaCameraPreset; label: string }[] = [
+  { id: 'original', label: 'Original' },
+  { id: 'midFar', label: 'Mid-far' },
+  { id: 'mid', label: 'Mid' },
+  { id: 'midClose', label: 'Mid-close' },
+  { id: 'v1Close', label: 'v1 close' },
+];
+
+export const CV_CAMERA_DEFAULT: CastlevaniaCameraPreset = 'mid';
+
+/**
+ * Extra draw/hitbox size on top of enemyScale, Stage 1 Castlevania only.
+ * Hero rendered height is 52 × 1.35 = 70.2. Humanoids land at or above that.
+ * Night Bat and Baron Bloodfang stay at 1 (no extra).
+ */
+export const CV_STAGE1_ENEMY_SIZE: Record<string, number> = {
+  ghoul: 1.22,
+  skeleton: 1.2,
+  blood_acolyte: 1.16,
+  crimson_bride: 1.14,
+  stone_sentinel: 1.26,
+  knight: 1.14,
+  bat: 1,
+  boss_vampire_duelist: 1,
+};
 export const CV_JUMP_FORCE = 504;
 export const CV_GRAVITY = 1150;
 export const CV_AIR_DRAG = 95;
@@ -23,12 +65,16 @@ export const CV_CAMERA_SMOOTHING = 0.4;
 export const CV_HIT_STUN_MS = 400;
 /** 50 frames at 60 Hz. */
 export const CV_INVULN_SEC = 50 / 60;
-/** Katana phases at 60 Hz: 4 startup / 9 active / 23 recovery. */
+/** Katana phases at 60 Hz: 4 startup / 9 active / 23 recovery. Ronin keeps these. */
 export const CV_KATANA_STARTUP_SEC = 4 / 60;
 export const CV_KATANA_ACTIVE_SEC = 9 / 60;
 export const CV_KATANA_RECOVERY_SEC = 23 / 60;
 /** Tuning-space range. The hitbox still multiplies by playerScale, same as attackRange. */
 export const CV_KATANA_ATTACK_RANGE = 60;
+/** Vampire Hunter whip uses the same phase lengths. Reach stays the normal whip range. */
+export const CV_WHIP_STARTUP_SEC = CV_KATANA_STARTUP_SEC;
+export const CV_WHIP_ACTIVE_SEC = CV_KATANA_ACTIVE_SEC;
+export const CV_WHIP_RECOVERY_SEC = CV_KATANA_RECOVERY_SEC;
 
 export type CastlevaniaFeelMode = 'original' | 'castlevania';
 
@@ -37,6 +83,7 @@ export interface CastlevaniaFeelState {
   hitStop: boolean;
   screenShake: boolean;
   hurtBlink: boolean;
+  camera: CastlevaniaCameraPreset;
 }
 
 export const DEFAULT_CASTLEVANIA_FEEL: CastlevaniaFeelState = {
@@ -44,9 +91,17 @@ export const DEFAULT_CASTLEVANIA_FEEL: CastlevaniaFeelState = {
   hitStop: false,
   screenShake: false,
   hurtBlink: false,
+  camera: CV_CAMERA_DEFAULT,
 };
 
-const STORAGE_KEY = 'nocturne-castle.castlevania-feel.v1';
+const STORAGE_KEY = 'nocturne-castle.castlevania-feel.v2';
+
+function sanitizeCamera(raw: unknown): CastlevaniaCameraPreset {
+  if (raw === 'original' || raw === 'midFar' || raw === 'mid' || raw === 'midClose' || raw === 'v1Close') {
+    return raw;
+  }
+  return CV_CAMERA_DEFAULT;
+}
 
 function sanitize(raw: unknown): CastlevaniaFeelState {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_CASTLEVANIA_FEEL };
@@ -56,6 +111,7 @@ function sanitize(raw: unknown): CastlevaniaFeelState {
     hitStop: o.hitStop === true,
     screenShake: o.screenShake === true,
     hurtBlink: o.hurtBlink === true,
+    camera: sanitizeCamera(o.camera),
   };
 }
 
@@ -114,12 +170,42 @@ export function castlevaniaAppliesTo(
 }
 
 /**
+ * Zoom for one preset. Original is exactly 1.08.
+ * The others blend visible world height between that view and v1's 351px height.
+ */
+export function castlevaniaZoom(preset: CastlevaniaCameraPreset, viewportH: number): number {
+  const h = Math.max(1, viewportH);
+  const v1Zoom = Math.max(0.35, h / CV_ZOOM_DIVISOR);
+  const viewOriginal = h / CV_ORIGINAL_ZOOM;
+  const viewV1 = h / v1Zoom;
+  const view = viewOriginal + (viewV1 - viewOriginal) * CV_CAMERA_BLEND[preset];
+  return h / view;
+}
+
+const nativeEnemySize = new WeakMap<object, { w: number; h: number }>();
+
+/** Stage 1 Castlevania only. Original mode restores the spawned size. */
+export function syncCastlevaniaEnemySizes(enemies: { type: string; baseW: number; baseH: number }[]): void {
+  const on = frameActive;
+  for (const enemy of enemies) {
+    let native = nativeEnemySize.get(enemy);
+    if (!native) {
+      native = { w: enemy.baseW, h: enemy.baseH };
+      nativeEnemySize.set(enemy, native);
+    }
+    const mul = on ? (CV_STAGE1_ENEMY_SIZE[enemy.type] ?? 1) : 1;
+    enemy.baseW = native.w * mul;
+    enemy.baseH = native.h * mul;
+  }
+}
+
+/**
  * Shallow copy with Castlevania movement / camera / scale values.
  * Returns `base` itself when the feel is off, so callers keep the same object.
  */
 export function applyCastlevaniaTuning(base: TuningConfig, viewportH: number): TuningConfig {
   if (!frameActive) return base;
-  const zoom = Math.max(0.35, viewportH / CV_ZOOM_DIVISOR);
+  const zoom = castlevaniaZoom(state.camera, viewportH);
   return {
     ...base,
     zoom,
