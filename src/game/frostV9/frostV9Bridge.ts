@@ -55,14 +55,30 @@ export function drawFrostV9Background(
     // mockup camera units: a par-1 layer moves cam*1.5 internal px; match it to world scroll on screen
     const camUnits = (camX * (zoom || 1)) / (1.5 * s);
     ctx.save();
-    if (frostV12Meta(stage) && Number.isFinite(camY)) {
-      // layout v12 (TEST): taller/deeper floors -> v9 backdrop with vertical parallax + sky / mine fill
-      drawFrostV12Backdrop(ctx, stage, () => art.render(ctx, camUnits, time, dt, viewportW, viewportH), camX, camY, viewportW, viewportH, zoom, time);
-    } else if (bgV11 && Number.isFinite(camY) && typeof art.renderV11 === 'function') {
-      // v11 (TEST): raised backdrop + snow banks + zoomed-out distance. Needs the floor line in backdrop units.
+    const paintV11 = () => {
       const floorScreenY = viewportH / 2 + camOffsetY + ((stage.floorY ?? camY) - camY) * (zoom || 1);
       const oy = (viewportH - art.LH * s) / 2;
       art.renderV11(ctx, camUnits, time, dt, viewportW, viewportH, (floorScreenY - oy) / s);
+    };
+    if (frostV12Meta(stage) && Number.isFinite(camY)) {
+      // Layout v12 still extends the backdrop for taller/deeper floors. The painting itself is v11
+      // (raised backdrop, snow banks, zoomed-out distance) whenever that renderer exists.
+      drawFrostV12Backdrop(
+        ctx,
+        stage,
+        () => {
+          if (bgV11 && typeof art.renderV11 === 'function') paintV11();
+          else art.render(ctx, camUnits, time, dt, viewportW, viewportH);
+        },
+        camX,
+        camY,
+        viewportW,
+        viewportH,
+        zoom,
+        time
+      );
+    } else if (bgV11 && Number.isFinite(camY) && typeof art.renderV11 === 'function') {
+      paintV11();
     } else {
       art.render(ctx, camUnits, time, dt, viewportW, viewportH);
     }

@@ -580,7 +580,7 @@ export function renderGame(
     ctx.fill();
   }
 
-  // Frostwarden v9 art (5-stage frost map backdrop + pixel tiles) — on by default, switchable in the Backdrop bar
+  // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
