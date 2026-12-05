@@ -19,6 +19,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { CastlevaniaFeelToggle } from './components/CastlevaniaFeelToggle';
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
@@ -40,6 +41,7 @@ import type { EnfoSabotageId } from './game/enfoSurvival';
 import type { ExpeditionPartySize } from './game/coopExpedition';
 import type { EspionageMissionType, EspionagePartySize } from './game/espionageContract';
 import { MultiplayerClient, type MultiplayerSnapshot } from './game/multiplayerClient';
+import { applyCastlevaniaTuning, castlevaniaAppliesTo, nocturneStage1EnemyScale, setCastlevaniaFrameActive, setCastlevaniaStage1Sizes } from './game/castlevaniaFeel';
 import { cloneTuning, loadStoredTuning, saveStoredTuning } from './game/tuningStore';
 import { sound } from './game/audio';
 import { soundDirector } from './game/soundDirector';
@@ -1520,6 +1522,7 @@ export default function App() {
     let rafId = 0;
     let lastTime = performance.now();
     let hudSyncAccum = 0;
+    let cvOverlayLive = false;
 
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -1565,11 +1568,29 @@ export default function App() {
       } else {
         frameTuning = tuningRef.current;
       }
+      // Castlevania feel is always on. The camera stays the live Original camera
+      // unless the Far button is down. Stage 1 still adds its extra enemy sizes.
+      const baseTuning = frameTuning;
+      let castlevaniaHere = castlevaniaAppliesTo(engine.activeRaidId, engine.currentStage);
+      setCastlevaniaFrameActive(castlevaniaHere);
+      setCastlevaniaStage1Sizes(nocturneStage1EnemyScale(engine.activeRaidId, engine.currentStage));
+      let liveTuning = castlevaniaHere ? applyCastlevaniaTuning(baseTuning, viewportH) : baseTuning;
       if (!pausedRef.current && !showLoreRef.current) {
-        engine.update(dt, input, frameTuning, viewportW, viewportH);
+        engine.update(dt, input, liveTuning, viewportW, viewportH);
+        const appliesNow = castlevaniaAppliesTo(engine.activeRaidId, engine.currentStage);
+        if (appliesNow !== castlevaniaHere) {
+          castlevaniaHere = appliesNow;
+          setCastlevaniaFrameActive(appliesNow);
+          setCastlevaniaStage1Sizes(nocturneStage1EnemyScale(engine.activeRaidId, engine.currentStage));
+          liveTuning = appliesNow ? applyCastlevaniaTuning(baseTuning, viewportH) : baseTuning;
+          engine.buildEffectiveTuning(liveTuning);
+        }
+      } else if (castlevaniaHere || cvOverlayLive) {
+        engine.buildEffectiveTuning(liveTuning);
       }
-      soundDirector.update(engine, dt, frameTuning);
-      renderGame(ctx, engine, frameTuning, viewportW, viewportH);
+      cvOverlayLive = castlevaniaHere;
+      soundDirector.update(engine, dt, liveTuning);
+      renderGame(ctx, engine, liveTuning, viewportW, viewportH);
 
       hudSyncAccum += dt;
       if (hudSyncAccum >= 0.06) {
@@ -2342,6 +2363,7 @@ export default function App() {
             onPointerDownCapture={handleReleaseFreeze}
           >
             <canvas ref={canvasRef} className="block w-full h-full touch-none" />
+            <CastlevaniaFeelToggle />
 
             {/* Small status chips over the top edge of the view */}
             <div className="pointer-events-none absolute top-1.5 left-1.5 right-1.5 flex justify-between items-start gap-2 text-[9px] font-mono">
@@ -2726,6 +2748,7 @@ export default function App() {
           }}
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
+          <CastlevaniaFeelToggle />
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
           {hud.bossActive && hud.activeBosses.length > 0 && (

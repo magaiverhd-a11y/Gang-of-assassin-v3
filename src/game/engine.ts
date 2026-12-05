@@ -1,4 +1,15 @@
 import { sound } from './audio';
+import {
+  CV_KATANA_ACTIVE_SEC,
+  CV_KATANA_ATTACK_RANGE,
+  CV_KATANA_RECOVERY_SEC,
+  CV_KATANA_STARTUP_SEC,
+  CV_WHIP_ACTIVE_SEC,
+  CV_WHIP_RECOVERY_SEC,
+  CV_WHIP_STARTUP_SEC,
+  castlevaniaFrameActive,
+  syncCastlevaniaEnemySizes,
+} from './castlevaniaFeel';
 import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
 import { applyFrostSkins, frostEnemyFlag } from './frostV17/frostEnemies';
 import { frostSnd } from './frostV17/frostSoundState';
@@ -5133,7 +5144,10 @@ export class GameEngine {
 
     if (p.attackWeapon === 'katana') {
       // Wide sweeping iaijutsu slash — wider & faster than broadsword!
-      const slashW = reach * (weaponLv >= 4 ? 1.5 : 1.28);
+      const katanaReach = castlevaniaFrameActive()
+        ? CV_KATANA_ATTACK_RANGE * scale * attackReachMul(p.attackWeapon, evoT, flags, c) * techReachMul
+        : reach;
+      const slashW = katanaReach * (weaponLv >= 4 ? 1.5 : 1.28);
       const slashH = h * (weaponLv >= 4 ? 2.0 : 1.8) * heightMul;
       const startX = p.facing === 1 ? p.x - 10 * scale : p.x + 10 * scale - slashW;
       return {
@@ -5390,6 +5404,7 @@ export class GameEngine {
     viewportW: number,
     viewportH: number
   ): void {
+    syncCastlevaniaEnemySizes(this.enemies);
     const tuning = this.buildEffectiveTuning(rawTuning);
     let safeDt = Math.min(dt, 0.05) * Math.max(0.05, tuning.gameSpeed ?? 1);
 
@@ -6750,7 +6765,9 @@ export class GameEngine {
         p.attackTimer = p.attackTotalStartup;
         sound.playNaginataSlash(wepEvoTier);
       } else if (p.weapon === 'katana') {
-        p.attackTotalStartup = (tuning.attackStartupMs / 1000) * 0.72;
+        p.attackTotalStartup = castlevaniaFrameActive()
+          ? CV_KATANA_STARTUP_SEC
+          : (tuning.attackStartupMs / 1000) * 0.72;
         p.attackTimer = p.attackTotalStartup;
         sound.playKatanaSlash(wepEvoTier);
       } else if (p.weapon === 'sword') {
@@ -6779,6 +6796,13 @@ export class GameEngine {
         p.attackTotalStartup = Math.max(0.24, (tuning.attackStartupMs / 1000) * 2.15);
         p.attackTimer = p.attackTotalStartup;
         this.spawnSparkles(p.x - p.facing * 8 * scale, p.y - p.baseH * scale * 0.58, 5, '#a3e635', '#f59e0b', 0.65);
+        sound.playWhip(wepEvoTier);
+      } else if (p.weapon === 'whip') {
+        // Vampire Hunter test attack: same 4/9/23 frame cadence as the v1 katana. Reach is unchanged.
+        p.attackTotalStartup = castlevaniaFrameActive()
+          ? CV_WHIP_STARTUP_SEC
+          : tuning.attackStartupMs / 1000;
+        p.attackTimer = p.attackTotalStartup;
         sound.playWhip(wepEvoTier);
       } else {
         p.attackTotalStartup = tuning.attackStartupMs / 1000;
@@ -12657,7 +12681,7 @@ export class GameEngine {
             0.95
           );
         } else if (p.attackWeapon === 'katana') {
-          p.attackTimer = (tuning.attackActiveMs / 1000) * 1.05;
+          p.attackTimer = castlevaniaFrameActive() ? CV_KATANA_ACTIVE_SEC : (tuning.attackActiveMs / 1000) * 1.05;
           if (p.fireWeaponTimer > 0 || weaponLv >= 4) {
             this.spawnSparkles(
               p.x + p.facing * 58 * scale,
@@ -12998,7 +13022,10 @@ export class GameEngine {
           }
           this.spawnSparkles(ox + p.facing * 12, oy, 14, '#a3e635', '#f59e0b', 1.05);
         } else {
-          p.attackTimer = tuning.attackActiveMs / 1000;
+          p.attackTimer =
+            p.attackWeapon === 'whip' && castlevaniaFrameActive()
+              ? CV_WHIP_ACTIVE_SEC
+              : tuning.attackActiveMs / 1000;
           const whipReach = tuning.attackRange * scale * (weaponLv >= 4 ? 1.08 : 1.0);
           const tipX = p.x + p.facing * (p.baseW * scale * 0.25 + whipReach);
           const tipY = p.y - h * 0.56;
@@ -13065,7 +13092,13 @@ export class GameEngine {
                   : p.attackWeapon === 'shield_mace'
                     ? Math.max(0.16, (tuning.attackRecoveryMs / 1000) * 1.32)
                 : p.attackWeapon === 'katana'
-                  ? (tuning.attackRecoveryMs / 1000) * 0.78
+                  ? castlevaniaFrameActive()
+                    ? CV_KATANA_RECOVERY_SEC
+                    : (tuning.attackRecoveryMs / 1000) * 0.78
+                  : p.attackWeapon === 'whip'
+                    ? castlevaniaFrameActive()
+                      ? CV_WHIP_RECOVERY_SEC
+                      : tuning.attackRecoveryMs / 1000
                   : p.attackWeapon === 'sword' || p.attackWeapon === 'naginata'
                     ? (tuning.attackRecoveryMs / 1000) * 0.88
                     : tuning.attackRecoveryMs / 1000;
