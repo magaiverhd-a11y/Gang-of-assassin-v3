@@ -4,6 +4,10 @@ import { CREDITS, AMBIENCE, HEAVY_MUSIC, LIGHT_MUSIC } from '../game/audioManife
 
 /** Required attribution (CC-BY) first, then every source used by the picked sounds and music. */
 const REQUIRED = [
+  '"The Wraiths of Winter" by Hitctrl, CC-BY 3.0 — https://opengameart.org/content/fantasy-music-the-wraiths-of-winter',
+  '"Unholy Knight" and "Lightless Dawn" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 — http://creativecommons.org/licenses/by/4.0/',
+  '"Dark Hall" by Alexandr Zhelanov (https://soundcloud.com/alexandr-zhelanov), CC-BY 3.0 — https://opengameart.org/content/north-wind-more-music-inside',
+  '"Colossal Boss Battle Theme" by Matthew Pablo (http://www.matthewpablo.com), CC-BY 3.0 — https://opengameart.org/content/colossal-boss-battle-theme',
   'Monster / goblin vocals ("Voice Pack – Monsters N\' Such") by Alba MacKenna, CC-BY 4.0 — https://opengameart.org/content/voice-pack%E2%94%82monsters-n-such',
 ];
 
@@ -33,6 +37,7 @@ export const CreditsModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                 <li key={r}>{r}</li>
               ))}
             </ul>
+            <p className="mt-2 text-[#9aa2b8]">Frost Warden sound pack: music above; the ambience loops and sound effects are layered from CC0 recordings on freesound.org (full list in CREDITS-FROST-AUDIO.md).</p>
             <p className="mt-2 text-[#9aa2b8]">Everything else below is CC0 / public domain (credit is given anyway), or made for this game.</p>
           </section>
           <section>

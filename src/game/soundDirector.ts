@@ -1,6 +1,7 @@
 import { sound } from './audio';
 import { AMBIENCE, HEAVY_MUSIC, LIGHT_MUSIC, TrackDef } from './audioManifest';
 import type { GameEngine } from './engine';
+import { frostSound } from './frostV17/frostSound';
 import type { Enemy, Platform, SoundTuning, TuningConfig } from './types';
 
 /**
@@ -300,6 +301,17 @@ export class MusicDirector {
     this.evict();
   }
 
+  /** v17: another module (Frost Warden sound pack) takes over the score: fade this director out. */
+  silenceForExternal(): void {
+    this.goSilent(1.2);
+    this.silent = true;
+  }
+  /** v17: give the score back; the next update re-enters the stage with a fresh pick. */
+  resumeFromExternal(): void {
+    this.silent = true;
+    this.stageKey = '';
+  }
+
   private goSilent(sec: number): void {
     this.tok++;
     for (const v of [this.stealthVoice, this.fightVoice, this.ambVoice]) {
@@ -563,6 +575,7 @@ export class EventWatcher {
 export class SoundDirector {
   readonly music = new MusicDirector();
   readonly events = new EventWatcher();
+  private frostMuted = false;
 
   update(engine: GameEngine, dt: number, tuning: TuningConfig): void {
     const s = tuning.sound;
@@ -575,7 +588,20 @@ export class SoundDirector {
       ambienceOn: s.ambienceOn,
     });
     this.events.update(engine, dt, tuning);
-    this.music.update(engine, dt, s);
+    // v17: the Frost Warden sound pack (audio v2) owns music + ambience while "Sound: new" is on
+    const frost = frostSound.update(engine, dt);
+    if (frost) {
+      if (!this.frostMuted) {
+        this.frostMuted = true;
+        this.music.silenceForExternal();
+      }
+    } else {
+      if (this.frostMuted) {
+        this.frostMuted = false;
+        this.music.resumeFromExternal();
+      }
+      this.music.update(engine, dt, s);
+    }
   }
 }
 

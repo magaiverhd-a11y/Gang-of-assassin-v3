@@ -1,4 +1,21 @@
 import { sound } from './audio';
+import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
+import { applyFrostSkins, frostEnemyFlag } from './frostV17/frostEnemies';
+import { frostSnd } from './frostV17/frostSoundState';
+import {
+  createLakeBoss,
+  lakeBossDebugInfo,
+  lakeBossHit,
+  lakeBossParts,
+  lakeBossSetHpPct,
+  lakeBossSkipPhase,
+  makeLakeBossStage,
+  updateLakeBoss,
+  LAKE_BOSS_ID,
+  LAKE_BOSS_NAME,
+  type LakeBossState,
+  type LakeHost,
+} from './frostV13/lakeBoss';
 import { AffinityFx } from './fxSystem';
 import { tierLook, visualElement } from './affinityFx';
 import {
@@ -308,6 +325,181 @@ export class GameEngine {
 
   public setFrostVisualStyle(style: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral'): void {
     this.frostVisualStyle = style;
+  }
+
+  /** Frostwarden v9 art (5-stage frost map backdrops + pixel tiles). On by default; off = the previous backdrop styles. */
+  public frostV9Art = true;
+  public setFrostV9Art(on: boolean): void {
+    this.frostV9Art = on;
+  }
+
+  /** TEST: Frostwarden backdrop v11 (raised backdrop + snow banks + zoomed-out distance). Off by default = v9 look. */
+  public frostBgV11 =
+    typeof window !== 'undefined' && /[?&]bg=v11\b/.test(window.location?.search || '');
+  public setFrostBgV11(on: boolean): void {
+    this.frostBgV11 = on;
+  }
+
+  /** TEST: Frost Warden layout v12 (taller outside floors, deeper inside floors, end-of-floor cues). Default ON since v14 (?layout=old or the TEST bar switch brings back the old layout). */
+  public frostLayoutV12 =
+    !(typeof window !== 'undefined' && /[?&]layout=old\b/.test(window.location?.search || ''));
+  private frostTremorTimer = 0;
+  public setFrostLayoutV12(on: boolean, tuning: TuningConfig): void {
+    if (this.frostLayoutV12 === on) return;
+    this.frostLayoutV12 = on;
+    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp) {
+      this.debugJumpFrostRoom(this.stageIndex, tuning);
+    }
+  }
+
+  /** v17 TEST: new Frost Warden enemies (mockup v1) on floors 1-4. Default ON (?enemies=old or the TEST bar switch brings back the old roster). */
+  public get frostEnemiesNew(): boolean {
+    return frostEnemyFlag.newOn;
+  }
+  public setFrostEnemiesNew(on: boolean, tuning: TuningConfig): void {
+    if (frostEnemyFlag.newOn === on) return;
+    frostEnemyFlag.newOn = on;
+    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp && !this.lakeBoss && !this.currentStage.isBigBossRoom) {
+      this.debugJumpFrostRoom(this.stageIndex, tuning);
+    }
+  }
+  /** v17 TEST: Frost Warden sound pack (audio v2). Default ON (?sound=old or the TEST bar switch brings back the old sound). */
+  public get frostSoundNew(): boolean {
+    return frostSnd.newOn;
+  }
+  public setFrostSoundNew(on: boolean): void {
+    frostSnd.newOn = on;
+  }
+
+  // ===== v13 TEST: the Frostwarden lake boss fight (The Drowned Queen) — only active in its own TEST arena =====
+  /** v14: floor 5 of the Frost Warden raid plays the v13 lake boss fight (default ON; ?boss=old or the TEST bar toggle brings back the old boss room). */
+  public frostBossV13 =
+    !(typeof window !== 'undefined' && /[?&]boss=old\b/.test(window.location?.search || ''));
+  public setFrostBossV13(on: boolean, tuning: TuningConfig): void {
+    if (this.frostBossV13 === on) return;
+    this.frostBossV13 = on;
+    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp && (this.lakeBoss || this.currentStage.isBigBossRoom)) {
+      this.debugJumpFrostRoom(4, tuning);
+    }
+  }
+  public lakeBoss: LakeBossState | null = null;
+  public lakeBossGod = false;
+  private lakeBossHost: LakeHost | null = null;
+
+  /** TEST control: load the lake-hole boss arena (built from the final Frostwarden room; floors 1-5 unchanged). */
+  public debugLoadLakeBossArena(tuning: TuningConfig): void {
+    const go = () => {
+      this.loadStage(4, tuning, true, false, false);
+      if (!this.lakeBoss) this.enterLakeBossArena(tuning);
+    };
+    const alreadyInFrost = this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp;
+    if (!alreadyInFrost) {
+      this.debugBalanceRun('frost_wardens', 0, 0, tuning);
+      if (this.transitionPhase !== 'none') {
+        this.transitionMidCallback = go;
+        return;
+      }
+    } else if (this.transitionPhase !== 'none') {
+      this.transitionMidCallback = null;
+      this.transitionPhase = 'none';
+      this.transitionAlpha = 0;
+    }
+    go();
+  }
+
+  private enterLakeBossArena(tuning: TuningConfig): void {
+    const stage = makeLakeBossStage(this.currentStage);
+    this.currentStage = stage;
+    this.platforms = stage.platforms;
+    this.enemies = [];
+    this.totalEnemies = 0;
+    this.interactables = [];
+    this.bossDefeatedHandled = false;
+    const p = this.player;
+    p.x = stage.spawnX ?? 240;
+    p.y = stage.spawnY ?? stage.floorY;
+    p.vx = 0;
+    p.vy = 0;
+    p.hp = p.maxHp;
+    p.invulnTimer = 1.0;
+    this.camera.x = p.x;
+    this.lakeBoss = createLakeBoss();
+    this.lakeBoss.god = this.lakeBossGod;
+    this.lakeBossHost = this.makeLakeBossHost(tuning);
+    sound.playBossIntro();
+  }
+
+  private makeLakeBossHost(tuning: TuningConfig): LakeHost {
+    const eng = this;
+    return {
+      get time() {
+        return eng.time;
+      },
+      get platforms() {
+        return eng.platforms;
+      },
+      playerHurtbox: () => eng.getPlayerHurtbox(eng.tuning?.playerScale ?? tuning.playerScale),
+      damagePlayer: (dmg, srcX) => {
+        const before = eng.player.hp;
+        eng.damagePlayer(dmg, srcX, true, eng.tuning ?? tuning);
+        return eng.player.hp < before;
+      },
+      shake: (i, d) => eng.triggerShake(i, d),
+      sparkles: (x, y, n, c1, c2, sc) => eng.spawnSparkles(x, y, n, c1, c2, sc),
+      number: (x, y, text, color, sc, sub) => eng.spawnDamageNumber(x, y, text, color, sc, sub),
+      shockwave: (x, y, maxR, color, life) =>
+        eng.shockwaves.push({ x, y, radius: 10, maxRadius: maxR, color, life, maxLife: life }),
+      hitstop: (t) => {
+        eng.hitstopTimer = Math.max(eng.hitstopTimer, t);
+      },
+      sfx: (kind) => {
+        try {
+          if (sound.frostBoss(kind)) return; // v17: boss sounds of the Frost Warden pack (while "Sound: new" is on)
+          if (kind === 'slam') sound.playHammerBoom();
+          else if (kind === 'hit') sound.playHit();
+          else if (kind === 'weak') sound.playCrit();
+          else if (kind === 'block') sound.playArmorBlock();
+          else if (kind === 'roar') sound.playBossIntro();
+          else if (kind === 'victory') sound.playRelicCrystallize(true);
+        } catch {
+          /* audio is optional */
+        }
+      },
+      onVictory: () => {
+        eng.addShards(12);
+        eng.bossCores += 2;
+        if (!eng.roomsCleared.includes(eng.currentStage.roomNumber)) eng.roomsCleared.push(eng.currentStage.roomNumber);
+        // v14 chain: after the ice shatters, the exit door appears so the raid can be completed normally
+        if (!eng.interactables.some((it) => it.kind === 'exit_door')) {
+          eng.interactables.push({
+            id: 'lb-exit-door',
+            kind: 'exit_door',
+            x: eng.currentStage.exitDoorX ?? 1500,
+            y: eng.currentStage.floorY,
+            label: 'Leave the Frozen Lake · Claim the Frost Warden Relic',
+            used: false,
+            locked: false,
+          });
+        }
+      },
+    };
+  }
+
+  public debugLakeBossSkipPhase(): void {
+    if (this.lakeBoss) lakeBossSkipPhase(this.lakeBoss);
+  }
+  public debugLakeBossHp10(): void {
+    if (this.lakeBoss) lakeBossSetHpPct(this.lakeBoss, 0.1);
+  }
+  public debugLakeBossToggleGod(): boolean {
+    this.lakeBossGod = !this.lakeBossGod;
+    if (this.lakeBoss) this.lakeBoss.god = this.lakeBossGod;
+    return this.lakeBossGod;
+  }
+  public debugLakeBossInfo() {
+    if (!this.lakeBoss) return null;
+    const p = this.player;
+    return { ...lakeBossDebugInfo(this.lakeBoss, this.time), player: { x: Math.round(p.x), y: Math.round(p.y), hp: p.hp, maxHp: p.maxHp, status: this.status } };
   }
 
   public cycleFrostVisualStyle(): void {
@@ -921,6 +1113,27 @@ export class GameEngine {
     this.launchRaid(tuning, raidId);
   }
 
+  /** TEST control: jump straight into a Frostwarden room (0-3 = floors 1-4, 4 = final boss). */
+  public debugJumpFrostRoom(roomIndex: number, tuning: TuningConfig): void {
+    const idx = Math.max(0, Math.min(4, Math.floor(roomIndex)));
+    const alreadyInFrost = this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp;
+    if (!alreadyInFrost) {
+      this.debugBalanceRun('frost_wardens', 0, 0, tuning);
+      if (this.transitionPhase !== 'none') {
+        // launchRaid queued loadStage(0) at fade midpoint — land in the chosen floor instead
+        this.transitionMidCallback = () => {
+          this.loadStage(idx, tuning, true, false, false);
+        };
+        return;
+      }
+    } else if (this.transitionPhase !== 'none') {
+      this.transitionMidCallback = null;
+      this.transitionPhase = 'none';
+      this.transitionAlpha = 0;
+    }
+    this.loadStage(idx, tuning, true, false, false);
+  }
+
   private challengeOn(id: RaidChallengeId): boolean {
     return this.raidChallenges.includes(id);
   }
@@ -952,6 +1165,9 @@ export class GameEngine {
     }
     if (this.expedition?.active && this.expeditionStages.length > 0) {
       return this.expeditionStages;
+    }
+    if (this.frostLayoutV12 && this.activeRaidId === 'frost_wardens') {
+      return getFrostV12Rooms(RAIDS_BY_ID.frost_wardens);
     }
     return RAIDS_BY_ID[this.activeRaidId];
   }
@@ -2544,6 +2760,8 @@ export class GameEngine {
     applyRoomRegen = true,
     enterCursed = false
   ): void {
+    this.lakeBoss = null;
+    this.lakeBossHost = null;
     const rooms = this.getCurrentRaidRooms();
     const clamped = Math.max(0, Math.min(rooms.length - 1, index));
     this.stageIndex = clamped;
@@ -2574,6 +2792,9 @@ export class GameEngine {
     const scaling = getRaidOrderScaling(this.getRaidOrderTier());
     this.platforms = this.currentStage.platforms;
     this.enemies = this.currentStage.createEnemies(scaling.hpMult, scaling.flatHpBonus);
+    if (frostEnemyFlag.newOn && this.activeRaidId === 'frost_wardens' && !this.isCursedChamber && !this.currentStage.isCamp && !this.currentStage.isBigBossRoom) {
+      applyFrostSkins(this.enemies, this.currentStage, this.currentStage.roomNumber, Boolean(frostV12Meta(this.currentStage)));
+    }
     this.tuning = tuning;
     const coopDiff = this.getCoopDifficulty();
     for (const e of this.enemies) {
@@ -3037,6 +3258,17 @@ export class GameEngine {
     this.spawnPartyFightersForStage(false);
     this.status = 'PLAYING';
     this.camera = this.createCamera(this.player, tuning);
+    // v14: Frost Warden floor 5 (frozen lake) is the v13 boss fight (The Drowned Queen) by default
+    if (
+      this.frostBossV13 &&
+      this.activeRaidId === 'frost_wardens' &&
+      !this.currentStage.isCamp &&
+      this.currentStage.isBigBossRoom &&
+      !this.expedition?.active &&
+      !this.lakeBoss
+    ) {
+      this.enterLakeBossArena(tuning);
+    }
   }
 
   public reset(tuning: TuningConfig): void {
@@ -5357,6 +5589,9 @@ export class GameEngine {
       this.updateBossDeathSequences(safeDt);
       this.updateAffinityZones(safeDt, tuning);
       this.checkCombatCollisions(tuning);
+      if (this.lakeBoss && this.lakeBossHost) {
+        updateLakeBoss(this.lakeBoss, this.lakeBossHost, safeDt);
+      }
 
       if (this.arenaAutoEntryTimer > 0 && !this.arenaActive) {
         this.arenaAutoEntryTimer = Math.max(0, this.arenaAutoEntryTimer - safeDt);
@@ -13236,6 +13471,7 @@ export class GameEngine {
           }
           if (plat.style === 'frost_glacier_slide' && Math.abs(p.vx) > 25) {
             p.vx = Math.max(-440, Math.min(440, p.vx * 1.055));
+            if (frostSnd.active) sound.frostSfx('P05', 0.8, 1, 'slide', 650);
             if (Math.random() < dt * 16) {
               this.particles.push({
                 x: p.x + (Math.random() - 0.5) * 18,
@@ -23958,6 +24194,52 @@ export class GameEngine {
     const attackBox = this.getAttackHitbox(tuning);
     const megaBox = this.getKatanaMegaHitbox(tuning);
 
+    // v13 lake boss: weapon / skill / projectile hits on her claws, head and eye (only some parts are open in each phase)
+    if (this.lakeBoss && this.lakeBossHost && p.hp > 0) {
+      const lb = this.lakeBoss;
+      const host = this.lakeBossHost;
+      const parts = lakeBossParts(lb, this.time);
+      const skillBodyActive =
+        p.dashAttackTimer > 0 || p.vanguardBashTimer > 0 || p.bounceActive || p.rapierLungeTimer > 0 || p.axeSpinTimer > 0;
+      const skillBox: Rect | null = skillBodyActive
+        ? { x: pRect.x - 16, y: pRect.y - 10, w: pRect.w + 32, h: pRect.h + 14 }
+        : null;
+      const baseMeleeDmg = Math.max(2, 2 + Math.floor(p.weaponDamageBonus * 0.75) + Math.floor((p.weaponPowerLevel - 1) * 0.6));
+      // one hit per swing on the whole boss (the first part touched; the eye is listed first)
+      const swingKey = LAKE_BOSS_ID;
+      if (attackBox && !p.attackHitIds.has(swingKey)) {
+        const b = parts.find((pt) => rectsOverlap(attackBox, pt.rect));
+        if (b) {
+          p.attackHitIds.add(swingKey);
+          lakeBossHit(lb, host, b, baseMeleeDmg);
+        }
+      }
+      if (megaBox && !p.katanaMegaHitIds.has(swingKey)) {
+        const b = parts.find((pt) => rectsOverlap(megaBox, pt.rect));
+        if (b) {
+          p.katanaMegaHitIds.add(swingKey);
+          lakeBossHit(lb, host, b, baseMeleeDmg + 1);
+        }
+      }
+      if (skillBox && !p.attackHitIds.has(swingKey - 1)) {
+        const b = parts.find((pt) => rectsOverlap(skillBox, pt.rect));
+        if (b) {
+          p.attackHitIds.add(swingKey - 1);
+          lakeBossHit(lb, host, b, 2);
+        }
+      }
+      for (const proj of this.projectiles) {
+        if (proj.fromEnemy || proj.life <= 0 || lb.hitProjectiles.has(proj.id)) continue;
+        const pr: Rect = { x: proj.x - proj.radius, y: proj.y - proj.radius, w: proj.radius * 2, h: proj.radius * 2 };
+        const b = parts.find((pt) => rectsOverlap(pr, pt.rect));
+        if (b) {
+          lb.hitProjectiles.add(proj.id);
+          lakeBossHit(lb, host, b, Math.max(1, Math.round(proj.damage || 1)));
+          proj.life = 0;
+        }
+      }
+    }
+
     // Check Breakable Secret Walls against weapon attacks!
     if (attackBox || megaBox) {
       for (const sw of this.secretWalls) {
@@ -30301,6 +30583,7 @@ export class GameEngine {
     tuning: TuningConfig
   ): void {
     const p = this.player;
+    if (this.lakeBoss && this.lakeBossGod) return; // v13 TEST god mode (boss arena only)
     if (damage <= 0 || p.invulnTimer > 0 || this.status !== 'PLAYING') return;
     // Shadow Contract: Guards strike +50% harder when they catch you in open combat!
     if (this.espionage?.active) {
@@ -30676,6 +30959,14 @@ export class GameEngine {
 
   private updateCameraShake(dt: number): void {
     const cam = this.camera;
+    // Frost Warden layout v12 (TEST): low tremors in the lair and on the lake - something huge stirs below
+    if (this.frostLayoutV12 && this.status === 'PLAYING' && frostV12Meta(this.currentStage)?.tremor) {
+      this.frostTremorTimer += dt;
+      if (this.frostTremorTimer > 11) {
+        this.frostTremorTimer = 0;
+        this.triggerShake(7, 0.75);
+      }
+    }
     if (cam.shakeTime > 0) {
       cam.shakeTime = Math.max(0, cam.shakeTime - dt);
       const progress = cam.shakeDuration > 0 ? cam.shakeTime / cam.shakeDuration : 0;
@@ -31293,6 +31584,18 @@ export class GameEngine {
           .filter(Boolean)
           .join(' · ') || undefined,
       }));
+    if (this.lakeBoss && this.lakeBoss.phase !== 'defeated') {
+      activeBosses.unshift({
+        id: LAKE_BOSS_ID,
+        name: LAKE_BOSS_NAME,
+        hp: this.lakeBoss.hp,
+        maxHp: this.lakeBoss.maxHp,
+        enraged: this.lakeBoss.tier >= 2,
+        isBigBoss: true,
+        ventureNote:
+          this.lakeBoss.tier >= 3 ? 'Phase III · second frost wave' : this.lakeBoss.tier >= 2 ? 'Phase II · faster lunges, falling shards' : undefined,
+      });
+    }
     const leadBoss = activeBosses[0] ?? null;
     const firstBoss = this.enemies.find((e) => e.isBoss);
     const progressPct = this.currentStage.isCamp
@@ -31321,6 +31624,12 @@ export class GameEngine {
       activeRaidId: this.activeRaidId,
       activeRaidName: RAIDS[this.activeRaidId].name,
       frostVisualStyle: this.frostVisualStyle,
+      frostV9Art: this.frostV9Art,
+      frostBgV11: this.frostBgV11,
+      frostLayoutV12: this.frostLayoutV12,
+      frostBossV13: this.frostBossV13,
+      frostEnemiesNew: this.frostEnemiesNew,
+      frostSoundNew: this.frostSoundNew,
       raidOrderTier: this.getRaidOrderTier(),
       raidsClearedInRun: [...this.raidsClearedInRun],
       offeredRaids: [...this.offeredRaids],

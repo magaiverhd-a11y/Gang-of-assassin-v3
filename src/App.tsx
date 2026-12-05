@@ -44,6 +44,7 @@ import { MultiplayerClient, type MultiplayerSnapshot } from './game/multiplayerC
 import { cloneTuning, loadStoredTuning, saveStoredTuning } from './game/tuningStore';
 import { sound } from './game/audio';
 import { soundDirector } from './game/soundDirector';
+import { frostSound } from './game/frostV17/frostSound';
 import {
   BASE_ELEMENTS,
   BOSS_CHARMS,
@@ -118,6 +119,218 @@ function BalanceDebugBar({
       <button type="button" className="w-full border border-[#e5a93c] text-[#fde68a] py-1" onClick={() => onGo(raidId, cleared, venture)}>
         Jump to raid
       </button>
+    </div>
+  );
+}
+
+const FROST_TEST_FLOORS: { index: number; label: string; title: string }[] = [
+  { index: 0, label: '1', title: 'Floor 1 · Aurora Outer Ramparts' },
+  { index: 1, label: '2', title: 'Floor 2 · Permafrost Bell-Tower' },
+  { index: 2, label: '3', title: 'Floor 3 · Frozen Battlement Bridges' },
+  { index: 3, label: '4', title: 'Floor 4 · Hall of Frozen Kings' },
+  { index: 4, label: 'Boss', title: 'Floor 5 · Final Boss, Summit of Frostwarden Citadel' },
+];
+
+/** TEST-only floor jumper. Lives outside the game canvas so it cannot ship as in-game UI. */
+function FrostFloorTestBar({
+  currentIndex,
+  inFrostRaid,
+  onJump,
+  bgV11,
+  onSetBg,
+  layoutV12,
+  onSetLayout,
+  bossV13,
+  onSetBossV13,
+  enemiesNew,
+  onSetEnemies,
+  soundNew,
+  onSetSound,
+  boss,
+}: {
+  currentIndex: number;
+  inFrostRaid: boolean;
+  onJump: (index: number) => void;
+  bgV11: boolean;
+  onSetBg: (v11: boolean) => void;
+  layoutV12: boolean;
+  onSetLayout: (v12: boolean) => void;
+  bossV13: boolean;
+  onSetBossV13: (v13: boolean) => void;
+  enemiesNew: boolean;
+  onSetEnemies: (v: boolean) => void;
+  soundNew: boolean;
+  onSetSound: (v: boolean) => void;
+  boss?: {
+    active: boolean;
+    god: boolean;
+    onFight: () => void;
+    onSkip: () => void;
+    onGod: () => void;
+    onHp10: () => void;
+  };
+}) {
+  const bossBtn = (id: string, label: string, title: string, onClick: () => void, on = false, disabled = false) => (
+    <button
+      type="button"
+      data-testid={id}
+      title={title}
+      disabled={disabled}
+      onClick={(e) => {
+        onClick();
+        (e.currentTarget as HTMLButtonElement).blur();
+      }}
+      className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+        on ? 'border-[#f87171] bg-[#4c1d24] text-white' : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div
+      data-testid="frost-floor-test-bar"
+      className="shrink-0 flex items-center flex-wrap gap-1.5 px-3 py-1 border-b border-[#38bdf8]/40 bg-[#0a1220] text-[#e2e8f0]"
+      role="region"
+      aria-label="TEST frost floor switcher"
+    >
+      <span className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#fde68a] border border-[#e5a93c]/70 px-1.5 py-0.5">
+        TEST
+      </span>
+      <span className="font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">
+        Frost floors
+      </span>
+      {FROST_TEST_FLOORS.map((f) => {
+        const active = inFrostRaid && currentIndex === f.index;
+        return (
+          <button
+            key={f.index}
+            type="button"
+            data-testid={`frost-floor-test-${f.index + 1}`}
+            title={f.title}
+            onClick={(e) => {
+              onJump(f.index);
+              (e.currentTarget as HTMLButtonElement).blur();
+            }}
+            className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+              active
+                ? 'border-[#38bdf8] bg-[#164e63] text-white'
+                : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+            }`}
+          >
+            {f.label}
+          </button>
+        );
+      })}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">BG:</span>
+      {[false, true].map((v) => (
+        <button
+          key={v ? 'v11' : 'v9'}
+          type="button"
+          data-testid={v ? 'frost-bg-v11' : 'frost-bg-v9'}
+          title={v ? 'Backdrop v11: raised backdrop, snow banks, zoomed-out distance' : 'Backdrop v9 (current)'}
+          onClick={(e) => {
+            onSetBg(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            bgV11 === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'v11' : 'v9'}
+        </button>
+      ))}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">Layout:</span>
+      {[false, true].map((v) => (
+        <button
+          key={v ? 'l12' : 'lold'}
+          type="button"
+          data-testid={v ? 'frost-layout-v12' : 'frost-layout-old'}
+          title={v ? 'Layout v12: taller outside floors, deeper inside floors, cues of what comes next' : 'Current layout'}
+          onClick={(e) => {
+            onSetLayout(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            layoutV12 === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'v12' : 'old'}
+        </button>
+      ))}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">Floor 5 boss:</span>
+      {[true, false].map((v) => (
+        <button
+          key={v ? 'b13' : 'bold'}
+          type="button"
+          data-testid={v ? 'frost-boss-v13' : 'frost-boss-old'}
+          title={v ? 'v13: The Drowned Queen (lake-hole boss fight)' : 'Old floor 5 boss room'}
+          onClick={(e) => {
+            onSetBossV13(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            bossV13 === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'v13' : 'old'}
+        </button>
+      ))}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">Enemies:</span>
+      {[false, true].map((v) => (
+        <button
+          key={v ? 'enemies-new' : 'enemies-old'}
+          type="button"
+          data-testid={v ? 'frost-enemies-new' : 'frost-enemies-old'}
+          title={v ? 'New Frost Warden enemies (mockup v1): Warg, Harrier, Exile, Wraith, Sentinel, Oracle, Crawler, Brute, Eel, Thrall' : 'Old Frost Warden enemies'}
+          onClick={(e) => {
+            onSetEnemies(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            enemiesNew === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'new' : 'old'}
+        </button>
+      ))}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">Sound:</span>
+      {[false, true].map((v) => (
+        <button
+          key={v ? 'sound-new' : 'sound-old'}
+          type="button"
+          data-testid={v ? 'frost-sound-new' : 'frost-sound-old'}
+          title={v ? 'New sound pack (audio v2): stage music, ambience, SFX' : 'Old sound'}
+          onClick={(e) => {
+            onSetSound(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            soundNew === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'new' : 'old'}
+        </button>
+      ))}
+      {boss && (
+        <>
+          <span className="mx-1 h-4 w-px bg-[#334155]" aria-hidden="true" />
+          {bossBtn('frost-boss-fight', 'Boss Fight', 'v13 TEST: the lake-hole boss fight (The Drowned Queen)', boss.onFight, boss.active)}
+          {bossBtn('frost-boss-skip', 'Phase ▸', 'TEST: skip to her next phase', boss.onSkip, false, !boss.active)}
+          {bossBtn('frost-boss-god', boss.god ? 'God: ON' : 'God: off', 'TEST: player takes no damage in the boss arena', boss.onGod, boss.god, !boss.active)}
+          {bossBtn('frost-boss-hp10', 'Boss HP 10%', 'TEST: set her HP to 10%', boss.onHp10, false, !boss.active)}
+        </>
+      )}
     </div>
   );
 }
@@ -1149,17 +1362,104 @@ export default function App() {
   const handleSetFrostStyle = useCallback(
     (style: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral') => {
       if (!engineRef.current) return;
+      engineRef.current.setFrostV9Art(false);
       engineRef.current.setFrostVisualStyle(style);
       setHud(engineRef.current.getHudSnapshot());
     },
     []
   );
 
-  const handleCycleFrostStyle = useCallback(() => {
+  // Frostwarden v9 art (5-stage frost map + pixel tiles) — the default backdrop
+  const handleSetFrostV9 = useCallback(() => {
     if (!engineRef.current) return;
-    engineRef.current.cycleFrostVisualStyle();
+    engineRef.current.setFrostV9Art(true);
     setHud(engineRef.current.getHudSnapshot());
   }, []);
+
+  const handleCycleFrostStyle = useCallback(() => {
+    if (!engineRef.current) return;
+    const eng = engineRef.current;
+    // order: v9 -> I -> II -> III -> v9
+    if (eng.frostV9Art) {
+      eng.setFrostV9Art(false);
+      eng.setFrostVisualStyle('moonlit_gothic');
+    } else if (eng.frostVisualStyle === 'astral_cathedral') {
+      eng.setFrostV9Art(true);
+    } else {
+      eng.cycleFrostVisualStyle();
+    }
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleTestFrostFloor = useCallback((index: number) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.debugJumpFrostRoom(index, tuningRef.current);
+    setHud(eng.getHudSnapshot());
+    setPaused(false);
+  }, []);
+
+  const handleTestFrostBg = useCallback((v11: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostBgV11(v11);
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleTestFrostBoss = useCallback((v13: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostBossV13(v13, tuningRef.current);
+    setHud(eng.getHudSnapshot());
+    setPaused(false);
+  }, []);
+
+  const handleTestFrostEnemies = useCallback((v: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostEnemiesNew(v, tuningRef.current);
+    setHud(eng.getHudSnapshot());
+    setPaused(false);
+  }, []);
+  const handleTestFrostSound = useCallback((v: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostSoundNew(v);
+    setHud(eng.getHudSnapshot());
+  }, []);
+
+  const handleTestFrostLayout = useCallback((v12: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostLayoutV12(v12, tuningRef.current);
+    setHud(eng.getHudSnapshot());
+    setPaused(false);
+  }, []);
+  // v13 TEST: lake boss fight controls (outside the game view)
+  const [lakeBossGod, setLakeBossGod] = useState(false);
+  const lakeBossTest = {
+    active: Boolean(engineRef.current?.lakeBoss),
+    god: lakeBossGod,
+    onFight: () => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      eng.debugLoadLakeBossArena(tuningRef.current);
+      setHud(eng.getHudSnapshot());
+      setPaused(false);
+    },
+    onSkip: () => engineRef.current?.debugLakeBossSkipPhase(),
+    onGod: () => {
+      const eng = engineRef.current;
+      if (eng) setLakeBossGod(eng.debugLakeBossToggleGod());
+    },
+    onHp10: () => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      eng.debugLakeBossHp10();
+      setHud(eng.getHudSnapshot());
+    },
+  };
+
 
   // Mobile: haptic pulse on each assassination / kill streak tick.
   const lastAssassinationsRef = useRef<number>(0);
@@ -1506,7 +1806,7 @@ export default function App() {
           params.has('bossRelic')
         ) {
           (window as unknown as { __nocturneEngine?: GameEngine }).__nocturneEngine = engineRef.current;
-          (window as unknown as { __nocturneSound?: unknown }).__nocturneSound = { sound, director: soundDirector };
+          (window as unknown as { __nocturneSound?: unknown }).__nocturneSound = { sound, director: soundDirector, frost: frostSound };
         }
         if (params.has('elementsPreview')) {
           window.setTimeout(() => engineRef.current?.showcaseElements(), 400);
@@ -2383,6 +2683,85 @@ export default function App() {
           </div>
         </header>
 
+        <FrostFloorTestBar
+          currentIndex={hud.isBigBossRoom ? 4 : hud.stageIndex}
+          inFrostRaid={!hud.inCamp && hud.activeRaidId === 'frost_wardens'}
+          onJump={handleTestFrostFloor}
+          bgV11={hud.frostBgV11 === true}
+          onSetBg={handleTestFrostBg}
+          layoutV12={hud.frostLayoutV12 === true}
+          onSetLayout={handleTestFrostLayout}
+          bossV13={hud.frostBossV13 !== false}
+          onSetBossV13={handleTestFrostBoss}
+          enemiesNew={hud.frostEnemiesNew !== false}
+          onSetEnemies={handleTestFrostEnemies}
+          soundNew={hud.frostSoundNew !== false}
+          onSetSound={handleTestFrostSound}
+          boss={lakeBossTest}
+        />
+        {/* Frostwarden Backdrop switcher: TEST control, kept outside the game view so it never covers the boss name/HP bar */}
+        <div data-testid="frost-backdrop-bar" className="empty:hidden shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1 border-b border-[#38bdf8]/25 bg-[#0a1220]">
+              {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+                <div className="flex items-center gap-1 bg-[#070b16]/88 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      handleSetFrostV9();
+                      (e.currentTarget as HTMLButtonElement).blur();
+                    }}
+                    className={`px-1.5 py-0.5 border ${
+                      hud.frostV9Art !== false
+                        ? 'bg-[#1c1240] border-[#a78bfa] text-[#ede9fe] font-bold'
+                        : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white'
+                    }`}
+                  >
+                    IV · v9
+                  </button>
+                  {(
+                    [
+                      { id: 'moonlit_gothic', label: 'I · Glacial' },
+                      { id: 'crimson_eclipse', label: 'II · Blood' },
+                      { id: 'astral_cathedral', label: 'III · Borealis' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = hud.frostV9Art === false && (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={(e) => {
+                          handleSetFrostStyle(opt.id);
+                          (e.currentTarget as HTMLButtonElement).blur();
+                        }}
+                        className={`px-1.5 py-0.5 border transition-colors ${
+                          active
+                            ? opt.id === 'crimson_eclipse'
+                              ? 'bg-[#4c0d1f] border-[#f43f5e] text-[#ffe4e6] font-bold'
+                              : opt.id === 'astral_cathedral'
+                                ? 'bg-[#3b2d14] border-[#fbbf24] text-[#fef3c7] font-bold'
+                                : 'bg-[#10294a] border-[#38bdf8] text-[#e0f2fe] font-bold'
+                            : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      handleCycleFrostStyle();
+                      (e.currentTarget as HTMLButtonElement).blur();
+                    }}
+                    title="Switch Frostwarden Pixel-Art Backdrop"
+                    className="px-1.5 py-0.5 border border-[#475569] bg-[#162036] text-[#e2e8f0]"
+                  >
+                    ↻
+                  </button>
+                </div>
+              )}
+        </div>
+
         <main className="flex-1 flex flex-col min-h-0 relative overflow-hidden">
           {/* Game view: fills the top part, never covered by controls */}
           <div
@@ -2417,51 +2796,6 @@ export default function App() {
               </span>
             </div>
 
-            {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
-              <div className="pointer-events-auto absolute top-7 right-1.5 z-20 flex items-center gap-1 bg-[#070b16]/88 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
-                {(
-                  [
-                    { id: 'moonlit_gothic', label: 'I · Glacial' },
-                    { id: 'crimson_eclipse', label: 'II · Blood' },
-                    { id: 'astral_cathedral', label: 'III · Borealis' },
-                  ] as const
-                ).map((opt) => {
-                  const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={(e) => {
-                        handleSetFrostStyle(opt.id);
-                        (e.currentTarget as HTMLButtonElement).blur();
-                      }}
-                      className={`px-1.5 py-0.5 border transition-colors ${
-                        active
-                          ? opt.id === 'crimson_eclipse'
-                            ? 'bg-[#4c0d1f] border-[#f43f5e] text-[#ffe4e6] font-bold'
-                            : opt.id === 'astral_cathedral'
-                              ? 'bg-[#3b2d14] border-[#fbbf24] text-[#fef3c7] font-bold'
-                              : 'bg-[#10294a] border-[#38bdf8] text-[#e0f2fe] font-bold'
-                          : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    handleCycleFrostStyle();
-                    (e.currentTarget as HTMLButtonElement).blur();
-                  }}
-                  title="Switch Frostwarden Pixel-Art Backdrop"
-                  className="px-1.5 py-0.5 border border-[#475569] bg-[#162036] text-[#e2e8f0]"
-                >
-                  ↻
-                </button>
-              </div>
-            )}
 
             {hud.bossActive && hud.activeBosses.length > 0 && (
               <div className="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 w-[92%] space-y-1">
@@ -2823,6 +3157,89 @@ export default function App() {
         </div>
       </header>
 
+      <FrostFloorTestBar
+        currentIndex={hud.isBigBossRoom ? 4 : hud.stageIndex}
+        inFrostRaid={!hud.inCamp && hud.activeRaidId === 'frost_wardens'}
+        onJump={handleTestFrostFloor}
+        bgV11={hud.frostBgV11 === true}
+        onSetBg={handleTestFrostBg}
+        layoutV12={hud.frostLayoutV12 === true}
+        onSetLayout={handleTestFrostLayout}
+        bossV13={hud.frostBossV13 !== false}
+        onSetBossV13={handleTestFrostBoss}
+        enemiesNew={hud.frostEnemiesNew !== false}
+        onSetEnemies={handleTestFrostEnemies}
+        soundNew={hud.frostSoundNew !== false}
+        onSetSound={handleTestFrostSound}
+        boss={lakeBossTest}
+      />
+      {/* Frostwarden Backdrop switcher: TEST control, kept outside the game view so it never covers the boss name/HP bar */}
+      <div data-testid="frost-backdrop-bar" className="empty:hidden shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1 border-b border-[#38bdf8]/25 bg-[#0a1220]">
+            {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+              <div className="flex items-center gap-1.5 bg-[#070b16]/88 backdrop-blur-sm border border-[#38bdf8]/45 px-2.5 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.55)]">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
+                  Backdrop
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    handleSetFrostV9();
+                    (e.currentTarget as HTMLButtonElement).blur();
+                  }}
+                  title="Frostwarden v9: 5-stage frost map backdrop + pixel tiles"
+                  className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+                    hud.frostV9Art !== false
+                      ? 'bg-[#1c1240] border-[#a78bfa] text-[#ede9fe] font-bold shadow-[0_0_10px_rgba(167,139,250,0.35)]'
+                      : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white hover:border-[#475569]'
+                  }`}
+                >
+                  IV · v9 Frozen Saga
+                </button>
+                {(
+                  [
+                    { id: 'moonlit_gothic', label: 'I · Glacial Nocturne' },
+                    { id: 'crimson_eclipse', label: 'II · Blood Frost' },
+                    { id: 'astral_cathedral', label: 'III · Emerald Borealis' },
+                  ] as const
+                ).map((opt) => {
+                  const active = hud.frostV9Art === false && (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={(e) => {
+                        handleSetFrostStyle(opt.id);
+                        (e.currentTarget as HTMLButtonElement).blur();
+                      }}
+                      className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+                        active
+                          ? opt.id === 'crimson_eclipse'
+                            ? 'bg-[#4c0d1f] border-[#f43f5e] text-[#ffe4e6] font-bold shadow-[0_0_10px_rgba(244,63,94,0.35)]'
+                            : opt.id === 'astral_cathedral'
+                              ? 'bg-[#3b2d14] border-[#fbbf24] text-[#fef3c7] font-bold shadow-[0_0_10px_rgba(251,191,36,0.35)]'
+                              : 'bg-[#10294a] border-[#38bdf8] text-[#e0f2fe] font-bold shadow-[0_0_10px_rgba(56,189,248,0.35)]'
+                          : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white hover:border-[#475569]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    handleCycleFrostStyle();
+                    (e.currentTarget as HTMLButtonElement).blur();
+                  }}
+                  title="Switch Frostwarden Citadel Pixel-Art Backdrop"
+                  className="ml-0.5 px-2 py-0.5 text-[11px] font-mono border border-[#475569] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d] hover:text-white transition-colors cursor-pointer"
+                >
+                  Switch ↻
+                </button>
+              </div>
+            )}
+      </div>
+
       {/* Main Layout: Left HUD (Health + Item [5] + Special [6]) | Pure Game Screen | Right HUD (Mana + Spell [4]) */}
       <main className="flex-1 flex min-h-0 relative overflow-hidden">
         <LeftHud hud={hud} onOpenInventory={handleToggleInventory} />
@@ -2838,55 +3255,6 @@ export default function App() {
           <canvas ref={canvasRef} className="block w-full h-full" />
           <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
 
-          {/* Frostwarden Citadel Live 3-Design Pixel-Art Backdrop Switcher */}
-          {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
-            <div className="pointer-events-auto absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-[#070b16]/88 backdrop-blur-sm border border-[#38bdf8]/45 px-2.5 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.55)]">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
-                Backdrop
-              </span>
-              {(
-                [
-                  { id: 'moonlit_gothic', label: 'I · Glacial Nocturne' },
-                  { id: 'crimson_eclipse', label: 'II · Blood Frost' },
-                  { id: 'astral_cathedral', label: 'III · Emerald Borealis' },
-                ] as const
-              ).map((opt) => {
-                const active = (hud.frostVisualStyle ?? 'moonlit_gothic') === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={(e) => {
-                      handleSetFrostStyle(opt.id);
-                      (e.currentTarget as HTMLButtonElement).blur();
-                    }}
-                    className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
-                      active
-                        ? opt.id === 'crimson_eclipse'
-                          ? 'bg-[#4c0d1f] border-[#f43f5e] text-[#ffe4e6] font-bold shadow-[0_0_10px_rgba(244,63,94,0.35)]'
-                          : opt.id === 'astral_cathedral'
-                            ? 'bg-[#3b2d14] border-[#fbbf24] text-[#fef3c7] font-bold shadow-[0_0_10px_rgba(251,191,36,0.35)]'
-                            : 'bg-[#10294a] border-[#38bdf8] text-[#e0f2fe] font-bold shadow-[0_0_10px_rgba(56,189,248,0.35)]'
-                        : 'bg-[#0c1324] border-[#26324d] text-[#94a3b8] hover:text-white hover:border-[#475569]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={(e) => {
-                  handleCycleFrostStyle();
-                  (e.currentTarget as HTMLButtonElement).blur();
-                }}
-                title="Switch Frostwarden Citadel Pixel-Art Backdrop"
-                className="ml-0.5 px-2 py-0.5 text-[11px] font-mono border border-[#475569] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d] hover:text-white transition-colors cursor-pointer"
-              >
-                Switch ↻
-              </button>
-            </div>
-          )}
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
           {hud.bossActive && hud.activeBosses.length > 0 && (

@@ -1,5 +1,6 @@
 import { ElementId, EnemyType, WeaponId } from './types';
 import { audioUrl, FOOTSTEP_FILES, SFX_FILES } from './audioManifest';
+import { frostSnd } from './frostV17/frostSoundState';
 
 export interface AudioLogEntry {
   t: number;
@@ -1304,6 +1305,7 @@ class SoundBank {
    * has no clip (original procedural sound stays) or the clip is still decoding.
    */
   public sample(event: string, opts: { gain?: number; rate?: number; key?: string; jitter?: number } = {}): boolean {
+    if (frostSnd.active && this.frostOverride(event, opts)) return true;
     const files = SFX_FILES[event];
     const ctx = this.ctx;
     if (!files || !ctx || !this.sfxBus) return false;
@@ -1352,8 +1354,81 @@ class SoundBank {
     return Boolean(SFX_FILES[event]);
   }
 
+  // ---------------- v17: Frost Warden sound pack (audio v2) ----------------
+  private frostLast = new Map<string, number>();
+  private frostRR = new Map<string, number>();
+  /** Clip names of the pack: P player, E environment, N enemies, B boss (B02 is deliberately missing: human voice). */
+  public static readonly FROST_SFX = ['P01', 'P02', 'P03', 'P04', 'P05', 'E01A', 'E01B', 'E01C', 'E02A', 'E02B', 'E03A', 'E03B', 'E03C', 'E04', 'E05', 'N01A', 'N01B', 'N02', 'N03', 'B01', 'B03', 'B04A', 'B04B', 'B04C', 'B05', 'B06', 'B07'];
+  public preloadFrostSfx(): void {
+    for (const n of SoundBank.FROST_SFX) void this.loadBuffer(`frost/sfx/${n}.mp3`);
+  }
+  /** Play one clip of the pack (a list = random pick, never the same one twice in a row). Returns true when it played. */
+  public frostSfx(name: string | string[], gain = 1, rate = 1, key?: string, gapMs = 0): boolean {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxBus || this._muted) return false;
+    const names = Array.isArray(name) ? name : [name];
+    const k = key ?? names.join('|');
+    const now = performance.now();
+    const gap = gapMs || (k === 'foot' ? 0 : 60);
+    if (now - (this.frostLast.get(k) ?? -1e9) < gap) return true;
+    let i = Math.floor(Math.random() * names.length);
+    if (names.length > 1 && i === this.frostRR.get(k)) i = (i + 1) % names.length;
+    this.frostRR.set(k, i);
+    const file = `frost/sfx/${names[i]}.mp3`;
+    const buf = this.buffers.get(file);
+    if (!buf) {
+      void this.loadBuffer(file);
+      return false;
+    }
+    this.frostLast.set(k, now);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g).connect(this.sfxBus);
+    src.start();
+    this.pushLog({ kind: 'sfx', event: 'frost:' + k, clip: file });
+    return true;
+  }
+
+  /** Game events replaced by the pack while it is active. Returns true when handled. */
+  private frostOverride(event: string, opts: { gain?: number; rate?: number }): boolean {
+    const g = opts.gain ?? 1;
+    if (event === 'jump') return this.frostSfx('P03', 0.9 * g, 1, 'jump');
+    if (event === 'land') {
+      const ok = this.frostSfx('P04', Math.max(0.5, g), 1, 'land');
+      if (ok && frostSnd.floor <= 2 && g > 0.6) this.frostSfx('E04', 0.5, 1, 'puff', 250);
+      return ok;
+    }
+    if (event === 'alert' || event === 'goblin_alert') return this.frostSfx(['N01A', 'N01B'], 0.8, 0.95 + Math.random() * 0.1, 'growl', 500);
+    if (event.startsWith('death_')) return this.frostSfx('N03', 0.9, 0.95 + Math.random() * 0.1, 'enemy_death', 80);
+    return false;
+  }
+
+  /** Boss sounds of the Drowned Queen fight. Returns true when the pack handled the event. */
+  public frostBoss(kind: string): boolean {
+    if (!frostSnd.active) return false;
+    switch (kind) {
+      case 'slam': this.frostSfx('B06', 1, 1, 'b_slam', 150); this.frostSfx(['E03A', 'E03B'], 0.5, 1, 'b_slamcrack', 150); return true;
+      case 'roar': return this.frostSfx(['B04A', 'B04B', 'B04C'], 0.95, 1, 'b_roar', 800) || true;
+      case 'rumble': return this.frostSfx('B01', 0.8, 1, 'b_rumble', 1500) || true;
+      case 'splash': return this.frostSfx('B03', 0.95, 1, 'b_splash', 800) || true;
+      case 'breath': return this.frostSfx('B05', 0.95, 1, 'b_breath', 800) || true;
+      case 'sink': return this.frostSfx('B07', 0.9, 1, 'b_sink', 800) || true;
+      case 'crack': return this.frostSfx(['E03A', 'E03B', 'E03C'], 0.7, 1, 'b_crack', 300) || true;
+      case 'icicle': return this.frostSfx(['E02A', 'E02B'], 0.55, 1, 'b_icicle', 200) || true;
+      default: return false;
+    }
+  }
+
   /** Footstep for a terrain (round robin through its 4 picked steps, +/-3% pitch). */
   public playFootstep(terrain: string, crouching = false, speedMul = 1): void {
+    if (frostSnd.active) {
+      // v17: Frost Warden steps: snow on the outside floors 1-2, hard ice / frozen stone below
+      this.frostSfx(frostSnd.floor <= 2 ? 'P01' : 'P02', (crouching ? 0.45 : 1) * this.mixer.footsteps * 0.9, speedMul * (0.97 + Math.random() * 0.06), 'foot');
+      return;
+    }
     const ctx = this.ctx;
     const files = FOOTSTEP_FILES[terrain];
     if (!ctx || !files || !this.sfxBus || this._muted) return;
@@ -1397,6 +1472,7 @@ class SoundBank {
     const ctx = this.ensure();
     if (!ctx) return;
     this.noteCombat();
+    if (frostSnd.active && this.frostSfx('N02', 0.85, 0.94 + Math.random() * 0.12, 'enemy_hit')) return;
     const now = ctx.currentTime;
     const jitter = 0.92 + Math.random() * 0.16;
 
