@@ -211,7 +211,7 @@ const N3_SPAWNS: EnemySpawn[] = [
   { type: 'plague_censer', x: 3645, y: N3_FLOOR - 220, facing: -1, patrolRadius: 75 },
   { type: 'tomb_crawler', x: 3780, y: N3_FLOOR, facing: -1, patrolRadius: 115 },
   {
-    type: 'boss_executioner',
+    type: 'boss_necro_headsman',
     x: 4920,
     y: N3_FLOOR,
     facing: -1,
@@ -1214,261 +1214,525 @@ export const BRIMSTONE_RAID_ROOMS: StageDef[] = [
 ];
 
 // ============================================================================
-// END RAID: ECLIPSE CITADEL (BOSS GAUNTLET — 1-2 Bosses Per Room -> BIG BAD END BOSS!)
+// END RAID: ECLIPSE CITADEL — 5 UNIQUE 3-TIER VERTICAL CELESTIAL CITADELS
+// Every chamber is structured across THREE interconnected vertical layers:
+//   * UPPER SKY-CANOPY LAYER  (eclipse_canopy_vault, eclipse_void_bridge, high shrines)
+//   * MAIN ARENA LAYER        (boss_floor, eclipse_prism_arch, solar conduits, drop-grates)
+//   * LOWER ABYSSAL LAYER     (2-tier eclipse_abyss_floor crypts, flank conduits,
+//                              customSecretWalls relic vaults & sub-floor Rift-Pad shafts!)
 // ============================================================================
-const E_W = 1660;
-const buildGauntletPlatforms = (prefix: string): Platform[] => [
-  { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-  { id: 'wall-right', x: E_W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-  { id: `${prefix}-floor`, x: 0, y: FLOOR, w: E_W, h: 220, style: 'boss_floor' },
-  { id: `${prefix}-wall-l`, x: 135, y: 695, w: 54, h: 165, style: 'pillar' },
-  { id: `${prefix}-p1`, x: 290, y: 760, w: 175, h: 18, oneWay: true, style: 'bridge' },
-  { id: `${prefix}-p2`, x: 720, y: 680, w: 220, h: 18, oneWay: true, style: 'bridge' },
-  { id: `${prefix}-p3`, x: 1180, y: 760, w: 175, h: 18, oneWay: true, style: 'bridge' },
-  { id: `${prefix}-rafter`, x: 690, y: 525, w: 280, h: 20, oneWay: true, style: 'rafter' },
-];
-
-const GAUNTLET_TORCHES = [
-  { x: 165, y: 615, phase: 0.4 },
-  { x: 470, y: 735, phase: 1.5 },
-  { x: 830, y: 735, phase: 2.6 },
-  { x: 1190, y: 735, phase: 1.0 },
-  { x: 1490, y: 735, phase: 3.3 },
-];
+const E_FLOOR = 980;
+const E_H = 1760;
+const E5_FLOOR = 980;
+const E5_H = 1800;
 
 export const ECLIPSE_GAUNTLET_ROOMS: StageDef[] = [
+  // --------------------------------------------------------------------------
+  // ROOM 1: HALL OF SHATTERED CROWNS (2760 x 1760)
+  // Upper: Twin Hanging Crown Chapels + Shimmering Void-Bridge
+  // Mid:   Ceremonial Colosseum Deck + Converging Solar Conduits + 3 Drop-Grates
+  // Lower: 2-Tier Shattered Crown Catacomb (y=1175 -> y=1350) + Secret Vault + Rift Shafts
+  // --------------------------------------------------------------------------
   {
     index: 0,
     roomNumber: 1,
     raidId: 'eclipse_gauntlet',
     environment: 'eclipse',
     isBossGauntletRoom: true,
-    name: 'Gauntlet 1/4 · Hall of Fangs (2 Bosses)',
-    bossName: 'Baron Bloodfang & Skritch',
-    worldWidth: E_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 160,
-    exitDoorX: 1565,
+    name: 'Gauntlet 1/4 · Hall of Shattered Crowns (2 Bosses)',
+    bossName: 'Seraphine & Valkor · Keepers of Shattered Crowns',
+    worldWidth: 2760,
+    worldHeight: E_H,
+    floorY: E_FLOOR,
+    bossZoneStartX: 170,
+    exitDoorX: 2640,
     theme: {
-      skyTop: '#16040d',
-      skyBottom: '#3b0c22',
+      skyTop: '#0d030c',
+      skyBottom: '#3c0b20',
       moonColor: '#fda4af',
-      parallaxColor: '#240715',
-      archColor: 'rgba(72, 16, 42, 0.75)',
-      windowColor: 'rgba(244, 63, 94, 0.38)',
-      stoneFill: '#29131e',
-      stoneTop: '#88244a',
+      parallaxColor: '#210715',
+      archColor: 'rgba(78, 16, 44, 0.78)',
+      windowColor: 'rgba(244, 63, 94, 0.42)',
+      stoneFill: '#240b18',
+      stoneTop: '#9f1239',
       bossFloorTop: '#e11d48',
     },
-    platforms: buildGauntletPlatforms('e1'),
-    torches: GAUNTLET_TORCHES,
+    platforms: [
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: E_H, style: 'pillar' },
+      { id: 'wall-right', x: 2760, y: 0, w: 40, h: E_H, style: 'pillar' },
+
+      // === MAIN DECK (y = 980) with 3 Drop-Through Grate Shafts into Lower Catacomb ===
+      { id: 'e1-floor-L', x: 0, y: E_FLOOR, w: 540, h: 780, style: 'boss_floor' },
+      { id: 'e1-deck-1', x: 540, y: E_FLOOR, w: 140, h: 28, style: 'boss_floor' },
+      { id: 'e1-grate-1', x: 680, y: E_FLOOR, w: 112, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e1-deck-2', x: 792, y: E_FLOOR, w: 532, h: 28, style: 'boss_floor' },
+      { id: 'e1-grate-2', x: 1324, y: E_FLOOR, w: 112, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e1-deck-3', x: 1436, y: E_FLOOR, w: 532, h: 28, style: 'boss_floor' },
+      { id: 'e1-grate-3', x: 1968, y: E_FLOOR, w: 112, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e1-deck-4', x: 2080, y: E_FLOOR, w: 140, h: 28, style: 'boss_floor' },
+      { id: 'e1-floor-R', x: 2220, y: E_FLOOR, w: 540, h: 780, style: 'boss_floor' },
+
+      // === LOWER ABYSSAL LAYER: 2-Tier Shattered Crown Catacomb (y = 1175 & y = 1350) ===
+      { id: 'e1-sub-floor', x: 540, y: E_FLOOR + 370, w: 1680, h: 410, style: 'eclipse_abyss_floor' },
+      // Upper catacomb flanking balconies directly below left & right grates
+      { id: 'e1-sub-L', x: 560, y: E_FLOOR + 195, w: 340, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e1-sub-R', x: 1860, y: E_FLOOR + 195, w: 340, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      // High-speed underground Solar-Conduit flank highway along the deep abyss floor!
+      { id: 'e1-sub-cond', x: 960, y: E_FLOOR + 350, w: 460, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+      // Twin sub-floor Astral Rift-Spring vertical shafts aligned right beneath grates 1 & 3!
+      { id: 'e1-sub-rift-1', x: 685, y: E_FLOOR + 177, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e1-sub-rift-2', x: 1329, y: E_FLOOR + 352, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e1-sub-rift-3', x: 1973, y: E_FLOOR + 177, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      // Secret vault roof & divider wall on deep east crypt (secret wall breaks into treasure pocket!)
+      { id: 'e1-sub-vault-roof', x: 1715, y: E_FLOOR + 255, w: 485, h: 22, style: 'underground' },
+
+      // === MID ARENA TIER (y = 690 .. 840) ===
+      { id: 'e1-pil-l', x: 145, y: E_FLOOR - 185, w: 58, h: 185, style: 'pillar' },
+      { id: 'e1-rift-l', x: 350, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e1-rift-r', x: 2305, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e1-arch-l', x: 485, y: E_FLOOR - 150, w: 260, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e1-cond-l', x: 805, y: E_FLOOR - 225, w: 270, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+      { id: 'e1-center', x: 1165, y: E_FLOOR - 295, w: 430, h: 24, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e1-cond-r', x: 1685, y: E_FLOOR - 225, w: 270, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: -1 },
+      { id: 'e1-arch-r', x: 2015, y: E_FLOOR - 150, w: 260, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+
+      // === UPPER SKY-CANOPY LAYER: Twin Hanging Crown Chapels (y = 435 .. 530) ===
+      { id: 'e1-sky-l', x: 455, y: E_FLOOR - 470, w: 360, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e1-vbr-1', x: 845, y: E_FLOOR - 515, w: 270, h: 18, oneWay: true, style: 'eclipse_void_bridge', crumbling: true },
+      { id: 'e1-sky-c', x: 1150, y: E_FLOOR - 545, w: 460, h: 28, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e1-vbr-2', x: 1645, y: E_FLOOR - 515, w: 270, h: 18, oneWay: true, style: 'eclipse_void_bridge', crumbling: true },
+      { id: 'e1-sky-r', x: 1945, y: E_FLOOR - 470, w: 360, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+    ],
+    customSecretWalls: [
+      { id: 'e1-sw-crypt', x: 1715, y: E_FLOOR + 277, w: 34, h: 93, hp: 3, rewardRelic: true, blocking: true },
+    ],
+    torches: [
+      { x: 172, y: E_FLOOR - 225, phase: 0.4 },
+      { x: 615, y: E_FLOOR - 210, phase: 1.3 },
+      { x: 1380, y: E_FLOOR - 355, phase: 2.5 },
+      { x: 2145, y: E_FLOOR - 210, phase: 0.9 },
+      { x: 1380, y: E_FLOOR - 605, phase: 1.9 },
+      { x: 960, y: E_FLOOR + 295, phase: 2.8 },
+      { x: 1580, y: E_FLOOR + 295, phase: 0.7 },
+    ],
     interactables: [
-      { id: 'e1-font', kind: 'fountain', x: 245, y: FLOOR, label: 'Eclipse Font (+2 HP / +2 MP)', used: false },
-      { id: 'e1-door', kind: 'exit_door', x: 1565, y: FLOOR, label: 'Enter Gauntlet 2 · Bell of Cinders', used: false, locked: true },
+      { id: 'e1-font', kind: 'fountain', x: 260, y: E_FLOOR, label: 'Eclipse Font (+2 HP / +2 MP)', used: false },
+      { id: 'e1-sky-chest', kind: 'chest', x: 1380, y: E_FLOOR - 545, label: 'Shattered Crown Sky-Reliquary (+Potion & Shards)', used: false },
+      { id: 'e1-sub-chest', kind: 'chest', x: 2050, y: E_FLOOR + 370, label: 'Sealed Catacomb Crown Vault (+Potion & Shards)', used: false },
+      { id: 'e1-door', kind: 'exit_door', x: 2640, y: E_FLOOR, label: 'Ascend to Gauntlet 2 · Astral Bell-Spire', used: false, locked: true },
     ],
     hidingSpots: [],
     createEnemies: (m = 1, f = 0) =>
       buildEnemies(
         [
           {
-            type: 'boss_vampire_duelist',
-            x: 1020,
-            y: FLOOR,
+            type: 'boss_eclipse_blade',
+            x: 1560,
+            y: E_FLOOR,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Baron Bloodfang',
-            customHp: 22,
+            patrolRadius: 620,
+            customHp: 26,
           },
           {
-            type: 'boss_goblin_chief',
-            x: 1310,
-            y: FLOOR,
+            type: 'boss_eclipse_warden',
+            x: 2040,
+            y: E_FLOOR,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Skritch the Knife-Chief',
-            customHp: 20,
+            patrolRadius: 620,
+            customHp: 28,
           },
+          // Upper Sky-Canopy Crown Chapels Guardians
+          { type: 'eclipse_prism_knight', x: 1320, y: E_FLOOR - 545, facing: -1, patrolRadius: 140 },
+          { type: 'eclipse_chrono_weaver', x: 640, y: E_FLOOR - 555, facing: 1, patrolRadius: 130 },
+          // Lower Abyssal Shattered-Crown Catacomb Guardians
+          { type: 'eclipse_rift_stalker', x: 1180, y: E_FLOOR + 370, facing: -1, patrolRadius: 210 },
+          { type: 'eclipse_prism_knight', x: 1580, y: E_FLOOR + 370, facing: -1, patrolRadius: 150 },
         ],
         0,
         m,
         f
       ),
   },
+
+  // --------------------------------------------------------------------------
+  // ROOM 2: ASTRAL BELL-SPIRE (2800 x 1760)
+  // Upper: Staggered Vertical Belfry Sky-Towers rising all the way to y = 325!
+  // Mid:   Suspended Belfry Nave + Mid-Air Rift Boosters + 3 Pendulum Grates
+  // Lower: Stepped Clockwork Pendulum Well + West Secret Crypt + Super-Launch Shaft
+  // --------------------------------------------------------------------------
   {
     index: 1,
     roomNumber: 2,
     raidId: 'eclipse_gauntlet',
     environment: 'eclipse',
     isBossGauntletRoom: true,
-    name: 'Gauntlet 2/4 · Bell of Cinders (2 Bosses)',
-    bossName: 'Wailing Banshee & Bombo',
-    worldWidth: E_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 160,
-    exitDoorX: 1565,
+    name: 'Gauntlet 2/4 · Astral Bell-Spire (2 Bosses)',
+    bossName: 'Chronos-Bell & Aurelia · Sovereign Bell-Seraphs',
+    worldWidth: 2800,
+    worldHeight: E_H,
+    floorY: E_FLOOR,
+    bossZoneStartX: 170,
+    exitDoorX: 2680,
     theme: {
-      skyTop: '#140821',
-      skyBottom: '#3a164f',
-      moonColor: '#c084fc',
-      parallaxColor: '#210e36',
-      archColor: 'rgba(65, 25, 92, 0.76)',
-      windowColor: 'rgba(168, 85, 247, 0.4)',
-      stoneFill: '#251536',
-      stoneTop: '#763da8',
+      skyTop: '#080316',
+      skyBottom: '#311152',
+      moonColor: '#d8b4fe',
+      parallaxColor: '#1b0b36',
+      archColor: 'rgba(72, 24, 108, 0.78)',
+      windowColor: 'rgba(192, 132, 252, 0.45)',
+      stoneFill: '#1d0d33',
+      stoneTop: '#7e22ce',
       bossFloorTop: '#a855f7',
     },
-    platforms: buildGauntletPlatforms('e2'),
-    torches: GAUNTLET_TORCHES,
+    platforms: [
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: E_H, style: 'pillar' },
+      { id: 'wall-right', x: 2800, y: 0, w: 40, h: E_H, style: 'pillar' },
+
+      // === MAIN DECK (y = 980) with 3 Pendulum Pit Drop-Grates ===
+      { id: 'e2-floor-L', x: 0, y: E_FLOOR, w: 460, h: 780, style: 'boss_floor' },
+      { id: 'e2-deck-1', x: 460, y: E_FLOOR, w: 120, h: 28, style: 'boss_floor' },
+      { id: 'e2-grate-1', x: 580, y: E_FLOOR, w: 112, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e2-deck-2', x: 692, y: E_FLOOR, w: 648, h: 28, style: 'boss_floor' },
+      { id: 'e2-grate-2', x: 1340, y: E_FLOOR, w: 120, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e2-deck-3', x: 1460, y: E_FLOOR, w: 648, h: 28, style: 'boss_floor' },
+      { id: 'e2-grate-3', x: 2108, y: E_FLOOR, w: 112, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e2-deck-4', x: 2220, y: E_FLOOR, w: 120, h: 28, style: 'boss_floor' },
+      { id: 'e2-floor-R', x: 2340, y: E_FLOOR, w: 460, h: 780, style: 'boss_floor' },
+
+      // === LOWER ABYSSAL LAYER: Stepped Clockwork Pendulum Well (y = 1170 -> y = 1365) ===
+      { id: 'e2-sub-floor', x: 460, y: E_FLOOR + 385, w: 1880, h: 395, style: 'eclipse_abyss_floor' },
+      { id: 'e2-sub-step-L', x: 480, y: E_FLOOR + 190, w: 320, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e2-sub-step-M', x: 1020, y: E_FLOOR + 275, w: 760, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e2-sub-step-R', x: 2000, y: E_FLOOR + 190, w: 320, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      // Sub-floor Rift-Spring vertical elevator shafts right below all 3 grates!
+      { id: 'e2-sub-rift-1', x: 585, y: E_FLOOR + 172, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e2-sub-rift-c', x: 1349, y: E_FLOOR + 257, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e2-sub-rift-3', x: 2113, y: E_FLOOR + 172, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      // West Crypt Secret Vault ceiling (behind breakable wall on deep left)
+      { id: 'e2-sub-vault-roof', x: 460, y: E_FLOOR + 275, w: 320, h: 22, style: 'underground' },
+
+      // === MID ARENA TIER: Multi-Stage Rift Boosters for Aerial Boss Duels ===
+      { id: 'e2-rift-1', x: 325, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e2-rift-3', x: 2375, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e2-p1', x: 520, y: E_FLOOR - 185, w: 280, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e2-p2', x: 1100, y: E_FLOOR - 225, w: 600, h: 24, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e2-mid-rift', x: 1349, y: E_FLOOR - 243, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e2-p3', x: 2000, y: E_FLOOR - 185, w: 280, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+
+      // === UPPER SKY-CANOPY LAYER: Soaring 2-Level Belfry Sky-Towers (y = 610 -> y = 370!) ===
+      { id: 'e2-cond-1', x: 410, y: E_FLOOR - 370, w: 320, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+      { id: 'e2-sky-mid-l', x: 790, y: E_FLOOR - 460, w: 290, h: 24, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e2-vbr-top', x: 1110, y: E_FLOOR - 565, w: 165, h: 18, oneWay: true, style: 'eclipse_void_bridge', crumbling: true },
+      { id: 'e2-bell-crown', x: 1295, y: E_FLOOR - 605, w: 210, h: 28, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e2-vbr-top2', x: 1525, y: E_FLOOR - 565, w: 165, h: 18, oneWay: true, style: 'eclipse_void_bridge', crumbling: true },
+      { id: 'e2-sky-mid-r', x: 1720, y: E_FLOOR - 460, w: 290, h: 24, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e2-cond-2', x: 2070, y: E_FLOOR - 370, w: 320, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: -1 },
+    ],
+    customSecretWalls: [
+      { id: 'e2-sw-bellcrypt', x: 748, y: E_FLOOR + 297, w: 34, h: 88, hp: 3, rewardRelic: true, blocking: true },
+    ],
+    torches: [
+      { x: 210, y: E_FLOOR - 155, phase: 0.3 },
+      { x: 660, y: E_FLOOR - 245, phase: 1.4 },
+      { x: 1400, y: E_FLOOR - 285, phase: 2.2 },
+      { x: 2140, y: E_FLOOR - 245, phase: 3.1 },
+      { x: 1400, y: E_FLOOR - 665, phase: 0.8 },
+      { x: 1120, y: E_FLOOR + 225, phase: 1.7 },
+      { x: 1680, y: E_FLOOR + 225, phase: 2.9 },
+    ],
     interactables: [
-      { id: 'e2-font', kind: 'fountain', x: 245, y: FLOOR, label: 'Eclipse Font (+2 HP / +2 MP)', used: false },
-      { id: 'e2-door', kind: 'exit_door', x: 1565, y: FLOOR, label: 'Enter Gauntlet 3 · Crucible of Titans', used: false, locked: true },
+      { id: 'e2-font', kind: 'fountain', x: 225, y: E_FLOOR, label: 'Astral Font (+2 HP / +2 MP)', used: false },
+      { id: 'e2-sub-font', kind: 'fountain', x: 1640, y: E_FLOOR + 385, label: 'Pendulum Well Font (+2 HP / +2 MP)', used: false },
+      { id: 'e2-bell-chest', kind: 'chest', x: 1400, y: E_FLOOR - 605, label: 'High Belfry Crown Coffer (+Potion & Shards)', used: false },
+      { id: 'e2-sub-chest', kind: 'chest', x: 560, y: E_FLOOR + 385, label: 'Hidden Astrolabe Crypt Vault (+Potion & Shards)', used: false },
+      { id: 'e2-door', kind: 'exit_door', x: 2680, y: E_FLOOR, label: 'Enter Gauntlet 3 · Crucible of Fallen Titans', used: false, locked: true },
     ],
     hidingSpots: [],
     createEnemies: (m = 1, f = 0) =>
       buildEnemies(
         [
           {
-            type: 'boss_banshee',
-            x: 980,
-            y: 670,
+            type: 'boss_eclipse_bellkeeper',
+            x: 1520,
+            y: E_FLOOR - 250,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Wailing Banshee',
-            customHp: 24,
+            patrolRadius: 620,
+            customHp: 27,
           },
           {
-            type: 'boss_goblin_sapper',
-            x: 1320,
-            y: FLOOR,
+            type: 'boss_eclipse_seraph',
+            x: 2060,
+            y: E_FLOOR - 230,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Bombo the Mad Sapper',
-            customHp: 24,
+            patrolRadius: 620,
+            customHp: 26,
           },
+          // Upper Belfry Sky-Tower Guardians
+          { type: 'eclipse_sun_sentinel', x: 1400, y: E_FLOOR - 665, facing: -1, patrolRadius: 150 },
+          { type: 'eclipse_chrono_weaver', x: 920, y: E_FLOOR - 525, facing: 1, patrolRadius: 140 },
+          // Lower Pendulum Well Guardians
+          { type: 'eclipse_rift_stalker', x: 1260, y: E_FLOOR + 385, facing: -1, patrolRadius: 210 },
+          { type: 'eclipse_chrono_weaver', x: 1840, y: E_FLOOR + 290, facing: -1, patrolRadius: 150 },
         ],
         0,
         m,
         f
       ),
   },
+
+  // --------------------------------------------------------------------------
+  // ROOM 3: CRUCIBLE OF FALLEN TITANS (2840 x 1760)
+  // Upper: Heavy Molten Forge Gantries + High Crucible Void-Bridge Overpass
+  // Mid:   Twin Cover Monolith Pillars + Central Crucible Dais + Outward Dodge Rails
+  // Lower: Deep Slag-Gear Under-Foundry Expressway (chained conduits under the Titans!)
+  // --------------------------------------------------------------------------
   {
     index: 2,
     roomNumber: 3,
     raidId: 'eclipse_gauntlet',
     environment: 'eclipse',
     isBossGauntletRoom: true,
-    name: 'Gauntlet 3/4 · Crucible of Titans (2 Bosses)',
-    bossName: 'Clockwork Colossus & Crypt Executioner',
-    worldWidth: E_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 160,
-    exitDoorX: 1565,
+    name: 'Gauntlet 3/4 · Crucible of Fallen Titans (2 Bosses)',
+    bossName: 'Helios-Krag & Ignis-Vael · Lords of the Crucible',
+    worldWidth: 2840,
+    worldHeight: E_H,
+    floorY: E_FLOOR,
+    bossZoneStartX: 170,
+    exitDoorX: 2720,
     theme: {
-      skyTop: '#1c0b05',
-      skyBottom: '#4a1e0b',
-      moonColor: '#fb923c',
-      parallaxColor: '#2e1208',
-      archColor: 'rgba(84, 34, 14, 0.76)',
-      windowColor: 'rgba(249, 115, 22, 0.42)',
-      stoneFill: '#2e1d16',
-      stoneTop: '#8f4722',
-      bossFloorTop: '#ea580c',
+      skyTop: '#120604',
+      skyBottom: '#4f1b0a',
+      moonColor: '#fde047',
+      parallaxColor: '#290d07',
+      archColor: 'rgba(92, 34, 12, 0.8)',
+      windowColor: 'rgba(245, 158, 11, 0.48)',
+      stoneFill: '#24100b',
+      stoneTop: '#b45309',
+      bossFloorTop: '#d97706',
     },
-    platforms: buildGauntletPlatforms('e3'),
-    torches: GAUNTLET_TORCHES,
+    platforms: [
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: E_H, style: 'pillar' },
+      { id: 'wall-right', x: 2840, y: 0, w: 40, h: E_H, style: 'pillar' },
+
+      // === MAIN DECK (y = 980) with 2 Broad Forge-Sump Drop Grates ===
+      { id: 'e3-floor-L', x: 0, y: E_FLOOR, w: 460, h: 780, style: 'boss_floor' },
+      { id: 'e3-deck-1', x: 460, y: E_FLOOR, w: 120, h: 28, style: 'boss_floor' },
+      { id: 'e3-grate-1', x: 580, y: E_FLOOR, w: 124, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e3-deck-2', x: 704, y: E_FLOOR, w: 1432, h: 28, style: 'boss_floor' },
+      { id: 'e3-grate-2', x: 2136, y: E_FLOOR, w: 124, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e3-deck-3', x: 2260, y: E_FLOOR, w: 120, h: 28, style: 'boss_floor' },
+      { id: 'e3-floor-R', x: 2380, y: E_FLOOR, w: 460, h: 780, style: 'boss_floor' },
+
+      // === LOWER ABYSSAL LAYER: Deep Slag-Gear Under-Foundry Expressway (y = 1235 & y = 1385) ===
+      { id: 'e3-sub-floor', x: 460, y: E_FLOOR + 385, w: 1920, h: 395, style: 'eclipse_abyss_floor' },
+      // Elevated Foundry Bypass Bridge with paired outward Solar Conduits (high-speed flank!)
+      { id: 'e3-sub-cond-1', x: 740, y: E_FLOOR + 230, w: 480, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+      { id: 'e3-sub-mid', x: 1255, y: E_FLOOR + 225, w: 330, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e3-sub-cond-2', x: 1620, y: E_FLOOR + 230, w: 480, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: -1 },
+      // Sub-floor Rift-Spring launchers under left & right grates to rocket behind the Titans!
+      { id: 'e3-sub-rift-l', x: 591, y: E_FLOOR + 367, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e3-sub-rift-r', x: 2147, y: E_FLOOR + 367, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      // East Sump Secret Forge Vault roof
+      { id: 'e3-sub-vault-roof', x: 1820, y: E_FLOOR + 280, w: 280, h: 22, style: 'underground' },
+
+      // === MID ARENA TIER: Cover Monoliths, Central Dais & Outward Dodge Conduits ===
+      { id: 'e3-pil-l', x: 740, y: E_FLOOR - 145, w: 68, h: 145, style: 'pillar' },
+      { id: 'e3-pil-r', x: 2032, y: E_FLOOR - 145, w: 68, h: 145, style: 'pillar' },
+      { id: 'e3-rift-l', x: 350, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e3-rift-r', x: 2390, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e3-cond-l', x: 855, y: E_FLOOR - 170, w: 310, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: -1 },
+      { id: 'e3-dais', x: 1210, y: E_FLOOR - 250, w: 420, h: 24, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e3-cond-r', x: 1675, y: E_FLOOR - 170, w: 310, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+
+      // === UPPER SKY-CANOPY LAYER: Overhead Molten Forge Gantries (y = 435 .. 555) ===
+      { id: 'e3-sky-l', x: 465, y: E_FLOOR - 425, w: 380, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e3-vbr-1', x: 875, y: E_FLOOR - 495, w: 280, h: 18, oneWay: true, style: 'eclipse_void_bridge', crumbling: true },
+      { id: 'e3-sky-c', x: 1185, y: E_FLOOR - 535, w: 470, h: 28, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e3-vbr-2', x: 1685, y: E_FLOOR - 495, w: 280, h: 18, oneWay: true, style: 'eclipse_void_bridge', crumbling: true },
+      { id: 'e3-sky-r', x: 1995, y: E_FLOOR - 425, w: 380, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+    ],
+    customSecretWalls: [
+      { id: 'e3-sw-foundry', x: 1820, y: E_FLOOR + 302, w: 34, h: 83, hp: 3, rewardRelic: true, blocking: true },
+    ],
+    torches: [
+      { x: 215, y: E_FLOOR - 155, phase: 0.5 },
+      { x: 774, y: E_FLOOR - 195, phase: 1.7 },
+      { x: 1420, y: E_FLOOR - 310, phase: 2.9 },
+      { x: 2066, y: E_FLOOR - 195, phase: 0.8 },
+      { x: 1420, y: E_FLOOR - 595, phase: 2.1 },
+      { x: 1020, y: E_FLOOR + 310, phase: 1.3 },
+      { x: 1650, y: E_FLOOR + 310, phase: 3.2 },
+    ],
     interactables: [
-      { id: 'e3-font', kind: 'fountain', x: 245, y: FLOOR, label: 'Eclipse Font (+2 HP / +2 MP)', used: false },
-      { id: 'e3-door', kind: 'exit_door', x: 1565, y: FLOOR, label: 'Enter Gauntlet 4 · Sanctum of Dread', used: false, locked: true },
+      { id: 'e3-font', kind: 'fountain', x: 235, y: E_FLOOR, label: 'Solar Crucible Font (+2 HP / +2 MP)', used: false },
+      { id: 'e3-sky-chest', kind: 'chest', x: 655, y: E_FLOOR - 425, label: 'Molten Gantry Reliquary (+Potion & Shards)', used: false },
+      { id: 'e3-sub-chest', kind: 'chest', x: 1965, y: E_FLOOR + 385, label: 'Under-Foundry Slag Vault (+Potion & Shards)', used: false },
+      { id: 'e3-door', kind: 'exit_door', x: 2720, y: E_FLOOR, label: 'Enter Gauntlet 4 · Sanctum of the Twin Moons', used: false, locked: true },
     ],
     hidingSpots: [],
     createEnemies: (m = 1, f = 0) =>
       buildEnemies(
         [
           {
-            type: 'boss_colossus',
-            x: 1000,
-            y: FLOOR,
+            type: 'boss_eclipse_titan',
+            x: 1580,
+            y: E_FLOOR,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Clockwork Colossus',
-            customHp: 26,
+            patrolRadius: 680,
+            customHp: 31,
           },
           {
-            type: 'boss_executioner',
-            x: 1330,
-            y: FLOOR,
+            type: 'boss_eclipse_alchemist',
+            x: 2160,
+            y: E_FLOOR - 240,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Crypt Executioner',
-            customHp: 26,
+            patrolRadius: 680,
+            customHp: 27,
           },
+          // Upper Molten Forge Gantry Guardians
+          { type: 'eclipse_prism_knight', x: 655, y: E_FLOOR - 425, facing: 1, patrolRadius: 130 },
+          { type: 'eclipse_sun_sentinel', x: 1420, y: E_FLOOR - 600, facing: -1, patrolRadius: 150 },
+          // Lower Slag-Gear Under-Foundry Guardians
+          { type: 'eclipse_prism_knight', x: 1420, y: E_FLOOR + 225, facing: -1, patrolRadius: 130 },
+          { type: 'eclipse_rift_stalker', x: 1680, y: E_FLOOR + 385, facing: -1, patrolRadius: 180 },
         ],
         0,
         m,
         f
       ),
   },
+
+  // --------------------------------------------------------------------------
+  // ROOM 4: SANCTUM OF THE TWIN MOONS (2880 x 1760)
+  // Upper: Symmetrical Ruby & Silver Rose Choir Chapels + Central Rose Sanctuary
+  // Mid:   Twin Choir Balconies + Moonbeam Conduits + 3 Moon-Well Drop-Grates
+  // Lower: Mirror-Moon Inverted Undercroft (an exact inverted cathedral below!)
+  // --------------------------------------------------------------------------
   {
     index: 3,
     roomNumber: 4,
     raidId: 'eclipse_gauntlet',
     environment: 'eclipse',
     isBossGauntletRoom: true,
-    name: 'Gauntlet 4/4 · Sanctum of Dread (2 Bosses)',
-    bossName: 'Bone Reaver Lord & Pyre Matriarch',
-    worldWidth: E_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 160,
-    exitDoorX: 1565,
+    name: 'Gauntlet 4/4 · Sanctum of the Twin Moons (2 Bosses)',
+    bossName: 'Selene-Vex & Lyra-Nox · Twin-Moon Empresses',
+    worldWidth: 2880,
+    worldHeight: E_H,
+    floorY: E_FLOOR,
+    bossZoneStartX: 170,
+    exitDoorX: 2760,
     theme: {
-      skyTop: '#1a0414',
-      skyBottom: '#470b33',
+      skyTop: '#0b0416',
+      skyBottom: '#3e0e31',
       moonColor: '#f472b6',
-      parallaxColor: '#290720',
-      archColor: 'rgba(79, 14, 58, 0.76)',
-      windowColor: 'rgba(236, 72, 153, 0.42)',
-      stoneFill: '#2b1325',
-      stoneTop: '#8f246e',
-      bossFloorTop: '#db2777',
+      parallaxColor: '#220826',
+      archColor: 'rgba(84, 18, 66, 0.8)',
+      windowColor: 'rgba(244, 114, 182, 0.46)',
+      stoneFill: '#200b26',
+      stoneTop: '#9d174d',
+      bossFloorTop: '#be185d',
     },
-    platforms: buildGauntletPlatforms('e4'),
-    torches: GAUNTLET_TORCHES,
+    platforms: [
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: E_H, style: 'pillar' },
+      { id: 'wall-right', x: 2880, y: 0, w: 40, h: E_H, style: 'pillar' },
+
+      // === MAIN DECK (y = 980) with 3 Symmetrical Moon-Well Grate Hatches ===
+      { id: 'e4-floor-L', x: 0, y: E_FLOOR, w: 480, h: 780, style: 'boss_floor' },
+      { id: 'e4-deck-1', x: 480, y: E_FLOOR, w: 130, h: 28, style: 'boss_floor' },
+      { id: 'e4-grate-1', x: 610, y: E_FLOOR, w: 112, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e4-deck-2', x: 722, y: E_FLOOR, w: 660, h: 28, style: 'boss_floor' },
+      { id: 'e4-grate-2', x: 1382, y: E_FLOOR, w: 116, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e4-deck-3', x: 1498, y: E_FLOOR, w: 660, h: 28, style: 'boss_floor' },
+      { id: 'e4-grate-3', x: 2158, y: E_FLOOR, w: 112, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e4-deck-4', x: 2270, y: E_FLOOR, w: 130, h: 28, style: 'boss_floor' },
+      { id: 'e4-floor-R', x: 2400, y: E_FLOOR, w: 480, h: 780, style: 'boss_floor' },
+
+      // === LOWER ABYSSAL LAYER: Mirror-Moon Inverted Undercroft (y = 1160 -> y = 1385) ===
+      { id: 'e4-sub-floor', x: 480, y: E_FLOOR + 405, w: 1920, h: 375, style: 'eclipse_abyss_floor' },
+      // Inverted reflection of the upper rose choir ledges!
+      { id: 'e4-sub-choir-L', x: 520, y: E_FLOOR + 185, w: 340, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e4-sub-vbr-L', x: 900, y: E_FLOOR + 290, w: 230, h: 18, oneWay: true, style: 'eclipse_void_bridge' },
+      { id: 'e4-sub-vbr-R', x: 1750, y: E_FLOOR + 290, w: 230, h: 18, oneWay: true, style: 'eclipse_void_bridge' },
+      { id: 'e4-sub-choir-R', x: 2020, y: E_FLOOR + 185, w: 340, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      // 3 synchronized sub-floor Rift-Spring geysers directly beneath the 3 grates!
+      { id: 'e4-sub-rift-L', x: 615, y: E_FLOOR + 167, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e4-sub-rift-C', x: 1389, y: E_FLOOR + 387, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e4-sub-rift-R', x: 2163, y: E_FLOOR + 167, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      // Hidden Mirror Reliquary alcove roof on lower left
+      { id: 'e4-sub-vault-roof', x: 520, y: E_FLOOR + 300, w: 320, h: 22, style: 'underground' },
+
+      // === MID ARENA TIER: Twin-Moon Choir Lofts & Moonbeam Conduits ===
+      { id: 'e4-rift-l', x: 350, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e4-rift-r', x: 2425, y: E_FLOOR - 18, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e4-choir-l', x: 540, y: E_FLOOR - 175, w: 300, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e4-cond-l', x: 900, y: E_FLOOR - 260, w: 280, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+      { id: 'e4-cond-r', x: 1700, y: E_FLOOR - 260, w: 280, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: -1 },
+      { id: 'e4-choir-r', x: 2040, y: E_FLOOR - 175, w: 300, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+
+      // === UPPER SKY-CANOPY LAYER: Twin-Moon Rose Choir Chapels (y = 400 .. 555) ===
+      { id: 'e4-sky-l', x: 480, y: E_FLOOR - 425, w: 360, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e4-vbr-1', x: 875, y: E_FLOOR - 495, w: 250, h: 18, oneWay: true, style: 'eclipse_void_bridge' },
+      { id: 'e4-sky-c', x: 1160, y: E_FLOOR - 560, w: 560, h: 28, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e4-vbr-2', x: 1755, y: E_FLOOR - 495, w: 250, h: 18, oneWay: true, style: 'eclipse_void_bridge' },
+      { id: 'e4-sky-r', x: 2040, y: E_FLOOR - 425, w: 360, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+    ],
+    customSecretWalls: [
+      { id: 'e4-sw-mirror', x: 806, y: E_FLOOR + 322, w: 34, h: 83, hp: 3, rewardRelic: true, blocking: true },
+    ],
+    torches: [
+      { x: 215, y: E_FLOOR - 155, phase: 0.6 },
+      { x: 690, y: E_FLOOR - 235, phase: 1.5 },
+      { x: 1440, y: E_FLOOR - 620, phase: 2.7 },
+      { x: 2190, y: E_FLOOR - 235, phase: 1.1 },
+      { x: 1200, y: E_FLOOR + 335, phase: 2.0 },
+      { x: 1680, y: E_FLOOR + 335, phase: 3.1 },
+    ],
     interactables: [
-      { id: 'e4-font', kind: 'fountain', x: 245, y: FLOOR, label: 'Eclipse Font (+2 HP / +2 MP)', used: false },
-      { id: 'e4-door', kind: 'exit_door', x: 1565, y: FLOOR, label: 'Enter The Blood Eclipse Apex (FINAL BOSS)', used: false, locked: true },
+      { id: 'e4-font', kind: 'fountain', x: 240, y: E_FLOOR, label: 'Twin-Moon Font (+2 HP / +2 MP)', used: false },
+      { id: 'e4-sub-font', kind: 'fountain', x: 1580, y: E_FLOOR + 405, label: 'Mirror Undercroft Font (+2 HP / +2 MP)', used: false },
+      { id: 'e4-rose-chest', kind: 'chest', x: 1440, y: E_FLOOR - 560, label: 'Twin-Moon Rose Sky-Reliquary (+Potion & Shards)', used: false },
+      { id: 'e4-sub-chest', kind: 'chest', x: 635, y: E_FLOOR + 405, label: 'Sealed Mirror-Moon Vault (+Potion & Shards)', used: false },
+      { id: 'e4-door', kind: 'exit_door', x: 2760, y: E_FLOOR, label: 'Enter THE BLOOD ECLIPSE APEX (FINAL BOSS)', used: false, locked: true },
     ],
     hidingSpots: [],
     createEnemies: (m = 1, f = 0) =>
       buildEnemies(
         [
           {
-            type: 'boss_bone_reaver',
-            x: 1010,
-            y: FLOOR,
+            type: 'boss_eclipse_crimson_moon',
+            x: 1620,
+            y: E_FLOOR,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Bone Reaver Lord',
-            customHp: 28,
+            patrolRadius: 660,
+            customHp: 29,
           },
           {
-            type: 'boss_pyre_matriarch',
-            x: 1320,
-            y: 675,
+            type: 'boss_eclipse_silver_moon',
+            x: 2180,
+            y: E_FLOOR - 250,
             facing: -1,
-            patrolRadius: 340,
-            customName: 'Pyre Matriarch',
-            customHp: 26,
+            patrolRadius: 660,
+            customHp: 29,
           },
+          // Upper Twin-Moon Rose Choir Guardians
+          { type: 'eclipse_sun_sentinel', x: 1440, y: E_FLOOR - 620, facing: -1, patrolRadius: 160 },
+          { type: 'eclipse_chrono_weaver', x: 660, y: E_FLOOR - 500, facing: 1, patrolRadius: 140 },
+          // Lower Mirror-Moon Inverted Undercroft Guardians
+          { type: 'eclipse_rift_stalker', x: 1020, y: E_FLOOR + 405, facing: 1, patrolRadius: 180 },
+          { type: 'eclipse_prism_knight', x: 1720, y: E_FLOOR + 405, facing: -1, patrolRadius: 180 },
         ],
         0,
         m,
         f
       ),
   },
+
+  // --------------------------------------------------------------------------
+  // ROOM 5: THE BLOOD ECLIPSE APEX — 3-TIER GRAND FINALE COLOSSEUM (3000 x 1800)
+  // Upper: Celestial Black-Sun Crown Ring suspended beneath the Singularity!
+  // Mid:   3000px Obsidian-Gold Singularity Arena + Paired Dodge Conduits + 3 Grates
+  // Lower: Black-Sun Singularity Core-Vault Bunker (evade Apocalypse Nova + Rift Ambush!)
+  // --------------------------------------------------------------------------
   {
     index: 4,
     roomNumber: 5,
@@ -1476,43 +1740,83 @@ export const ECLIPSE_GAUNTLET_ROOMS: StageDef[] = [
     environment: 'eclipse',
     isBigBossRoom: true,
     isBossGauntletRoom: true,
-    name: 'THE END BOSS · Blood Eclipse Apex',
-    bossName: 'Draculor · Eclipse Overlord',
-    worldWidth: 1740,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 160,
-    exitDoorX: 1645,
+    name: 'THE GRAND FINALE · Blood Eclipse Apex',
+    bossName: 'Draculor · Sovereign of the Blood Eclipse',
+    worldWidth: 3000,
+    worldHeight: E5_H,
+    floorY: E5_FLOOR,
+    bossZoneStartX: 180,
+    exitDoorX: 2880,
     theme: {
-      skyTop: '#0d0108',
-      skyBottom: '#3d0418',
-      moonColor: '#ff2e63',
-      parallaxColor: '#1f030e',
-      archColor: 'rgba(84, 8, 34, 0.82)',
-      windowColor: 'rgba(255, 46, 99, 0.5)',
-      stoneFill: '#240b16',
-      stoneTop: '#9e1946',
-      bossFloorTop: '#ff2e63',
+      skyTop: '#060108',
+      skyBottom: '#420616',
+      moonColor: '#fde047',
+      parallaxColor: '#1b030c',
+      archColor: 'rgba(92, 10, 34, 0.85)',
+      windowColor: 'rgba(255, 46, 99, 0.55)',
+      stoneFill: '#1a050c',
+      stoneTop: '#b91c1c',
+      bossFloorTop: '#dc2626',
     },
     platforms: [
-      { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'wall-right', x: 1740, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'e5-floor', x: 0, y: FLOOR, w: 1740, h: 220, style: 'boss_floor' },
-      { id: 'e5-wall-l', x: 140, y: 690, w: 56, h: 170, style: 'pillar' },
-      { id: 'e5-p1', x: 315, y: 760, w: 185, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'e5-p2', x: 755, y: 675, w: 230, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'e5-p3', x: 1230, y: 760, w: 185, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'e5-rafter', x: 730, y: 515, w: 280, h: 20, oneWay: true, style: 'rafter' },
+      { id: 'wall-left', x: -40, y: 0, w: 40, h: E5_H, style: 'pillar' },
+      { id: 'wall-right', x: 3000, y: 0, w: 40, h: E5_H, style: 'pillar' },
+
+      // === MAIN DECK (y = 980) with 3 Singularity Vault Drop-Grates ===
+      { id: 'e5-floor-L', x: 0, y: E5_FLOOR, w: 540, h: 820, style: 'boss_floor' },
+      { id: 'e5-deck-1', x: 540, y: E5_FLOOR, w: 140, h: 28, style: 'boss_floor' },
+      { id: 'e5-grate-1', x: 680, y: E5_FLOOR, w: 118, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e5-deck-2', x: 798, y: E5_FLOOR, w: 643, h: 28, style: 'boss_floor' },
+      { id: 'e5-grate-2', x: 1441, y: E5_FLOOR, w: 118, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e5-deck-3', x: 1559, y: E5_FLOOR, w: 643, h: 28, style: 'boss_floor' },
+      { id: 'e5-grate-3', x: 2202, y: E5_FLOOR, w: 118, h: 20, oneWay: true, style: 'grate' },
+      { id: 'e5-deck-4', x: 2320, y: E5_FLOOR, w: 140, h: 28, style: 'boss_floor' },
+      { id: 'e5-floor-R', x: 2460, y: E5_FLOOR, w: 540, h: 820, style: 'boss_floor' },
+
+      // === LOWER ABYSSAL LAYER: The Black-Sun Singularity Core-Vault (y = 1190 & y = 1390) ===
+      { id: 'e5-sub-floor', x: 540, y: E5_FLOOR + 410, w: 1920, h: 410, style: 'eclipse_abyss_floor' },
+      // Sub-floor escape Solar Conduits flanking the Singularity Core Chamber
+      { id: 'e5-sub-cond-l', x: 840, y: E5_FLOOR + 220, w: 420, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+      { id: 'e5-sub-cond-r', x: 1740, y: E5_FLOOR + 220, w: 420, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: -1 },
+      // 3 Sub-Floor Astral Rift-Spring vertical ambush shafts aligned under all 3 grates!
+      { id: 'e5-sub-rift-l', x: 688, y: E5_FLOOR + 392, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e5-sub-rift-c', x: 1449, y: E5_FLOOR + 392, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e5-sub-rift-r', x: 2210, y: E5_FLOOR + 392, w: 102, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      // Secret Apex Reliquary Vault roof on deep east wing
+      { id: 'e5-sub-vault-roof', x: 1860, y: E5_FLOOR + 305, w: 300, h: 22, style: 'underground' },
+
+      // === MID ARENA TIER: Rift Launchers, Evasion Conduits & Prism Balconies ===
+      { id: 'e5-wall-l', x: 135, y: E5_FLOOR - 190, w: 58, h: 190, style: 'pillar' },
+      { id: 'e5-rift-l', x: 370, y: E5_FLOOR - 18, w: 106, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e5-rift-r', x: 2520, y: E5_FLOOR - 18, w: 106, h: 18, oneWay: true, style: 'eclipse_rift_pad' },
+      { id: 'e5-cond-l', x: 560, y: E5_FLOOR - 165, w: 330, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: 1 },
+      { id: 'e5-cond-r', x: 2110, y: E5_FLOOR - 165, w: 330, h: 20, oneWay: true, style: 'eclipse_solar_conduit', conveyorDir: -1 },
+      { id: 'e5-arch-l', x: 985, y: E5_FLOOR - 260, w: 285, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+      { id: 'e5-arch-r', x: 1730, y: E5_FLOOR - 260, w: 285, h: 22, oneWay: true, style: 'eclipse_prism_arch' },
+
+      // === UPPER SKY-CANOPY LAYER: The Celestial Black-Sun Crown Ring (y = 435 .. 555) ===
+      { id: 'e5-sky-l', x: 540, y: E5_FLOOR - 420, w: 360, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e5-vbr-l', x: 935, y: E5_FLOOR - 490, w: 240, h: 18, oneWay: true, style: 'eclipse_void_bridge' },
+      { id: 'e5-crown', x: 1210, y: E5_FLOOR - 545, w: 580, h: 28, oneWay: true, style: 'eclipse_canopy_vault' },
+      { id: 'e5-vbr-r', x: 1825, y: E5_FLOOR - 490, w: 240, h: 18, oneWay: true, style: 'eclipse_void_bridge' },
+      { id: 'e5-sky-r', x: 2100, y: E5_FLOOR - 420, w: 360, h: 26, oneWay: true, style: 'eclipse_canopy_vault' },
+    ],
+    customSecretWalls: [
+      { id: 'e5-sw-apex', x: 1860, y: E5_FLOOR + 327, w: 34, h: 83, hp: 3, rewardRelic: true, blocking: true },
     ],
     torches: [
-      { x: 170, y: 610, phase: 0.4 },
-      { x: 490, y: 735, phase: 1.5 },
-      { x: 870, y: 735, phase: 2.6 },
-      { x: 1250, y: 735, phase: 1.0 },
-      { x: 1560, y: 735, phase: 3.3 },
+      { x: 165, y: E5_FLOOR - 230, phase: 0.4 },
+      { x: 725, y: E5_FLOOR - 225, phase: 1.5 },
+      { x: 1500, y: E5_FLOOR - 605, phase: 2.6 },
+      { x: 2275, y: E5_FLOOR - 225, phase: 1.0 },
+      { x: 1120, y: E5_FLOOR + 340, phase: 1.9 },
+      { x: 1720, y: E5_FLOOR + 340, phase: 3.0 },
     ],
     interactables: [
-      { id: 'e5-door', kind: 'exit_door', x: 1645, y: FLOOR, label: 'Claim Eternal Victory · Return to Camp', used: false, locked: true },
+      { id: 'e5-font', kind: 'fountain', x: 250, y: E5_FLOOR, label: 'Blood-Sun Sanctuary Font (+2 HP / +2 MP)', used: false },
+      { id: 'e5-sub-font', kind: 'fountain', x: 1265, y: E5_FLOOR + 410, label: 'Singularity Core Emergency Font (+2 HP / +2 MP)', used: false },
+      { id: 'e5-sub-chest', kind: 'chest', x: 2015, y: E5_FLOOR + 410, label: 'Sealed Black-Sun Sovereign Vault (+Potion & Shards)', used: false },
+      { id: 'e5-door', kind: 'exit_door', x: 2880, y: E5_FLOOR, label: 'Shatter the Blood Eclipse · Claim Eternal Victory', used: false, locked: true },
     ],
     hidingSpots: [],
     createEnemies: (m = 1, f = 0) =>
@@ -1520,16 +1824,22 @@ export const ECLIPSE_GAUNTLET_ROOMS: StageDef[] = [
         [
           {
             type: 'boss_eclipse_overlord',
-            x: 1290,
-            y: FLOOR,
+            x: 2080,
+            y: E5_FLOOR,
             facing: -1,
-            patrolRadius: 420,
-            customName: 'Draculor · Eclipse Overlord',
-            customHp: 95,
-            customScaleW: 92,
-            customScaleH: 138,
+            patrolRadius: 780,
+            customName: 'Draculor · Sovereign of the Blood Eclipse',
+            customHp: 115,
+            customScaleW: 96,
+            customScaleH: 146,
             isBigBoss: true,
           },
+          // Upper Black-Sun Crown Ring Guardians
+          { type: 'eclipse_sun_sentinel', x: 1260, y: E5_FLOOR - 615, facing: 1, patrolRadius: 150 },
+          { type: 'eclipse_sun_sentinel', x: 1740, y: E5_FLOOR - 615, facing: -1, patrolRadius: 150 },
+          // Lower Singularity Core-Vault Guardians
+          { type: 'eclipse_rift_stalker', x: 1120, y: E5_FLOOR + 410, facing: 1, patrolRadius: 190 },
+          { type: 'eclipse_rift_stalker', x: 1720, y: E5_FLOOR + 410, facing: -1, patrolRadius: 170 },
         ],
         0,
         m,
@@ -1537,3 +1847,5 @@ export const ECLIPSE_GAUNTLET_ROOMS: StageDef[] = [
       ),
   },
 ];
+
+

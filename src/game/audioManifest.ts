@@ -109,11 +109,6 @@ export const SFX_FILES: Record<string, string[]> = {
  "alert": [
   "sfx/alert_0.mp3"
  ],
- "goblin_alert": [
-  "sfx/goblin_alert_0.mp3",
-  "sfx/goblin_alert_1.mp3",
-  "sfx/goblin_alert_2.mp3"
- ],
  "enemy_attack": [
   "sfx/enemy_attack_0.mp3",
   "sfx/enemy_attack_1.mp3",

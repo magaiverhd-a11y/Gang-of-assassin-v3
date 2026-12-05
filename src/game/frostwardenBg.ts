@@ -2220,7 +2220,7 @@ export function drawFrostwardenParallax(
 }
 
 // ============================================================================
-// OPEN WORLD-SPACE FRAMING (KEEPS THE 3-TECHNIQUE PANORAMA 95% UNOBSTRUCTED!)
+// OPEN WORLD-SPACE FRAMING FOR CLASSIC FROSTWARDEN CITADEL (95% UNOBSTRUCTED!)
 // ============================================================================
 
 export function drawFrostwardenArchitecture(
@@ -2248,5 +2248,443 @@ export function drawFrostwardenArchitecture(
     ctx.fillStyle = mood.washDeep;
     ctx.fillRect(0, floorY + 14, worldW, worldH - (floorY + 14));
   }
+  ctx.restore();
+}
+
+// ============================================================================
+// FROSTWARDEN SPIRE · GLACIAL ABYSS — STAGE LANDMARKS & 2-TIER CUTAWAY UNDERWORLD
+// ============================================================================
+
+export function drawFrostwardenAbyssArchitecture(
+  ctx: CanvasRenderingContext2D,
+  stage: StageDef,
+  time: number,
+  frostStyle: FrostVisualStyle = 'moonlit_gothic'
+): void {
+  const worldW = stage.worldWidth;
+  const worldH = stage.worldHeight;
+  const floorY = stage.floorY;
+  const room = stage.roomNumber ?? 1;
+  const mood = MOODS[frostStyle];
+  const isEclipse = frostStyle === 'crimson_eclipse';
+  const isAstral = frostStyle === 'astral_cathedral';
+
+  const auroraMain = isEclipse ? '#fb7185' : isAstral ? '#5eead4' : '#38bdf8';
+  const auroraAlt = isEclipse ? '#fbbf24' : isAstral ? '#fde047' : '#34d399';
+  const iceRim = isEclipse ? 'rgba(254, 205, 211, 0.36)' : isAstral ? 'rgba(209, 250, 229, 0.38)' : 'rgba(186, 230, 253, 0.36)';
+
+  ctx.save();
+
+  // ── 1. SLIM UPPER GOTHIC CORNICE & HANGING EAVE ICICLES ──
+  ctx.fillStyle = mood.inkColor;
+  ctx.fillRect(0, 0, worldW, 22);
+  ctx.fillStyle = mood.washShadow;
+  ctx.fillRect(0, 22, worldW, 4);
+  ctx.fillStyle = mood.washLit;
+  ctx.fillRect(0, 26, worldW, 2);
+
+  // Subtle hanging icicles along the upper cornice
+  ctx.fillStyle = iceRim;
+  for (let ix = 28; ix < worldW - 20; ix += 64) {
+    const ilen = 10 + ((ix * 13) % 18);
+    ctx.beginPath();
+    ctx.moveTo(ix - 3, 28);
+    ctx.lineTo(ix + 3, 28);
+    ctx.lineTo(ix, 28 + ilen);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // ── 2. STAGE-UNIQUE SUBTLE UPPER LANDMARKS (KEEPS PANORAMA WIDE OPEN!) ──
+  if (room === 1) {
+    // Stage 1 · Aurora Outer Ramparts: Wind-whipped Frostwarden Standards & Watch-Lantern Posts
+    for (let x = 420; x < worldW - 320; x += 680) {
+      const sway = Math.sin(time * 2.4 + x * 0.01) * 14;
+      // Tall dark iron pike standard
+      ctx.strokeStyle = 'rgba(8, 16, 30, 0.62)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x, floorY);
+      ctx.lineTo(x, floorY - 235);
+      ctx.stroke();
+      // Crossbar
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 16, floorY - 215);
+      ctx.lineTo(x + 16, floorY - 215);
+      ctx.stroke();
+      // Tattered swaying banner
+      ctx.fillStyle = isEclipse ? 'rgba(136, 19, 55, 0.42)' : isAstral ? 'rgba(17, 94, 89, 0.42)' : 'rgba(23, 56, 98, 0.44)';
+      ctx.beginPath();
+      ctx.moveTo(x - 13, floorY - 214);
+      ctx.lineTo(x + 13, floorY - 214);
+      ctx.quadraticCurveTo(x + 15 + sway * 0.6, floorY - 155, x + 10 + sway, floorY - 102);
+      ctx.lineTo(x + sway * 0.8, floorY - 122);
+      ctx.lineTo(x - 10 + sway, floorY - 106);
+      ctx.quadraticCurveTo(x - 12 + sway * 0.5, floorY - 158, x - 13, floorY - 214);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = iceRim;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  } else if (room === 2) {
+    // Stage 2 · Permafrost Bell-Tower: Monumental Swinging Frosted Bronze Cathedral Bells & Ropes
+    const bellXs = [780, 1680, 2580, 3440];
+    for (let i = 0; i < bellXs.length; i++) {
+      const bx = bellXs[i];
+      if (bx > worldW - 220) continue;
+      const swing = Math.sin(time * 1.15 + i * 1.6) * 0.14;
+      const anchorY = 30;
+      const bellY = 175 + (i % 2) * 58;
+
+      // Vertical hemp/frost bell-rope descending down the shaft
+      ctx.strokeStyle = 'rgba(148, 178, 206, 0.24)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx + 26, anchorY);
+      ctx.lineTo(bx + 26, floorY - 40);
+      ctx.stroke();
+
+      // Swinging gothic bronze bell
+      ctx.save();
+      ctx.translate(bx, anchorY);
+      ctx.rotate(swing);
+      ctx.strokeStyle = 'rgba(12, 22, 38, 0.65)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, bellY - anchorY);
+      ctx.stroke();
+
+      const by = bellY - anchorY;
+      ctx.fillStyle = isEclipse ? 'rgba(66, 22, 42, 0.66)' : isAstral ? 'rgba(30, 68, 72, 0.66)' : 'rgba(26, 46, 74, 0.66)';
+      ctx.beginPath();
+      ctx.moveTo(-18, by);
+      ctx.quadraticCurveTo(-24, by + 34, -38, by + 62);
+      ctx.lineTo(38, by + 62);
+      ctx.quadraticCurveTo(24, by + 34, 18, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = iceRim;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // Frosted snow lip & glowing rim
+      ctx.fillStyle = mood.washSnow;
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(-35, by + 56, 70, 5);
+      // Clapper
+      ctx.globalAlpha = 0.72;
+      ctx.fillStyle = auroraAlt;
+      ctx.beginPath();
+      ctx.arc(Math.sin(time * 1.15 + i * 1.6) * 10, by + 66, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  } else if (room === 3) {
+    // Stage 3 · Frozen Battlement Bridges: Soaring Frost-Laced Viaduct Arch Ribs & Chasm Chains
+    for (let x = 520; x < worldW - 420; x += 760) {
+      ctx.strokeStyle = 'rgba(14, 28, 48, 0.42)';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(x - 190, floorY);
+      ctx.quadraticCurveTo(x, floorY - 310, x + 190, floorY);
+      ctx.stroke();
+      ctx.strokeStyle = iceRim;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 184, floorY);
+      ctx.quadraticCurveTo(x, floorY - 302, x + 184, floorY);
+      ctx.stroke();
+    }
+  } else if (room === 4) {
+    // Stage 4 · Hall of Frozen Kings: Tall Frosted Sovereign Statues in Gothic Niches & Rose Tracery
+    for (let x = 560; x < worldW - 500; x += 640) {
+      // Pointed gothic niche silhouette
+      ctx.fillStyle = 'rgba(9, 18, 34, 0.36)';
+      ctx.beginPath();
+      ctx.moveTo(x - 42, floorY);
+      ctx.lineTo(x - 42, floorY - 210);
+      ctx.quadraticCurveTo(x - 42, floorY - 265, x, floorY - 285);
+      ctx.quadraticCurveTo(x + 42, floorY - 265, x + 42, floorY - 210);
+      ctx.lineTo(x + 42, floorY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = iceRim;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // Sovereign Ice-King statue silhouette with greatsword
+      ctx.fillStyle = 'rgba(130, 174, 212, 0.22)';
+      ctx.beginPath();
+      ctx.arc(x, floorY - 212, 13, 0, Math.PI * 2); // crowned helm
+      ctx.fill();
+      ctx.fillRect(x - 18, floorY - 196, 36, 98); // mantle & cuirass
+      ctx.fillRect(x - 24, floorY - 98, 48, 98); // pedestal base
+      // Vertical greatsword silhouette
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.28)';
+      ctx.fillRect(x - 3, floorY - 184, 6, 134);
+      ctx.fillRect(x - 15, floorY - 160, 30, 5);
+    }
+  } else {
+    // Stage 5 · Summit of Frostwarden Citadel: Grand Borealis Cathedral Rib-Vault Wings & Aurora Spires
+    for (const sx of [210, worldW - 210]) {
+      const dir = sx < worldW * 0.5 ? 1 : -1;
+      ctx.strokeStyle = 'rgba(12, 24, 44, 0.52)';
+      ctx.lineWidth = 16;
+      ctx.beginPath();
+      ctx.moveTo(sx, floorY);
+      ctx.quadraticCurveTo(sx + dir * 40, floorY - 520, sx + dir * 290, 60);
+      ctx.stroke();
+      ctx.strokeStyle = iceRim;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx + dir * 7, floorY);
+      ctx.quadraticCurveTo(sx + dir * 46, floorY - 515, sx + dir * 294, 64);
+      ctx.stroke();
+    }
+    // Soft glowing Borealis Rose-Wheel Halo high behind the Sovereign Summit
+    const rcx = worldW * 0.5;
+    const rcy = 340;
+    const pulse = 0.65 + Math.sin(time * 2.1) * 0.2;
+    const roseG = ctx.createRadialGradient(rcx, rcy, 12, rcx, rcy, 210);
+    roseG.addColorStop(0, isEclipse ? `rgba(244, 63, 94, ${0.18 * pulse})` : isAstral ? `rgba(94, 234, 212, ${0.18 * pulse})` : `rgba(56, 189, 248, ${0.18 * pulse})`);
+    roseG.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = roseG;
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, 210, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(rcx, rcy);
+    ctx.rotate(time * 0.08);
+    ctx.strokeStyle = iceRim;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 124, 0, Math.PI * 2);
+    ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    for (let s = 0; s < 12; s++) {
+      const a = (s / 12) * Math.PI * 2;
+      ctx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26);
+      ctx.lineTo(Math.cos(a) * 124, Math.sin(a) * 124);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ── 3. 2-TIER CUTAWAY SUB-GLACIER ICE-CATACOMB & ABYSSAL FISSURE UNDERWORLD ──
+  if (worldH > floorY + 110) {
+    const subTop = floorY + 14;
+    const subH = worldH - subTop;
+    const tier2Y = floorY + 345;
+
+    // Deep stratified permafrost cavern gradient
+    const subGrad = ctx.createLinearGradient(0, subTop, 0, worldH);
+    subGrad.addColorStop(0, mood.washDeep);
+    subGrad.addColorStop(0.36, isEclipse ? '#190615' : isAstral ? '#071b22' : '#081529');
+    subGrad.addColorStop(0.76, isEclipse ? '#0f030d' : isAstral ? '#041218' : '#050d1c');
+    subGrad.addColorStop(1, isEclipse ? '#2c081a' : isAstral ? '#0a2f36' : '#0b2544');
+    ctx.fillStyle = subGrad;
+    ctx.fillRect(0, subTop, worldW, subH);
+
+    // Tier 1: Sub-Glacier Vaulted Gothic Crypt Bays (floorY + 14 .. tier2Y)
+    const bayW = 280;
+    for (let bx = 0; bx < worldW; bx += bayW) {
+      const cx = bx + bayW * 0.5;
+      // Pointed crypt arch recess
+      ctx.fillStyle = 'rgba(2, 6, 14, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(bx + 26, tier2Y);
+      ctx.lineTo(bx + 26, subTop + 96);
+      ctx.quadraticCurveTo(bx + 26, subTop + 34, cx, subTop + 18);
+      ctx.quadraticCurveTo(bx + bayW - 26, subTop + 34, bx + bayW - 26, subTop + 96);
+      ctx.lineTo(bx + bayW - 26, tier2Y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Engraved gothic vault rib
+      ctx.strokeStyle = iceRim;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Embedded frost-iron tomb grate in alternating bays
+      if (((bx / bayW) | 0) % 2 === 0) {
+        ctx.strokeStyle = 'rgba(148, 184, 214, 0.16)';
+        ctx.lineWidth = 2;
+        for (let gx = cx - 44; gx <= cx + 44; gx += 18) {
+          ctx.beginPath();
+          ctx.moveTo(gx, subTop + 90);
+          ctx.lineTo(gx, subTop + 215);
+          ctx.stroke();
+        }
+      }
+
+      // Warm flickering crypt sconce between bays
+      const sx = bx + 12;
+      const sy = subTop + 122;
+      const flick = 0.78 + Math.sin(time * 9.2 + bx * 0.03) * 0.2;
+      const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, 68 * flick);
+      sg.addColorStop(0, mood.winBloomRgba);
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 68 * flick, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = mood.winGlowCore;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Horizontal permafrost geological seam separating Tier 1 Crypt from Tier 2 Abyssal Fissure
+    if (worldH > tier2Y + 80) {
+      ctx.fillStyle = mood.inkColor;
+      ctx.fillRect(0, tier2Y - 8, worldW, 14);
+      ctx.fillStyle = auroraMain;
+      ctx.globalAlpha = 0.26;
+      ctx.fillRect(0, tier2Y + 4, worldW, 3);
+      ctx.globalAlpha = 1;
+
+      // Colossal translucent glacier stalactites hanging from Tier 2 ceiling
+      for (let x = 36; x < worldW - 24; x += 88) {
+        const len = 46 + ((x * 29) % 86);
+        const halfW = 10 + ((x * 7) % 14);
+        const stG = ctx.createLinearGradient(x, tier2Y + 6, x, tier2Y + 6 + len);
+        stG.addColorStop(0, isEclipse ? 'rgba(92, 24, 52, 0.65)' : isAstral ? 'rgba(20, 78, 86, 0.65)' : 'rgba(22, 62, 104, 0.65)');
+        stG.addColorStop(1, isEclipse ? 'rgba(251, 113, 133, 0.28)' : isAstral ? 'rgba(94, 234, 212, 0.30)' : 'rgba(125, 211, 252, 0.30)');
+        ctx.fillStyle = stG;
+        ctx.beginPath();
+        ctx.moveTo(x - halfW, tier2Y + 6);
+        ctx.lineTo(x + halfW, tier2Y + 6);
+        ctx.lineTo(x, tier2Y + 6 + len);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = iceRim;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Glowing subterranean aurora-ice fissure veins & bottom rift pool luminescence
+      const abyssGlow = ctx.createLinearGradient(0, worldH - 180, 0, worldH);
+      abyssGlow.addColorStop(0, 'rgba(0,0,0,0)');
+      abyssGlow.addColorStop(0.65, isEclipse ? 'rgba(225, 29, 72, 0.16)' : isAstral ? 'rgba(20, 184, 166, 0.16)' : 'rgba(14, 165, 233, 0.18)');
+      abyssGlow.addColorStop(1, isEclipse ? 'rgba(251, 191, 36, 0.26)' : isAstral ? 'rgba(253, 224, 71, 0.24)' : 'rgba(52, 211, 153, 0.26)');
+      ctx.fillStyle = abyssGlow;
+      ctx.fillRect(0, worldH - 180, worldW, 180);
+
+      // Shimmering crystalline ice stalagmites rising from the fissure abyss
+      for (let x = 70; x < worldW - 40; x += 116) {
+        const sh = 52 + ((x * 19) % 74);
+        const sw = 14 + ((x * 5) % 14);
+        ctx.fillStyle = isEclipse ? 'rgba(72, 16, 40, 0.56)' : isAstral ? 'rgba(14, 62, 68, 0.56)' : 'rgba(16, 46, 82, 0.56)';
+        ctx.beginPath();
+        ctx.moveTo(x - sw, worldH);
+        ctx.lineTo(x, worldH - sh);
+        ctx.lineTo(x + sw, worldH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = auroraAlt;
+        ctx.globalAlpha = 0.22;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+// ============================================================================
+// CLOSE PARALLAX FOREGROUND DEPTH LAYER (OVERHEAD ICICLES, CORNER IRON & MOTES)
+// Strictly frames the outer top/bottom screen perimeter — keeps center 100% clear!
+// ============================================================================
+
+export function drawFrostwardenForeground(
+  ctx: CanvasRenderingContext2D,
+  _stage: StageDef,
+  camX: number,
+  viewportW: number,
+  viewportH: number,
+  time: number,
+  frostStyle: FrostVisualStyle = 'moonlit_gothic'
+): void {
+  const mood = MOODS[frostStyle];
+  const isEclipse = frostStyle === 'crimson_eclipse';
+  const isAstral = frostStyle === 'astral_cathedral';
+
+  ctx.save();
+
+  // 1. 1.22x Parallax Overhead Silhouetted Frosted Gothic Spandrels & Hanging Icicle Clusters (top edge only!)
+  const topSpan = 620;
+  const topScroll = ((camX * 1.22) % topSpan + topSpan) % topSpan;
+  ctx.fillStyle = mood.inkColor;
+  for (let x = -topScroll - topSpan; x < viewportW + topSpan; x += topSpan) {
+    // Gothic overhead corbel silhouette at edge of viewport
+    ctx.globalAlpha = 0.52;
+    ctx.beginPath();
+    ctx.moveTo(x - 42, 0);
+    ctx.lineTo(x + 42, 0);
+    ctx.quadraticCurveTo(x + 12, 34, x, 58);
+    ctx.quadraticCurveTo(x - 12, 34, x - 42, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hanging razor crystal icicle cluster
+    ctx.fillStyle = isEclipse ? 'rgba(253, 164, 175, 0.34)' : isAstral ? 'rgba(153, 246, 228, 0.34)' : 'rgba(186, 230, 253, 0.34)';
+    ctx.globalAlpha = 0.85;
+    for (let k = -2; k <= 2; k++) {
+      const ix = x + k * 14;
+      const ilen = 22 + (3 - Math.abs(k)) * 12;
+      ctx.beginPath();
+      ctx.moveTo(ix - 3.5, 0);
+      ctx.lineTo(ix + 3.5, 0);
+      ctx.lineTo(ix, ilen);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = mood.inkColor;
+  }
+
+  // 2. 1.34x Parallax Outer Bottom-Edge Silhouetted Wrought-Iron Frost Finials (strictly outer 14% margins!)
+  const botSpan = 740;
+  const botScroll = ((camX * 1.34) % botSpan + botSpan) % botSpan;
+  ctx.globalAlpha = 0.44;
+  ctx.fillStyle = mood.inkColor;
+  for (let x = -botScroll - botSpan; x < viewportW + botSpan; x += botSpan) {
+    if (x > viewportW * 0.16 && x < viewportW * 0.84) continue;
+    // Tall gothic iron spear-spike silhouette
+    ctx.beginPath();
+    ctx.moveTo(x - 12, viewportH);
+    ctx.lineTo(x - 5, viewportH - 86);
+    ctx.lineTo(x, viewportH - 118);
+    ctx.lineTo(x + 5, viewportH - 86);
+    ctx.lineTo(x + 12, viewportH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 3. 1.18x Parallax Drifting Diamond-Dust Frost Crystals & Luminous Aurora Motes
+  const moteColorA = isEclipse ? 'rgba(253, 164, 175, 0.62)' : isAstral ? 'rgba(153, 246, 228, 0.62)' : 'rgba(224, 242, 254, 0.68)';
+  const moteColorB = isEclipse ? 'rgba(251, 191, 36, 0.56)' : isAstral ? 'rgba(253, 224, 71, 0.56)' : 'rgba(52, 211, 153, 0.54)';
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 20; i++) {
+    const cw = viewportW + 120;
+    const ch = viewportH + 80;
+    const mx = (((i * 193 - camX * 1.18 - time * (52 + (i % 4) * 14)) % cw) + cw) % cw - 60;
+    const my = (((i * 107 + time * (24 + (i % 3) * 10) + Math.sin(time * 2.1 + i) * 18) % ch) + ch) % ch - 40;
+    const sz = 2.2 + (i % 3) * 1.3;
+    ctx.fillStyle = i % 4 === 0 ? moteColorB : moteColorA;
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(time * 1.5 + i);
+    ctx.beginPath();
+    ctx.moveTo(0, -sz * 1.4);
+    ctx.lineTo(sz, 0);
+    ctx.lineTo(0, sz * 1.4);
+    ctx.lineTo(-sz, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   ctx.restore();
 }

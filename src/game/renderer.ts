@@ -8,7 +8,44 @@ import { drawExpeditionWorld } from './expeditionRenderer';
 import { drawEspionageWorld } from './espionageRenderer';
 import { drawVelvetChateauArchitecture, drawVelvetChateauParallax } from './velvetChateauBg';
 import { drawVelvetPlatformSupport } from './velvetChateauTiles';
-import { drawFrostwardenArchitecture, drawFrostwardenParallax } from './frostwardenBg';
+import {
+  drawFrostwardenAbyssArchitecture,
+  drawFrostwardenArchitecture,
+  drawFrostwardenForeground,
+  drawFrostwardenParallax,
+} from './frostwardenBg';
+import { drawFrostwardenPlatformSupport } from './frostwardenTiles';
+import { drawSunkenPelagiaArchitecture, drawSunkenPelagiaParallax } from './sunkenPelagiaBg';
+import { drawIronhornArchitecture, drawIronhornParallax } from './ironhornBg';
+import { drawIronhornPlatformSupport } from './ironhornTiles';
+import { drawEclipseArchitecture, drawEclipseForeground, drawEclipseParallax } from './eclipseBg';
+import { drawEclipsePlatformSupport } from './eclipseTiles';
+import { drawMushroomArchitecture, drawMushroomForeground, drawMushroomParallax } from './mushroomBg';
+import { drawMushroomPlatformSupport } from './mushroomTiles';
+import { drawAlienArchitecture, drawAlienForeground, drawAlienParallax } from './alienShipBg';
+import { drawAlienPlatformSupport } from './alienShipTiles';
+import { drawPirateArchitecture, drawPirateForeground, drawPirateParallax } from './pirateArmadaBg';
+import { drawPiratePlatformSupport } from './pirateArmadaTiles';
+import { drawParadoxArchitecture, drawParadoxForeground, drawParadoxParallax } from './ghostParadoxBg';
+import { drawParadoxPlatformSupport } from './ghostParadoxTiles';
+import {
+  drawNocturneArchitecture,
+  drawNocturneForeground,
+  drawNocturneParallax,
+} from './nocturneCastleBg';
+import { drawNocturnePlatformSupport } from './nocturneCastleTiles';
+import {
+  drawGoblinArchitecture,
+  drawGoblinForeground,
+  drawGoblinParallax,
+} from './goblinFortressBg';
+import { drawGoblinPlatformSupport } from './goblinFortressTiles';
+import {
+  drawNecropolisArchitecture,
+  drawNecropolisForeground,
+  drawNecropolisParallax,
+} from './necropolisBg';
+import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import {
   drawAfterimage,
   drawBossDeathSequence,
@@ -266,11 +303,12 @@ export function renderGame(
   const env = stage.environment ?? 'castle';
   const frostStyle = engine.frostVisualStyle ?? 'moonlit_gothic';
   const skyGrad = ctx.createLinearGradient(0, 0, 0, viewportH);
-  if (env === 'frost' && frostStyle === 'crimson_eclipse') {
+  const isFrostEnv = env === 'frost' || env === 'frost_abyss';
+  if (isFrostEnv && frostStyle === 'crimson_eclipse') {
     skyGrad.addColorStop(0, '#0d030a');
     skyGrad.addColorStop(0.52, '#2d081c');
     skyGrad.addColorStop(1, '#4f1229');
-  } else if (env === 'frost' && frostStyle === 'astral_cathedral') {
+  } else if (isFrostEnv && frostStyle === 'astral_cathedral') {
     skyGrad.addColorStop(0, '#0b1938');
     skyGrad.addColorStop(0.48, '#2d3f6e');
     skyGrad.addColorStop(0.82, '#8b6369');
@@ -517,7 +555,7 @@ export function renderGame(
     ctx.lineTo(moonX + moonR * 0.85, moonY - moonR * 0.25);
     ctx.stroke();
     ctx.restore();
-  } else if (env !== 'frost' && env !== 'mansion') {
+  } else if (env !== 'frost' && env !== 'frost_abyss' && env !== 'mansion') {
     const moonGlow = ctx.createRadialGradient(moonX, moonY, 14, moonX, moonY, moonR * 4.2);
     moonGlow.addColorStop(0, `${theme.moonColor}4a`);
     moonGlow.addColorStop(1, `${theme.moonColor}00`);
@@ -561,7 +599,7 @@ export function renderGame(
     drawTorch(ctx, torch, engine.time);
   }
 
-  drawSoftPlatformSupports(ctx, engine.platforms, stage);
+  drawSoftPlatformSupports(ctx, engine.platforms, stage, frostStyle);
 
   for (const plat of engine.platforms) {
     drawPlatformTile(
@@ -572,7 +610,8 @@ export function renderGame(
       engine.time,
       stage.environment,
       stage.corruptionStage ?? stage.roomNumber ?? 1,
-      frostStyle
+      frostStyle,
+      Boolean(stage.isCamp)
     );
   }
 
@@ -1133,6 +1172,58 @@ export function renderGame(
   }
 
   ctx.restore();
+
+  if (stage.environment === 'eclipse' && !stage.isCamp) {
+    drawEclipseForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
+  }
+  if (stage.environment === 'mushroom' && !stage.isCamp) {
+    drawMushroomForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
+  }
+  if (stage.environment === 'alien' && !stage.isCamp) {
+    drawAlienForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
+  }
+  if (stage.environment === 'pirate' && !stage.isCamp) {
+    drawPirateForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
+  }
+  if (stage.environment === 'paradox' && !stage.isCamp) {
+    drawParadoxForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
+  }
+  if (stage.environment === 'frost_abyss' && !stage.isCamp) {
+    drawFrostwardenForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
+  }
+  if (stage.environment === 'castle' && !stage.isCamp) {
+    drawNocturneForeground(
+      ctx,
+      stage,
+      engine.camera.x,
+      viewportW,
+      viewportH,
+      engine.time,
+      engine.camera.y
+    );
+  }
+  if (stage.environment === 'goblin_camp' && !stage.isCamp) {
+    drawGoblinForeground(
+      ctx,
+      stage,
+      engine.camera.x,
+      viewportW,
+      viewportH,
+      engine.time,
+      engine.camera.y
+    );
+  }
+  if (stage.environment === 'cemetery' && !stage.isCamp) {
+    drawNecropolisForeground(
+      ctx,
+      stage,
+      engine.camera.x,
+      viewportW,
+      viewportH,
+      engine.time,
+      engine.camera.y
+    );
+  }
 
   // 2A-00. Khaz-Vaelor Corrupted Mines: Progressive Subterranean Darkness & Humid Cavern Mist (Depths 1 -> 5; skipped outdoors)
   if (stage.environment === 'dwarven_mines' && !stage.isCamp && !stage.khazExterior) {
@@ -2179,63 +2270,13 @@ function drawRoomParallax(
   }
 
   if (env === 'pirate') {
-    // SKULLTIDE COVE & ARMADA PARALLAX: Tropical Sunset Sea, Distant Galleon Sails & Palm Silhouettes!
-    const farShift = -(camX * 0.06) % 560;
-    // Ocean horizon sheen
-    ctx.fillStyle = 'rgba(14, 116, 144, 0.24)';
-    ctx.fillRect(0, viewportH * 0.68, viewportW, viewportH * 0.32);
-    for (let x = farShift - 560; x < viewportW + 560; x += 560) {
-      // Distant pirate galleon silhouette on horizon
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.moveTo(x + 70, viewportH * 0.72);
-      ctx.lineTo(x + 190, viewportH * 0.72);
-      ctx.lineTo(x + 172, viewportH * 0.78);
-      ctx.lineTo(x + 88, viewportH * 0.78);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillRect(x + 126, viewportH * 0.44, 5, viewportH * 0.28);
-      // Billowing mainsail
-      ctx.fillStyle = 'rgba(254, 243, 199, 0.22)';
-      ctx.beginPath();
-      ctx.moveTo(x + 131, viewportH * 0.47);
-      ctx.quadraticCurveTo(x + 176, viewportH * 0.56, x + 131, viewportH * 0.68);
-      ctx.closePath();
-      ctx.fill();
-      // Tropical island volcanic crag & palm silhouettes
-      ctx.fillStyle = '#132036';
-      ctx.beginPath();
-      ctx.moveTo(x + 310, viewportH * 0.75);
-      ctx.lineTo(x + 410, viewportH * 0.48);
-      ctx.lineTo(x + 510, viewportH * 0.75);
-      ctx.closePath();
-      ctx.fill();
-    }
+    drawPirateParallax(ctx, stage, camX, viewportW, viewportH, time);
     ctx.restore();
     return;
   }
 
   if (env === 'paradox') {
-    // THE GHOST PARADOX PARALLAX: Floating Shattered Doors, Swirling Spectral Rift & Inverted Clocks!
-    const farShift = -(camX * 0.08) % 460;
-    for (let x = farShift - 460; x < viewportW + 460; x += 460) {
-      const bob = Math.sin(time * 1.4 + x * 0.01) * 14;
-      // Floating glowing dimensional doorway
-      ctx.strokeStyle = 'rgba(129, 140, 248, 0.45)';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x + 90, viewportH * 0.22 + bob, 56, 108);
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.16)';
-      ctx.fillRect(x + 94, viewportH * 0.22 + bob + 4, 48, 100);
-      // Floating fractured clock dial
-      ctx.strokeStyle = 'rgba(196, 181, 253, 0.34)';
-      ctx.beginPath();
-      ctx.arc(x + 320, viewportH * 0.32 - bob, 44, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + 320, viewportH * 0.32 - bob);
-      ctx.lineTo(x + 320 + Math.cos(time * 0.8) * 30, viewportH * 0.32 - bob + Math.sin(time * 0.8) * 30);
-      ctx.stroke();
-    }
+    drawParadoxParallax(ctx, stage, camX, viewportW, viewportH, time);
     ctx.restore();
     return;
   }
@@ -2315,79 +2356,50 @@ function drawRoomParallax(
   }
 
   if (env === 'underwater') {
-    // SUNKEN PELAGIA PARALLAX: Shimmering Surface Caustic Light Shafts, Sunken Domes & Rising Bubbles!
-    const farShift = -(camX * 0.07) % 480;
-    for (let x = farShift - 480; x < viewportW + 480; x += 480) {
-      // Diagonal sunlit ocean caustic shafts
-      ctx.fillStyle = 'rgba(125, 211, 252, 0.08)';
-      ctx.beginPath();
-      ctx.moveTo(x + 60, 0);
-      ctx.lineTo(x + 150, 0);
-      ctx.lineTo(x + 260, viewportH);
-      ctx.lineTo(x + 140, viewportH);
-      ctx.closePath();
-      ctx.fill();
-      // Distant sunken glass dome silhouette
-      ctx.fillStyle = '#072a42';
-      ctx.beginPath();
-      ctx.arc(x + 340, viewportH * 0.72, 92, Math.PI, 0);
-      ctx.lineTo(x + 432, viewportH);
-      ctx.lineTo(x + 248, viewportH);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.3)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    // Rising underwater bubbles
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
-    ctx.lineWidth = 1.2;
-    for (let b = 0; b < 24; b++) {
-      const bx = ((b * 97 - camX * 0.14 + Math.sin(time * 2 + b) * 14) % (viewportW + 30) + viewportW + 30) % (viewportW + 30) - 15;
-      const by = ((viewportH - ((b * 71 + time * 42) % (viewportH + 30))) + viewportH) % viewportH;
-      ctx.beginPath();
-      ctx.arc(bx, by, 2.5 + (b % 3), 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    // SUNKEN PELAGIA: 3-Technique Mixed-Media Drowned Cathedral (Teal & Gold) Parallax Backdrop
+    drawSunkenPelagiaParallax(ctx, stage, camX, viewportW, viewportH, time);
     ctx.restore();
     return;
   }
 
-  if (env === 'frost') {
-    // FROSTWARDEN CITADEL — 3 SWITCHABLE 240p SYMPHONY OF THE NIGHT PIXEL-ART PARALLAX BACKDROPS
+  if (env === 'frost' || env === 'frost_abyss') {
+    // FROSTWARDEN CITADEL & GLACIAL ABYSS — 3 SWITCHABLE MIXED-MEDIA PARALLAX BACKDROPS
     drawFrostwardenParallax(ctx, stage, camX, viewportW, viewportH, time, frostStyle);
     ctx.restore();
     return;
   }
 
   if (env === 'barbaric') {
-    // IRONHORN BLOODLANDS PARALLAX: Red-Sky Steppe Mesas, Giant Mammoth-Tusk Gates & Rising War-Embers!
-    const farShift = -(camX * 0.08) % 480;
-    ctx.fillStyle = '#29120d';
-    for (let x = farShift - 480; x < viewportW + 480; x += 480) {
-      ctx.beginPath();
-      ctx.moveTo(x, viewportH);
-      ctx.lineTo(x + 80, viewportH * 0.48);
-      ctx.lineTo(x + 230, viewportH * 0.45);
-      ctx.lineTo(x + 310, viewportH * 0.68);
-      ctx.lineTo(x + 410, viewportH * 0.5);
-      ctx.lineTo(x + 480, viewportH);
-      ctx.closePath();
-      ctx.fill();
-      // Colossal curved mammoth tusk silhouette
-      ctx.strokeStyle = 'rgba(254, 243, 199, 0.22)';
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(x + 155, viewportH * 0.76);
-      ctx.quadraticCurveTo(x + 125, viewportH * 0.56, x + 175, viewportH * 0.44);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.65)';
-    for (let e = 0; e < 24; e++) {
-      const ex = ((e * 113 - camX * 0.16 + time * 26) % (viewportW + 40) + viewportW + 40) % (viewportW + 40) - 20;
-      const ey = ((viewportH - ((e * 73 + time * 68) % viewportH)) + viewportH) % viewportH;
-      ctx.fillRect(ex, ey, 2.5, 2.5);
-    }
+    // IRONHORN BLOODLANDS: 5 Per-Stage Hand-Crafted Bloodclan Territories & Rising War-Embers
+    drawIronhornParallax(ctx, stage, camX, viewportW, viewportH, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'eclipse') {
+    // ECLIPSE CITADEL: 5 Grand Finale Per-Stage Parallax & Black-Sun Singularity Backdrops
+    drawEclipseParallax(ctx, stage, camX, viewportW, viewportH, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'castle' && !stage.isCamp) {
+    // NOCTURNE CASTLE: 5 Per-Stage Transylvanian Gothic Sky, Lunar Orbs & Citadel Skyline Parallax
+    drawNocturneParallax(ctx, stage, camX, viewportW, viewportH, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'goblin_camp' && !stage.isCamp) {
+    // GOBLIN IRON-SPIKE FORTRESS: 5 Per-Stage Storm-Ash / Slaughter / Kennel / Prison / Maw Parallax
+    drawGoblinParallax(ctx, stage, camX, viewportW, viewportH, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'cemetery' && !stage.isCamp) {
+    // WEEPING NECROPOLIS: 5 Per-Stage Spectral Moon, Mausoleums, Weeping Willows & Catacomb Mist Parallax
+    drawNecropolisParallax(ctx, stage, camX, viewportW, viewportH, time);
     ctx.restore();
     return;
   }
@@ -2615,76 +2627,13 @@ function drawRoomParallax(
   }
 
   if (env === 'mushroom') {
-    // MUSHROOM KINGDOM PARALLAX: Colossal Bioluminescent Toadstool Canopy Forest & Drifting Spores!
-    const farShift = -(camX * 0.1) % 360;
-    for (let x = farShift - 360; x < viewportW + 360; x += 360) {
-      const capY = viewportH * 0.44 + ((Math.abs(Math.floor(x)) * 13) % 70);
-      // Giant silhouette stalk
-      ctx.fillStyle = theme.parallaxColor;
-      ctx.fillRect(x + 145, capY, 44, viewportH - capY);
-      // Enormous fungal umbrella dome
-      ctx.beginPath();
-      ctx.ellipse(x + 167, capY + 8, 125, 58, 0, Math.PI, 0);
-      ctx.fill();
-      // Bioluminescent glowing spots on distant canopy dome
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.3)';
-      ctx.beginPath();
-      ctx.arc(x + 118, capY - 22, 11, 0, Math.PI * 2);
-      ctx.arc(x + 178, capY - 34, 14, 0, Math.PI * 2);
-      ctx.arc(x + 225, capY - 16, 9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Floating luminous fungal spores rising through the air
-    for (let i = 0; i < 22; i++) {
-      const cycle = (time * 0.14 + i * 0.19) % 1;
-      const sx = ((i * 89 + Math.sin(time * 1.1 + i * 1.6) * 32) % viewportW + viewportW) % viewportW;
-      const sy = viewportH * (0.98 - cycle * 0.85);
-      ctx.fillStyle = i % 2 === 0
-        ? `rgba(52, 211, 153, ${(1 - cycle) * 0.65})`
-        : `rgba(232, 121, 249, ${(1 - cycle) * 0.58})`;
-      ctx.beginPath();
-      ctx.arc(sx, sy, 2.5 + (i % 3), 0, Math.PI * 2);
-      ctx.fill();
-    }
+    drawMushroomParallax(ctx, stage, camX, viewportW, viewportH, time);
     ctx.restore();
     return;
   }
 
   if (env === 'alien') {
-    // ALIEN SHIP PARALLAX: Deep Cosmic Starfield, Glowing Nebula Clouds & Hull Observation Girders!
-    for (let i = 0; i < 55; i++) {
-      const sx = ((i * 101 - camX * 0.03) % viewportW + viewportW) % viewportW;
-      const sy = (i * 67 + 13) % (viewportH * 0.82);
-      const tw = 0.3 + Math.sin(time * 3 + i * 1.3) * 0.45;
-      ctx.fillStyle = i % 4 === 0 ? `rgba(103, 232, 249, ${tw})` : `rgba(226, 232, 240, ${tw})`;
-      ctx.fillRect(sx, sy, i % 5 === 0 ? 2.5 : 1.5, i % 5 === 0 ? 2.5 : 1.5);
-    }
-    // Swirling cosmic nebula wash
-    const neb = ctx.createRadialGradient(
-      viewportW * 0.32,
-      viewportH * 0.36,
-      20,
-      viewportW * 0.32,
-      viewportH * 0.36,
-      viewportW * 0.42
-    );
-    neb.addColorStop(0, 'rgba(6, 182, 212, 0.2)');
-    neb.addColorStop(0.5, 'rgba(168, 85, 247, 0.12)');
-    neb.addColorStop(1, 'rgba(2, 6, 23, 0)');
-    ctx.fillStyle = neb;
-    ctx.fillRect(0, 0, viewportW, viewportH);
-
-    // Distant angled starship superstructure beams
-    const ribShift = -(camX * 0.14) % 340;
-    ctx.strokeStyle = 'rgba(30, 41, 59, 0.72)';
-    ctx.lineWidth = 14;
-    for (let x = ribShift - 340; x < viewportW + 340; x += 340) {
-      ctx.beginPath();
-      ctx.moveTo(x, viewportH);
-      ctx.lineTo(x + 95, viewportH * 0.12);
-      ctx.lineTo(x + 190, viewportH);
-      ctx.stroke();
-    }
+    drawAlienParallax(ctx, stage, camX, viewportW, viewportH, time);
     ctx.restore();
     return;
   }
@@ -3043,43 +2992,6 @@ function drawRoomParallax(
           ? `rgba(254, 240, 138, ${(1 - cycle) * 0.82})`
           : `rgba(251, 146, 60, ${(1 - cycle) * 0.72})`;
       ctx.fillRect(ex, ey, i % 4 === 0 ? 3.5 : 2.5, i % 4 === 0 ? 3.5 : 2.5);
-    }
-    ctx.restore();
-    return;
-  }
-
-  if (env === 'eclipse') {
-    // ECLIPSE CITADEL PARALLAX: Giant Black Solar Eclipse w/ Blazing Crimson Corona & Floating Obsidian Spires
-    const cx = viewportW * 0.5;
-    const cy = viewportH * 0.26;
-    const corona = ctx.createRadialGradient(cx, cy, 48, cx, cy, 175);
-    corona.addColorStop(0, 'rgba(255, 46, 99, 0.65)');
-    corona.addColorStop(0.45, 'rgba(190, 18, 60, 0.24)');
-    corona.addColorStop(1, 'rgba(190, 18, 60, 0)');
-    ctx.fillStyle = corona;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 175, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Black eclipsed core
-    ctx.fillStyle = '#07030a';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 50, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#ff2e63';
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
-
-    const spireShift = -(camX * 0.14) % 340;
-    ctx.fillStyle = theme.parallaxColor;
-    for (let x = spireShift - 340; x < viewportW + 340; x += 340) {
-      ctx.fillRect(x + 50, viewportH * 0.42, 46, viewportH * 0.58);
-      ctx.beginPath();
-      ctx.moveTo(x + 42, viewportH * 0.42);
-      ctx.lineTo(x + 73, viewportH * 0.22);
-      ctx.lineTo(x + 104, viewportH * 0.42);
-      ctx.closePath();
-      ctx.fill();
     }
     ctx.restore();
     return;
@@ -3733,37 +3645,7 @@ function drawRoomArchitecture(
   }
 
   if (env === 'mushroom') {
-    // The Mushroom Kingdom: Giant Bioluminescent Fungal Stalks, Glowing Spotted Caps & Shelf Fungi!
-    for (let x = 110; x < worldW; x += 260) {
-      const capH = 220 + ((x * 37) % 160);
-      // Curved striated fungal stalk
-      ctx.fillStyle = 'rgba(38, 33, 68, 0.78)';
-      ctx.fillRect(x - 16, floorY - capH, 32, capH);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.12)';
-      ctx.fillRect(x - 8, floorY - capH, 6, capH);
-      // Glowing gill underside
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(x, floorY - capH + 4, 86, 14, 0, 0, Math.PI);
-      ctx.fill();
-      // Giant purple/magenta umbrella cap
-      ctx.fillStyle = 'rgba(109, 40, 217, 0.65)';
-      ctx.beginPath();
-      ctx.ellipse(x, floorY - capH, 96, 46, 0, Math.PI, 0);
-      ctx.fill();
-      // Glowing bioluminescent spots
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
-      ctx.beginPath();
-      ctx.arc(x - 34, floorY - capH - 18, 9, 0, Math.PI * 2);
-      ctx.arc(x + 22, floorY - capH - 25, 11, 0, Math.PI * 2);
-      ctx.arc(x + 54, floorY - capH - 12, 7, 0, Math.PI * 2);
-      ctx.fill();
-      // Small side shelf-fungi on stalk
-      ctx.fillStyle = 'rgba(192, 132, 252, 0.5)';
-      ctx.beginPath();
-      ctx.ellipse(x + 20, floorY - capH * 0.45, 22, 8, 0, Math.PI, 0);
-      ctx.fill();
-    }
+    drawMushroomArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
@@ -4076,49 +3958,7 @@ function drawRoomArchitecture(
   }
 
   if (env === 'alien') {
-    // Alien Ship: Angled Starship Bulkhead Ribs, Deep Space Viewports & Pulsing Cyan Plasma Conduits
-    for (let x = 100; x < worldW; x += 270) {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(x, 130, 38, floorY - 130);
-      const pulse = 0.45 + Math.sin(time * 3.2 + x * 0.02) * 0.25;
-      ctx.fillStyle = `rgba(34, 211, 238, ${pulse})`;
-      ctx.fillRect(x + 16, 145, 6, floorY - 145);
-      // Angled mechanical bulkhead struts
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.8)';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(x + 38, 195);
-      ctx.lineTo(x + 84, 148);
-      ctx.moveTo(x, 195);
-      ctx.lineTo(x - 46, 148);
-      ctx.stroke();
-
-      // Panoramic hexagonal starfield viewport
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(x + 84, 210);
-      ctx.lineTo(x + 196, 210);
-      ctx.lineTo(x + 214, 265);
-      ctx.lineTo(x + 196, 320);
-      ctx.lineTo(x + 84, 320);
-      ctx.lineTo(x + 66, 265);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Twinkling stars inside viewport
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(x + 102, 240, 2, 2);
-      ctx.fillRect(x + 160, 264, 3, 3);
-      ctx.fillRect(x + 132, 294, 2, 2);
-      ctx.fillStyle = '#e879f9';
-      ctx.fillRect(x + 178, 236, 2, 2);
-    }
-    ctx.fillStyle = '#090f1d';
-    ctx.fillRect(0, 0, worldW, 148);
-    ctx.fillStyle = '#06b6d4';
-    ctx.fillRect(0, 145, worldW, 5);
+    drawAlienArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
@@ -4568,35 +4408,13 @@ function drawRoomArchitecture(
   }
 
   if (env === 'pirate') {
-    // Skulltide Cove & Armada: Towering Timber Ship Masts, Rigging Lines & Swaying Ship Lanterns!
-    for (let x = 150; x < worldW; x += 360) {
-      ctx.fillStyle = 'rgba(69, 26, 3, 0.78)';
-      ctx.fillRect(x, 120, 26, floorY - 120);
-      ctx.fillRect(x - 68, 250, 162, 14);
-      // Rope rigging diagonals
-      ctx.strokeStyle = 'rgba(217, 119, 6, 0.36)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x + 13, 180);
-      ctx.lineTo(x - 85, floorY);
-      ctx.moveTo(x + 13, 180);
-      ctx.lineTo(x + 112, floorY);
-      ctx.stroke();
-    }
+    drawPirateArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
 
   if (env === 'paradox') {
-    // The Ghost Paradox: Floating Spectral Archways & Fractured Floating Columns!
-    for (let x = 140; x < worldW; x += 330) {
-      const floatY = Math.sin(time * 1.8 + x * 0.02) * 16;
-      ctx.strokeStyle = 'rgba(129, 140, 248, 0.42)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(x, 220 + floatY, 92, 210);
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.14)';
-      ctx.fillRect(x + 8, 228 + floatY, 76, 194);
-    }
+    drawParadoxArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
@@ -4659,54 +4477,57 @@ function drawRoomArchitecture(
   }
 
   if (env === 'underwater') {
-    // Sunken Pelagia: Coral-Wrapped Pearl Arches & Swaying Giant Kelp Strands!
-    for (let x = 130; x < worldW; x += 310) {
-      ctx.strokeStyle = 'rgba(16, 185, 129, 0.42)';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(x + 20, floorY);
-      ctx.quadraticCurveTo(x + 20 + Math.sin(time * 1.4 + x) * 26, floorY - 220, x + 24, 220);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.arc(x + 150, 320, 74, Math.PI, 0);
-      ctx.stroke();
-    }
+    // Sunken Pelagia: Open Golden-Verdigris Gothic Colonnade Framing & Pearl Braziers
+    drawSunkenPelagiaArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
 
   if (env === 'frost') {
-    // Frostwarden Citadel: Open Pixel-Art Gothic Terrace Framing & Summit Rose-Arch
+    // Classic Frostwarden Citadel: Open Pixel-Art Gothic Terrace Framing
     drawFrostwardenArchitecture(ctx, stage, time, frostStyle);
     ctx.restore();
     return;
   }
 
+  if (env === 'frost_abyss') {
+    // Frostwarden Spire · Glacial Abyss: Stage Landmarks & 2-Tier Cutaway Permafrost Underworld
+    drawFrostwardenAbyssArchitecture(ctx, stage, time, frostStyle);
+    ctx.restore();
+    return;
+  }
+
   if (env === 'barbaric') {
-    // Ironhorn Bloodlands: Spiked Timber Palisade Stakes & Curved Mammoth-Tusk Archways!
-    for (let x = 120; x < worldW; x += 300) {
-      ctx.fillStyle = 'rgba(69, 26, 3, 0.82)';
-      for (let s = 0; s < 4; s++) {
-        const sx = x + s * 24;
-        ctx.beginPath();
-        ctx.moveTo(sx, floorY);
-        ctx.lineTo(sx, 290 + (s % 2) * 35);
-        ctx.lineTo(sx + 8, 255 + (s % 2) * 35);
-        ctx.lineTo(sx + 16, 290 + (s % 2) * 35);
-        ctx.lineTo(sx + 16, floorY);
-        ctx.closePath();
-        ctx.fill();
-      }
-      // Curved ivory tusk gate
-      ctx.strokeStyle = 'rgba(254, 243, 199, 0.48)';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(x + 170, floorY);
-      ctx.quadraticCurveTo(x + 150, floorY - 180, x + 205, floorY - 255);
-      ctx.stroke();
-    }
+    // Ironhorn Bloodlands: 5 Unique Per-Stage World-Space Architectural Set-Piece Kits
+    drawIronhornArchitecture(ctx, stage, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'eclipse') {
+    // Eclipse Citadel: 5 Unique Grand Finale Architectural Set-Piece Kits & Prism Throne
+    drawEclipseArchitecture(ctx, stage, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'castle' && !stage.isCamp) {
+    // Nocturne Castle: 5 Per-Stage Gothic Architecture + Cutaway Subterranean Sewers & Crypts
+    drawNocturneArchitecture(ctx, stage, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'goblin_camp' && !stage.isCamp) {
+    // Goblin Iron-Spike Fortress: 5 Per-Stage Siege Architecture + Cutaway Warren Tunnels
+    drawGoblinArchitecture(ctx, stage, time);
+    ctx.restore();
+    return;
+  }
+
+  if (env === 'cemetery' && !stage.isCamp) {
+    // Weeping Necropolis: 5 Per-Stage Spectral Landmarks + Cutaway Ossuary Catacombs & River Styx
+    drawNecropolisArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
@@ -5287,22 +5108,6 @@ function drawRoomArchitecture(
       ctx.fillStyle = '#ea580c';
       ctx.fillRect(0, 62, worldW, 5);
     }
-    ctx.restore();
-    return;
-  }
-
-  if (env === 'eclipse') {
-    // Eclipse Citadel: Obsidian Monolith Pillars & Crimson Gauntlet Banners
-    for (let x = 140; x < worldW; x += 320) {
-      ctx.fillStyle = theme.archColor;
-      ctx.fillRect(x, 145, 44, worldH - 145);
-      ctx.fillStyle = 'rgba(255, 46, 99, 0.42)';
-      ctx.fillRect(x + 18, 155, 8, worldH - 155);
-    }
-    ctx.fillStyle = '#12030e';
-    ctx.fillRect(0, 0, worldW, 148);
-    ctx.fillStyle = '#e11d48';
-    ctx.fillRect(0, 145, worldW, 7);
     ctx.restore();
     return;
   }
@@ -6631,7 +6436,8 @@ function findSupportBottomY(
 function drawSoftPlatformSupports(
   ctx: CanvasRenderingContext2D,
   platforms: Platform[],
-  stage: StageDef
+  stage: StageDef,
+  frostStyle: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral' = 'moonlit_gothic'
 ): void {
   const env = stage.environment ?? 'castle';
   const isGoblin = env === 'goblin_camp';
@@ -6648,16 +6454,111 @@ function drawSoftPlatformSupports(
 
   for (const p of platforms) {
     if (!p.oneWay) continue;
-    if (p.style === 'bounce_cap' || p.style === 'wind_pad' || p.style === 'grate') continue;
+    if (
+      p.style === 'bounce_cap' ||
+      p.style === 'wind_pad' ||
+      p.style === 'grate' ||
+      p.style === 'pelagia_bubble_geyser' ||
+      p.style === 'ironhorn_war_drum' ||
+      p.style === 'nocturne_organ_vent' ||
+      p.style === 'goblin_spring_catapult' ||
+      p.style === 'necro_soul_geyser' ||
+      p.style === 'necro_miasma_bog'
+    )
+      continue;
 
     const leftColX = p.x + Math.min(18, p.w * 0.16);
     const rightColX = p.x + p.w - Math.min(18, p.w * 0.16);
     const topUnderY = p.y + p.h;
 
+    if (env === 'castle' && !stage.isCamp) {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawNocturnePlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
+      continue;
+    }
+
+    if (env === 'goblin_camp' && !stage.isCamp) {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawGoblinPlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
+      continue;
+    }
+
+    if (env === 'cemetery' && !stage.isCamp) {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawNecropolisPlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
+      continue;
+    }
+
     if (env === 'mansion') {
       const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
       const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
       drawVelvetPlatformSupport(ctx, p, leftColX, rightColX, topUnderY, bottomL, bottomR);
+      continue;
+    }
+
+    if (env === 'barbaric') {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawIronhornPlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1
+      );
+      continue;
+    }
+
+    if (env === 'eclipse') {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawEclipsePlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
       continue;
     }
 
@@ -6752,30 +6653,88 @@ function drawSoftPlatformSupports(
     }
 
     if (env === 'mushroom') {
-      // Mushroom Kingdom: Organic Striated Fungal Stalks supporting Shelf Caps
-      const midX = p.x + p.w / 2;
-      const bottomM = findSupportBottomY(midX, topUnderY, platforms, stage);
-      ctx.fillStyle = 'rgba(56, 46, 82, 0.82)';
-      ctx.fillRect(midX - 10, topUnderY, 20, bottomM - topUnderY);
-      ctx.fillStyle = 'rgba(192, 132, 252, 0.25)';
-      ctx.fillRect(midX - 5, topUnderY, 5, bottomM - topUnderY);
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawMushroomPlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
       continue;
     }
 
     if (env === 'alien') {
-      // Alien Ship: Angled Steel Struts & Glowing Cyan Plasma Tethers
-      const ceilingY = 148;
-      for (const cx of [leftColX, rightColX]) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, ceilingY);
-        ctx.lineTo(cx, p.y);
-        ctx.stroke();
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(cx - 6, ceilingY, 12, 6);
-        ctx.fillRect(cx - 5, p.y - 5, 10, 5);
-      }
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawAlienPlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
+      continue;
+    }
+
+    if (env === 'pirate') {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawPiratePlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
+      continue;
+    }
+
+    if (env === 'paradox') {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawParadoxPlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY
+      );
+      continue;
+    }
+
+    if (env === 'frost_abyss') {
+      const bottomL = findSupportBottomY(leftColX, topUnderY, platforms, stage);
+      const bottomR = findSupportBottomY(rightColX, topUnderY, platforms, stage);
+      drawFrostwardenPlatformSupport(
+        ctx,
+        p,
+        leftColX,
+        rightColX,
+        topUnderY,
+        bottomL,
+        bottomR,
+        stage.roomNumber ?? 1,
+        stage.floorY,
+        frostStyle
+      );
       continue;
     }
 

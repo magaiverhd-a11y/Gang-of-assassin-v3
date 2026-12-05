@@ -2417,7 +2417,7 @@ export default function App() {
               </span>
             </div>
 
-            {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+            {!hud.inCamp && (hud.activeRaidId === 'frost_wardens' || hud.activeRaidId === 'frostwarden_abyss') && (
               <div className="pointer-events-auto absolute top-7 right-1.5 z-20 flex items-center gap-1 bg-[#070b16]/88 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
                 {(
                   [
@@ -2839,7 +2839,7 @@ export default function App() {
           <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
 
           {/* Frostwarden Citadel Live 3-Design Pixel-Art Backdrop Switcher */}
-          {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+          {!hud.inCamp && (hud.activeRaidId === 'frost_wardens' || hud.activeRaidId === 'frostwarden_abyss') && (
             <div className="pointer-events-auto absolute top-3 right-3 z-20 flex items-center gap-1.5 bg-[#070b16]/88 backdrop-blur-sm border border-[#38bdf8]/45 px-2.5 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.55)]">
               <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
                 Backdrop

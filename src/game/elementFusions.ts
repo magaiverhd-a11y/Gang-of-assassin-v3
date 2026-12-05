@@ -1171,6 +1171,9 @@ export function getEnemyElement(
     case 'boss_pyre_matriarch':
     case 'boss_forge_lord':
     case 'cannon_buccaneer':
+    case 'pirate_powder_monkey':
+    case 'boss_pirate_redbeard':
+    case 'boss_pirate_bosun':
     case 'chandelier_imp':
     case 'war_drummer':
       return 'fire';
@@ -1185,6 +1188,8 @@ export function getEnemyElement(
     case 'stone_sentinel':
     case 'bone_colossus':
     case 'slag_golem':
+    case 'boss_pelagia_behemoth':
+    case 'boss_dwarf_quarry_warden':
       return 'earth';
     case 'dwarf_miner':
     case 'dwarf_sapper':
@@ -1204,21 +1209,45 @@ export function getEnemyElement(
     case 'velvet_butler':
     case 'bell_automaton':
     case 'forge_smith':
+    case 'alien_shield_sentinel':
+    case 'boss_alien_enforcer':
+    case 'boss_alien_star_golem':
+    case 'pirate_deck_brute':
+    case 'boss_pirate_ironhook':
+    case 'boss_velvet_majordomo':
+    case 'boss_pelagia_trench_warden':
+    case 'boss_dwarf_foreman':
       return 'metal';
     case 'spore_hopper':
     case 'mycelium_spitter':
     case 'cap_brute':
     case 'boss_mushroom_sovereign':
+    case 'mushroom_lantern_moth':
+    case 'mushroom_puff_bomber':
+    case 'mushroom_root_stalker':
+    case 'mushroom_amber_beetle':
+    case 'boss_mushroom_myceloid':
+    case 'boss_mushroom_matriarch':
+    case 'boss_mushroom_cordyceps':
+    case 'boss_mushroom_paladin':
     case 'goblin_skulker':
     case 'goblin_shaman':
     case 'plague_censer':
+    case 'alien_bio_swarm_pod':
       return 'venom';
+    case 'mushroom_jelly_drifter':
     case 'plasma_drone':
     case 'boss_alien_archon':
+    case 'alien_grav_weaver':
+    case 'boss_alien_probe_alpha':
+    case 'boss_alien_praetorian':
     case 'acolyte':
     case 'boss_necromancer':
     case 'boss_malakor':
     case 'boss_eclipse_overlord':
+    case 'eclipse_chrono_weaver':
+    case 'boss_eclipse_bellkeeper':
+    case 'boss_eclipse_silver_moon':
     case 'holo_sniper':
     case 'drone_swarm':
     case 'net_runner':
@@ -1226,18 +1255,31 @@ export function getEnemyElement(
     case 'boss_cyber_warden':
     case 'clockwork_wisp':
     case 'blood_acolyte':
+    case 'paradox_hourglass_wraith':
+    case 'paradox_astrolabe_sentinel':
+    case 'boss_paradox_holo':
+    case 'boss_paradox_phantom':
+    case 'boss_pelagia_thalassa':
+    case 'boss_dwarf_runesmith':
       return 'arcane';
     case 'sun_acolyte':
     case 'sand_archer':
     case 'boss_solar_vizier':
     case 'boss_sand_pharaoh':
     case 'mirror_knight':
+    case 'eclipse_prism_knight':
+    case 'eclipse_sun_sentinel':
+    case 'boss_eclipse_blade':
+    case 'boss_eclipse_warden':
+    case 'boss_eclipse_seraph':
       return 'light';
     case 'sand_thief':
     case 'boss_sand_thief':
     case 'plasma_heavy':
     case 'magma_hound':
     case 'cinder_seraph':
+    case 'boss_eclipse_titan':
+    case 'boss_eclipse_alchemist':
       return 'fire';
     case 'wraith':
     case 'void_stalker':
@@ -1246,9 +1288,21 @@ export function getEnemyElement(
     case 'boss_gravedigger':
     case 'rift_flicker':
     case 'lantern_reaper':
+    case 'portrait_specter':
+    case 'eclipse_rift_stalker':
+    case 'alien_xeno_mantis':
+    case 'pirate_siren_lantern':
+    case 'boss_pirate_deckmaster':
+    case 'paradox_pendulum_reaper':
+    case 'boss_paradox_quartermaster':
+    case 'boss_paradox_butler':
+    case 'boss_velvet_inquisitor':
+    case 'boss_necro_headsman':
       return 'shadow';
     case 'boss_vampire_duelist':
     case 'boss_valerius':
+    case 'boss_duke_vane':
+    case 'boss_eclipse_crimson_moon':
     case 'ghoul':
     case 'grave_hound':
     case 'boss_bone_reaver':
@@ -1258,7 +1312,20 @@ export function getEnemyElement(
     case 'boss_goblin_shaman':
     case 'crimson_bride':
     case 'tomb_crawler':
+    case 'blood_sommelier':
+    case 'porcelain_dancer':
+    case 'crimson_knight':
+    case 'ironhorn_bone_shaman':
+    case 'ironhorn_blood_hound':
+    case 'boss_ironhorn_champion':
+    case 'boss_ironhorn_executioner':
+    case 'boss_warchief_kragg':
+    case 'boss_velvet_captain':
+    case 'boss_velvet_carmilla':
       return 'blood';
+    case 'ironhorn_pyre_bomber':
+    case 'boss_ironhorn_archshaman':
+      return 'fire';
     case 'cloud_wyrmling':
     case 'crane_disciple':
     case 'boss_dragon_crane':
@@ -1268,6 +1335,7 @@ export function getEnemyElement(
     case 'boss_gargoyle_king':
     case 'reef_parrot':
     case 'tusk_javelin':
+    case 'ironhorn_sky_roc':
       return 'air';
     case 'jade_sentinel':
     case 'cult_ritualist':
@@ -1277,13 +1345,28 @@ export function getEnemyElement(
     case 'corp_enforcer':
     case 'boss_cyber_shogun':
     case 'abyssal_jelly':
+    case 'alien_cryo_trooper':
+    case 'paradox_glitch_phantom':
+    case 'boss_paradox_warden':
       return 'storm';
     case 'bone_drake_brute':
     case 'boss_dune_warlord':
     case 'boss_sand_colossus':
+    case 'ironhorn_war_hulk':
+    case 'ironhorn_chain_reaver':
+    case 'boss_ironhorn_behemoth':
       return 'earth';
     case 'corsair_duelist':
+    case 'pirate_harpooner':
+    case 'pirate_bilge_crab':
+    case 'boss_pirate_dreadtide':
     case 'coral_lancer':
+    case 'abyssal_angler':
+    case 'pelagian_trident_guard':
+    case 'pelagian_crystal_mage':
+    case 'pelagian_abyss_reaver':
+    case 'boss_king_nereus':
+    case 'boss_pelagia_siren':
       return 'water';
     case 'glacier_valkyrie':
     case 'rime_caster':
@@ -1291,6 +1374,15 @@ export function getEnemyElement(
     case 'ice_lancer':
     case 'crystal_gargoyle':
     case 'snow_warg':
+    case 'abyss_belfry_wraith':
+    case 'abyss_glacier_halberdier':
+    case 'abyss_icicle_stalker':
+    case 'abyss_aurora_acolyte':
+    case 'boss_abyss_warden_captain':
+    case 'boss_abyss_bell_matron':
+    case 'boss_abyss_rime_colossus':
+    case 'boss_abyss_frostblade':
+    case 'boss_abyss_borealis':
       return 'glacial';
     default:
       break;
@@ -1304,6 +1396,7 @@ export function getEnemyElement(
     case 'pirate_armada':
       return 'water';
     case 'frost_wardens':
+    case 'frostwarden_abyss':
       return 'glacial';
     case 'cyberpunk_city':
       return 'storm';

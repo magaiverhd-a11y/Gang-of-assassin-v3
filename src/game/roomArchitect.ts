@@ -111,12 +111,12 @@ const BIOME_ROSTERS: Record<RaidId, RaidBiomeRoster> = {
     midPlatformStyle: 'timber',
   },
   ghost_paradox: {
-    ground: ['skeleton', 'void_stalker'],
-    ranged: ['wraith', 'plasma_drone', 'acolyte'],
-    heavy: ['gargoyle', 'mech_turret'],
-    aerial: ['wraith', 'bat'],
-    highPlatformStyle: 'rafter',
-    midPlatformStyle: 'stone',
+    ground: ['paradox_pendulum_reaper', 'paradox_glitch_phantom'],
+    ranged: ['paradox_hourglass_wraith', 'paradox_astrolabe_sentinel'],
+    heavy: ['paradox_pendulum_reaper', 'mirror_knight'],
+    aerial: ['paradox_hourglass_wraith', 'paradox_astrolabe_sentinel'],
+    highPlatformStyle: 'paradox_glass_bridge',
+    midPlatformStyle: 'paradox_clock_deck',
   },
   noble_mansion: {
     ground: ['skeleton', 'ghoul'],
@@ -142,6 +142,14 @@ const BIOME_ROSTERS: Record<RaidId, RaidBiomeRoster> = {
     aerial: ['gargoyle', 'wraith'],
     highPlatformStyle: 'rafter',
     midPlatformStyle: 'stone',
+  },
+  frostwarden_abyss: {
+    ground: ['abyss_glacier_halberdier', 'abyss_icicle_stalker'],
+    ranged: ['abyss_aurora_acolyte', 'abyss_belfry_wraith'],
+    heavy: ['abyss_glacier_halberdier', 'ice_juggernaut'],
+    aerial: ['abyss_belfry_wraith', 'abyss_aurora_acolyte'],
+    highPlatformStyle: 'frost_stained_bridge',
+    midPlatformStyle: 'frost_glacier_wall',
   },
   barbaric_nation: {
     ground: ['dwarf_miner', 'goblin_grunt'],
