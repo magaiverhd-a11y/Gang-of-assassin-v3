@@ -2701,7 +2701,7 @@ export default function App() {
         />
         {/* Frostwarden Backdrop switcher: TEST control, kept outside the game view so it never covers the boss name/HP bar */}
         <div data-testid="frost-backdrop-bar" className="empty:hidden shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1 border-b border-[#38bdf8]/25 bg-[#0a1220]">
-              {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+              {!hud.inCamp && (hud.activeRaidId === 'frost_wardens' || hud.activeRaidId === 'frostwarden_abyss') && (
                 <div className="flex items-center gap-1 bg-[#070b16]/88 border border-[#38bdf8]/45 px-1.5 py-1 text-[9px] font-mono shadow-lg">
                   <button
                     type="button"
@@ -2795,7 +2795,6 @@ export default function App() {
                 )}
               </span>
             </div>
-
 
             {hud.bossActive && hud.activeBosses.length > 0 && (
               <div className="pointer-events-none absolute top-7 left-1/2 -translate-x-1/2 w-[92%] space-y-1">
@@ -3175,7 +3174,7 @@ export default function App() {
       />
       {/* Frostwarden Backdrop switcher: TEST control, kept outside the game view so it never covers the boss name/HP bar */}
       <div data-testid="frost-backdrop-bar" className="empty:hidden shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1 border-b border-[#38bdf8]/25 bg-[#0a1220]">
-            {!hud.inCamp && hud.activeRaidId === 'frost_wardens' && (
+            {!hud.inCamp && (hud.activeRaidId === 'frost_wardens' || hud.activeRaidId === 'frostwarden_abyss') && (
               <div className="flex items-center gap-1.5 bg-[#070b16]/88 backdrop-blur-sm border border-[#38bdf8]/45 px-2.5 py-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.55)]">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-[#94a3b8] mr-1">
                   Backdrop
@@ -3254,7 +3253,6 @@ export default function App() {
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
           <BalanceDebugBar onGo={(raidId, cleared, venture) => engineRef.current?.debugBalanceRun(raidId, cleared, venture, tuningRef.current)} />
-
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
           {hud.bossActive && hud.activeBosses.length > 0 && (

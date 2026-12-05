@@ -13245,10 +13245,68 @@ export class GameEngine {
             this.spawnDamageNumber(p.x, plat.y - 16, 'NIGHT LIFT!', '#fb7185', 0.92);
             continue;
           }
-          if (plat.style === 'necro_soul_geyser') {
-            // Weeping Necropolis Spectral Soul-Vent — blasts hero skyward in ethereal teal-violet spirit mist!
+          if (plat.style === 'nocturne_organ_vent') {
+            // Nocturne Cathedral Pipe-Organ Acoustic Vent — resonant gold-crimson updraft scaling for deep crypt escapes & spire ascents!
+            const isSubterranean = plat.y > this.currentStage.floorY + 120;
+            const isDeepCrypt = plat.y > this.currentStage.floorY + 340;
             p.y = plat.y - 2;
-            p.vy = -795;
+            p.vy = isDeepCrypt ? -1020 : isSubterranean ? -940 : -885;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: isDeepCrypt ? 112 : 96,
+              color: '#f59e0b',
+              life: 0.3,
+              maxLife: 0.3,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 20, '#fbbf24', '#f43f5e', 1.25);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isDeepCrypt ? 'CRYPT ORGAN BLAST!' : 'ORGAN UPDRAFT!',
+              '#fde68a',
+              0.96
+            );
+            continue;
+          }
+          if (plat.style === 'goblin_spring_catapult') {
+            // Goblin Torsion Siege-Catapult — booms with scrap-iron spring force & gunpowder sparks!
+            const isWarren = plat.y > this.currentStage.floorY + 120;
+            const isDeepPit = plat.y > this.currentStage.floorY + 340;
+            p.y = plat.y - 2;
+            p.vy = isDeepPit ? -1025 : isWarren ? -945 : -895;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: isDeepPit ? 114 : 98,
+              color: '#f97316',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 20, '#fb923c', '#fde047', 1.25);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isDeepPit ? 'WARREN CATAPULT!' : 'SIEGE LAUNCH!',
+              '#fdba74',
+              0.96
+            );
+            continue;
+          }
+          if (plat.style === 'necro_soul_geyser') {
+            // Weeping Necropolis Spectral Soul-Vent — blasts hero skyward in ethereal teal-violet spirit mist (scales for deep catacomb escapes)!
+            const isCrypt = plat.y > this.currentStage.floorY + 120;
+            const isDeepStyx = plat.y > this.currentStage.floorY + 340;
+            p.y = plat.y - 2;
+            p.vy = isDeepStyx ? -1020 : isCrypt ? -940 : -875;
             p.onGround = false;
             p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
             sound.playBackdash();
@@ -13256,13 +13314,19 @@ export class GameEngine {
               x: p.x,
               y: plat.y + 4,
               radius: 10,
-              maxRadius: 84,
+              maxRadius: isDeepStyx ? 110 : 88,
               color: '#2dd4bf',
               life: 0.28,
               maxLife: 0.28,
             });
-            this.spawnSparkles(p.x, plat.y + 2, 16, '#2dd4bf', '#c084fc', 1.2);
-            this.spawnDamageNumber(p.x, plat.y - 16, 'SOUL LIFT!', '#5eead4', 0.92);
+            this.spawnSparkles(p.x, plat.y + 2, 18, '#2dd4bf', '#c084fc', 1.2);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 16,
+              isDeepStyx ? 'STYX SOUL SURGE!' : 'SOUL LIFT!',
+              '#5eead4',
+              0.94
+            );
             continue;
           }
           if (plat.style === 'brimstone_thermal_vent') {
@@ -13286,23 +13350,56 @@ export class GameEngine {
             continue;
           }
           if (plat.style === 'frost_gale_spire') {
-            // Frostwarden Borealis Updraft Pedestal — launches hero skyward on an icy northern-light wind spire!
+            // Frostwarden Borealis Updraft Pedestal — 3 vertical tiers (Deep Fissure Hyper-Gale, Sub-Crypt Updraft, Main Rampart Borealis Lift)!
+            const isDeepFissure = plat.y > this.currentStage.floorY + 360;
+            const isSubCrypt = plat.y > this.currentStage.floorY + 20;
             p.y = plat.y - 2;
-            p.vy = -820;
+            p.vy = isDeepFissure ? -1385 : isSubCrypt ? -1175 : -955;
             p.onGround = false;
             p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
             sound.playBackdash();
+            this.triggerShake(isDeepFissure ? 5.2 : isSubCrypt ? 4.0 : 2.6, 0.12);
             this.shockwaves.push({
               x: p.x,
               y: plat.y + 4,
-              radius: 12,
-              maxRadius: 92,
+              radius: 14,
+              maxRadius: isDeepFissure ? 168 : isSubCrypt ? 138 : 108,
               color: '#38bdf8',
-              life: 0.28,
-              maxLife: 0.28,
+              life: 0.32,
+              maxLife: 0.32,
             });
-            this.spawnSparkles(p.x, plat.y + 2, 18, '#bae6fd', '#34d399', 1.25);
-            this.spawnDamageNumber(p.x, plat.y - 16, 'BOREALIS LIFT!', '#bae6fd', 0.94);
+            this.spawnSparkles(p.x, plat.y + 2, isDeepFissure ? 32 : isSubCrypt ? 24 : 18, '#bae6fd', '#34d399', 1.38);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isDeepFissure ? 'ABYSSAL GALE SURGE!' : isSubCrypt ? 'CRYPT BOREALIS LIFT!' : 'BOREALIS LIFT!',
+              '#bae6fd',
+              0.96
+            );
+            continue;
+          }
+          if (plat.style === 'frost_catapult_ramp') {
+            // Glacial Snow-Ramp Catapult — launches hero diagonally across frozen chasms with an icy crystal burst!
+            const dir = plat.conveyorDir ?? 1;
+            p.y = plat.y - 4;
+            p.vy = -900;
+            p.vx = dir * 565;
+            p.facing = dir;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.triggerShake(4.2, 0.13);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 14,
+              maxRadius: 126,
+              color: '#7dd3fc',
+              life: 0.3,
+              maxLife: 0.3,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 26, '#e0f2fe', '#38bdf8', 1.45);
+            this.spawnDamageNumber(p.x, plat.y - 18, 'GLACIAL VAULT!', '#e0f2fe', 0.96);
             continue;
           }
           if (plat.style === 'velvet_blood_basin') {
@@ -13325,22 +13422,584 @@ export class GameEngine {
             this.spawnDamageNumber(p.x, plat.y - 16, 'CRIMSON LIFT!', '#ff92aa', 0.94);
             continue;
           }
+          if (plat.style === 'pelagia_bubble_geyser') {
+            // Sunken Pelagia Abyssal Bubble Geyser — blasts hero high into upper cathedral domes & crystal vaults!
+            p.y = plat.y - 2;
+            p.vy = -830;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: 96,
+              color: '#2dd4bf',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 18, '#5eead4', '#f5c451', 1.25);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'ABYSSAL SURGE!', '#5eead4', 0.94);
+            continue;
+          }
+          if (plat.style === 'ironhorn_war_drum') {
+            // Ironhorn Mammoth-Hide War-Drum — booms with thunderous bass and vaults hero onto high canyon rims & sky-palisades!
+            p.y = plat.y - 2;
+            p.vy = -855;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playHammerBoom();
+            this.triggerShake(4, 0.12);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 14,
+              maxRadius: 108,
+              color: '#f97316',
+              life: 0.3,
+              maxLife: 0.3,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 20, '#f97316', '#fde047', 1.3);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'WAR-DRUM LAUNCH!', '#fbbf24', 0.96);
+            continue;
+          }
+          if (plat.style === 'eclipse_rift_pad') {
+            // Eclipse Astral Rift-Spring — vaults skyward; sub-floor abyss shafts fire super-boosted up through floor grates!
+            const isSubFloorShaft = plat.y > this.currentStage.floorY + 20;
+            p.y = plat.y - 2;
+            p.vy = isSubFloorShaft ? -1150 : -900;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.triggerShake(isSubFloorShaft ? 5 : 3.5, 0.13);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 14,
+              maxRadius: isSubFloorShaft ? 145 : 118,
+              color: '#fde047',
+              life: 0.32,
+              maxLife: 0.32,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, isSubFloorShaft ? 28 : 22, '#f43f5e', '#fef08a', 1.45);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isSubFloorShaft ? 'ABYSSAL RIFT EJECT!' : 'ASTRAL RIFT LAUNCH!',
+              '#fde047',
+              0.98
+            );
+            continue;
+          }
+          if (plat.style === 'mushroom_spore_vent') {
+            // Bioluminescent Spore-Updraft Vent — supports 3 vertical launch strengths (Deep Sub-Cavern Mega-Geyser, Root-Shaft Geyser, Canopy Updraft)!
+            const isDeepCavern = plat.y > this.currentStage.floorY + 360;
+            const isRootShaft = plat.y > this.currentStage.floorY + 20;
+            p.y = plat.y - 2;
+            p.vy = isDeepCavern ? -1360 : isRootShaft ? -1150 : -930;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playJump();
+            this.triggerShake(isDeepCavern ? 5.5 : isRootShaft ? 4.5 : 3, 0.13);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 14,
+              maxRadius: isDeepCavern ? 165 : isRootShaft ? 140 : 112,
+              color: '#34d399',
+              life: 0.32,
+              maxLife: 0.32,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, isDeepCavern ? 34 : isRootShaft ? 26 : 20, '#34d399', '#e879f9', 1.4);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isDeepCavern ? 'HEARTROOT MEGA-GEYSER!' : isRootShaft ? 'ROOT-VENT GEYSER!' : 'SPORE UPDRAFT!',
+              '#6ee7b7',
+              0.98
+            );
+            continue;
+          }
+          if (plat.style === 'mushroom_jelly_cap') {
+            // Floating Bioluminescent Jelly-Medusa Cap — buoyant luminous sky-bounce that refreshes air jumps!
+            p.y = plat.y - 2;
+            p.vy = -780;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playJump();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: 105,
+              color: '#38bdf8',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 4, 18, '#6ee7b7', '#38bdf8', 1.25);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'JELLY-CAP LIFT!', '#67e8f9', 0.85);
+            continue;
+          }
+          if (plat.style === 'mushroom_spore_blossom') {
+            // Giant Blooming Spore-Lotus Pad — radiant high-vault blossom burst with horizontal surge!
+            p.y = plat.y - 2;
+            p.vy = -1040;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.triggerShake(3.8, 0.11);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 16,
+              maxRadius: 148,
+              color: '#f472b6',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 26, '#f472b6', '#fde047', 1.45);
+            this.spawnDamageNumber(p.x, plat.y - 18, 'BLOSSOM BLOOM VAULT!', '#f9a8d4', 0.96);
+            continue;
+          }
+          if (plat.style === 'alien_grav_lift') {
+            // Anti-Grav Tractor-Beam Lift — 3 vertical tiers (Deep Sub-Keel Hyper-Ejector, Sub-Deck Grav-Shaft, Main Deck Tractor Lift)!
+            const isDeepKeel = plat.y > this.currentStage.floorY + 360;
+            const isSubDeck = plat.y > this.currentStage.floorY + 20;
+            p.y = plat.y - 2;
+            p.vy = isDeepKeel ? -1380 : isSubDeck ? -1165 : -940;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playJump();
+            this.triggerShake(isDeepKeel ? 5.2 : isSubDeck ? 4.2 : 2.8, 0.12);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 14,
+              maxRadius: isDeepKeel ? 170 : isSubDeck ? 142 : 114,
+              color: '#22d3ee',
+              life: 0.3,
+              maxLife: 0.3,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, isDeepKeel ? 34 : isSubDeck ? 24 : 18, '#22d3ee', '#a855f7', 1.4);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isDeepKeel ? 'HYPER-GRAV EJECTOR!' : isSubDeck ? 'SUB-DECK GRAV-LIFT!' : 'TRACTOR LIFT!',
+              '#67e8f9',
+              0.96
+            );
+            continue;
+          }
+          if (plat.style === 'alien_stasis_pod') {
+            // Hovering Zero-G Repulsor Node — buoyant anti-grav sky-bounce that refreshes air jumps!
+            p.y = plat.y - 2;
+            p.vy = -810;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playJump();
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: 108,
+              color: '#38bdf8',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 4, 18, '#67e8f9', '#818cf8', 1.25);
+            this.spawnDamageNumber(p.x, plat.y - 16, 'REPULSOR PULSE!', '#a5f3fc', 0.85);
+            continue;
+          }
+          if (plat.style === 'alien_warp_pad') {
+            // Quantum Phase-Vault Singularity Pad — high-velocity warp-vault with spacetime ripple!
+            p.y = plat.y - 2;
+            p.vy = -1080;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.triggerShake(4.0, 0.12);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 16,
+              maxRadius: 155,
+              color: '#c084fc',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 26, '#c084fc', '#22d3ee', 1.45);
+            this.spawnDamageNumber(p.x, plat.y - 18, 'QUANTUM PHASE VAULT!', '#e879f9', 0.96);
+            continue;
+          }
+          if (plat.style === 'alien_cryo_vent') {
+            // Directional Zero-G Vector Thruster Vent — launches the player in a crisp diagonal parabolic arc!
+            const dir = plat.conveyorDir ?? (p.facing || 1);
+            p.y = plat.y - 2;
+            p.vy = -880;
+            p.vx = dir * 560;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playBackdash();
+            this.triggerShake(3.2, 0.1);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 12,
+              maxRadius: 125,
+              color: '#38bdf8',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 22, '#e0f2fe', '#22d3ee', 1.35);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              dir >= 0 ? 'VECTOR THRUST >>>' : '<<< VECTOR THRUST',
+              '#7dd3fc',
+              0.92
+            );
+            continue;
+          }
+          if (plat.style === 'pirate_powder_tramp') {
+            // Blackpowder Keg-Launcher — 3 vertical tiers (Deep Bilge Hyper-Blast, Sub-Deck Keg Boost, Main Deck Mortar Launch)!
+            const isDeepBilge = plat.y > this.currentStage.floorY + 360;
+            const isSubDeck = plat.y > this.currentStage.floorY + 20;
+            p.y = plat.y - 2;
+            p.vy = isDeepBilge ? -1385 : isSubDeck ? -1175 : -955;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playHammerBoom();
+            this.triggerShake(isDeepBilge ? 6.0 : isSubDeck ? 4.6 : 3.4, 0.14);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 15,
+              maxRadius: isDeepBilge ? 175 : isSubDeck ? 145 : 118,
+              color: '#f59e0b',
+              life: 0.32,
+              maxLife: 0.32,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, isDeepBilge ? 32 : 22, '#f59e0b', '#fef08a', 1.45);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isDeepBilge ? 'BILGE POWDER BLAST!' : isSubDeck ? 'KEG-LAUNCH!' : 'POWDER KEG BOOST!',
+              '#fde047',
+              0.95
+            );
+            continue;
+          }
+          if (plat.style === 'pirate_broadside_cannon') {
+            // Directional Broadside Cannon-Vault — blasts hero diagonally across galleon rigging & lagoon chasms!
+            const dir = plat.conveyorDir ?? (p.facing || 1);
+            p.y = plat.y - 2;
+            p.vy = -895;
+            p.vx = dir * 565;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playHammerBoom();
+            this.triggerShake(4.8, 0.14);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 14,
+              maxRadius: 135,
+              color: '#f97316',
+              life: 0.3,
+              maxLife: 0.3,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 26, '#fb923c', '#fef08a', 1.4);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              dir >= 0 ? 'BROADSIDE LAUNCH >>>' : '<<< BROADSIDE LAUNCH',
+              '#fbbf24',
+              0.96
+            );
+            continue;
+          }
+          if (plat.style === 'pirate_cursed_helm') {
+            // Cursed Sea-Compass Geyser Pad — spectral emerald sea-spout vault refreshing air jumps!
+            p.y = plat.y - 2;
+            p.vy = -1085;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playJump();
+            this.triggerShake(4.0, 0.12);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 16,
+              maxRadius: 155,
+              color: '#10b981',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 26, '#34d399', '#fbbf24', 1.45);
+            this.spawnDamageNumber(p.x, plat.y - 18, 'CURSED COMPASS SURGE!', '#6ee7b7', 0.96);
+            continue;
+          }
+          if (plat.style === 'paradox_time_spring') {
+            // Chrono-Hourglass Spring-Pad — 3 vertical tiers (Deep Mirror-Vault Hyper-Rewind, Sub-Rift Rewind, Main Chrono-Bounce)!
+            const isDeepVault = plat.y > this.currentStage.floorY + 360;
+            const isSubRift = plat.y > this.currentStage.floorY + 20;
+            p.y = plat.y - 2;
+            p.vy = isDeepVault ? -1395 : isSubRift ? -1185 : -965;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playShadowBlink();
+            this.triggerShake(isDeepVault ? 5.8 : isSubRift ? 4.4 : 3.2, 0.14);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 16,
+              maxRadius: isDeepVault ? 180 : isSubRift ? 148 : 120,
+              color: '#a78bfa',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, isDeepVault ? 32 : 22, '#c084fc', '#2dd4bf', 1.45);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              isDeepVault ? 'CHRONO HYPER-REWIND!' : isSubRift ? 'RIFT REWIND BOOST!' : 'TIME-SPRING VAULT!',
+              '#e9d5ff',
+              0.96
+            );
+            continue;
+          }
+          if (plat.style === 'paradox_warp_cannon') {
+            // Dimensional Shattered-Mirror Catapult — blinks hero diagonally across broken-reality chasms!
+            const dir = plat.conveyorDir ?? (p.facing || 1);
+            p.y = plat.y - 2;
+            p.vy = -905;
+            p.vx = dir * 580;
+            p.onGround = false;
+            p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
+            sound.playShadowBlink();
+            this.triggerShake(4.8, 0.14);
+            this.shockwaves.push({
+              x: p.x,
+              y: plat.y + 4,
+              radius: 15,
+              maxRadius: 145,
+              color: '#2dd4bf',
+              life: 0.32,
+              maxLife: 0.32,
+            });
+            this.spawnSparkles(p.x, plat.y + 2, 28, '#2dd4bf', '#c084fc', 1.45);
+            this.spawnDamageNumber(
+              p.x,
+              plat.y - 18,
+              dir >= 0 ? 'MIRROR BLINK >>>' : '<<< MIRROR BLINK',
+              '#5eead4',
+              0.96
+            );
+            continue;
+          }
           p.y = plat.y;
           p.vy = 0;
           p.onGround = true;
           if (
             plat.style === 'cyber_conveyor' ||
             plat.style === 'gothic_gear_belt' ||
-            plat.style === 'brimstone_slag_conveyor'
+            plat.style === 'nocturne_sewer_current' ||
+            plat.style === 'goblin_ore_chute' ||
+            plat.style === 'necro_styx_current' ||
+            plat.style === 'brimstone_slag_conveyor' ||
+            plat.style === 'pelagia_tide_current' ||
+            plat.style === 'ironhorn_ember_draft' ||
+            plat.style === 'eclipse_solar_conduit' ||
+            plat.style === 'mushroom_amber_sap' ||
+            plat.style === 'alien_mag_rail' ||
+            plat.style === 'pirate_tide_plank' ||
+            plat.style === 'paradox_rewind_belt' ||
+            plat.style === 'frost_aurora_conduit'
           ) {
             const cDir = plat.conveyorDir ?? 1;
             const speed =
-              plat.style === 'gothic_gear_belt'
-                ? 136
-                : plat.style === 'brimstone_slag_conveyor'
-                  ? 144
-                  : 148;
+              plat.style === 'paradox_rewind_belt'
+                ? 222
+                : plat.style === 'alien_mag_rail'
+                  ? 220
+                  : plat.style === 'frost_aurora_conduit'
+                    ? 216
+                  : plat.style === 'pirate_tide_plank'
+                    ? 212
+                  : plat.style === 'eclipse_solar_conduit'
+                    ? 195
+                    : plat.style === 'mushroom_amber_sap'
+                      ? 195
+                      : plat.style === 'goblin_ore_chute'
+                        ? 178
+                        : plat.style === 'ironhorn_ember_draft'
+                          ? 172
+                          : plat.style === 'necro_styx_current'
+                            ? 168
+                            : plat.style === 'pelagia_tide_current'
+                              ? 166
+                              : plat.style === 'nocturne_sewer_current'
+                                ? 162
+                                : plat.style === 'gothic_gear_belt'
+                                  ? 136
+                                  : plat.style === 'brimstone_slag_conveyor'
+                                    ? 144
+                                    : 148;
             p.x = Math.max(24, Math.min(this.currentStage.worldWidth - 24, p.x + cDir * speed * dt));
+            if (plat.style === 'necro_styx_current' && Math.random() < dt * 20) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 32,
+                y: plat.y - 2,
+                vx: cDir * (80 + Math.random() * 55),
+                vy: -16 - Math.random() * 28,
+                size: 2.8,
+                color: Math.random() < 0.6 ? '#2dd4bf' : '#c084fc',
+                life: 0.36,
+                maxLife: 0.36,
+                kind: 'sparkle',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'goblin_ore_chute' && Math.random() < dt * 20) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 30,
+                y: plat.y - 2,
+                vx: cDir * (85 + Math.random() * 65),
+                vy: -18 - Math.random() * 28,
+                size: 2.8,
+                color: Math.random() < 0.6 ? '#fb923c' : '#a3e635',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'nocturne_sewer_current' && Math.random() < dt * 18) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 30,
+                y: plat.y - 2,
+                vx: cDir * (75 + Math.random() * 55),
+                vy: -16 - Math.random() * 28,
+                size: 2.7,
+                color: Math.random() < 0.65 ? '#38bdf8' : '#a7f3d0',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'pelagia_tide_current' && Math.random() < dt * 16) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 28,
+                y: plat.y - 2,
+                vx: cDir * (85 + Math.random() * 55),
+                vy: -14 - Math.random() * 24,
+                size: 2.8,
+                color: Math.random() < 0.7 ? '#5eead4' : '#f5c451',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'ironhorn_ember_draft' && Math.random() < dt * 18) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 30,
+                y: plat.y - 2,
+                vx: cDir * (95 + Math.random() * 65),
+                vy: -22 - Math.random() * 34,
+                size: 3.0,
+                color: Math.random() < 0.6 ? '#f97316' : '#fde047',
+                life: 0.36,
+                maxLife: 0.36,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'eclipse_solar_conduit' && Math.random() < dt * 20) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 30,
+                y: plat.y - 2,
+                vx: cDir * (115 + Math.random() * 70),
+                vy: -18 - Math.random() * 28,
+                size: 3.1,
+                color: Math.random() < 0.55 ? '#fde047' : '#f43f5e',
+                life: 0.36,
+                maxLife: 0.36,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'mushroom_amber_sap' && Math.random() < dt * 20) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 28,
+                y: plat.y - 2,
+                vx: cDir * (105 + Math.random() * 65),
+                vy: -22 - Math.random() * 36,
+                size: 3.2,
+                color: Math.random() < 0.65 ? '#fde047' : '#34d399',
+                life: 0.38,
+                maxLife: 0.38,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'alien_mag_rail' && Math.random() < dt * 22) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 30,
+                y: plat.y - 2,
+                vx: cDir * (130 + Math.random() * 75),
+                vy: -16 - Math.random() * 30,
+                size: 2.9,
+                color: Math.random() < 0.6 ? '#22d3ee' : '#facc15',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'pirate_tide_plank' && Math.random() < dt * 22) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 32,
+                y: plat.y - 2,
+                vx: cDir * (120 + Math.random() * 75),
+                vy: -20 - Math.random() * 35,
+                size: 3.1,
+                color: Math.random() < 0.65 ? '#e0f2fe' : '#38bdf8',
+                life: 0.38,
+                maxLife: 0.38,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'paradox_rewind_belt' && Math.random() < dt * 24) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 34,
+                y: plat.y - 2,
+                vx: cDir * (135 + Math.random() * 80),
+                vy: -18 - Math.random() * 38,
+                size: 3.0,
+                color: Math.random() < 0.55 ? '#c084fc' : '#2dd4bf',
+                life: 0.38,
+                maxLife: 0.38,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'frost_aurora_conduit' && Math.random() < dt * 24) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 34,
+                y: plat.y - 2,
+                vx: cDir * (130 + Math.random() * 80),
+                vy: -16 - Math.random() * 34,
+                size: 3.0,
+                color: Math.random() < 0.55 ? '#bae6fd' : '#34d399',
+                life: 0.38,
+                maxLife: 0.38,
+                kind: 'sparkle',
+                rotation: 0,
+              });
+            }
           }
           if (plat.style === 'necro_miasma_bog') {
             // Cursed Grave-Mire drags footwork and bubbles necrotic soul-mist underfoot!
@@ -13424,16 +14083,87 @@ export class GameEngine {
           if (
             plat.style === 'cyber_conveyor' ||
             plat.style === 'gothic_gear_belt' ||
-            plat.style === 'brimstone_slag_conveyor'
+            plat.style === 'nocturne_sewer_current' ||
+            plat.style === 'goblin_ore_chute' ||
+            plat.style === 'necro_styx_current' ||
+            plat.style === 'brimstone_slag_conveyor' ||
+            plat.style === 'paradox_rewind_belt' ||
+            plat.style === 'frost_aurora_conduit'
           ) {
             const cDir = plat.conveyorDir ?? 1;
             const speed =
-              plat.style === 'gothic_gear_belt'
-                ? 136
-                : plat.style === 'brimstone_slag_conveyor'
-                  ? 144
-                  : 148;
+              plat.style === 'paradox_rewind_belt'
+                ? 222
+                : plat.style === 'frost_aurora_conduit'
+                  ? 216
+                : plat.style === 'goblin_ore_chute'
+                  ? 178
+                : plat.style === 'necro_styx_current'
+                  ? 168
+                : plat.style === 'nocturne_sewer_current'
+                  ? 162
+                : plat.style === 'gothic_gear_belt'
+                  ? 136
+                  : plat.style === 'brimstone_slag_conveyor'
+                    ? 144
+                    : 148;
             p.x = Math.max(24, Math.min(this.currentStage.worldWidth - 24, p.x + cDir * speed * dt));
+            if (plat.style === 'necro_styx_current' && Math.random() < dt * 20) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 32,
+                y: plat.y - 2,
+                vx: cDir * (80 + Math.random() * 55),
+                vy: -16 - Math.random() * 28,
+                size: 2.8,
+                color: Math.random() < 0.6 ? '#2dd4bf' : '#c084fc',
+                life: 0.36,
+                maxLife: 0.36,
+                kind: 'sparkle',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'goblin_ore_chute' && Math.random() < dt * 20) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 30,
+                y: plat.y - 2,
+                vx: cDir * (85 + Math.random() * 65),
+                vy: -18 - Math.random() * 28,
+                size: 2.8,
+                color: Math.random() < 0.6 ? '#fb923c' : '#a3e635',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'nocturne_sewer_current' && Math.random() < dt * 18) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 30,
+                y: plat.y - 2,
+                vx: cDir * (75 + Math.random() * 55),
+                vy: -16 - Math.random() * 28,
+                size: 2.7,
+                color: Math.random() < 0.65 ? '#38bdf8' : '#a7f3d0',
+                life: 0.34,
+                maxLife: 0.34,
+                kind: 'dust',
+                rotation: 0,
+              });
+            }
+            if (plat.style === 'frost_aurora_conduit' && Math.random() < dt * 24) {
+              this.particles.push({
+                x: p.x + (Math.random() - 0.5) * 34,
+                y: plat.y - 2,
+                vx: cDir * (130 + Math.random() * 80),
+                vy: -16 - Math.random() * 34,
+                size: 3.0,
+                color: Math.random() < 0.55 ? '#bae6fd' : '#34d399',
+                life: 0.38,
+                maxLife: 0.38,
+                kind: 'sparkle',
+                rotation: 0,
+              });
+            }
           }
           if (plat.style === 'necro_miasma_bog') {
             p.vx *= 0.72;
@@ -13667,7 +14397,11 @@ export class GameEngine {
         enemy.type === 'riot_mech' ||
         enemy.type === 'boss_cyber_enforcer' ||
         enemy.type === 'velvet_butler' ||
-        enemy.type === 'ice_juggernaut'
+        enemy.type === 'ice_juggernaut' ||
+        enemy.type === 'crimson_knight' ||
+        enemy.type === 'pelagian_trident_guard' ||
+        enemy.type === 'ironhorn_war_hulk' ||
+        enemy.type === 'boss_ironhorn_behemoth'
       ) {
         enemy.shieldActive =
           enemy.attackChargeTimer <= 0 && enemy.lungeTimer <= 0 && enemy.hurtStunTimer <= 0;
@@ -15136,6 +15870,1448 @@ export class GameEngine {
             }
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_duke_vane': {
+          // Duke Aurelius Vane · Velvet Blood Sovereign
+          // Bespoke 3-Phase Castlevania Grand Salon Finale:
+          // Phase I: Chalice Fan, Velvet Mist-Lunge, Salon Leap Slam
+          // Phase II (<= 60% HP): Awakens Scarlet Bat-Wings + Blood Pillars + Bat-Waltz Radial Daggers & Chandelier Imp summons
+          // Phase III (<= 33% HP): Velvet Eclipse Frenzy — denser spreads, 5 blood pillars, Portrait Specter summons!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.6 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnSparkles(enemy.x, enemy.y - 62, 26, '#be123c', '#f59e0b', 1.4);
+            this.spawnDamageNumber(enemy.x, enemy.y - 132, 'CRIMSON WALTZ AWAKENS!', '#ff2e55', 1.25);
+          }
+          const isPhase3 = enemy.hp <= enemy.maxHp * 0.33;
+          const phaseMult = isPhase3 ? 1.28 : enemy.enraged ? 1.15 : 1.0;
+          const wasAirborne = !enemy.onGround;
+          const minArenaX = 260;
+          const maxArenaX = Math.max(minArenaX + 200, this.currentStage.worldWidth - 220);
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.65) {
+              this.spawnSparkles(enemy.x - enemy.facing * 18, enemy.y - 52, 2, '#ff2e55', '#fcd34d', 0.85);
+            }
+            if (enemy.lungeTimer <= 0) enemy.vx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.82;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'chalice_fan') {
+                // Sweeping vintage blood-orb fan covering ground floor + velvet balconies
+                const speed = isPhase3 ? 285 : enemy.enraged ? 255 : 225;
+                const angles = isPhase3
+                  ? [-0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54]
+                  : enemy.enraged
+                    ? [-0.42, -0.21, 0, 0.21, 0.42]
+                    : [-0.3, -0.1, 0.1, 0.3];
+                for (const a of angles) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.6,
+                    vx: Math.cos(a) * speed * enemy.facing,
+                    vy: Math.sin(a) * speed,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#e11d48',
+                    color2: '#fde047',
+                    element: 'blood',
+                  });
+                }
+                this.spawnSparkles(enemy.x + enemy.facing * 28, enemy.y - 62, 16, '#ff2e55', '#fcd34d', 1.15);
+                sound.playFireball();
+                enemy.attackCooldown = 1.48 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'velvet_lunge') {
+                // Rose-Mist Flank Teleport + Gilded Rapier-Cane Lunge + Twin Crimson Waves
+                this.spawnSparkles(enemy.x, enemy.y - 58, 18, '#9f1239', '#fda4af', 1.25);
+                sound.playBackdash();
+                const flankDir = dx >= 0 ? 1 : -1;
+                const targetX = Math.max(minArenaX, Math.min(maxArenaX, p.x + flankDir * 195));
+                enemy.x = targetX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 58, 18, '#ff2e55', '#fde047', 1.25);
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * (isPhase3 ? 445 : 390);
+                for (const dyOff of [-28, 14]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.48 + dyOff,
+                    vx: enemy.facing * (isPhase3 ? 370 : 325),
+                    vy: 0,
+                    radius: 15,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                  });
+                }
+                sound.playSwordSlash();
+                enemy.attackCooldown = 1.52 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'blood_pillars') {
+                // Calls down gilded crimson fountain pillars across the Grand Salon floor (rewards balcony/chandelier/cellar routing!)
+                sound.playBossIntro();
+                this.triggerShake(9, 0.25);
+                const count = isPhase3 ? 5 : 3;
+                const spacing = isPhase3 ? 190 : 240;
+                for (let k = 0; k < count; k++) {
+                  const px = p.x + (k - (count - 1) / 2) * spacing;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(minArenaX - 20, Math.min(maxArenaX + 20, px)),
+                    y: this.currentStage.floorY,
+                    width: 56,
+                    height: 235,
+                    warnTimer: isPhase3 ? 0.6 : 0.74,
+                    maxWarn: isPhase3 ? 0.6 : 0.74,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.spawnDamageNumber(enemy.x, enemy.y - 134, 'SANGUINE CRESCENDO!', '#ff2e55', 1.15);
+                enemy.attackCooldown = 1.85 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'bat_waltz') {
+                // Phase II/III Aria: Brief aristocratic hover releasing an 8-dagger radial rose-gold ring + loyal chateau summons
+                sound.playSwordSlash();
+                enemy.vy = -340;
+                enemy.onGround = false;
+                const daggerCount = isPhase3 ? 10 : 8;
+                for (let k = 0; k < daggerCount; k++) {
+                  const ang = (k / daggerCount) * Math.PI * 2 + (isPhase3 ? 0.16 : 0);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 68,
+                    vx: Math.cos(ang) * (isPhase3 ? 345 : 305),
+                    vy: Math.sin(ang) * (isPhase3 ? 345 : 305),
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.1,
+                    rotation: ang,
+                    kind: 'thrown_dagger',
+                    color: '#ff2e55',
+                    color2: '#fde047',
+                    element: 'blood',
+                  });
+                }
+                this.spawnSparkles(enemy.x, enemy.y - 68, 22, '#e11d48', '#fde047', 1.3);
+                if (enemy.enraged) {
+                  this.spawnBossMinion(
+                    isPhase3 ? 'portrait_specter' : 'chandelier_imp',
+                    Math.max(minArenaX, Math.min(maxArenaX, enemy.x - enemy.facing * 95)),
+                    this.currentStage.floorY - 195
+                  );
+                }
+                enemy.attackCooldown = 1.72 / (enemyPace * phaseMult);
+              } else {
+                // Vaulted Salon Leap — triggers twin shockwaves on landing
+                enemy.vy = -530;
+                enemy.vx = enemy.facing * 285 * phaseMult;
+                enemy.onGround = false;
+                enemy.attackCooldown = 1.4 / (enemyPace * phaseMult);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 5;
+              if ((enemy.enraged || isPhase3) && cycle === 0) {
+                startTelegraph('blood_pillars', isPhase3 ? 0.54 : 0.64);
+              } else if (cycle === 1) {
+                startTelegraph('velvet_lunge', isPhase3 ? 0.42 : 0.5);
+              } else if ((enemy.enraged || isPhase3) && cycle === 3) {
+                startTelegraph('bat_waltz', isPhase3 ? 0.5 : 0.58);
+              } else if (distX > 180 || cycle === 2) {
+                startTelegraph('chalice_fan', isPhase3 ? 0.48 : 0.56);
+              } else {
+                startTelegraph('leap_slam', 0.52);
+              }
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 135 ? 92 * phaseMult : 40);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround && Math.abs(enemy.vx) > 60) {
+            // Landing impact from Vaulted Salon Leap sends twin low-skimming crimson shockwaves!
+            this.triggerShake(7, 0.2);
+            sound.playHammerBoom();
+            for (const dir of [-1, 1]) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 24,
+                y: enemy.y - 16,
+                vx: dir * (isPhase3 ? 350 : 300),
+                vy: 0,
+                radius: 10,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.65,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#ff2e55',
+              });
+            }
+            this.spawnSparkles(enemy.x, enemy.y - 10, 14, '#e11d48', '#fcd34d', 1.15);
+          }
+          break;
+        }
+
+        case 'boss_king_nereus': {
+          // KING NEREUS · DROWNED ARCHMAGE OF PELAGIA
+          // Mythical Poseidon-like Sea-King & Master Mage corrupted by Sunken Pelagia's greed-crystals!
+          // Phase I: Maelstrom Volley (crystal tide-orbs), Poseidon Surge Blink + Trident Lunge, Tidal Crash Leap
+          // Phase II (<= 60% HP): Awakens Abyssal Crown — Geyser Cataclysm (3-5 hydro-crystal pillars) & Crown Tempest radial bursts + abyssal_jelly summons
+          // Phase III (<= 33% HP): Greed-Crystal Maelstrom Frenzy — 7-orb spreads, 5 erupting geysers, 12-bolt radial storm + pelagian_crystal_mage summons!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.6 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 66, 28, '#2dd4bf', '#f5c451', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 138, 'THE GREED-CROWN AWAKENS!', '#5eead4', 1.25);
+          }
+          const isPhase3 = enemy.hp <= enemy.maxHp * 0.33;
+          const phaseMult = isPhase3 ? 1.28 : enemy.enraged ? 1.15 : 1.0;
+          const wasAirborne = !enemy.onGround;
+          const minArenaX = 260;
+          const maxArenaX = Math.max(minArenaX + 200, this.currentStage.worldWidth - 220);
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.7) {
+              this.spawnSparkles(enemy.x - enemy.facing * 20, enemy.y - 54, 2, '#2dd4bf', '#f5c451', 0.9);
+            }
+            if (enemy.lungeTimer <= 0) enemy.vx = 0;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.82;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'maelstrom_volley') {
+                // Wide golden-cyan crystal tide-orb fan covering throne floor & gilded balconies
+                const speed = isPhase3 ? 290 : enemy.enraged ? 260 : 230;
+                const angles = isPhase3
+                  ? [-0.56, -0.38, -0.2, 0, 0.2, 0.38, 0.56]
+                  : enemy.enraged
+                    ? [-0.44, -0.22, 0, 0.22, 0.44]
+                    : [-0.32, -0.11, 0.11, 0.32];
+                for (const a of angles) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 30 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.62,
+                    vx: Math.cos(a) * speed * enemy.facing,
+                    vy: Math.sin(a) * speed,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#14b8a6',
+                    color2: '#f5c451',
+                    element: 'water',
+                  });
+                }
+                this.spawnSparkles(enemy.x + enemy.facing * 30, enemy.y - 64, 18, '#5eead4', '#f5c451', 1.2);
+                sound.playFireball();
+                enemy.attackCooldown = 1.46 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'poseidon_surge') {
+                // Dissolves into sea-foam & gold crystal shards, flanks behind hero, and launches Trident Surge + twin tidal waves!
+                this.spawnSparkles(enemy.x, enemy.y - 60, 20, '#0d9488', '#f5c451', 1.3);
+                sound.playBackdash();
+                const flankDir = dx >= 0 ? 1 : -1;
+                enemy.x = Math.max(minArenaX, Math.min(maxArenaX, p.x + flankDir * 205));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 60, 20, '#5eead4', '#fde047', 1.3);
+                enemy.lungeTimer = 0.36;
+                enemy.chargeVx = enemy.facing * (isPhase3 ? 450 : 395);
+                for (const dyOff of [-30, 12]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.48 + dyOff,
+                    vx: enemy.facing * (isPhase3 ? 375 : 330),
+                    vy: 0,
+                    radius: 14,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: 0,
+                    kind: 'shockwave',
+                    color: '#2dd4bf',
+                  });
+                }
+                sound.playSwordSlash();
+                enemy.attackCooldown = 1.5 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'geyser_cataclysm') {
+                // Summons towering abyssal hydro-crystal geysers erupting along the flooded throne floor!
+                sound.playBossIntro();
+                this.triggerShake(9, 0.25);
+                const count = isPhase3 ? 5 : 3;
+                const spacing = isPhase3 ? 195 : 245;
+                for (let k = 0; k < count; k++) {
+                  const px = p.x + (k - (count - 1) / 2) * spacing;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(minArenaX - 20, Math.min(maxArenaX + 20, px)),
+                    y: this.currentStage.floorY,
+                    width: 58,
+                    height: 245,
+                    warnTimer: isPhase3 ? 0.6 : 0.75,
+                    maxWarn: isPhase3 ? 0.6 : 0.75,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.spawnDamageNumber(enemy.x, enemy.y - 138, 'ABYSSAL GEYSER WRATH!', '#2dd4bf', 1.15);
+                enemy.attackCooldown = 1.85 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'crown_tempest') {
+                // Mythical Poseidon Archmage Aria: Levitates aloft unleashing a radial golden-cyan crystal starburst + Pelagian reinforcements!
+                sound.playFireball();
+                enemy.vy = -370;
+                enemy.onGround = false;
+                const boltCount = isPhase3 ? 12 : 8;
+                for (let k = 0; k < boltCount; k++) {
+                  const ang = (k / boltCount) * Math.PI * 2 + (isPhase3 ? 0.14 : 0);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 72,
+                    vx: Math.cos(ang) * (isPhase3 ? 340 : 295),
+                    vy: Math.sin(ang) * (isPhase3 ? 340 : 295),
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: ang,
+                    kind: 'arcane_bolt',
+                    color: k % 2 === 0 ? '#2dd4bf' : '#f5c451',
+                  });
+                }
+                this.spawnSparkles(enemy.x, enemy.y - 72, 24, '#5eead4', '#f5c451', 1.35);
+                if (enemy.enraged) {
+                  this.spawnBossMinion(
+                    isPhase3 ? 'pelagian_crystal_mage' : 'abyssal_jelly',
+                    Math.max(minArenaX, Math.min(maxArenaX, enemy.x - enemy.facing * 105)),
+                    this.currentStage.floorY - 210
+                  );
+                }
+                enemy.attackCooldown = 1.72 / (enemyPace * phaseMult);
+              } else {
+                // Mythical Tidal Crash Leap — lands with twin opposite-direction ocean shockwaves!
+                enemy.vy = -545;
+                enemy.vx = enemy.facing * 290 * phaseMult;
+                enemy.onGround = false;
+                enemy.attackCooldown = 1.4 / (enemyPace * phaseMult);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 5;
+              if ((enemy.enraged || isPhase3) && cycle === 0) {
+                startTelegraph('geyser_cataclysm', isPhase3 ? 0.54 : 0.64);
+              } else if (cycle === 1) {
+                startTelegraph('poseidon_surge', isPhase3 ? 0.42 : 0.5);
+              } else if ((enemy.enraged || isPhase3) && cycle === 3) {
+                startTelegraph('crown_tempest', isPhase3 ? 0.5 : 0.58);
+              } else if (distX > 180 || cycle === 2) {
+                startTelegraph('maelstrom_volley', isPhase3 ? 0.48 : 0.56);
+              } else {
+                startTelegraph('tidal_crash', 0.52);
+              }
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 135 ? 90 * phaseMult : 38);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround && Math.abs(enemy.vx) > 60) {
+            this.triggerShake(8, 0.22);
+            sound.playHammerBoom();
+            for (const dir of [-1, 1]) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 26,
+                y: enemy.y - 16,
+                vx: dir * (isPhase3 ? 360 : 305),
+                vy: 0,
+                radius: 11,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.75,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#2dd4bf',
+              });
+            }
+            this.spawnSparkles(enemy.x, enemy.y - 12, 16, '#2dd4bf', '#f5c451', 1.2);
+          }
+          break;
+        }
+
+        case 'boss_ironhorn_champion': {
+          // SKARR BLOOD-AXE · STEPPE CHAMPION (Room 1 Bespoke Boss)
+          // Dual-threat steppe duelist: Executioner's Leap-Cleave, Whirlwind Axe-Charge,
+          // Boomerang Blood-Cleavers (returning!), and Phase 2 War-Cry Bone-Spike Wave!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(9, 0.25);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 24, '#dc2626', '#fbbf24', 1.35);
+            this.spawnDamageNumber(enemy.x, enemy.y - 118, 'BLOOD-OATH FRENZY!', '#ef4444', 1.2);
+          }
+          const mult = enemy.enraged ? 1.2 : 1.0;
+          const wasAirborne = !enemy.onGround;
+          const minArenaX = Math.max(80, this.currentStage.bossZoneStartX + 45);
+          const maxArenaX = Math.max(minArenaX + 200, this.currentStage.worldWidth - 110);
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.65) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 18, enemy.y - 42, (Math.random() - 0.5) * 1.4, 88, 5, '#dc2626', '#fef08a', 0.14);
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              sound.playGreataxeSwing();
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 26,
+                y: enemy.y - 26,
+                vx: enemy.facing * (enemy.enraged ? 345 : 290),
+                vy: 0,
+                radius: 12,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.5,
+                rotation: 0,
+                kind: 'crimson_wave',
+                color: '#dc2626',
+                element: 'blood',
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.attackSwingTimer = 0.28;
+              if (enemy.pendingAttackKind === 'whirlwind_charge') {
+                sound.playHammerCharge();
+                enemy.lungeTimer = enemy.enraged ? 0.52 : 0.44;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 410 : 355);
+                this.spawnSparkles(enemy.x, enemy.y - 44, 16, '#dc2626', '#f97316', 1.15);
+                enemy.attackCooldown = 1.5 / (enemyPace * mult);
+              } else if (enemy.pendingAttackKind === 'boomerang_cleaver') {
+                sound.playGreataxeSwing();
+                const angles = enemy.enraged ? [-0.3, -0.06, 0.16] : [-0.18, 0.12];
+                for (const a of angles) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 50,
+                    vx: Math.cos(a) * (enemy.enraged ? 320 : 275) * enemy.facing,
+                    vy: Math.sin(a) * 260,
+                    radius: 11,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.35,
+                    rotation: a,
+                    kind: 'bone_scythe',
+                    returnTimer: 0.72,
+                    color: '#dc2626',
+                    color2: '#fef3c7',
+                    element: 'blood',
+                  });
+                }
+                this.spawnSparkles(enemy.x + enemy.facing * 24, enemy.y - 52, 14, '#ef4444', '#fbbf24', 1.1);
+                enemy.attackCooldown = 1.65 / (enemyPace * mult);
+              } else if (enemy.pendingAttackKind === 'spike_cleave') {
+                sound.playHammerBoom();
+                this.triggerShake(8, 0.2);
+                const count = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < count; k++) {
+                  const sx = enemy.x + enemy.facing * (110 + k * 115);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(minArenaX, Math.min(maxArenaX, sx)),
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 175,
+                    warnTimer: 0.42 + k * 0.12,
+                    maxWarn: 0.42 + k * 0.12,
+                    activeTimer: 0.36,
+                    maxActive: 0.36,
+                    damage: 2,
+                    kind: 'bone_spike',
+                    hitPlayer: false,
+                  });
+                }
+                this.spawnSlashLine(enemy.x + enemy.facing * 32, enemy.y - 36, 0.15, 110, 8, '#dc2626', '#fef08a', 0.24);
+                enemy.attackCooldown = 1.75 / (enemyPace * mult);
+              } else {
+                // Executioner's Leap-Cleave
+                enemy.vy = -530;
+                enemy.vx = enemy.facing * Math.min(340, Math.max(170, distX * 0.95)) * mult;
+                enemy.onGround = false;
+                sound.playJump();
+                enemy.attackCooldown = 1.45 / (enemyPace * mult);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 4;
+              if (enemy.enraged && cycle === 0) {
+                startTelegraph('spike_cleave', 0.54);
+              } else if (cycle === 1) {
+                startTelegraph('whirlwind_charge', enemy.enraged ? 0.44 : 0.52);
+              } else if (cycle === 2 || distX > 220) {
+                startTelegraph('boomerang_cleaver', enemy.enraged ? 0.46 : 0.55);
+              } else {
+                startTelegraph('leap_cleave', 0.48);
+              }
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 115 ? 115 * mult : 38);
+            }
+          }
+
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            this.triggerShake(8, 0.2);
+            sound.playHammerBoom();
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 8,
+              radius: 14,
+              maxRadius: 120,
+              color: '#dc2626',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 24,
+                y: enemy.y - 14,
+                vx: dir * (enemy.enraged ? 320 : 265),
+                vy: 0,
+                radius: 11,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.5,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#f97316',
+              });
+            }
+          }
+          break;
+        }
+
+        case 'boss_ironhorn_archshaman': {
+          // VEX'KAL BONE-CALLER · CANYON ARCH-SHAMAN (Room 2 Bespoke Flying Boss)
+          // Levitating canyon mystic: Totem Blink + Spirit-Skull Spiral, Sweeping Pyre-Pillars,
+          // Aerial Ember-Rain Swoop, and Phase 2 Ancestral Spirit Call (Dire-Warg / War-Roc)!
+          if (!enemy.alerted) {
+            enemy.vx = Math.cos(this.time * 1.1) * 32;
+            enemy.vy = Math.sin(this.time * 2.0) * 18;
+            enemy.x += enemy.vx * dt;
+            enemy.y += enemy.vy * dt;
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(9, 0.26);
+            this.spawnSparkles(enemy.x, enemy.y - 52, 28, '#f97316', '#fde047', 1.4);
+            this.spawnDamageNumber(enemy.x, enemy.y - 114, 'SPIRITS OF THE CANYON!', '#fb923c', 1.25);
+          }
+          const mult = enemy.enraged ? 1.2 : 1.0;
+          const minArenaX = Math.max(120, this.currentStage.bossZoneStartX + 70);
+          const maxArenaX = Math.max(minArenaX + 260, this.currentStage.worldWidth - 120);
+          const ceilingY = Math.max(240, this.currentStage.floorY - 360);
+          const hoverMaxY = this.currentStage.floorY - 95;
+
+          if (enemy.lungeTimer > 0) {
+            // Aerial Ember-Rain Swoop across arena!
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            enemy.vy = Math.sin(enemy.lungeTimer * 10) * 65;
+            if (Math.random() < (enemy.enraged ? 0.34 : 0.24)) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x,
+                y: enemy.y - 18,
+                vx: (Math.random() - 0.5) * 90,
+                vy: -80,
+                radius: 8,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.3,
+                rotation: 0,
+                kind: 'lava_orb',
+                color: '#f97316',
+                element: 'fire',
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.attackSwingTimer = 0.28;
+              if (enemy.pendingAttackKind === 'totem_blink_spiral') {
+                // Vanish in ash & reappear across the arena, firing a skull spiral!
+                this.spawnSparkles(enemy.x, enemy.y - 42, 18, '#f97316', '#fef08a', 1.15);
+                const destX = p.x > (minArenaX + maxArenaX) * 0.5
+                  ? minArenaX + 110 + Math.random() * 140
+                  : maxArenaX - 110 - Math.random() * 140;
+                enemy.x = Math.max(minArenaX, Math.min(maxArenaX, destX));
+                enemy.y = Math.max(ceilingY + 40, this.currentStage.floorY - 190 - Math.random() * 90);
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                sound.playFireball();
+                const bolts = enemy.enraged ? 9 : 6;
+                const aimBase = Math.atan2((p.y - 24) - (enemy.y - 40), p.x - enemy.x);
+                for (let k = 0; k < bolts; k++) {
+                  const ang = aimBase + ((k - (bolts - 1) / 2) * 0.26);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 42,
+                    vx: Math.cos(ang) * (enemy.enraged ? 305 : 260),
+                    vy: Math.sin(ang) * (enemy.enraged ? 305 : 260),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: ang,
+                    kind: k % 2 === 0 ? 'soul_skull' : 'orb',
+                    color: '#f97316',
+                    color2: '#dc2626',
+                    element: 'fire',
+                  });
+                }
+                this.spawnSparkles(enemy.x, enemy.y - 42, 20, '#fde047', '#dc2626', 1.25);
+                enemy.attackCooldown = 1.65 / (enemyPace * mult);
+              } else if (enemy.pendingAttackKind === 'canyon_pyre_pillars') {
+                sound.playBossIntro();
+                this.triggerShake(7, 0.2);
+                const count = enemy.enraged ? 5 : 3;
+                const spacing = enemy.enraged ? 165 : 210;
+                for (let k = 0; k < count; k++) {
+                  const px = p.x + (k - (count - 1) / 2) * spacing;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(minArenaX, Math.min(maxArenaX, px)),
+                    y: this.currentStage.floorY,
+                    width: 56,
+                    height: 245,
+                    warnTimer: enemy.enraged ? 0.62 : 0.76,
+                    maxWarn: enemy.enraged ? 0.62 : 0.76,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.85 / (enemyPace * mult);
+              } else if (enemy.pendingAttackKind === 'ember_swoop') {
+                sound.playHammerCharge();
+                enemy.facing = dx >= 0 ? 1 : -1;
+                enemy.lungeTimer = 0.78;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 390 : 335);
+                enemy.attackCooldown = 1.6 / (enemyPace * mult);
+              } else {
+                // Ancestral Spirit Call: sonic ring + summon
+                sound.playHammerBoom();
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 38,
+                  radius: 16,
+                  maxRadius: 150,
+                  color: '#fb923c',
+                  life: 0.34,
+                  maxLife: 0.34,
+                });
+                const radial = enemy.enraged ? 10 : 7;
+                for (let k = 0; k < radial; k++) {
+                  const ang = (k / radial) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 42,
+                    vx: Math.cos(ang) * 265,
+                    vy: Math.sin(ang) * 265,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.2,
+                    rotation: ang,
+                    kind: 'orb',
+                    color: '#f97316',
+                    color2: '#fde047',
+                    element: 'fire',
+                  });
+                }
+                if (enemy.enraged) {
+                  this.spawnBossMinion(
+                    Math.random() < 0.5 ? 'ironhorn_sky_roc' : 'ironhorn_blood_hound',
+                    Math.max(minArenaX + 40, Math.min(maxArenaX - 40, enemy.x - enemy.facing * 90)),
+                    this.currentStage.floorY - 120
+                  );
+                }
+                enemy.attackCooldown = 1.9 / (enemyPace * mult);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 235;
+            const targetY = Math.max(ceilingY, Math.min(hoverMaxY, p.y - 165 + Math.sin(this.time * 2.5) * 44));
+            enemy.vx = Math.max(-165, Math.min(165, (targetX - enemy.x) * 2.2)) * mult;
+            enemy.vy = Math.max(-135, Math.min(135, (targetY - enemy.y) * 2.2));
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 4;
+              if (cycle === 0) {
+                startTelegraph('totem_blink_spiral', enemy.enraged ? 0.48 : 0.58);
+              } else if (cycle === 1) {
+                startTelegraph('canyon_pyre_pillars', enemy.enraged ? 0.52 : 0.62);
+              } else if (cycle === 2) {
+                startTelegraph('ember_swoop', 0.52);
+              } else {
+                startTelegraph('spirit_call', 0.58);
+              }
+            }
+          }
+          enemy.x = Math.max(minArenaX, Math.min(maxArenaX, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(ceilingY, Math.min(hoverMaxY, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'boss_ironhorn_behemoth': {
+          // GRIM-TUSK · CRUCIBLE WAR-BEHEMOTH (Room 3 Bespoke Siege-Titan Boss)
+          // Frontal horn-plated juggernaut: Molten Anvil Quake (twin shockwaves + arcing slag rain),
+          // Tusk-Ram Bull Charge (with erupting flame-pillar wake!), Slag-Chain Sweep, & Furnace Eruption!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 30, '#f97316', '#fde047', 1.5);
+            this.spawnDamageNumber(enemy.x, enemy.y - 126, 'CRUCIBLE OVERHEAT!', '#f97316', 1.25);
+          }
+          const mult = enemy.enraged ? 1.2 : 1.0;
+          const wasAirborne = !enemy.onGround;
+          const minArenaX = Math.max(80, this.currentStage.bossZoneStartX + 45);
+          const maxArenaX = Math.max(minArenaX + 220, this.currentStage.worldWidth - 110);
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.7) {
+              this.spawnSparkles(enemy.x - enemy.facing * 24, enemy.y - 26, 3, '#f97316', '#fde047', 1.0);
+            }
+            // Drop delayed flame wake behind charge!
+            if (enemy.enraged && Math.random() < 0.09) {
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: Math.max(minArenaX, Math.min(maxArenaX, enemy.x - enemy.facing * 35)),
+                y: this.currentStage.floorY,
+                width: 50,
+                height: 185,
+                warnTimer: 0.55,
+                maxWarn: 0.55,
+                activeTimer: 0.38,
+                maxActive: 0.38,
+                damage: 2,
+                kind: 'flame_pillar',
+                hitPlayer: false,
+              });
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              this.triggerShake(8, 0.2);
+              sound.playHammerBoom();
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.attackSwingTimer = 0.32;
+              if (enemy.pendingAttackKind === 'tusk_ram_charge') {
+                sound.playHammerCharge();
+                enemy.lungeTimer = enemy.enraged ? 0.62 : 0.54;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 430 : 370);
+                this.spawnSparkles(enemy.x + enemy.facing * 26, enemy.y - 42, 20, '#f97316', '#dc2626', 1.3);
+                enemy.attackCooldown = 1.65 / (enemyPace * mult);
+              } else if (enemy.pendingAttackKind === 'slag_chain_sweep') {
+                sound.playHammerBoom();
+                this.triggerShake(7, 0.18);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 34,
+                  y: enemy.y - 36,
+                  vx: enemy.facing * (enemy.enraged ? 350 : 300),
+                  vy: 0,
+                  radius: 14,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.8,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                  color: '#f97316',
+                  element: 'fire',
+                });
+                const shardAngles = enemy.enraged ? [-0.46, -0.22, 0.04, 0.24] : [-0.34, -0.08, 0.18];
+                for (const a of shardAngles) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 30,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * 320 * enemy.facing,
+                    vy: Math.sin(a) * 320,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: a,
+                    kind: 'stone_shard',
+                    color: '#fb923c',
+                    element: 'earth',
+                  });
+                }
+                enemy.attackCooldown = 1.6 / (enemyPace * mult);
+              } else if (enemy.pendingAttackKind === 'furnace_eruption') {
+                sound.playBossIntro();
+                this.triggerShake(10, 0.26);
+                const count = enemy.enraged ? 5 : 3;
+                for (let k = 0; k < count; k++) {
+                  const fx = minArenaX + 90 + ((maxArenaX - minArenaX - 180) * k) / Math.max(1, count - 1);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: fx,
+                    y: this.currentStage.floorY,
+                    width: 60,
+                    height: 245,
+                    warnTimer: 0.52 + k * 0.14,
+                    maxWarn: 0.52 + k * 0.14,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.9 / (enemyPace * mult);
+              } else {
+                // Molten Anvil Quake Leap!
+                enemy.vy = -545;
+                enemy.vx = enemy.facing * Math.min(315, Math.max(150, distX * 0.85)) * mult;
+                enemy.onGround = false;
+                sound.playJump();
+                enemy.attackCooldown = 1.6 / (enemyPace * mult);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 4;
+              if (cycle === 0 && enemy.enraged) {
+                startTelegraph('furnace_eruption', 0.62);
+              } else if (cycle === 1) {
+                startTelegraph('tusk_ram_charge', enemy.enraged ? 0.52 : 0.62);
+              } else if (cycle === 2 || distX > 240) {
+                startTelegraph('slag_chain_sweep', 0.54);
+              } else {
+                startTelegraph('anvil_quake', 0.58);
+              }
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 125 ? 86 * mult : 30);
+            }
+          }
+
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            this.triggerShake(11, 0.28);
+            sound.playHammerBoom();
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 10,
+              radius: 16,
+              maxRadius: 145,
+              color: '#f97316',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 30,
+                y: enemy.y - 16,
+                vx: dir * (enemy.enraged ? 345 : 290),
+                vy: 0,
+                radius: 13,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.75,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#f97316',
+              });
+            }
+            const slagVxs = enemy.enraged ? [-260, -110, 110, 260] : [-190, 190];
+            for (const svx of slagVxs) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x,
+                y: enemy.y - 46,
+                vx: svx,
+                vy: -365 - Math.random() * 80,
+                radius: 8.5,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.5,
+                rotation: 0,
+                kind: 'lava_orb',
+                color: '#fb923c',
+                element: 'fire',
+              });
+            }
+          }
+          break;
+        }
+
+        case 'boss_ironhorn_executioner': {
+          // GORRATH IRON-CLEAVER · HIGH EXECUTIONER (Room 4 Bespoke Citadel Boss)
+          // Relentless skull-keep executioner: Guillotine Flash-Step behind hero, Barbed Chain-Harpoon
+          // returning barrage, Iron-Verdict Double Dash, and Phase 2 Blood-Scaffold Spikes + 5-Blade Fan!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.28);
+            this.spawnSparkles(enemy.x, enemy.y - 60, 28, '#dc2626', '#f8fafc', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 132, 'BLOOD-TOTEM VERDICT!', '#dc2626', 1.25);
+          }
+          const mult = enemy.enraged ? 1.22 : 1.0;
+          const minArenaX = Math.max(80, this.currentStage.bossZoneStartX + 45);
+          const maxArenaX = Math.max(minArenaX + 240, this.currentStage.worldWidth - 110);
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.72) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 26, enemy.y - 48, 0.2 * enemy.facing, 102, 6, '#dc2626', '#fecaca', 0.16);
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              // Follow-up pivot slash when enraged on Iron-Verdict Double Dash!
+              if (enemy.enraged && enemy.pendingAttackKind === 'verdict_follow') {
+                enemy.pendingAttackKind = '';
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * 490;
+                sound.playGreataxeSwing();
+              } else {
+                enemy.pendingAttackKind = '';
+                this.triggerShake(6, 0.15);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.attackSwingTimer = 0.3;
+              if (enemy.pendingAttackKind === 'guillotine_blink') {
+                // Flash-step behind hero and cleave!
+                this.spawnSparkles(enemy.x, enemy.y - 54, 18, '#dc2626', '#1c1917', 1.2);
+                const behindX = p.x - (p.facing || 1) * 105;
+                enemy.x = Math.max(minArenaX + 20, Math.min(maxArenaX - 20, behindX));
+                enemy.y = Math.min(this.currentStage.floorY, p.y);
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                sound.playGreataxeSwing();
+                this.triggerShake(8, 0.2);
+                this.spawnSlashLine(enemy.x + enemy.facing * 42, enemy.y - 50, -0.45 * enemy.facing, 130, 9, '#dc2626', '#fef08a', 0.26);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 32,
+                  y: enemy.y - 34,
+                  vx: enemy.facing * (enemy.enraged ? 385 : 330),
+                  vy: 0,
+                  radius: 15,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.7,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                  color: '#dc2626',
+                  element: 'blood',
+                });
+                this.spawnSparkles(enemy.x, enemy.y - 52, 18, '#ef4444', '#fbbf24', 1.2);
+                enemy.attackCooldown = 1.45 / (enemyPace * mult);
+                enemy.pendingAttackKind = '';
+              } else if (enemy.pendingAttackKind === 'chain_harpoon') {
+                sound.playDaggerThrow();
+                const angles = enemy.enraged ? [-0.36, -0.14, 0.04, 0.24] : [-0.26, 0, 0.22];
+                for (let k = 0; k < angles.length; k++) {
+                  const a = angles[k];
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28,
+                    y: enemy.y - 52,
+                    vx: Math.cos(a) * (enemy.enraged ? 360 : 310) * enemy.facing,
+                    vy: Math.sin(a) * 310,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: a,
+                    kind: 'bone_scythe',
+                    returnTimer: k % 2 === 0 ? 0.78 : undefined,
+                    color: '#e2e8f0',
+                    color2: '#dc2626',
+                    element: 'blood',
+                  });
+                }
+                enemy.attackCooldown = 1.55 / (enemyPace * mult);
+                enemy.pendingAttackKind = '';
+              } else if (enemy.pendingAttackKind === 'scaffold_verdict') {
+                sound.playBossIntro();
+                this.triggerShake(9, 0.24);
+                const count = enemy.enraged ? 5 : 3;
+                const spacing = enemy.enraged ? 155 : 195;
+                for (let k = 0; k < count; k++) {
+                  const px = p.x + (k - (count - 1) / 2) * spacing;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(minArenaX, Math.min(maxArenaX, px)),
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 215,
+                    warnTimer: enemy.enraged ? 0.56 : 0.7,
+                    maxWarn: enemy.enraged ? 0.56 : 0.7,
+                    activeTimer: 0.42,
+                    maxActive: 0.42,
+                    damage: 2,
+                    kind: 'bone_spike',
+                    hitPlayer: false,
+                  });
+                }
+                for (const a of [-0.42, -0.21, 0, 0.21, 0.42]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 56,
+                    vx: Math.cos(a) * 305 * enemy.facing,
+                    vy: Math.sin(a) * 305,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.1,
+                    rotation: a,
+                    kind: 'thrown_dagger',
+                    color: '#dc2626',
+                    color2: '#f8fafc',
+                    element: 'blood',
+                  });
+                }
+                enemy.attackCooldown = 1.75 / (enemyPace * mult);
+                enemy.pendingAttackKind = '';
+              } else {
+                // Iron-Verdict Double Dash!
+                sound.playGreataxeSwing();
+                enemy.lungeTimer = 0.4;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 470 : 410);
+                enemy.pendingAttackKind = enemy.enraged ? 'verdict_follow' : '';
+                enemy.attackCooldown = 1.48 / (enemyPace * mult);
+              }
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 4;
+              if (cycle === 0) {
+                startTelegraph('guillotine_blink', enemy.enraged ? 0.46 : 0.56);
+              } else if (cycle === 1) {
+                startTelegraph('verdict_dash', enemy.enraged ? 0.42 : 0.5);
+              } else if (cycle === 2 || distX > 220) {
+                startTelegraph('chain_harpoon', enemy.enraged ? 0.44 : 0.54);
+              } else {
+                startTelegraph('scaffold_verdict', 0.58);
+              }
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 120 ? 124 * mult : 42);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_warchief_kragg': {
+          // WARCHIEF KRAGG IRONHORN · BLOOD-TITAN (Supreme 3-Phase Final Boss)
+          // Phase I: Twin-Axe Boomerang Volley, Blood-Gore Bull Rampage (with flame wake!), Earthshaker Colosseum Leap (+ flanking bone spikes!)
+          // Phase II (<= 60% HP): BLOOD-TITAN RAGE! Bonfire Cataclysm sweeping pillars + Seven-Clan War-Howl Tempest (radial nova + Dire-Warg/War-Roc summons!)
+          // Phase III (<= 33% HP): THE IRONHORN NEVER FALLS! Titan's Double-Cross Execution (flash-step + 360° dual-axe vortex), 7-axe boomerang fans, 5 flame pillars!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.6 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.34);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 34, '#dc2626', '#f59e0b', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 146, 'BLOOD-TITAN RAGE!', '#f97316', 1.35);
+          }
+          const isPhase3 = enemy.hp <= enemy.maxHp * 0.33;
+          if (isPhase3 && enemy.stateTimer < 100) {
+            enemy.stateTimer += 100;
+            sound.playBossIntro();
+            this.triggerShake(15, 0.38);
+            this.spawnSparkles(enemy.x, enemy.y - 74, 42, '#ef4444', '#fde047', 1.7);
+            this.spawnDamageNumber(enemy.x, enemy.y - 154, 'THE IRONHORN NEVER FALLS!', '#ef4444', 1.4);
+          }
+          const phaseMult = isPhase3 ? 1.32 : enemy.enraged ? 1.18 : 1.0;
+          const wasAirborne = !enemy.onGround;
+          const minArenaX = 180;
+          const maxArenaX = Math.max(minArenaX + 200, this.currentStage.worldWidth - 180);
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.78) {
+              this.spawnSparkles(enemy.x - enemy.facing * 26, enemy.y - 44, 3, '#f97316', '#dc2626', 1.0);
+              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 52, (Math.random() - 0.5) * 1.2, 110, 6, '#dc2626', '#fde047', 0.14);
+            }
+            if ((enemy.enraged || isPhase3) && Math.random() < 0.11) {
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: Math.max(minArenaX, Math.min(maxArenaX, enemy.x - enemy.facing * 42)),
+                y: this.currentStage.floorY,
+                width: 48,
+                height: 195,
+                warnTimer: 0.54,
+                maxWarn: 0.54,
+                activeTimer: 0.38,
+                maxActive: 0.38,
+                damage: 2,
+                kind: 'flame_pillar',
+                hitPlayer: false,
+              });
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.vx = 0;
+              this.triggerShake(8, 0.18);
+              sound.playHammerBoom();
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 32,
+                y: enemy.y - 30,
+                vx: enemy.facing * (isPhase3 ? 400 : 345),
+                vy: 0,
+                radius: 15,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.8,
+                rotation: 0,
+                kind: 'crimson_wave',
+                color: '#ef4444',
+                element: 'blood',
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.attackSwingTimer = 0.32;
+              if (enemy.pendingAttackKind === 'twin_axe_volley') {
+                const speed = isPhase3 ? 335 : enemy.enraged ? 295 : 260;
+                const angles = isPhase3
+                  ? [-0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54]
+                  : enemy.enraged
+                    ? [-0.42, -0.21, 0, 0.21, 0.42]
+                    : [-0.28, 0, 0.28];
+                for (let idx = 0; idx < angles.length; idx++) {
+                  const a = angles[idx];
+                  const isBoomerang = (enemy.enraged || isPhase3) && (idx === 0 || idx === angles.length - 1);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 34 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * 0.58,
+                    vx: Math.cos(a) * speed * enemy.facing,
+                    vy: Math.sin(a) * speed,
+                    radius: isBoomerang ? 12 : 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: isBoomerang ? 2.8 : 2.5,
+                    rotation: a,
+                    kind: isBoomerang ? 'bone_scythe' : 'thrown_dagger',
+                    returnTimer: isBoomerang ? 0.85 : undefined,
+                    color: '#dc2626',
+                    color2: '#fbbf24',
+                    element: 'blood',
+                  });
+                }
+                this.spawnSparkles(enemy.x + enemy.facing * 32, enemy.y - 62, 20, '#ef4444', '#fbbf24', 1.3);
+                sound.playGreataxeSwing();
+                enemy.attackCooldown = 1.4 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'blood_gore_charge') {
+                sound.playHammerCharge();
+                enemy.lungeTimer = isPhase3 ? 0.56 : 0.48;
+                enemy.chargeVx = enemy.facing * (isPhase3 ? 520 : enemy.enraged ? 465 : 410);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 32 * eScale,
+                  y: enemy.y - 22,
+                  vx: enemy.facing * (isPhase3 ? 405 : 350),
+                  vy: 0,
+                  radius: 15,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.1,
+                  rotation: 0,
+                  kind: 'shockwave',
+                  color: '#f97316',
+                });
+                this.spawnSparkles(enemy.x, enemy.y - 46, 22, '#dc2626', '#f97316', 1.35);
+                enemy.attackCooldown = 1.38 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'bonfire_eruption') {
+                sound.playBossIntro();
+                this.triggerShake(11, 0.3);
+                const count = isPhase3 ? 6 : 4;
+                const spacing = isPhase3 ? 175 : 220;
+                for (let k = 0; k < count; k++) {
+                  const px = p.x + (k - (count - 1) / 2) * spacing;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(minArenaX - 20, Math.min(maxArenaX + 20, px)),
+                    y: this.currentStage.floorY,
+                    width: 64,
+                    height: 280,
+                    warnTimer: (isPhase3 ? 0.54 : 0.7) + (k % 2) * 0.14,
+                    maxWarn: (isPhase3 ? 0.54 : 0.7) + (k % 2) * 0.14,
+                    activeTimer: 0.52,
+                    maxActive: 0.52,
+                    damage: 2,
+                    kind: k % 2 === 0 ? 'eclipse_pillar' : 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.spawnDamageNumber(enemy.x, enemy.y - 144, 'BONFIRE CATACLYSM!', '#f97316', 1.25);
+                enemy.attackCooldown = 1.75 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'war_howl_tempest') {
+                sound.playHammerBoom();
+                this.triggerShake(10, 0.26);
+                const boltCount = isPhase3 ? 14 : 9;
+                for (let k = 0; k < boltCount; k++) {
+                  const ang = (k / boltCount) * Math.PI * 2 + (isPhase3 ? 0.14 : 0);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 64,
+                    vx: Math.cos(ang) * (isPhase3 ? 355 : 300),
+                    vy: Math.sin(ang) * (isPhase3 ? 355 : 300),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: ang,
+                    kind: k % 3 === 0 ? 'soul_skull' : 'orb',
+                    color: k % 2 === 0 ? '#dc2626' : '#f59e0b',
+                    color2: '#fde047',
+                    element: 'fire',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 46,
+                  radius: 18,
+                  maxRadius: 170,
+                  color: '#ef4444',
+                  life: 0.36,
+                  maxLife: 0.36,
+                });
+                this.spawnSparkles(enemy.x, enemy.y - 64, 28, '#ef4444', '#fbbf24', 1.45);
+                if (enemy.enraged) {
+                  this.spawnBossMinion(
+                    isPhase3 ? (Math.random() < 0.5 ? 'ironhorn_sky_roc' : 'ironhorn_bone_shaman') : 'ironhorn_blood_hound',
+                    Math.max(minArenaX, Math.min(maxArenaX, enemy.x - enemy.facing * 130)),
+                    isPhase3 ? this.currentStage.floorY - 220 : this.currentStage.floorY
+                  );
+                }
+                enemy.attackCooldown = 1.65 / (enemyPace * phaseMult);
+              } else if (enemy.pendingAttackKind === 'titan_double_cross') {
+                // Phase III Signature: Flash-step above/beside hero + 360° dual-axe boomerang vortex!
+                this.spawnSparkles(enemy.x, enemy.y - 60, 22, '#ef4444', '#fde047', 1.35);
+                enemy.x = Math.max(minArenaX + 60, Math.min(maxArenaX - 60, p.x - (p.facing || 1) * 140));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                sound.playGreataxeSwing();
+                this.triggerShake(12, 0.3);
+                this.spawnDamageNumber(enemy.x, enemy.y - 148, 'TITAN DOUBLE-CROSS!', '#fde047', 1.3);
+                for (let k = 0; k < 6; k++) {
+                  const ang = (k / 6) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 58,
+                    vx: Math.cos(ang) * 320,
+                    vy: Math.sin(ang) * 320,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: ang,
+                    kind: 'bone_scythe',
+                    returnTimer: 0.72,
+                    color: '#dc2626',
+                    color2: '#fde047',
+                    element: 'blood',
+                  });
+                }
+                this.spawnSlashLine(enemy.x, enemy.y - 58, 0.55, 165, 10, '#dc2626', '#fde047', 0.28);
+                this.spawnSlashLine(enemy.x, enemy.y - 58, -0.55, 165, 10, '#f97316', '#fde047', 0.28);
+                enemy.attackCooldown = 1.55 / (enemyPace * phaseMult);
+              } else {
+                // Earthshaker Colosseum Leap — soars high toward hero's elevation and shatters landing zone!
+                enemy.vy = p.y < enemy.y - 130 ? -680 : -595;
+                enemy.vx = enemy.facing * Math.min(390, Math.max(185, distX * 0.95)) * phaseMult;
+                enemy.onGround = false;
+                sound.playJump();
+                enemy.attackCooldown = 1.32 / (enemyPace * phaseMult);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 6;
+              if (isPhase3 && cycle === 4) {
+                startTelegraph('titan_double_cross', 0.48);
+              } else if ((enemy.enraged || isPhase3) && cycle === 0) {
+                startTelegraph('bonfire_eruption', isPhase3 ? 0.5 : 0.62);
+              } else if (cycle === 1) {
+                startTelegraph('blood_gore_charge', isPhase3 ? 0.42 : 0.52);
+              } else if ((enemy.enraged || isPhase3) && cycle === 3) {
+                startTelegraph('war_howl_tempest', isPhase3 ? 0.46 : 0.56);
+              } else if (distX > 185 || cycle === 2) {
+                startTelegraph('twin_axe_volley', isPhase3 ? 0.44 : 0.54);
+              } else {
+                startTelegraph('earthshaker_leap', 0.48);
+              }
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 130 ? 114 * phaseMult : 46);
+            }
+          }
+
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+
+          if (wasAirborne && enemy.onGround) {
+            this.triggerShake(12, 0.28);
+            sound.playHammerBoom();
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 8,
+              radius: 16,
+              maxRadius: 160,
+              color: '#f97316',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 32,
+                y: enemy.y - 16,
+                vx: dir * (isPhase3 ? 395 : 335),
+                vy: 0,
+                radius: 13.5,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.95,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#ef4444',
+              });
+              if (enemy.enraged || isPhase3) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(minArenaX, Math.min(maxArenaX, enemy.x + dir * 135)),
+                  y: this.currentStage.floorY,
+                  width: 50,
+                  height: 185,
+                  warnTimer: 0.52,
+                  maxWarn: 0.52,
+                  activeTimer: 0.38,
+                  maxActive: 0.38,
+                  damage: 2,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+              }
+            }
+            this.spawnSparkles(enemy.x, enemy.y - 14, 26, '#f97316', '#fde047', 1.4);
+          }
           break;
         }
 
@@ -16842,75 +19018,881 @@ export class GameEngine {
           break;
         }
 
-        case 'boss_eclipse_overlord': {
-          // Draculor · Sovereign of the Blood Eclipse (FINAL BIG BAD END BOSS!)
-          // Eclipse Blade Waves, Teleport Cross-Barrage, Meteor Dive Slam, Phase II Soul Skulls + Crimson Storms!
+        case 'boss_eclipse_blade': {
+          // SERAPHINE · THE GILDED DAWN-REAPER (Room 1 Duo-Boss — Grounded Agile Blade-Master)
+          // Signature Attacks: Flash-Cross Teleport Dash, Rising Crown-Arc 5-Scythe Aerial Fan, Gilded Prism Lunge.
           if (!enemy.alerted) {
             enemy.vx = 0;
             this.applyEnemyGroundPhysics(enemy, dt, tuning);
             break;
           }
-          const wasAirborne = !enemy.onGround;
-          if (enemy.attackChargeTimer > 0) {
-            enemy.vx = 0;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 28, '#fde047', '#f43f5e', 1.4);
+            this.spawnDamageNumber(enemy.x, enemy.y - 135, 'DAWN-REAPER UNLEASHED!', '#fde047', 1.25);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.22 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.65) {
+              this.spawnSlashLine(enemy.x, enemy.y - 44, 0, 110, 5.5, '#fde047', '#f43f5e', 0.14);
+            }
+            if (enemy.lungeTimer <= 0) {
+              for (const dir of [-1, 1] as const) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + dir * 24,
+                  y: enemy.y - 46,
+                  vx: dir * (enemy.enraged ? 350 : 300),
+                  vy: 0,
+                  radius: 15,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.0,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                });
+              }
+              if (enemy.enraged) {
+                const aim = Math.atan2(p.y - 36 - (enemy.y - 52), p.x - enemy.x);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x,
+                  y: enemy.y - 54,
+                  vx: Math.cos(aim) * 220,
+                  vy: Math.sin(aim) * 220,
+                  radius: 9,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.9,
+                  rotation: 0,
+                  kind: 'soul_skull',
+                });
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              if (enemy.pendingAttackKind === 'eclipse') {
-                const count = enemy.enraged ? 3 : 2;
+              if (enemy.pendingAttackKind === 'flash_cross') {
+                // Teleport opposite side of player & unleash Flash-Cross dash-cut
+                this.spawnSparkles(enemy.x, enemy.y - 56, 18, '#fde047', '#ffffff', 1.25);
+                const destX = p.x + (p.x > (minX + maxX) * 0.5 ? -210 : 210);
+                enemy.x = Math.max(minX, Math.min(maxX, destX));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 56, 20, '#f43f5e', '#fde047', 1.3);
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 590 : 510) * enemyPace;
+                sound.playSwordSlash();
+              } else if (enemy.pendingAttackKind === 'crown_arc') {
+                // Rising Crown-Arc leap + downward fan of gilded bone_scythes
+                enemy.vy = -515;
+                enemy.vx = -enemy.facing * 125;
+                enemy.onGround = false;
+                const count = enemy.enraged ? 7 : 5;
                 for (let k = 0; k < count; k++) {
+                  const a = Math.PI * 0.22 + (k / (count - 1)) * Math.PI * 0.56;
+                  const spd = 255 + (k % 2) * 35;
                   this.projectiles.push({
                     id: this.nextProjectileId++,
-                    x: enemy.x + enemy.facing * 32 * eScale,
-                    y: enemy.y - enemy.baseH * eScale * (0.28 + k * 0.26),
-                    vx: enemy.facing * (enemy.enraged ? 345 : 300),
-                    vy: 0,
-                    radius: 18,
+                    x: enemy.x,
+                    y: enemy.y - 78,
+                    vx: Math.cos(a) * spd * (enemy.facing >= 0 ? 1 : -1),
+                    vy: Math.sin(a) * spd,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playDaggerThrow();
+              } else {
+                // Prism Lunge: Swift triple-slash gilded dash
+                enemy.lungeTimer = 0.38;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 560 : 480) * enemyPace;
+                this.spawnSlashLine(enemy.x + enemy.facing * 32, enemy.y - 46, -0.15, 130, 6, '#fde047', '#ffffff', 0.18);
+                sound.playSwordSlash();
+              }
+              enemy.attackCooldown = (1.65 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['flash_cross', 'crown_arc', 'prism_lunge'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.44 : 0.54);
+            } else {
+              enemy.vx = enemy.facing * (distX > 155 ? 165 : -90) * enemyPace * enrageMult;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_eclipse_warden': {
+          // VALKOR · KEEPER OF SHATTERED CROWNS (Room 1 Duo-Boss — Heavy Sovereign Juggernaut)
+          // Signature Attacks: Crown-Quake Leap Slam (shockwaves + flanking pillars), Royal Scepter Overhead Rain, Crown Sweep.
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.32);
+            this.spawnSparkles(enemy.x, enemy.y - 72, 30, '#fbbf24', '#c084fc', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 140, 'SOVEREIGN WRATH!', '#fbbf24', 1.25);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.2 : 1.0;
+          const wasAirborne = !enemy.onGround;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'crown_quake') {
+                enemy.vy = -555;
+                enemy.vx = Math.max(-290, Math.min(290, (p.x - enemy.x) * 0.88));
+                enemy.onGround = false;
+                sound.playJump();
+              } else if (enemy.pendingAttackKind === 'scepter_rain') {
+                // Royal Scepter Diagonal Overhead Rain
+                const count = enemy.enraged ? 8 : 6;
+                for (let k = 0; k < count; k++) {
+                  const rx = Math.max(minX, Math.min(maxX, p.x + (k - (count - 1) * 0.5) * 105));
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: rx,
+                    y: Math.max(120, this.currentStage.floorY - 430 - (k % 2) * 45),
+                    vx: (k % 2 === 0 ? 1 : -1) * 48,
+                    vy: enemy.enraged ? 285 : 245,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.1,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fde047',
+                  });
+                }
+                this.spawnSparkles(enemy.x, enemy.y - 88, 22, '#fde047', '#f59e0b', 1.35);
+                sound.playFireball();
+              } else {
+                // Crown Sweep: 3 staggered eclipse pillars + crimson wave
+                const pillars = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < pillars; k++) {
+                  const px = Math.max(minX, Math.min(maxX, enemy.x + enemy.facing * (120 + k * 145)));
+                  const warn = 0.68 + k * 0.12;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 60,
+                    height: 340,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 28,
+                  y: enemy.y - 54,
+                  vx: enemy.facing * 320,
+                  vy: 0,
+                  radius: 16,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.3,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                });
+                sound.playHammerBoom();
+              }
+              enemy.attackCooldown = (1.85 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['crown_quake', 'scepter_rain', 'crown_sweep'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.52 : 0.62);
+            } else {
+              enemy.vx = enemy.facing * (distX > 150 ? 96 : 36) * enemyPace * enrageMult;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            sound.playHammerBoom();
+            this.triggerShake(13, 0.32);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 10,
+              radius: 20,
+              maxRadius: enemy.enraged ? 210 : 170,
+              color: '#fbbf24',
+              life: 0.34,
+              maxLife: 0.34,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 30,
+                y: enemy.y - 10,
+                vx: dir * (enemy.enraged ? 330 : 275),
+                vy: 0,
+                radius: 15,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.2,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#fde047',
+              });
+            }
+            const offsets = enemy.enraged ? [-230, 0, 230] : [-195, 195];
+            for (let i = 0; i < offsets.length; i++) {
+              const px = Math.max(minX, Math.min(maxX, enemy.x + offsets[i]));
+              const warn = 0.68 + i * 0.08;
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: px,
+                y: this.currentStage.floorY,
+                width: 58,
+                height: 320,
+                warnTimer: warn,
+                maxWarn: warn,
+                activeTimer: 0.46,
+                maxActive: 0.46,
+                damage: 2,
+                kind: 'eclipse_pillar',
+                hitPlayer: false,
+              });
+            }
+          }
+          break;
+        }
+
+        case 'boss_eclipse_bellkeeper': {
+          // CHRONOS-BELL · THE TOLL-ARCHON (Room 2 Duo-Boss — Floating Astral Bell Sovereign)
+          // Signature Attacks: Midnight Toll 10-Bolt Chime Ring, Pendulum U-Curve Swoop + Flame Sparks, Converging Chime Pillars.
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            enemy.vy = Math.sin(this.time * 2.2 + enemy.id) * 18;
+            enemy.y += enemy.vy * dt;
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.32);
+            this.spawnSparkles(enemy.x, enemy.y - 46, 32, '#a855f7', '#fde047', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 125, 'MIDNIGHT TOLL!', '#c084fc', 1.25);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.22 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            // Pendulum U-curve sweep across the spire dropping flame chime sparks
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            const prog = 1 - enemy.lungeTimer / 0.62;
+            enemy.vx = enemy.chargeVx;
+            enemy.vy = Math.cos(prog * Math.PI) * 320;
+            if (Math.random() < 0.14) {
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: Math.max(minX, Math.min(maxX, enemy.x)),
+                y: this.currentStage.floorY,
+                width: 52,
+                height: 240,
+                warnTimer: 0.68,
+                maxWarn: 0.68,
+                activeTimer: 0.42,
+                maxActive: 0.42,
+                damage: 2,
+                kind: 'flame_pillar',
+                hitPlayer: false,
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'midnight_toll') {
+                // Expanding 10/12-bolt circular chime ring!
+                const count = enemy.enraged ? 12 : 10;
+                const rot = (enemy.stateTimer * 0.25) % (Math.PI * 2);
+                for (let b = 0; b < count; b++) {
+                  const a = rot + (b / count) * Math.PI * 2;
+                  const spd = b % 2 === 0 ? 255 : 210;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.1,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: b % 2 === 0 ? '#fde047' : '#c084fc',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 44,
+                  radius: 20,
+                  maxRadius: enemy.enraged ? 210 : 165,
+                  color: '#c084fc',
+                  life: 0.36,
+                  maxLife: 0.36,
+                });
+                sound.playHammerBoom();
+              } else if (enemy.pendingAttackKind === 'pendulum_swoop') {
+                enemy.lungeTimer = 0.62;
+                enemy.chargeVx = (p.x >= enemy.x ? 1 : -1) * (enemy.enraged ? 450 : 385) * enemyPace;
+                sound.playSwordSlash();
+              } else {
+                // 3/4 Converging Chime Eclipse Pillars bracketing the player
+                const offsets = enemy.enraged ? [-210, -70, 70, 210] : [-150, 0, 150];
+                for (let i = 0; i < offsets.length; i++) {
+                  const px = Math.max(minX, Math.min(maxX, p.x + offsets[i]));
+                  const warn = 0.72 + Math.abs(offsets[i]) * 0.0008;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 58,
+                    height: 360,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.5,
+                    maxActive: 0.5,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = (1.78 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 235 + Math.sin(this.time * 1.4 + enemy.id) * 90;
+            const targetY = this.currentStage.floorY - 245 + Math.cos(this.time * 2.1 + enemy.id) * 55;
+            enemy.vx = Math.max(-210, Math.min(210, (targetX - enemy.x) * 2.1)) * enrageMult;
+            enemy.vy = Math.max(-160, Math.min(160, (targetY - enemy.y) * 2.1));
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['midnight_toll', 'pendulum_swoop', 'chime_pillars'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.48 : 0.58);
+            }
+          }
+          enemy.x = Math.max(minX, Math.min(maxX, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(this.currentStage.floorY - 460, Math.min(this.currentStage.floorY - 120, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'boss_eclipse_seraph': {
+          // AURELIA · SIX-WINGED RIFT-SERAPH (Room 2 Duo-Boss — Agile Celestial Winged Sovereign)
+          // Signature Attacks: 6-Bolt Feather-Lance Aerial Fan, Astral Spiral Blink + Homing Skulls, 8-Way Starlight Nova + Scythe Cross.
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            enemy.vy = Math.sin(this.time * 2.6 + enemy.id) * 22;
+            enemy.y += enemy.vy * dt;
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 46, 30, '#fef08a', '#38bdf8', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 125, 'SIX WINGS UNFURLED!', '#fef08a', 1.25);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.84;
+            enemy.vy *= 0.84;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'feather_lance') {
+                const count = enemy.enraged ? 8 : 6;
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 44), p.x - enemy.x);
+                for (let k = 0; k < count; k++) {
+                  const off = (k - (count - 1) * 0.5) * 0.16;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(aim + off) * 345,
+                    vy: Math.sin(aim + off) * 345,
+                    radius: 8,
                     fromEnemy: true,
                     damage: 2,
                     life: 2.4,
-                    rotation: 0,
-                    kind: 'crimson_wave',
+                    rotation: aim + off,
+                    kind: 'goblin_arrow',
+                    color: '#fef08a',
                   });
                 }
-                sound.playSwordSlash();
-              } else if (enemy.pendingAttackKind === 'blink') {
-                this.spawnSparkles(enemy.x, enemy.y - 68, 22, '#ff334b', '#ffd166', 1.35);
-                const leftX = bossStart + 185;
-                const rightX = this.currentStage.worldWidth - 185;
-                enemy.x = Math.abs(enemy.x - leftX) < Math.abs(enemy.x - rightX) ? rightX : leftX;
+                sound.playDaggerThrow();
+              } else if (enemy.pendingAttackKind === 'astral_spiral') {
+                // Blink to opposite upper wing + launch 3/4 homing soul skulls
+                this.spawnSparkles(enemy.x, enemy.y - 44, 20, '#38bdf8', '#fef08a', 1.3);
+                const mid = (minX + maxX) * 0.5;
+                enemy.x = p.x < mid ? maxX - 110 : minX + 110;
+                enemy.y = this.currentStage.floorY - 290;
                 enemy.facing = p.x >= enemy.x ? 1 : -1;
-                this.spawnSparkles(enemy.x, enemy.y - 68, 22, '#ff334b', '#ffd166', 1.35);
-                const fan = enemy.enraged ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.22, 0, 0.22];
-                for (const a of fan) {
+                this.spawnSparkles(enemy.x, enemy.y - 44, 24, '#fef08a', '#38bdf8', 1.35);
+                const count = enemy.enraged ? 4 : 3;
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 44), p.x - enemy.x);
+                for (let k = 0; k < count; k++) {
+                  const off = (k - (count - 1) * 0.5) * 0.34;
                   this.projectiles.push({
                     id: this.nextProjectileId++,
-                    x: enemy.x + enemy.facing * 24,
-                    y: enemy.y - 76,
-                    vx: Math.cos(a) * 245 * enemy.facing,
-                    vy: Math.sin(a) * 245,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(aim + off) * 215,
+                    vy: Math.sin(aim + off) * 215,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.2,
+                    rotation: 0,
+                    kind: 'soul_skull',
+                  });
+                }
+                sound.playBackdash();
+              } else {
+                // Starlight 8-Way Nova + Diagonal Bone-Scythe Cross
+                const bolts = 8;
+                const rot = (enemy.stateTimer * 0.35) % (Math.PI * 2);
+                for (let b = 0; b < bolts; b++) {
+                  const a = rot + (b / bolts) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(a) * 265,
+                    vy: Math.sin(a) * 265,
                     radius: 9,
                     fromEnemy: true,
                     damage: 2,
                     life: 2.8,
                     rotation: 0,
                     kind: 'orb',
+                    color: '#38bdf8',
                   });
                 }
-                sound.playBackdash();
-              } else if (enemy.pendingAttackKind === 'slam') {
-                enemy.vy = -530;
-                enemy.vx = enemy.facing * 245;
+                if (enemy.enraged) {
+                  for (const a of [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75]) {
+                    this.projectiles.push({
+                      id: this.nextProjectileId++,
+                      x: enemy.x,
+                      y: enemy.y - 44,
+                      vx: Math.cos(a) * 240,
+                      vy: Math.sin(a) * 240,
+                      radius: 11,
+                      fromEnemy: true,
+                      damage: 2,
+                      life: 2.5,
+                      rotation: 0,
+                      kind: 'bone_scythe',
+                    });
+                  }
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = (1.68 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x + enemy.facing * 220 + Math.cos(this.time * 1.9 + enemy.id) * 85;
+            const targetY = this.currentStage.floorY - 275 + Math.sin(this.time * 2.5 + enemy.id) * 60;
+            enemy.vx = Math.max(-230, Math.min(230, (targetX - enemy.x) * 2.3)) * enrageMult;
+            enemy.vy = Math.max(-175, Math.min(175, (targetY - enemy.y) * 2.3));
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['feather_lance', 'astral_spiral', 'starlight_nova'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.44 : 0.54);
+            }
+          }
+          enemy.x = Math.max(minX, Math.min(maxX, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(this.currentStage.floorY - 460, Math.min(this.currentStage.floorY - 125, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'boss_eclipse_titan': {
+          // HELIOS-KRAG · THE SOLAR-ANVIL TITAN (Room 3 Duo-Boss — Colossal Molten Forge Juggernaut)
+          // Signature Attacks: Molten Anvil Meteor Slam (3 flame pillars + shockwaves), Arcing Solar Gear-Toss, Supernova Bull-Charge leaving flame wake.
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(14, 0.36);
+            this.spawnSparkles(enemy.x, enemy.y - 74, 34, '#f97316', '#fef08a', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 148, 'SOLAR FURNACE OVERDRIVE!', '#f97316', 1.3);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.22 : 1.0;
+          const wasAirborne = !enemy.onGround;
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.16) {
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: Math.max(minX, Math.min(maxX, enemy.x - enemy.facing * 26)),
+                y: this.currentStage.floorY,
+                width: 54,
+                height: 250,
+                warnTimer: 0.62,
+                maxWarn: 0.62,
+                activeTimer: 0.45,
+                maxActive: 0.45,
+                damage: 2,
+                kind: 'flame_pillar',
+                hitPlayer: false,
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'anvil_meteor') {
+                enemy.vy = -585;
+                enemy.vx = Math.max(-320, Math.min(320, (p.x - enemy.x) * 0.92));
                 enemy.onGround = false;
+                sound.playJump();
+              } else if (enemy.pendingAttackKind === 'gear_toss') {
+                const count = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < count; k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 32,
+                    y: enemy.y - 72,
+                    vx: enemy.facing * (215 + k * 68),
+                    vy: -250 - k * 42,
+                    radius: 14,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playDaggerThrow();
               } else {
-                // Homing Soul Skulls + Scythe!
-                for (const off of [-0.28, 0.28]) {
-                  const baseA = Math.atan2(p.y - 36 - (enemy.y - 72), p.x - enemy.x);
+                // Supernova Bull-Charge across the Crucible!
+                enemy.lungeTimer = 0.56;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 510 : 430) * enemyPace;
+                this.triggerShake(8, 0.24);
+                sound.playHammerBoom();
+              }
+              enemy.attackCooldown = (1.88 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['anvil_meteor', 'gear_toss', 'supernova_charge'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.52 : 0.64);
+            } else {
+              enemy.vx = enemy.facing * (distX > 145 ? 88 : 30) * enemyPace * enrageMult;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            sound.playHammerBoom();
+            this.triggerShake(15, 0.36);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 12,
+              radius: 24,
+              maxRadius: enemy.enraged ? 225 : 185,
+              color: '#f97316',
+              life: 0.38,
+              maxLife: 0.38,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 34,
+                y: enemy.y - 10,
+                vx: dir * (enemy.enraged ? 340 : 285),
+                vy: 0,
+                radius: 16,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.3,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#f97316',
+              });
+            }
+            for (const off of [-200, 0, 200]) {
+              const px = Math.max(minX, Math.min(maxX, enemy.x + off));
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: px,
+                y: this.currentStage.floorY,
+                width: 60,
+                height: 310,
+                warnTimer: 0.68 + Math.abs(off) * 0.0007,
+                maxWarn: 0.68 + Math.abs(off) * 0.0007,
+                activeTimer: 0.48,
+                maxActive: 0.48,
+                damage: 2,
+                kind: 'flame_pillar',
+                hitPlayer: false,
+              });
+            }
+          }
+          break;
+        }
+
+        case 'boss_eclipse_alchemist': {
+          // IGNIS-VAEL · THE STAR-SMELTER (Room 3 Duo-Boss — Floating Crucible Alchemist)
+          // Signature Attacks: Solar Slag Arcing Bomb Rain, Crucible Prism-Beam 4-Shot Lance Volley, Alternating Flame+Eclipse Grid.
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            enemy.vy = Math.sin(this.time * 2.4 + enemy.id) * 20;
+            enemy.y += enemy.vy * dt;
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 46, 30, '#fb923c', '#fde047', 1.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 125, 'STAR-FORGE IGNITED!', '#fb923c', 1.25);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.22 : 1.0;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.84;
+            enemy.vy *= 0.84;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'solar_slag') {
+                const count = enemy.enraged ? 7 : 5;
+                for (let k = 0; k < count; k++) {
+                  const spreadVx = (k - (count - 1) * 0.5) * 95 + (p.x - enemy.x) * 0.35;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 42,
+                    vx: Math.max(-340, Math.min(340, spreadVx)),
+                    vy: -260 - (k % 2) * 85,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#f97316',
+                    element: 'fire',
+                  });
+                }
+                sound.playFireball();
+              } else if (enemy.pendingAttackKind === 'prism_beam') {
+                const count = enemy.enraged ? 5 : 4;
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 44), p.x - enemy.x);
+                for (let k = 0; k < count; k++) {
+                  const off = (k - (count - 1) * 0.5) * 0.14;
+                  const spd = 335 + k * 14;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(aim + off) * spd,
+                    vy: Math.sin(aim + off) * spd,
+                    radius: 15,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                  });
+                }
+                sound.playSwordSlash();
+              } else {
+                // Crucible Alternating Flame + Eclipse Pillar Grid
+                const count = enemy.enraged ? 6 : 4;
+                const span = 155;
+                const startX = p.x - ((count - 1) * span) * 0.5;
+                for (let k = 0; k < count; k++) {
+                  const px = Math.max(minX, Math.min(maxX, startX + k * span));
+                  const warn = 0.72 + k * 0.08;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 58,
+                    height: 340,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: k % 2 === 0 ? 'flame_pillar' : 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                sound.playHammerBoom();
+              }
+              enemy.attackCooldown = (1.76 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 260 + Math.sin(this.time * 1.6 + enemy.id) * 95;
+            const targetY = this.currentStage.floorY - 265 + Math.cos(this.time * 2.2 + enemy.id) * 50;
+            enemy.vx = Math.max(-215, Math.min(215, (targetX - enemy.x) * 2.1)) * enrageMult;
+            enemy.vy = Math.max(-165, Math.min(165, (targetY - enemy.y) * 2.1));
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['solar_slag', 'prism_beam', 'crucible_grid'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.48 : 0.58);
+            }
+          }
+          enemy.x = Math.max(minX, Math.min(maxX, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(this.currentStage.floorY - 460, Math.min(this.currentStage.floorY - 125, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'boss_eclipse_crimson_moon': {
+          // SELENE-VEX · EMPRESS OF THE BLOOD MOON (Room 4 Duo-Boss — Agile Crimson Huntress)
+          // Signature Attacks: 4/6-Boomerang Blood-Crescent Scythes, Crimson Phase-Hunt Blink + Triple Wave, Sweeping Blood Curtains + Skulls.
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.34);
+            this.spawnSparkles(enemy.x, enemy.y - 70, 34, '#f43f5e', '#fde047', 1.5);
+            this.spawnDamageNumber(enemy.x, enemy.y - 142, 'BLOOD MOON ASCENDANT!', '#f43f5e', 1.28);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'blood_crescent') {
+                const count = enemy.enraged ? 6 : 4;
+                const aim = Math.atan2(p.y - 38 - (enemy.y - 60), p.x - enemy.x);
+                for (let k = 0; k < count; k++) {
+                  const off = (k - (count - 1) * 0.5) * 0.24;
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x + enemy.facing * 24,
-                    y: enemy.y - 72,
-                    vx: Math.cos(baseA + off) * 200,
-                    vy: Math.sin(baseA + off) * 200,
+                    y: enemy.y - 60,
+                    vx: Math.cos(aim + off) * 300,
+                    vy: Math.sin(aim + off) * 300,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.7,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playDaggerThrow();
+              } else if (enemy.pendingAttackKind === 'phase_hunt') {
+                // Blink behind the player and unleash triple/quad crimson waves!
+                this.spawnSparkles(enemy.x, enemy.y - 62, 22, '#f43f5e', '#fbbf24', 1.35);
+                enemy.x = Math.max(minX, Math.min(maxX, p.x - p.facing * 145));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 62, 24, '#f43f5e', '#ffffff', 1.4);
+                const waves = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < waves; k++) {
+                  const spread = (k - (waves - 1) * 0.5) * 0.14;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 26 - k * 20,
+                    vx: Math.cos(spread) * 365 * enemy.facing,
+                    vy: Math.sin(spread) * 180,
+                    radius: 16,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                  });
+                }
+                sound.playSwordSlash();
+              } else {
+                // Crimson Curtain: Sweeping Eclipse Pillars + Homing Blood Skulls
+                const pillars = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < pillars; k++) {
+                  const px = Math.max(minX, Math.min(maxX, p.x + (k - (pillars - 1) * 0.5) * 165));
+                  const warn = 0.72 + k * 0.1;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 62,
+                    height: 360,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.52,
+                    maxActive: 0.52,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                for (const off of [-0.34, 0.34]) {
+                  const aim = Math.atan2(p.y - 36 - (enemy.y - 66), p.x - enemy.x);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 66,
+                    vx: Math.cos(aim + off) * 215,
+                    vy: Math.sin(aim + off) * 215,
                     radius: 9,
                     fromEnemy: true,
                     damage: 2,
@@ -16921,49 +19903,1313 @@ export class GameEngine {
                 }
                 sound.playFireball();
               }
-              enemy.attackCooldown = 1.55 / enemyPace;
+              enemy.attackCooldown = (1.62 / enrageMult) / enemyPace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
             if (enemy.attackCooldown <= 0) {
               enemy.stateTimer += 1;
-              const pat = enemy.stateTimer % 4;
-              startTelegraph(
-                pat === 1 ? 'eclipse' : pat === 2 ? 'slam' : pat === 3 ? 'blink' : 'hex_fan',
-                0.58
-              );
-              enemy.vx = 0;
+              const cycle = ['blood_crescent', 'phase_hunt', 'crimson_curtain'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.44 : 0.54);
             } else {
-              enemy.vx = enemy.facing * (distX > 125 ? 70 : 32);
+              enemy.vx = enemy.facing * (distX > 180 ? 155 : -95) * enemyPace * enrageMult;
             }
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_eclipse_silver_moon': {
+          // LYRA-NOX · ORACLE OF THE SILVER MOON (Room 4 Duo-Boss — Floating Silver-Starlight Oracle)
+          // Signature Attacks: 8/10-Bolt Lunar Diamond Lattice, Twin Tracking Moonbeam Pillars, High-Apex 12-Bolt Twin-Ring Spiral.
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            enemy.vy = Math.sin(this.time * 2.1 + enemy.id) * 18;
+            enemy.y += enemy.vy * dt;
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.34);
+            this.spawnSparkles(enemy.x, enemy.y - 48, 34, '#e0f2fe', '#a78bfa', 1.5);
+            this.spawnDamageNumber(enemy.x, enemy.y - 128, 'SILVER ECLIPSE ORACLE!', '#e0f2fe', 1.28);
+          }
+          const minX = Math.max(160, bossStart + 90);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
+          const enrageMult = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'lunar_lattice') {
+                const count = enemy.enraged ? 10 : 8;
+                for (let b = 0; b < count; b++) {
+                  const a = (b / count) * Math.PI * 2 + Math.PI * 0.125;
+                  const spd = b % 2 === 0 ? 295 : 215;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 46,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.0,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: b % 2 === 0 ? '#e0f2fe' : '#a78bfa',
+                  });
+                }
+                sound.playFireball();
+              } else if (enemy.pendingAttackKind === 'moonbeam_sanctuary') {
+                const offsets = enemy.enraged ? [-140, 0, 140] : [-75, 75];
+                for (let i = 0; i < offsets.length; i++) {
+                  const px = Math.max(minX, Math.min(maxX, p.x + offsets[i]));
+                  const warn = 0.68 + i * 0.09;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 60,
+                    height: 390,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.52,
+                    maxActive: 0.52,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                sound.playHammerBoom();
+              } else {
+                // High-Apex Blink + 12-Bolt Twin-Ring Lunar Spiral
+                this.spawnSparkles(enemy.x, enemy.y - 46, 22, '#e0f2fe', '#c084fc', 1.35);
+                enemy.x = (minX + maxX) * 0.5 + (Math.random() - 0.5) * 180;
+                enemy.y = this.currentStage.floorY - 335;
+                this.spawnSparkles(enemy.x, enemy.y - 46, 28, '#ffffff', '#38bdf8', 1.45);
+                const bolts = enemy.enraged ? 14 : 12;
+                const phaseRot = (enemy.stateTimer * 0.29) % (Math.PI * 2);
+                for (let b = 0; b < bolts; b++) {
+                  const a = phaseRot + (b / bolts) * Math.PI * 2;
+                  const spd = b % 2 === 0 ? 270 : 200;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 46,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.2,
+                    rotation: 0,
+                    kind: b % 4 === 0 ? 'soul_skull' : 'orb',
+                    color: '#e0f2fe',
+                  });
+                }
+                sound.playBackdash();
+              }
+              enemy.attackCooldown = (1.72 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x + enemy.facing * 240 + Math.sin(this.time * 1.5 + enemy.id) * 95;
+            const targetY = this.currentStage.floorY - 285 + Math.cos(this.time * 2.0 + enemy.id) * 55;
+            enemy.vx = Math.max(-220, Math.min(220, (targetX - enemy.x) * 2.2)) * enrageMult;
+            enemy.vy = Math.max(-170, Math.min(170, (targetY - enemy.y) * 2.2));
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['lunar_lattice', 'moonbeam_sanctuary', 'lunar_spiral'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.46 : 0.56);
+            }
+          }
+          enemy.x = Math.max(minX, Math.min(maxX, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(this.currentStage.floorY - 460, Math.min(this.currentStage.floorY - 125, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'boss_eclipse_overlord': {
+          // DRACULOR · SOVEREIGN OF THE BLOOD ECLIPSE (TRUE 4-PHASE GRAND FINALE END BOSS!)
+          // Phase I (100-75%): Triple Eclipse Blade Waves, Astral Blink Cross-Barrage, Meteor Dive Slam, Homing Soul Skulls
+          // Phase II (<=75% · ECLIPSE AWAKENED): Unlocks Blood-Sun Cataclysm (staggered eclipse+flame pillars) & Prism-Scythe Boomerang Ring
+          // Phase III (<=45% · REALMS COLLIDE): Summons Fallen Realm Echoes (Velvet, Pelagia, Ironhorn) + Flash-Step Guillotine Execution
+          // Phase IV (<=20% · TOTAL BLACK-SUN APOCALYPSE): Unlocks 14-bolt Black-Sun Nova + 5 sweeping eclipse pillars + 5-wave barrages!
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+
+          const hpRatio = enemy.hp / Math.max(1, enemy.maxHp);
+          const isPhase2 = hpRatio <= 0.75;
+          const isPhase3 = hpRatio <= 0.45;
+          const isPhase4 = hpRatio <= 0.2;
+
+          // Phase II trigger (<= 75% HP)
+          if (isPhase2 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.34);
+            this.spawnSparkles(enemy.x, enemy.y - 82, 34, '#f43f5e', '#fde047', 1.6);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 60,
+              radius: 22,
+              maxRadius: 210,
+              color: '#f43f5e',
+              life: 0.38,
+              maxLife: 0.38,
+            });
+            this.spawnDamageNumber(enemy.x, enemy.y - 165, 'PHASE II · ECLIPSE AWAKENED!', '#fbbf24', 1.38);
+          }
+
+          // Phase III trigger (<= 45% HP) — REALMS COLLIDE!
+          if (isPhase3 && enemy.stateTimer < 100) {
+            enemy.stateTimer += 100;
+            sound.playBossIntro();
+            this.triggerShake(15, 0.4);
+            this.spawnSparkles(enemy.x, enemy.y - 88, 44, '#e879f9', '#fde047', 1.75);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 68,
+              radius: 24,
+              maxRadius: 245,
+              color: '#e879f9',
+              life: 0.42,
+              maxLife: 0.42,
+            });
+            this.spawnDamageNumber(enemy.x, enemy.y - 172, 'PHASE III · REALMS COLLIDE!', '#e879f9', 1.42);
+            // Summon 2 bespoke Eclipse Citadel Guardians flanking Draculor
+            const liveEchoes = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+            if (liveEchoes < 2) {
+              const leftSpawnX = Math.max(220, enemy.x - 180);
+              const rightSpawnX = Math.min(this.currentStage.worldWidth - 220, enemy.x + 180);
+              this.spawnBossMinion('eclipse_chrono_weaver', leftSpawnX, this.currentStage.floorY - 175);
+              this.spawnBossMinion('eclipse_rift_stalker', rightSpawnX, this.currentStage.floorY);
+            }
+          }
+
+          // Phase IV trigger (<= 20% HP) — TOTAL BLACK-SUN APOCALYPSE!
+          if (isPhase4 && enemy.stateTimer < 300) {
+            enemy.stateTimer += 200;
+            sound.playBossIntro();
+            this.triggerShake(18, 0.48);
+            this.spawnSparkles(enemy.x, enemy.y - 92, 56, '#ef4444', '#fef08a', 1.9);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 72,
+              radius: 26,
+              maxRadius: 280,
+              color: '#fde047',
+              life: 0.46,
+              maxLife: 0.46,
+            });
+            this.spawnDamageNumber(enemy.x, enemy.y - 180, 'TOTAL BLACK-SUN APOCALYPSE!', '#ef4444', 1.48);
+          }
+
+          const phaseSpeedMult = isPhase4 ? 1.38 : isPhase3 ? 1.26 : isPhase2 ? 1.14 : 1.0;
+          const minArenaX = Math.max(180, bossStart + 140);
+          const maxArenaX = Math.max(minArenaX + 260, this.currentStage.worldWidth - 180);
+          const wasAirborne = !enemy.onGround;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'eclipse') {
+                // Stacked Eclipse Blade Waves (3 -> 4 -> 5 waves across phases)
+                const count = isPhase4 ? 5 : isPhase2 ? 4 : 3;
+                for (let k = 0; k < count; k++) {
+                  const spread = (k - (count - 1) * 0.5) * 0.08;
+                  const spd = isPhase4 ? 385 : isPhase2 ? 345 : 305;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 34 * eScale,
+                    y: enemy.y - enemy.baseH * eScale * (0.18 + (k / Math.max(1, count - 1)) * 0.62),
+                    vx: Math.cos(spread) * spd * enemy.facing,
+                    vy: Math.sin(spread) * spd * 0.45,
+                    radius: 17,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                  });
+                }
+                sound.playSwordSlash();
+              } else if (enemy.pendingAttackKind === 'blink') {
+                // Astral Blink Cross-Barrage across arena wings
+                this.spawnSparkles(enemy.x, enemy.y - 72, 24, '#f43f5e', '#fde047', 1.4);
+                const leftX = minArenaX + 60;
+                const rightX = maxArenaX - 60;
+                const midX = (leftX + rightX) * 0.5;
+                if (Math.abs(enemy.x - leftX) < 260) {
+                  enemy.x = rightX;
+                } else if (Math.abs(enemy.x - rightX) < 260) {
+                  enemy.x = leftX;
+                } else {
+                  enemy.x = p.x < midX ? rightX : leftX;
+                }
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 72, 26, '#f43f5e', '#fde047', 1.45);
+                const fan = isPhase4
+                  ? [-0.46, -0.3, -0.15, 0, 0.15, 0.3, 0.46]
+                  : isPhase2
+                    ? [-0.36, -0.18, 0, 0.18, 0.36]
+                    : [-0.24, 0, 0.24];
+                for (const a of fan) {
+                  const spd = isPhase3 ? 285 : 250;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 78,
+                    vx: Math.cos(a) * spd * enemy.facing,
+                    vy: Math.sin(a) * spd,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: 0,
+                    kind: 'orb',
+                  });
+                }
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'slam') {
+                // Meteor Dive Slam toward player's predicted X
+                enemy.vy = -575;
+                const leapDx = Math.max(-340, Math.min(340, p.x - enemy.x));
+                enemy.vx = leapDx * 0.92;
+                enemy.onGround = false;
+              } else if (enemy.pendingAttackKind === 'cataclysm') {
+                // Phase II+ Blood-Sun Cataclysm: Staggered Eclipse & Flame Pillars sweeping across arena
+                const pillarCount = isPhase4 ? 6 : isPhase3 ? 5 : 4;
+                const span = 150;
+                const startX = p.x - ((pillarCount - 1) * span) * 0.5;
+                for (let k = 0; k < pillarCount; k++) {
+                  const px = Math.max(minArenaX - 40, Math.min(maxArenaX + 40, startX + k * span));
+                  const warn = 0.72 + k * 0.08;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 64,
+                    height: 360,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.52,
+                    maxActive: 0.52,
+                    damage: 2,
+                    kind: k % 2 === 0 ? 'eclipse_pillar' : 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.triggerShake(9, 0.25);
+                sound.playHammerBoom();
+              } else if (enemy.pendingAttackKind === 'prism_ring') {
+                // Phase II+ Prism-Scythe Boomerang Ring
+                const count = isPhase4 ? 5 : 3;
+                const baseA = Math.atan2(p.y - 42 - (enemy.y - 78), p.x - enemy.x);
+                for (let k = 0; k < count; k++) {
+                  const off = (k - (count - 1) * 0.5) * 0.26;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 78,
+                    vx: Math.cos(baseA + off) * 290,
+                    vy: Math.sin(baseA + off) * 290,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playSwordSlash();
+              } else if (enemy.pendingAttackKind === 'guillotine') {
+                // Phase III+ Flash-Step Guillotine Execution behind the player!
+                this.spawnSparkles(enemy.x, enemy.y - 74, 24, '#e879f9', '#fde047', 1.45);
+                const behindX = p.x - p.facing * 125;
+                enemy.x = Math.max(minArenaX, Math.min(maxArenaX, behindX));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 74, 28, '#f43f5e', '#fef08a', 1.55);
+                this.triggerShake(10, 0.22);
+                sound.playSwordSlash();
+                for (const dyOff of [-42, -88]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28,
+                    y: enemy.y + dyOff,
+                    vx: enemy.facing * 365,
+                    vy: 0,
+                    radius: 18,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 1.9,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                  });
+                }
+                for (const dir of [-1, 1] as const) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 68,
+                    vx: dir * 275,
+                    vy: -35,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+              } else if (enemy.pendingAttackKind === 'black_sun_nova') {
+                // Phase IV TOTAL BLACK-SUN APOCALYPSE NOVA: 14-bolt rotating starlight/blood spiral + sweeping eclipse pillars!
+                const bolts = 14;
+                const phaseRot = (enemy.stateTimer * 0.27) % (Math.PI * 2);
+                for (let b = 0; b < bolts; b++) {
+                  const a = phaseRot + (b / bolts) * Math.PI * 2;
+                  const spd = b % 2 === 0 ? 275 : 225;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 82,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.1,
+                    rotation: 0,
+                    kind: b % 2 === 0 ? 'orb' : 'soul_skull',
+                  });
+                }
+                for (let k = -2; k <= 2; k++) {
+                  const px = Math.max(minArenaX - 20, Math.min(maxArenaX + 20, enemy.x + k * 210));
+                  const warn = 0.78 + Math.abs(k) * 0.09;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 62,
+                    height: 380,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.56,
+                    maxActive: 0.56,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 78,
+                  radius: 20,
+                  maxRadius: 230,
+                  color: '#fde047',
+                  life: 0.4,
+                  maxLife: 0.4,
+                });
+                this.triggerShake(15, 0.36);
+                sound.playHammerBoom();
+                // Reinforce 1 Black-Sun Relic-Construct if none remain
+                const liveEchoes = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+                if (liveEchoes === 0) {
+                  this.spawnBossMinion(
+                    'eclipse_sun_sentinel',
+                    Math.max(minArenaX, Math.min(maxArenaX, enemy.x - enemy.facing * 200)),
+                    this.currentStage.floorY - 175
+                  );
+                }
+              } else {
+                // Homing Soul Skulls Volley (2 -> 3 -> 4 skulls)
+                const skullOffs = isPhase4 ? [-0.45, -0.16, 0.16, 0.45] : isPhase2 ? [-0.36, 0, 0.36] : [-0.26, 0.26];
+                const baseA = Math.atan2(p.y - 36 - (enemy.y - 76), p.x - enemy.x);
+                for (const off of skullOffs) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 76,
+                    vx: Math.cos(baseA + off) * 215,
+                    vy: Math.sin(baseA + off) * 215,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.2,
+                    rotation: 0,
+                    kind: 'soul_skull',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = (1.52 / phaseSpeedMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              let nextPat = 'eclipse';
+              if (isPhase4) {
+                const cycle = ['black_sun_nova', 'guillotine', 'eclipse', 'cataclysm', 'slam', 'prism_ring', 'blink'];
+                nextPat = cycle[enemy.stateTimer % cycle.length];
+              } else if (isPhase3) {
+                const cycle = ['guillotine', 'cataclysm', 'eclipse', 'prism_ring', 'slam', 'blink', 'hex_fan'];
+                nextPat = cycle[enemy.stateTimer % cycle.length];
+              } else if (isPhase2) {
+                const cycle = ['eclipse', 'cataclysm', 'prism_ring', 'slam', 'blink', 'hex_fan'];
+                nextPat = cycle[enemy.stateTimer % cycle.length];
+              } else {
+                const cycle = ['eclipse', 'slam', 'blink', 'hex_fan'];
+                nextPat = cycle[enemy.stateTimer % cycle.length];
+              }
+              const windup =
+                nextPat === 'black_sun_nova'
+                  ? 0.72
+                  : nextPat === 'guillotine'
+                    ? 0.56
+                    : nextPat === 'cataclysm'
+                      ? 0.62
+                      : 0.54;
+              startTelegraph(nextPat, windup / phaseSpeedMult);
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * (distX > 140 ? 78 * phaseSpeedMult : 34);
+            }
+          }
+
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
           if (wasAirborne && enemy.onGround) {
             sound.playHammerBoom();
-            this.triggerShake(12, 0.3);
+            this.triggerShake(isPhase4 ? 16 : 12, 0.32);
             this.shockwaves.push({
               x: enemy.x,
               y: enemy.y - 8,
-              radius: 20,
-              maxRadius: 165,
-              color: '#ff334b',
-              life: 0.3,
-              maxLife: 0.3,
+              radius: 22,
+              maxRadius: isPhase3 ? 195 : 165,
+              color: isPhase4 ? '#fde047' : '#ff334b',
+              life: 0.34,
+              maxLife: 0.34,
             });
             for (const dir of [-1, 1] as const) {
               this.projectiles.push({
                 id: this.nextProjectileId++,
                 x: enemy.x + dir * 28,
                 y: enemy.y - 4,
-                vx: dir * (enemy.enraged ? 305 : 255),
+                vx: dir * (isPhase3 ? 335 : isPhase2 ? 305 : 260),
                 vy: 0,
                 radius: 14,
                 fromEnemy: true,
                 damage: 2,
-                life: 2.1,
+                life: 2.2,
                 rotation: 0,
                 kind: 'shockwave',
+              });
+            }
+            if (isPhase2) {
+              // Phase II+ impact spawns flanking Eclipse Pillars!
+              for (const dir of [-1, 1] as const) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(minArenaX - 20, Math.min(maxArenaX + 20, enemy.x + dir * 185)),
+                  y: this.currentStage.floorY,
+                  width: 58,
+                  height: 320,
+                  warnTimer: 0.64,
+                  maxWarn: 0.64,
+                  activeTimer: 0.46,
+                  maxActive: 0.46,
+                  damage: 2,
+                  kind: 'eclipse_pillar',
+                  hitPlayer: false,
+                });
+              }
+            }
+          }
+          break;
+        }
+
+        case 'boss_mushroom_myceloid': {
+          // =========================================================================
+          // BRAMBLECAP · ANCIENT MYCELIAL HULK (Room 1 Boss — Forest Seismic Behemoth)
+          // 4 Unique Signatures (Zero overlap with other bosses):
+          //  1. bramble_wall_eruption: Domino cascade of 4 (5 in Ph2) staggered hex_pillar root-geysers marching outward!
+          //  2. juggernaut_boulder_roll: Tucks under armored emerald dome (shieldActive!), barrels across Fairy-Ring spraying bouncing puffball bombs!
+          //  3. seismic_canopy_shake: Colossal slam that emits twin floor shockwaves AND shakes loose 4 falling canopy spore-pods overhead!
+          //  4. root_tether_volley: Sweeping gnarled root-club 4-orb mossy mortar fan!
+          // Phase II (<=50% · MYCELIAL OVERGROWTH!): Summons 1 Spring-Cap Hopper once + chains boulder roll into immediate canopy-shake!
+          // =========================================================================
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.34);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 34, '#34d399', '#a3e635', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 140, 'MYCELIAL OVERGROWTH!', '#34d399', 1.3);
+            const liveMinions = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+            if (liveMinions < 2) {
+              this.spawnBossMinion('spore_hopper', Math.max(bossStart + 90, enemy.x - enemy.facing * 170), this.currentStage.floorY);
+            }
+          }
+          const minX = Math.max(120, bossStart + 60);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 120);
+          const enrageMult = enemy.enraged ? 1.24 : 1.0;
+          const wasAirborne = !enemy.onGround;
+
+          if (enemy.lungeTimer > 0) {
+            // Armored Toadstool Boulder Roll!
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.shieldActive = true;
+            enemy.vx = enemy.chargeVx;
+            if ((enemy.x <= minX + 24 && enemy.chargeVx < 0) || (enemy.x >= maxX - 24 && enemy.chargeVx > 0)) {
+              // Slams into edge -> halts with shockwave!
+              enemy.lungeTimer = 0;
+              enemy.vx = 0;
+              this.triggerShake(9, 0.2);
+            }
+            if (Math.random() < 0.16) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x - enemy.facing * 18,
+                y: enemy.y - 54,
+                vx: -enemy.facing * (70 + Math.random() * 100),
+                vy: -320 - Math.random() * 75,
+                radius: 9,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.3,
+                rotation: 0,
+                kind: 'goblin_bomb',
+                color: '#34d399',
+              });
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.shieldActive = false;
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 12,
+                radius: 16,
+                maxRadius: 155,
+                color: '#34d399',
+                life: 0.28,
+                maxLife: 0.28,
+              });
+              // Phase II follow-up: chains boulder roll straight into Seismic Canopy Shake!
+              if (enemy.enraged && enemy.onGround && enemy.stateTimer % 2 === 0) {
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                startTelegraph('seismic_canopy_shake', 0.42);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.shieldActive = enemy.pendingAttackKind === 'juggernaut_boulder_roll';
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'seismic_canopy_shake') {
+                enemy.vy = -575;
+                enemy.vx = Math.max(-295, Math.min(295, (p.x - enemy.x) * 0.92));
+                enemy.onGround = false;
+                sound.playJump();
+              } else if (enemy.pendingAttackKind === 'juggernaut_boulder_roll') {
+                enemy.lungeTimer = enemy.enraged ? 0.82 : 0.68;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 510 : 425) * enemyPace;
+                sound.playHammerBoom();
+              } else if (enemy.pendingAttackKind === 'bramble_wall_eruption') {
+                // Marching domino cascade of root-geysers radiating outward toward the player!
+                const pillars = enemy.enraged ? 5 : 4;
+                const stepDir = p.x >= enemy.x ? 1 : -1;
+                const spacing = 148;
+                for (let i = 0; i < pillars; i++) {
+                  const px = Math.max(minX, Math.min(maxX, enemy.x + stepDir * (135 + i * spacing)));
+                  const warn = 0.52 + i * 0.14;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 60,
+                    height: 300,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.triggerShake(10, 0.25);
+                this.spawnSparkles(enemy.x, enemy.y - 16, 22, '#34d399', '#a3e635', 1.25);
+                sound.playHammerBoom();
+              } else {
+                // root_tether_volley: Sweeping 4/5-shell mossy mortar fan!
+                const count = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < count; k++) {
+                  const tRatio = count > 1 ? k / (count - 1) : 0.5;
+                  const vxSpd = 115 + tRatio * 290;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 78,
+                    vx: enemy.facing * vxSpd,
+                    vy: -(285 + tRatio * 145),
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: 0,
+                    kind: 'spore_glob',
+                    color: k % 2 === 0 ? '#34d399' : '#a3e635',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = (1.68 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.onGround) {
+            enemy.shieldActive = false;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['bramble_wall_eruption', 'juggernaut_boulder_roll', 'seismic_canopy_shake', 'root_tether_volley'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.48 : 0.6);
+            } else {
+              enemy.vx = enemy.facing * (distX > 150 ? 96 : 36) * enemyPace * enrageMult;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            // SEISMIC CANOPY SHAKE LANDING: twin ground shockwaves + falling canopy spore-pods!
+            sound.playHammerBoom();
+            this.triggerShake(13, 0.32);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 10,
+              radius: 22,
+              maxRadius: enemy.enraged ? 215 : 175,
+              color: '#10b981',
+              life: 0.36,
+              maxLife: 0.36,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 32,
+                y: enemy.y - 8,
+                vx: dir * (enemy.enraged ? 315 : 260),
+                vy: 0,
+                radius: 14,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.2,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#34d399',
+              });
+            }
+            // Shake loose falling spore-pods from the forest canopy overhead!
+            const pods = enemy.enraged ? 5 : 4;
+            const span = Math.max(420, maxX - minX - 140);
+            for (let k = 0; k < pods; k++) {
+              const dropX = minX + 70 + ((k + 0.5) / pods) * span + (Math.random() - 0.5) * 60;
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: dropX,
+                y: this.currentStage.floorY - 430 - (k % 2) * 55,
+                vx: (Math.random() - 0.5) * 28,
+                vy: 55,
+                radius: 10,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.9,
+                rotation: 0,
+                kind: 'spore_glob',
+                color: '#84cc16',
+              });
+            }
+          }
+          break;
+        }
+
+        case 'boss_mushroom_matriarch': {
+          // =========================================================================
+          // LUMIRA · BIOLUME SPORE-MATRIARCH (Room 2 Boss — Aerial Medusa Bullet-Choreographer)
+          // 4 Unique Signatures (Pure airborne rhythm matching her 3-Tier Amphitheater):
+          //  1. prism_curtain_sweep: Glides across the upper amphitheater dropping a rhythmic 7-lane curtain of drifting azure/orchid dew-orbs!
+          //  2. tidal_double_helix: Blinks to the arena apex and fires a dual-ring counter-offset 10/14-orb Biolume Helix!
+          //  3. medusa_tether_beam: Fires a focused 5-bolt rapid line-lance aimed at the player's perch!
+          //  4. dew_well_pillars: Channels azure tendrils downward to erupt 3/4 tall floor dew-geysers, forcing aerial platform play!
+          // Phase II (<=50% · CELESTIAL MEDUSA BLOOM!): Summons 2 Medusa Bell-Drifters once + Twin-Warp Double Helix!
+          // =========================================================================
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            enemy.vy = Math.sin(this.time * 2.4 + enemy.id) * 18;
+            enemy.y += enemy.vy * dt;
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.32);
+            this.spawnSparkles(enemy.x, enemy.y - 44, 34, '#38bdf8', '#e879f9', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 130, 'CELESTIAL MEDUSA BLOOM!', '#38bdf8', 1.3);
+            const liveMinions = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+            if (liveMinions < 2) {
+              this.spawnBossMinion('mushroom_jelly_drifter', Math.max(bossStart + 120, enemy.x - 190), this.currentStage.floorY - 290);
+              this.spawnBossMinion('mushroom_jelly_drifter', Math.min(this.currentStage.worldWidth - 120, enemy.x + 190), this.currentStage.floorY - 290);
+            }
+          }
+          const minX = Math.max(120, bossStart + 70);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 120);
+          const enrageMult = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            // PRISM CURTAIN SWEEP: High-altitude gliding sweep shedding rhythmic glowing dew-pearls straight down!
+            const prevBucket = Math.floor(enemy.lungeTimer * 6.5);
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            const nextBucket = Math.floor(enemy.lungeTimer * 6.5);
+            enemy.vx = enemy.chargeVx;
+            enemy.vy = Math.sin(this.time * 5.2) * 35;
+            if (nextBucket < prevBucket) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x,
+                y: enemy.y - 10,
+                vx: (nextBucket % 2 === 0 ? 18 : -18),
+                vy: enemy.enraged ? 215 : 178,
+                radius: 9.5,
+                fromEnemy: true,
+                damage: 2,
+                life: 3.1,
+                rotation: 0,
+                kind: 'orb',
+                color: nextBucket % 2 === 0 ? '#38bdf8' : '#e879f9',
+              });
+              this.spawnSparkles(enemy.x, enemy.y - 14, 5, '#7dd3fc', '#f0abfc', 0.75);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.84;
+            enemy.vy *= 0.84;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'prism_curtain_sweep') {
+                // Warp to outer upper rim and sweep smoothly across the amphitheater!
+                const fromLeft = enemy.x < (minX + maxX) * 0.5;
+                enemy.x = fromLeft ? minX + 60 : maxX - 60;
+                enemy.y = this.currentStage.floorY - 385;
+                enemy.lungeTimer = 1.15;
+                enemy.chargeVx = (fromLeft ? 1 : -1) * ((maxX - minX - 120) / 1.15);
+                this.spawnSparkles(enemy.x, enemy.y - 34, 18, '#38bdf8', '#c084fc', 1.25);
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'medusa_tether_beam') {
+                // Focused 5-bolt staggered linear plasma-dew stream!
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 42), p.x - enemy.x);
+                const bolts = enemy.enraged ? 6 : 5;
+                for (let k = 0; k < bolts; k++) {
+                  const spd = 215 + k * 42;
+                  const tinyOff = ((k % 2 === 0 ? 1 : -1) * 0.045);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + Math.cos(aim) * 18,
+                    y: enemy.y - 42 + Math.sin(aim) * 18,
+                    vx: Math.cos(aim + tinyOff) * spd,
+                    vy: Math.sin(aim + tinyOff) * spd,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#7dd3fc' : '#c084fc',
+                  });
+                }
+                sound.playFireball();
+              } else if (enemy.pendingAttackKind === 'dew_well_pillars') {
+                const offsets = enemy.enraged ? [-225, -75, 75, 225] : [-170, 0, 170];
+                for (let i = 0; i < offsets.length; i++) {
+                  const px = Math.max(minX, Math.min(maxX, p.x + offsets[i]));
+                  const warn = 0.72 + i * 0.08;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 60,
+                    height: 360,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                sound.playHammerBoom();
+              } else {
+                // TIDAL DOUBLE HELIX: Warp to center crown and burst dual-speed counter-rotated rings!
+                this.spawnSparkles(enemy.x, enemy.y - 44, 22, '#38bdf8', '#e879f9', 1.35);
+                const mid = (minX + maxX) * 0.5;
+                enemy.x = Math.abs(p.x - mid) < 160 ? (p.x < mid ? maxX - 150 : minX + 150) : mid;
+                enemy.y = this.currentStage.floorY - 285;
+                this.spawnSparkles(enemy.x, enemy.y - 44, 26, '#e879f9', '#38bdf8', 1.45);
+                const ringCount = enemy.enraged ? 7 : 6;
+                const baseRot = (enemy.stateTimer * 0.35) % (Math.PI * 2);
+                for (let b = 0; b < ringCount; b++) {
+                  const aOuter = baseRot + (b / ringCount) * Math.PI * 2;
+                  const aInner = baseRot + ((b + 0.5) / ringCount) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(aOuter) * 265,
+                    vy: Math.sin(aOuter) * 265,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#38bdf8',
+                  });
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(aInner) * 185,
+                    vy: Math.sin(aInner) * 185,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.2,
+                    rotation: 0,
+                    kind: b % 3 === 0 ? 'soul_skull' : 'orb',
+                    color: '#e879f9',
+                  });
+                }
+                sound.playBackdash();
+              }
+              enemy.attackCooldown = (1.68 / enrageMult) / enemyPace;
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 245 + Math.sin(this.time * 1.6 + enemy.id) * 95;
+            const targetY = this.currentStage.floorY - 265 + Math.cos(this.time * 2.3 + enemy.id) * 62;
+            enemy.vx = Math.max(-225, Math.min(225, (targetX - enemy.x) * 2.15)) * enrageMult;
+            enemy.vy = Math.max(-175, Math.min(175, (targetY - enemy.y) * 2.15));
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['prism_curtain_sweep', 'medusa_tether_beam', 'dew_well_pillars', 'tidal_double_helix'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.46 : 0.56);
+            }
+          }
+          enemy.x = Math.max(minX, Math.min(maxX, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(this.currentStage.floorY - 445, Math.min(this.currentStage.floorY - 115, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'boss_mushroom_cordyceps': {
+          // =========================================================================
+          // VEX-SPORE · THE CORDYCEPS STALKER (Room 3 Boss — Predatory Burrowing Mantis-Assassin)
+          // 4 Unique Signatures (Hyper-agile ambush assassin):
+          //  1. cordyceps_burrow_hunt: Dives beneath fungal soil, streaks toward player with rising spore-dust, erupts upward in a 4-scythe mantis uppercut!
+          //  2. triple_phantom_zigdash: Chains a 2-step (3-step in Ph2!) zig-zag ambush cross-slash!
+          //  3. parasite_hive_skulls: Backflips into high air releasing 4/6 homing cordyceps soul-skulls + floor thorn ambush!
+          //  4. mantis_x_cleave: Intersecting high-low X-pattern fungal scythe cross!
+          // Phase II (<=50% · APEX PARASITE OVERGROWTH!): Summons 1 Hyphae Burrow-Lurker pack-mate once + 3-step zig-zag dashes!
+          // =========================================================================
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.3);
+            this.spawnSparkles(enemy.x, enemy.y - 58, 34, '#a3e635', '#fbbf24', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 140, 'APEX PARASITE OVERGROWTH!', '#a3e635', 1.3);
+            const liveMinions = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+            if (liveMinions < 2) {
+              this.spawnBossMinion('mushroom_root_stalker', Math.max(bossStart + 90, enemy.x - enemy.facing * 180), this.currentStage.floorY);
+            }
+          }
+          const minX = Math.max(120, bossStart + 60);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 120);
+          const enrageMult = enemy.enraged ? 1.25 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.72) {
+              this.spawnSlashLine(enemy.x, enemy.y - 42, -0.22, 102, 5.2, '#a3e635', '#fef08a', 0.14);
+            }
+            if (enemy.lungeTimer <= 0 && enemy.pendingAttackKind === 'zigdash_chain') {
+              // Snap pivot and launch immediate return cross-slash!
+              enemy.facing = p.x >= enemy.x ? 1 : -1;
+              enemy.vy = -275;
+              enemy.onGround = false;
+              enemy.lungeTimer = 0.34;
+              enemy.chargeVx = enemy.facing * (enemy.enraged ? 590 : 510) * enemyPace;
+              enemy.pendingAttackKind = enemy.enraged ? 'zigdash_chain_2' : '';
+              sound.playSwordSlash();
+            } else if (enemy.lungeTimer <= 0 && enemy.pendingAttackKind === 'zigdash_chain_2') {
+              enemy.facing = p.x >= enemy.x ? 1 : -1;
+              enemy.lungeTimer = 0.28;
+              enemy.chargeVx = enemy.facing * 610 * enemyPace;
+              enemy.pendingAttackKind = '';
+              sound.playSwordSlash();
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.76;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.pendingAttackKind === 'cordyceps_burrow_hunt' && Math.random() < 0.45) {
+              // Subterranean root-dust trail leading toward player while burrowing!
+              const prog = 1 - enemy.attackChargeTimer / Math.max(0.05, enemy.chargeDuration);
+              const rx = enemy.x + (p.x - enemy.x) * prog;
+              this.spawnSparkles(rx, this.currentStage.floorY - 10, 4, '#a3e635', '#fde047', 0.9);
+            }
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'triple_phantom_zigdash') {
+                enemy.vy = -240;
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.36;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 575 : 495) * enemyPace;
+                enemy.pendingAttackKind = 'zigdash_chain';
+                sound.playSwordSlash();
+              } else if (enemy.pendingAttackKind === 'cordyceps_burrow_hunt') {
+                // Erupt out of the earth directly near the player with a 4-scythe mantis uppercut!
+                this.spawnSparkles(enemy.x, enemy.y - 36, 18, '#84cc16', '#fde047', 1.25);
+                enemy.x = Math.max(minX + 30, Math.min(maxX - 30, p.x - p.facing * 95));
+                enemy.y = this.currentStage.floorY;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                enemy.vy = -445;
+                enemy.onGround = false;
+                this.triggerShake(9, 0.2);
+                this.spawnSparkles(enemy.x, enemy.y - 36, 28, '#a3e635', '#ffffff', 1.45);
+                this.spawnSlashLine(enemy.x, enemy.y - 54, -1.2, 120, 6, '#bef264', '#ffffff', 0.18);
+                const angles = [-2.55, -1.95, -1.2, -0.6];
+                for (const a of angles) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 46,
+                    vx: Math.cos(a) * 300,
+                    vy: Math.sin(a) * 300,
+                    radius: 11,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playBackdash();
+                enemy.pendingAttackKind = '';
+              } else if (enemy.pendingAttackKind === 'mantis_x_cleave') {
+                // High + low intersecting twin X-blades!
+                const rows = enemy.enraged ? [-90, -25, 40] : [-65, 35];
+                for (const vyOff of rows) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 68,
+                    vx: enemy.facing * 355,
+                    vy: vyOff,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 26,
+                    vx: enemy.facing * 325,
+                    vy: -vyOff * 0.85,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playDaggerThrow();
+                enemy.pendingAttackKind = '';
+              } else {
+                // parasite_hive_skulls: Vault backward + release homing cordyceps wisps + floor thorn ambush!
+                enemy.vy = -370;
+                enemy.vx = -enemy.facing * 220;
+                enemy.onGround = false;
+                const count = enemy.enraged ? 5 : 4;
+                const aim = Math.atan2(p.y - 36 - (enemy.y - 58), p.x - enemy.x);
+                for (let k = 0; k < count; k++) {
+                  const off = (k - (count - 1) * 0.5) * 0.36;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 58,
+                    vx: Math.cos(aim + off) * 215,
+                    vy: Math.sin(aim + off) * 215,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.1,
+                    rotation: 0,
+                    kind: 'soul_skull',
+                  });
+                }
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(minX, Math.min(maxX, p.x)),
+                  y: this.currentStage.floorY,
+                  width: 58,
+                  height: 290,
+                  warnTimer: 0.65,
+                  maxWarn: 0.65,
+                  activeTimer: 0.44,
+                  maxActive: 0.44,
+                  damage: 2,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+                sound.playFireball();
+                enemy.pendingAttackKind = '';
+              }
+              enemy.attackCooldown = (1.5 / enrageMult) / enemyPace;
+            }
+          } else if (enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['cordyceps_burrow_hunt', 'triple_phantom_zigdash', 'mantis_x_cleave', 'parasite_hive_skulls'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.42 : 0.52);
+            } else {
+              enemy.vx = enemy.facing * (distX > 155 ? 178 : -95) * enemyPace * enrageMult;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_mushroom_paladin': {
+          // =========================================================================
+          // SIR MOREL · ROYAL AMANITA KNIGHT (Room 4 Boss — Honorable Armored Lance-Joust Duelist)
+          // 4 Unique Signatures (Cavalry Joust & Royal Guard Duelist):
+          //  1. royal_joust_charge: Raises spotted tower-shield (shieldActive!), rockets across court releasing piercing crimson_wave (Double-Pass in Ph2!)
+          //  2. cathedral_halberd_judgement: Plunging halberd vault creating twin shockwaves + 4 symmetrical royal bone_spike lance pillars!
+          //  3. amanita_shield_boomerang: Hurls spinning spotted shield-crescent waves at high + low tiers while advancing!
+          //  4. royal_banner_consecration: Plants gilded halberd -> 8-way Royal Rose-Gold Ring Nova + center consecration lance!
+          // Phase II (<=50% · OATH OF THE CRIMSON CAP!): Unlocks Double-Pass Return Joust + radiant golden paladin aura!
+          // =========================================================================
+          if (!enemy.alerted) {
+            enemy.vx = 0;
+            this.applyEnemyGroundPhysics(enemy, dt, tuning);
+            break;
+          }
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.34);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 36, '#f472b6', '#fde047', 1.55);
+            this.spawnDamageNumber(enemy.x, enemy.y - 144, 'OATH OF THE CRIMSON CAP!', '#fde047', 1.32);
+          }
+          const minX = Math.max(120, bossStart + 60);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 120);
+          const enrageMult = enemy.enraged ? 1.24 : 1.0;
+          const wasAirborne = !enemy.onGround;
+
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.shieldActive = true;
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.58) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 28, enemy.y - 46, 0, 112, 6, '#f472b6', '#fde047', 0.14);
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.shieldActive = false;
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 28,
+                y: enemy.y - 46,
+                vx: enemy.facing * 365,
+                vy: 0,
+                radius: 17,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.1,
+                rotation: 0,
+                kind: 'crimson_wave',
+              });
+              sound.playSwordSlash();
+              // Phase II: Double-Pass Return Joust!
+              if (enemy.enraged && enemy.pendingAttackKind === 'joust_return') {
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                enemy.lungeTimer = 0.44;
+                enemy.chargeVx = enemy.facing * 545 * enemyPace;
+                enemy.pendingAttackKind = '';
+                sound.playHammerCharge();
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.shieldActive = enemy.pendingAttackKind === 'royal_joust_charge';
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'royal_joust_charge') {
+                enemy.lungeTimer = 0.52;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 545 : 460) * enemyPace;
+                enemy.pendingAttackKind = enemy.enraged ? 'joust_return' : '';
+                sound.playSwordSlash();
+              } else if (enemy.pendingAttackKind === 'cathedral_halberd_judgement') {
+                enemy.vy = -590;
+                enemy.vx = Math.max(-305, Math.min(305, (p.x - enemy.x) * 0.92));
+                enemy.onGround = false;
+                enemy.pendingAttackKind = '';
+                sound.playJump();
+              } else if (enemy.pendingAttackKind === 'amanita_shield_boomerang') {
+                // High + Mid spinning Scarlet Cap-Shield Chakram Waves + forward step!
+                enemy.vx = enemy.facing * 175;
+                const heights = enemy.enraged ? [-26, -64, -104] : [-30, -76];
+                for (let k = 0; k < heights.length; k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y + heights[k],
+                    vx: enemy.facing * (330 - k * 24),
+                    vy: 0,
+                    radius: 14,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: k % 2 === 0 ? 'crimson_wave' : 'bone_scythe',
+                  });
+                }
+                sound.playDaggerThrow();
+                enemy.pendingAttackKind = '';
+              } else {
+                // royal_banner_consecration: Plants halberd for an 8/10-way Rose-Gold Ring + Center Consecration Spike!
+                const bolts = enemy.enraged ? 10 : 8;
+                for (let b = 0; b < bolts; b++) {
+                  const a = (b / bolts) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 54,
+                    vx: Math.cos(a) * 255,
+                    vy: Math.sin(a) * 255,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: 0,
+                    kind: b % 2 === 0 ? 'orb' : 'bone_scythe',
+                    color: b % 2 === 0 ? '#fde047' : '#f472b6',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 46,
+                  radius: 18,
+                  maxRadius: 210,
+                  color: '#fde047',
+                  life: 0.34,
+                  maxLife: 0.34,
+                });
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(minX, Math.min(maxX, p.x)),
+                  y: this.currentStage.floorY,
+                  width: 62,
+                  height: 330,
+                  warnTimer: 0.64,
+                  maxWarn: 0.64,
+                  activeTimer: 0.46,
+                  maxActive: 0.46,
+                  damage: 2,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+                sound.playHammerBoom();
+                enemy.pendingAttackKind = '';
+              }
+              enemy.attackCooldown = (1.62 / enrageMult) / enemyPace;
+            }
+          } else if (enemy.onGround) {
+            enemy.shieldActive = false;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['royal_joust_charge', 'cathedral_halberd_judgement', 'amanita_shield_boomerang', 'royal_banner_consecration'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], enemy.enraged ? 0.46 : 0.56);
+            } else {
+              enemy.vx = enemy.facing * (distX > 150 ? 120 : 42) * enemyPace * enrageMult;
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirborne && enemy.onGround) {
+            // CATHEDRAL HALBERD JUDGEMENT LANDING!
+            sound.playHammerBoom();
+            this.triggerShake(14, 0.34);
+            this.shockwaves.push({
+              x: enemy.x,
+              y: enemy.y - 10,
+              radius: 22,
+              maxRadius: enemy.enraged ? 230 : 185,
+              color: '#f472b6',
+              life: 0.36,
+              maxLife: 0.36,
+            });
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 34,
+                y: enemy.y - 8,
+                vx: dir * (enemy.enraged ? 340 : 285),
+                vy: 0,
+                radius: 15,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.2,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#ec4899',
+              });
+            }
+            const offsets = enemy.enraged ? [-270, -110, 110, 270] : [-210, 0, 210];
+            for (let i = 0; i < offsets.length; i++) {
+              const px = Math.max(minX, Math.min(maxX, enemy.x + offsets[i]));
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: px,
+                y: this.currentStage.floorY,
+                width: 58,
+                height: 325,
+                warnTimer: 0.62 + Math.abs(offsets[i]) * 0.0005,
+                maxWarn: 0.62 + Math.abs(offsets[i]) * 0.0005,
+                activeTimer: 0.46,
+                maxActive: 0.46,
+                damage: 2,
+                kind: 'bone_spike',
+                hitPlayer: false,
               });
             }
           }
@@ -16971,101 +21217,297 @@ export class GameEngine {
         }
 
         case 'boss_mushroom_sovereign': {
-          // Sporelord Amanita · Mycelium Sovereign (Mushroom Kingdom Big Boss)
+          // =========================================================================
+          // SPORELORD AMANITA · MYCELIUM SOVEREIGN (Room 5 · 3-Phase 4-Tier World-Tree Final Boss!)
+          // Phase I (100-66% · THE SOVEREIGN AWAKENS):
+          //   1. sovereign_crown_volley: Wide arcing spore barrage raining across Throne Deck & Canopy Galleries
+          //   2. heartroot_leap_cataclysm: Towering Sovereign Slam -> twin giant shockwaves + flanking hex_pillars
+          //   3. mycelial_wave_sweep: Dual-layer High crimson_wave + Low shockwave pincer!
+          // Phase II (65-31% · MYCELIAL BLOOM!):
+          //   Summons Medusa Bell-Drifter + Biolume Canopy-Moth canopy escorts once!
+          //   4. world_root_curtain: Sweeping 5-pillar alternating hex_pillar/bone_spike curtain with readable safe lanes!
+          //   5. sovereign_warp_bloom: Dissolves into mycelium spores, warps across the cathedral, bursts 10-bolt emerald/magenta ring!
+          // Phase III (<=30% · HEARTROOT APOCALYPSE!):
+          //   Summons Amber-Sap Nectar-Beetle + Hyphae Burrow-Lurker once!
+          //   6. heartroot_apocalypse_nova: Dual-speed 16-bolt counter-spiraling Supernova + 3 outer World-Root spires!
+          // =========================================================================
           if (!enemy.alerted) {
             enemy.vx = 0;
             this.applyEnemyGroundPhysics(enemy, dt, tuning);
             break;
           }
+          const hpRatio = enemy.hp / Math.max(1, enemy.maxHp);
+          const isPhase2 = hpRatio <= 0.65;
+          const isPhase3 = hpRatio <= 0.3;
+
+          if (isPhase2 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(14, 0.38);
+            this.spawnSparkles(enemy.x, enemy.y - 88, 42, '#34d399', '#ec4899', 1.65);
+            this.spawnDamageNumber(enemy.x, enemy.y - 160, 'PHASE II · MYCELIAL BLOOM!', '#34d399', 1.4);
+            const liveMinions = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+            if (liveMinions < 2) {
+              this.spawnBossMinion('mushroom_jelly_drifter', Math.max(240, enemy.x - 240), this.currentStage.floorY - 260);
+              this.spawnBossMinion('mushroom_lantern_moth', Math.min(this.currentStage.worldWidth - 240, enemy.x + 240), this.currentStage.floorY - 240);
+            }
+          }
+          if (isPhase3 && enemy.stateTimer < 100) {
+            enemy.stateTimer += 100;
+            sound.playBossIntro();
+            this.triggerShake(18, 0.48);
+            this.spawnSparkles(enemy.x, enemy.y - 96, 54, '#ec4899', '#6ee7b7', 1.9);
+            this.spawnDamageNumber(enemy.x, enemy.y - 172, 'PHASE III · HEARTROOT APOCALYPSE!', '#f472b6', 1.48);
+            const liveMinions = this.enemies.filter((e) => !e.dead && !e.isBoss).length;
+            if (liveMinions < 2) {
+              this.spawnBossMinion('mushroom_amber_beetle', Math.max(240, enemy.x - enemy.facing * 230), this.currentStage.floorY);
+            }
+          }
+
+          const phaseSpeed = isPhase3 ? 1.34 : isPhase2 ? 1.18 : 1.0;
+          const minX = Math.max(160, bossStart + 80);
+          const maxX = Math.max(minX + 260, this.currentStage.worldWidth - 160);
           const wasAirborne = !enemy.onGround;
+
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              if (enemy.pendingAttackKind === 'spore_volley') {
-                const arcs = enemy.enraged ? [-260, -140, -35, 70, 175] : [-210, -85, 45];
-                for (const vxOff of arcs) {
+              if (enemy.pendingAttackKind === 'sovereign_crown_volley') {
+                const arcs = isPhase3 ? [-320, -205, -90, 25, 140, 255, 360] : isPhase2 ? [-270, -145, -25, 95, 215] : [-220, -85, 55, 185];
+                for (let idx = 0; idx < arcs.length; idx++) {
+                  const vxOff = arcs[idx];
                   this.projectiles.push({
                     id: this.nextProjectileId++,
-                    x: enemy.x + enemy.facing * 20,
-                    y: enemy.y - 96,
-                    vx: enemy.facing * 175 + vxOff * 0.7,
-                    vy: -(330 + Math.abs(vxOff) * 0.4),
+                    x: enemy.x + enemy.facing * 22,
+                    y: enemy.y - 104,
+                    vx: enemy.facing * 175 + vxOff * 0.75,
+                    vy: -(355 + Math.abs(vxOff) * 0.42),
                     radius: 11,
                     fromEnemy: true,
                     damage: 2,
-                    life: 2.8,
+                    life: 3.0,
                     rotation: 0,
-                    kind: 'orb',
-                    color: '#34d399',
+                    kind: idx % 2 === 0 ? 'spore_glob' : 'orb',
+                    color: idx % 2 === 0 ? '#34d399' : '#e879f9',
                   });
                 }
                 sound.playFireball();
-              } else if (enemy.pendingAttackKind === 'slam') {
-                enemy.vy = -515;
-                enemy.vx = enemy.facing * 240;
+              } else if (enemy.pendingAttackKind === 'heartroot_leap_cataclysm') {
+                enemy.vy = -585;
+                enemy.vx = Math.max(-330, Math.min(330, (p.x - enemy.x) * 0.92));
                 enemy.onGround = false;
+                sound.playJump();
+              } else if (enemy.pendingAttackKind === 'world_root_curtain') {
+                // Sweeping 5-pillar cathedral curtain radiating from center/player with readable staggered timing!
+                const count = isPhase3 ? 6 : 5;
+                const span = 168;
+                const startX = p.x - ((count - 1) * span) * 0.5;
+                for (let k = 0; k < count; k++) {
+                  const px = Math.max(minX, Math.min(maxX, startX + k * span));
+                  const warn = 0.68 + k * 0.1;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 64,
+                    height: 390,
+                    warnTimer: warn,
+                    maxWarn: warn,
+                    activeTimer: 0.5,
+                    maxActive: 0.5,
+                    damage: 2,
+                    kind: k % 2 === 0 ? 'hex_pillar' : 'bone_spike',
+                    hitPlayer: false,
+                  });
+                }
+                sound.playHammerBoom();
+              } else if (enemy.pendingAttackKind === 'sovereign_warp_bloom') {
+                // Dissolves into glowing emerald spores, warps across the cathedral deck, bursts 10-bolt bloom!
+                this.spawnSparkles(enemy.x, enemy.y - 80, 28, '#34d399', '#e879f9', 1.45);
+                const mid = (minX + maxX) * 0.5;
+                enemy.x = p.x < mid ? Math.min(maxX - 180, mid + 420) : Math.max(minX + 180, mid - 420);
+                enemy.y = this.currentStage.floorY;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 80, 32, '#e879f9', '#6ee7b7', 1.55);
+                const bolts = isPhase3 ? 12 : 10;
+                const rot = (enemy.stateTimer * 0.25) % (Math.PI * 2);
+                for (let b = 0; b < bolts; b++) {
+                  const a = rot + (b / bolts) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 82,
+                    vx: Math.cos(a) * 255,
+                    vy: Math.sin(a) * 255,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.1,
+                    rotation: 0,
+                    kind: b % 3 === 0 ? 'soul_skull' : 'orb',
+                    color: b % 2 === 0 ? '#34d399' : '#e879f9',
+                  });
+                }
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'heartroot_apocalypse_nova') {
+                // PHASE III ULTIMATE: Dual-speed 16-bolt counter-spiraling Supernova + 3 Outer World-Root Spires!
+                const ring = 8;
+                const rot = (enemy.stateTimer * 0.34) % (Math.PI * 2);
+                for (let b = 0; b < ring; b++) {
+                  const aFast = rot + (b / ring) * Math.PI * 2;
+                  const aSlow = -rot + ((b + 0.5) / ring) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 88,
+                    vx: Math.cos(aFast) * 300,
+                    vy: Math.sin(aFast) * 300,
+                    radius: 10.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.2,
+                    rotation: 0,
+                    kind: b % 2 === 0 ? 'orb' : 'crimson_wave',
+                    color: '#ec4899',
+                  });
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 88,
+                    vx: Math.cos(aSlow) * 200,
+                    vy: Math.sin(aSlow) * 200,
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 3.4,
+                    rotation: 0,
+                    kind: b % 2 === 0 ? 'soul_skull' : 'orb',
+                    color: '#34d399',
+                  });
+                }
+                for (const offX of [-300, 0, 300]) {
+                  const px = Math.max(minX, Math.min(maxX, p.x + offX));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 66,
+                    height: 410,
+                    warnTimer: 0.78,
+                    maxWarn: 0.78,
+                    activeTimer: 0.52,
+                    maxActive: 0.52,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 84,
+                  radius: 26,
+                  maxRadius: 270,
+                  color: '#ec4899',
+                  life: 0.42,
+                  maxLife: 0.42,
+                });
+                this.triggerShake(15, 0.38);
+                sound.playHammerBoom();
               } else {
-                // Toxic spore shockwaves left + right
+                // mycelial_wave_sweep: High crimson_wave + Low shockwave pincer!
                 for (const dir of [-1, 1] as const) {
                   this.projectiles.push({
                     id: this.nextProjectileId++,
-                    x: enemy.x + dir * 34,
+                    x: enemy.x + dir * 36,
                     y: enemy.y - 10,
-                    vx: dir * (enemy.enraged ? 285 : 235),
+                    vx: dir * (isPhase3 ? 340 : isPhase2 ? 295 : 250),
                     vy: 0,
                     radius: 15,
                     fromEnemy: true,
                     damage: 2,
-                    life: 2.2,
+                    life: 2.4,
                     rotation: 0,
                     kind: 'shockwave',
                     color: '#10b981',
                   });
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 34,
+                    y: enemy.y - 78,
+                    vx: dir * (isPhase3 ? 315 : 265),
+                    vy: 0,
+                    radius: 16,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                  });
                 }
                 sound.playHammerBoom();
               }
-              enemy.attackCooldown = 1.6 / enemyPace;
+              enemy.attackCooldown = (1.54 / phaseSpeed) / enemyPace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
             if (enemy.attackCooldown <= 0) {
               enemy.stateTimer += 1;
-              const pat = enemy.stateTimer % 3;
-              startTelegraph(pat === 1 ? 'spore_volley' : pat === 2 ? 'slam' : 'wave', 0.62);
+              const cycle = isPhase3
+                ? ['heartroot_apocalypse_nova', 'sovereign_warp_bloom', 'world_root_curtain', 'heartroot_leap_cataclysm', 'mycelial_wave_sweep', 'sovereign_crown_volley']
+                : isPhase2
+                  ? ['sovereign_warp_bloom', 'world_root_curtain', 'sovereign_crown_volley', 'heartroot_leap_cataclysm', 'mycelial_wave_sweep']
+                  : ['sovereign_crown_volley', 'heartroot_leap_cataclysm', 'mycelial_wave_sweep'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], isPhase3 ? 0.48 : 0.58);
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * (distX > 140 ? 64 : 26);
+              enemy.vx = enemy.facing * (distX > 140 ? 82 : 30) * phaseSpeed;
             }
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           if (wasAirborne && enemy.onGround) {
             sound.playHammerBoom();
-            this.triggerShake(11, 0.26);
+            this.triggerShake(14, 0.32);
             this.shockwaves.push({
               x: enemy.x,
               y: enemy.y - 8,
-              radius: 18,
-              maxRadius: 175,
-              color: '#10b981',
-              life: 0.34,
-              maxLife: 0.34,
+              radius: 22,
+              maxRadius: isPhase3 ? 235 : 190,
+              color: isPhase3 ? '#ec4899' : '#10b981',
+              life: 0.38,
+              maxLife: 0.38,
             });
             for (const dir of [-1, 1] as const) {
               this.projectiles.push({
                 id: this.nextProjectileId++,
-                x: enemy.x + dir * 30,
+                x: enemy.x + dir * 32,
                 y: enemy.y - 6,
-                vx: dir * 245,
+                vx: dir * (isPhase2 ? 310 : 255),
                 vy: 0,
-                radius: 14,
+                radius: 15,
                 fromEnemy: true,
                 damage: 2,
-                life: 2.0,
+                life: 2.2,
                 rotation: 0,
                 kind: 'shockwave',
                 color: '#34d399',
+              });
+            }
+            for (const dir of [-1, 1] as const) {
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: Math.max(minX, Math.min(maxX, enemy.x + dir * 205)),
+                y: this.currentStage.floorY,
+                width: 60,
+                height: 330,
+                warnTimer: 0.66,
+                maxWarn: 0.66,
+                activeTimer: 0.46,
+                maxActive: 0.46,
+                damage: 2,
+                kind: 'hex_pillar',
+                hitPlayer: false,
               });
             }
           }
@@ -17267,72 +21709,4245 @@ export class GameEngine {
           break;
         }
 
-        case 'boss_alien_archon': {
-          // Void Archon Xel'Vora · Star Harvester (Hovering Alien Ship Big Boss)
+        case 'boss_alien_enforcer': {
+          // VEX-7 · DROPSHIP ENFORCER-MECH (Stage 1 Alien Boss)
+          // Patterns: Airstrike Jump-Jet Slam + Seismic Shock Pillars, Mag-Rail 5/7-Round Rotary Sweep, Wing-Booster Hangar Ram!
+          // Phase II (<=55%): Overclock Reactor — deploys Plasma Saucer-Drone escort, tracking mortar arcs & 7-round sweeps!
           if (!enemy.alerted) break;
-          enemy.facing = dx >= 0 ? 1 : -1;
-          const hoverY = this.currentStage.floorY - 195 + Math.sin(this.time * 2.5) * 44;
-          const targetX = p.x + (enemy.x >= p.x ? 260 : -260);
-          const clampedX = Math.max(bossStart + 140, Math.min(this.currentStage.worldWidth - 140, targetX));
-          if (enemy.attackChargeTimer > 0) {
-            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
-            if (enemy.attackChargeTimer <= 0) {
-              if (enemy.pendingAttackKind === 'plasma_fan') {
-                const baseA = Math.atan2(p.y - 38 - (enemy.y - 60), p.x - enemy.x);
-                const fan = enemy.enraged ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.24, 0, 0.24];
-                for (const a of fan) {
-                  this.projectiles.push({
-                    id: this.nextProjectileId++,
-                    x: enemy.x + enemy.facing * 24,
-                    y: enemy.y - 60,
-                    vx: Math.cos(baseA + a) * 285,
-                    vy: Math.sin(baseA + a) * 285,
-                    radius: 10,
-                    fromEnemy: true,
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 120, 'VEX-7 OVERCLOCK REACTOR!', '#fb7185', 1.25);
+            this.spawnSparkles(enemy.x, enemy.y - 60, 26, '#f43f5e', '#22d3ee', 1.4);
+            this.spawnBossMinion('plasma_drone', Math.max(bossStart + 140, enemy.x - 200), this.currentStage.floorY - 260);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'airstrike_slam') {
+              // Phase 1 of jump-jet: rocket high, track player X, then slam down!
+              if (enemy.lungeTimer > 0.34) {
+                enemy.vx = Math.max(-360, Math.min(360, (p.x - enemy.x) * 3.8));
+                enemy.vy = Math.min(enemy.vy, -120);
+              } else {
+                enemy.vx *= 0.7;
+                enemy.vy = 940;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                this.triggerShake(9, 0.22);
+                sound.playHammerBoom();
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 8,
+                  radius: 18,
+                  maxRadius: 175,
+                  color: enemy.enraged ? '#f43f5e' : '#f59e0b',
+                  life: 0.32,
+                  maxLife: 0.32,
+                });
+                const pCount = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < pCount; k++) {
+                  const ox = (k - (pCount - 1) / 2) * 165;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 90, enemy.x + ox)),
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 175,
+                    warnTimer: 0.62 / ph,
+                    maxWarn: 0.62 / ph,
+                    activeTimer: 0.42,
+                    maxActive: 0.42,
                     damage: 2,
-                    life: 2.9,
-                    rotation: 0,
-                    kind: 'orb',
-                    color: '#22d3ee',
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
                   });
                 }
-                sound.playFireball();
+                if (enemy.enraged) {
+                  for (const dir of [-1, 1]) {
+                    this.projectiles.push({
+                      id: this.nextProjectileId++,
+                      x: enemy.x,
+                      y: enemy.y - 54,
+                      vx: dir * 210,
+                      vy: -360,
+                      radius: 9,
+                      fromEnemy: true,
+                      damage: 2,
+                      life: 2.2,
+                      rotation: 0,
+                      kind: 'orb',
+                      color: '#f43f5e',
+                    });
+                  }
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              }
+            } else {
+              // Hangar Wing-Booster Ram leaving sparks
+              enemy.vx = enemy.chargeVx;
+              if (Math.random() < dt * 28) {
+                this.spawnSparkles(enemy.x - enemy.facing * 26, enemy.y - 42, 2, '#22d3ee', '#f59e0b', 0.8);
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.25 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'airstrike_slam') {
+                enemy.vy = -780;
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.78;
+                sound.playJump();
+                this.spawnSparkles(enemy.x, enemy.y - 12, 18, '#22d3ee', '#f59e0b', 1.2);
+              } else if (enemy.pendingAttackKind === 'hangar_ram') {
+                enemy.chargeVx = enemy.facing * (480 * ph);
+                enemy.lungeTimer = 0.52;
+                sound.playBackdash();
               } else {
-                // Phase-Warp + Ring of Void Orbs!
-                this.spawnSparkles(enemy.x, enemy.y - 55, 22, '#06b6d4', '#818cf8', 1.3);
-                enemy.x = Math.abs(enemy.x - (bossStart + 220)) < 250 ? this.currentStage.worldWidth - 220 : bossStart + 220;
-                this.spawnSparkles(enemy.x, enemy.y - 55, 22, '#06b6d4', '#818cf8', 1.3);
-                const count = enemy.enraged ? 8 : 6;
+                // Mag-Rail Rotary Plasma Gatling Sweep!
+                const aim = Math.atan2(p.y - 36 - (enemy.y - 62), p.x - enemy.x);
+                const fan = enemy.enraged
+                  ? [-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36]
+                  : [-0.28, -0.14, 0, 0.14, 0.28];
+                for (let i = 0; i < fan.length; i++) {
+                  const a = aim + fan[i];
+                  const spd = 310 + (i % 2) * 55;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 36,
+                    y: enemy.y - 62,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: a,
+                    kind: 'rail_beam',
+                    color: enemy.enraged ? '#f43f5e' : '#f59e0b',
+                  });
+                }
+                enemy.attackSwingTimer = 0.28;
+                sound.playFireball();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const desiredDist = 230;
+            enemy.vx = Math.abs(dx) > desiredDist ? enemy.facing * 125 * ph : -enemy.facing * 60;
+            if (enemy.attackCooldown <= 0 && enemy.onGround) {
+              enemy.stateTimer += 1;
+              const pickAtk = enemy.stateTimer % 3;
+              if (pickAtk === 1) {
+                startTelegraph('rotary_barrage', 0.56 / ph);
+              } else if (pickAtk === 2) {
+                startTelegraph('airstrike_slam', 0.6 / ph);
+              } else {
+                startTelegraph('hangar_ram', 0.54 / ph);
+              }
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          enemy.x = Math.max(bossStart + 70, Math.min(this.currentStage.worldWidth - 70, enemy.x));
+          break;
+        }
+
+        case 'boss_alien_probe_alpha': {
+          // PROBE-ALPHA · ORBITAL ANNIHILATOR CORE (Stage 2 Flying Dyson-Sphere Boss)
+          // Patterns: Orbital Laser-Grid Pillars, Double-Helix 10/14-Bolt Gyro-Spiral, Hyperspeed Perimeter Mine-Dash!
+          // Phase II (<=55%): Reactor Overdrive — summons Xeno-Hatch Carrier + 14-bolt twin helices & cross-fans!
+          if (!enemy.alerted) break;
+          enemy.facing = dx >= 0 ? 1 : -1;
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.32);
+            this.spawnDamageNumber(enemy.x, enemy.y - 110, 'PROBE-ALPHA: REACTOR OVERDRIVE!', '#34d399', 1.25);
+            this.spawnSparkles(enemy.x, enemy.y - 40, 26, '#10b981', '#fbbf24', 1.4);
+            this.spawnBossMinion('alien_bio_swarm_pod', Math.max(bossStart + 140, enemy.x - 210), this.currentStage.floorY - 290);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevStep = Math.floor(enemy.lungeTimer * 6);
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            const nextStep = Math.floor(enemy.lungeTimer * 6);
+            enemy.x = Math.max(bossStart + 100, Math.min(this.currentStage.worldWidth - 100, enemy.x + enemy.chargeVx * dt));
+            enemy.y = Math.max(360, Math.min(this.currentStage.floorY - 120, enemy.y + enemy.chargeVy * dt));
+            if (nextStep < prevStep) {
+              // Drop glowing proximity plasma mines along flight path!
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x,
+                y: enemy.y - 16,
+                vx: (Math.random() - 0.5) * 45,
+                vy: 145,
+                radius: 9.5,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.6,
+                rotation: 0,
+                kind: 'orb',
+                color: enemy.enraged ? '#fbbf24' : '#10b981',
+              });
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.35 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'orbital_grid') {
+                const count = enemy.enraged ? 5 : 4;
+                const spread = enemy.enraged ? 155 : 180;
                 for (let k = 0; k < count; k++) {
-                  const a = (Math.PI * 2 * k) / count;
+                  const gx = p.x + (k - (count - 1) / 2) * spread;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 90, gx)),
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 210,
+                    warnTimer: 0.68 / ph,
+                    maxWarn: 0.68 / ph,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.triggerShake(8, 0.22);
+                sound.playFireball();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.5 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'helix_spiral') {
+                const bolts = enemy.enraged ? 14 : 10;
+                const rotBase = this.time * 1.9;
+                for (let b = 0; b < bolts; b++) {
+                  const a = rotBase + (Math.PI * 2 * b) / bolts;
+                  const spd = b % 2 === 0 ? 255 : 195;
                   this.projectiles.push({
                     id: this.nextProjectileId++,
                     x: enemy.x,
-                    y: enemy.y - 55,
-                    vx: Math.cos(a) * 215,
-                    vy: Math.sin(a) * 215,
+                    y: enemy.y - 38,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: a,
+                    kind: b % 2 === 0 ? 'rail_beam' : 'orb',
+                    color: b % 2 === 0 ? '#22d3ee' : enemy.enraged ? '#f43f5e' : '#10b981',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 38,
+                  radius: 16,
+                  maxRadius: 145,
+                  color: '#22d3ee',
+                  life: 0.3,
+                  maxLife: 0.3,
+                });
+                sound.playWizardBolt();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.55 / (enemyPace * ph);
+              } else {
+                // Hyperspeed Perimeter Orbit-Dash across the reactor chamber!
+                const destX = enemy.x > bossStart + 520 ? bossStart + 180 : this.currentStage.worldWidth - 180;
+                const destY = this.currentStage.floorY - 265;
+                const a = Math.atan2(destY - enemy.y, destX - enemy.x);
+                enemy.chargeVx = Math.cos(a) * 580 * ph;
+                enemy.chargeVy = Math.sin(a) * 320 * ph;
+                enemy.lungeTimer = 0.72;
+                sound.playBackdash();
+              }
+            }
+          } else {
+            const hoverX = p.x + Math.cos(this.time * 1.45) * 270;
+            const clampedX = Math.max(bossStart + 140, Math.min(this.currentStage.worldWidth - 140, hoverX));
+            const hoverY = this.currentStage.floorY - 225 + Math.sin(this.time * 2.6) * 58;
+            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.4);
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.0);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const mode = enemy.stateTimer % 3;
+              if (mode === 1) startTelegraph('helix_spiral', 0.56 / ph);
+              else if (mode === 2) startTelegraph('orbital_grid', 0.62 / ph);
+              else startTelegraph('perimeter_dash', 0.5 / ph);
+            }
+          }
+          break;
+        }
+
+        case 'boss_alien_star_golem': {
+          // KRYON-IX · ZERO-G STAR-GOLEM (Stage 3 Floating-Limbed Xenotech Colossus)
+          // Patterns: Detached Rocket-Fist Volley, Zero-G Gravity-Well Pull + Staggered Pillars, Meteor Vault-Slam + 8-Way Crystal Burst!
+          // Phase II (<=55%): Gravity Containment Breach — summons Cryo-Thruster Marine + 3-fist staggered volleys & double rings!
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.36);
+            this.spawnDamageNumber(enemy.x, enemy.y - 128, 'KRYON-IX: GRAVITY BREACH!', '#e879f9', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 60, 28, '#a855f7', '#22d3ee', 1.5);
+            this.spawnBossMinion('alien_cryo_trooper', Math.max(bossStart + 120, enemy.x - enemy.facing * 200), this.currentStage.floorY);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'meteor_vault') {
+              enemy.vx = enemy.chargeVx;
+              if (enemy.lungeTimer < 0.28) enemy.vy = Math.max(enemy.vy, 760);
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer < 0.35 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                this.triggerShake(11, 0.28);
+                sound.playHammerBoom();
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 12,
+                  radius: 20,
+                  maxRadius: 195,
+                  color: '#a855f7',
+                  life: 0.36,
+                  maxLife: 0.36,
+                });
+                const shards = enemy.enraged ? 10 : 8;
+                for (let k = 0; k < shards; k++) {
+                  const a = -Math.PI + (Math.PI * k) / (shards - 1);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 26,
+                    vx: Math.cos(a) * 285,
+                    vy: Math.sin(a) * 285 - 45,
                     radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#a855f7' : '#22d3ee',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.5 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.82;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            // Gentle gravity-well tug during gravity_crush telegraph!
+            if (enemy.pendingAttackKind === 'gravity_crush' && Math.abs(dx) < 520) {
+              const pullDir = enemy.x > p.x ? 1 : -1;
+              p.x = Math.max(bossStart + 40, Math.min(this.currentStage.worldWidth - 40, p.x + pullDir * 115 * dt));
+            }
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'rocket_fists') {
+                const count = enemy.enraged ? 3 : 2;
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 64), p.x - enemy.x);
+                for (let i = 0; i < count; i++) {
+                  const off = (i - (count - 1) / 2) * 0.16;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 42,
+                    y: enemy.y - 64 + (i - 1) * 14,
+                    vx: Math.cos(aim + off) * (390 + i * 35),
+                    vy: Math.sin(aim + off) * (390 + i * 35),
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: aim + off,
+                    kind: 'shockwave',
+                    color: i % 2 === 0 ? '#a855f7' : '#22d3ee',
+                  });
+                }
+                enemy.attackSwingTimer = 0.34;
+                sound.playHammerBoom();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'gravity_crush') {
+                const cols = enemy.enraged ? 6 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = p.x + (k - (cols - 1) / 2) * 140;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 90, px)),
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 205,
+                    warnTimer: (0.6 + k * 0.08) / ph,
+                    maxWarn: (0.6 + k * 0.08) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 62,
+                  radius: 22,
+                  maxRadius: 210,
+                  color: '#c084fc',
+                  life: 0.35,
+                  maxLife: 0.35,
+                });
+                sound.playFireball();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.6 / (enemyPace * ph);
+              } else {
+                // Meteor Monolith Vault-Slam toward hero!
+                enemy.vy = -720;
+                enemy.chargeVx = Math.max(-440, Math.min(440, (p.x - enemy.x) * 1.45));
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.74;
+                sound.playJump();
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = Math.abs(dx) > 190 ? enemy.facing * 105 * ph : 0;
+            if (enemy.attackCooldown <= 0 && enemy.onGround) {
+              enemy.stateTimer += 1;
+              const mode = enemy.stateTimer % 3;
+              if (mode === 1) startTelegraph('rocket_fists', 0.56 / ph);
+              else if (mode === 2) startTelegraph('gravity_crush', 0.68 / ph);
+              else startTelegraph('meteor_vault', 0.58 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          enemy.x = Math.max(bossStart + 70, Math.min(this.currentStage.worldWidth - 70, enemy.x));
+          break;
+        }
+
+        case 'boss_alien_praetorian': {
+          // ZAL'KETH · ARCHON HIGH-PRAETORIAN (Stage 4 Flying Royal Guard Boss)
+          // Patterns: Phantom Triple-Blink Glaive Blitz, Psionic 6-Blade Fan Volley, Imperial Hologram Guillotine Pillars!
+          // Phase II (<=55%): Neural Link Ascendant — summons Phase-Scythe Mantis + 8-Way Starburst Nova!
+          if (!enemy.alerted) break;
+          enemy.facing = dx >= 0 ? 1 : -1;
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.34);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'ZAL\'KETH: NEURAL LINK ASCENDANT!', '#fbbf24', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 28, '#fbbf24', '#c084fc', 1.5);
+            this.spawnBossMinion('alien_xeno_mantis', Math.max(bossStart + 110, enemy.x - enemy.facing * 190), this.currentStage.floorY);
+          }
+          const ph = enemy.enraged ? 1.26 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, enemy.x + enemy.chargeVx * dt));
+            enemy.y = Math.max(410, Math.min(this.currentStage.floorY - 30, enemy.y + enemy.chargeVy * dt));
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              // Sweeping crescent glaive wave at end of blink-blitz!
+              const aim = Math.atan2(p.y - 36 - (enemy.y - 52), p.x - enemy.x);
+              for (const off of enemy.enraged ? [-0.22, 0, 0.22] : [-0.14, 0.14]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 52,
+                  vx: Math.cos(aim + off) * 355,
+                  vy: Math.sin(aim + off) * 355,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 2.1,
+                  rotation: aim + off,
+                  kind: 'shockwave',
+                  color: '#fbbf24',
+                });
+              }
+              enemy.attackSwingTimer = 0.28;
+              sound.playSwordSlash();
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.28 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'blink_glaive') {
+                // Quantum hologram blink behind hero then diagonal glaive blitz!
+                this.spawnSparkles(enemy.x, enemy.y - 55, 18, '#fbbf24', '#c084fc', 1.2);
+                const flankX = Math.max(
+                  bossStart + 120,
+                  Math.min(this.currentStage.worldWidth - 120, p.x + (enemy.x > p.x ? -210 : 210))
+                );
+                enemy.x = flankX;
+                enemy.y = Math.max(460, p.y - 125);
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 55, 22, '#fbbf24', '#ffffff', 1.3);
+                const a = Math.atan2(p.y - 26 - enemy.y, p.x - enemy.x);
+                enemy.chargeVx = Math.cos(a) * 560 * ph;
+                enemy.chargeVy = Math.sin(a) * 340 * ph;
+                enemy.lungeTimer = 0.44;
+                sound.playShadowStep();
+              } else if (enemy.pendingAttackKind === 'psionic_blades') {
+                // Launches 6/8 floating golden halo-blades in a precision fan!
+                const aim = Math.atan2(p.y - 38 - (enemy.y - 68), p.x - enemy.x);
+                const count = enemy.enraged ? 8 : 6;
+                for (let i = 0; i < count; i++) {
+                  const off = (i - (count - 1) / 2) * 0.13;
+                  const spd = 315 + (i % 2) * 65;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 68 + (i - count / 2) * 8,
+                    vx: Math.cos(aim + off) * spd,
+                    vy: Math.sin(aim + off) * spd,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: aim + off,
+                    kind: 'rail_beam',
+                    color: i % 2 === 0 ? '#fbbf24' : '#c084fc',
+                  });
+                }
+                sound.playWizardBolt();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              } else {
+                // Imperial Hologram Guillotine Pillars + Enraged 8-Way Starburst!
+                const cols = enemy.enraged ? 6 : 5;
+                for (let k = 0; k < cols; k++) {
+                  const px = p.x + (k - (cols - 1) / 2) * 145;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 90, px)),
+                    y: this.currentStage.floorY,
+                    width: 46,
+                    height: 215,
+                    warnTimer: 0.64 / ph,
+                    maxWarn: 0.64 / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                if (enemy.enraged) {
+                  for (let k = 0; k < 8; k++) {
+                    const a = (Math.PI * 2 * k) / 8 + 0.2;
+                    this.projectiles.push({
+                      id: this.nextProjectileId++,
+                      x: enemy.x,
+                      y: enemy.y - 58,
+                      vx: Math.cos(a) * 245,
+                      vy: Math.sin(a) * 245,
+                      radius: 8.5,
+                      fromEnemy: true,
+                      damage: 2,
+                      life: 2.4,
+                      rotation: a,
+                      kind: 'orb',
+                      color: '#fbbf24',
+                    });
+                  }
+                }
+                this.triggerShake(9, 0.24);
+                sound.playFireball();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.55 / (enemyPace * ph);
+              }
+            }
+          } else {
+            const orbitX = p.x + (enemy.x >= p.x ? 250 : -250);
+            const clampedX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, orbitX));
+            const hoverY = this.currentStage.floorY - 210 + Math.sin(this.time * 3.1) * 46;
+            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.5);
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.2);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const mode = enemy.stateTimer % 3;
+              if (mode === 1) startTelegraph('psionic_blades', 0.5 / ph);
+              else if (mode === 2) startTelegraph('blink_glaive', 0.48 / ph);
+              else startTelegraph('hologram_guillotine', 0.6 / ph);
+            }
+          }
+          break;
+        }
+
+        case 'boss_alien_archon': {
+          // VOID ARCHON XEL'VORA · STAR HARVESTER (3-Phase Legendary Alien Ship Big Boss!)
+          // Phase I (100-65%): Star-Harvester Plasma Fan, Quantum Phase-Warp + Void Ring, Event-Horizon Pillars, Scythe Comet-Dive
+          // Phase II (<=65%): Singularity Unchained — summons Grav-Well Psion + Phase-Scythe Mantis, 7-bolt Fans, 10-bolt Spiral!
+          // Phase III (<=30%): Event Horizon Apocalypse — summons Aegis Prism-Sentinel, 14-bolt Supernova Counter-Spiral & 6-Column Curtain!
+          if (!enemy.alerted) break;
+          enemy.facing = dx >= 0 ? 1 : -1;
+          const isPhase3 = enemy.hp <= enemy.maxHp * 0.3;
+          if (enemy.hp <= enemy.maxHp * 0.65 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.4);
+            this.spawnDamageNumber(enemy.x, enemy.y - 136, 'XEL\'VORA: SINGULARITY UNCHAINED!', '#e879f9', 1.35);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 34, '#22d3ee', '#e879f9', 1.6);
+            this.spawnBossMinion('alien_grav_weaver', Math.max(bossStart + 140, enemy.x - 240), this.currentStage.floorY - 260);
+            this.spawnBossMinion('alien_xeno_mantis', Math.min(this.currentStage.worldWidth - 140, enemy.x + 220), this.currentStage.floorY);
+          }
+          if (isPhase3 && enemy.stateTimer < 100) {
+            enemy.stateTimer += 100;
+            sound.playBossIntro();
+            this.triggerShake(15, 0.48);
+            this.spawnDamageNumber(enemy.x, enemy.y - 146, 'EVENT HORIZON APOCALYPSE!', '#f43f5e', 1.42);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 42, '#f43f5e', '#fef08a', 1.75);
+            this.spawnBossMinion('alien_shield_sentinel', Math.max(bossStart + 180, p.x + (p.x > 1100 ? -280 : 280)), this.currentStage.floorY);
+          }
+          const ph = isPhase3 ? 1.36 : enemy.enraged ? 1.18 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevStep = Math.floor(enemy.lungeTimer * 7);
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            const nextStep = Math.floor(enemy.lungeTimer * 7);
+            enemy.x = Math.max(bossStart + 100, Math.min(this.currentStage.worldWidth - 100, enemy.x + enemy.chargeVx * dt));
+            enemy.y = Math.max(380, Math.min(this.currentStage.floorY - 35, enemy.y + enemy.chargeVy * dt));
+            if (nextStep < prevStep) {
+              // Trail starlight plasma orbs during Scythe Comet-Dive!
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x,
+                y: enemy.y - 45,
+                vx: (Math.random() - 0.5) * 60,
+                vy: 135,
+                radius: 9,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.3,
+                rotation: 0,
+                kind: 'orb',
+                color: isPhase3 ? '#f43f5e' : '#22d3ee',
+              });
+            }
+            if (enemy.lungeTimer <= 0) {
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 36,
+                radius: 20,
+                maxRadius: 180,
+                color: isPhase3 ? '#f43f5e' : '#e879f9',
+                life: 0.34,
+                maxLife: 0.34,
+              });
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.35 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'plasma_fan') {
+                const baseA = Math.atan2(p.y - 38 - (enemy.y - 68), p.x - enemy.x);
+                const fan = isPhase3
+                  ? [-0.48, -0.32, -0.16, 0, 0.16, 0.32, 0.48]
+                  : enemy.enraged
+                    ? [-0.36, -0.18, 0, 0.18, 0.36]
+                    : [-0.28, -0.14, 0, 0.14, 0.28];
+                for (let i = 0; i < fan.length; i++) {
+                  const a = baseA + fan[i];
+                  const spd = 295 + (i % 2) * 55;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28,
+                    y: enemy.y - 68,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: a,
+                    kind: i % 2 === 0 ? 'rail_beam' : 'orb',
+                    color: isPhase3 ? '#f43f5e' : enemy.enraged ? '#e879f9' : '#22d3ee',
+                  });
+                }
+                enemy.attackSwingTimer = 0.32;
+                sound.playFireball();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              } else if (kind === 'warp_ring') {
+                // Phase-Warp across the Singularity Bridge + Supernova Void Ring!
+                this.spawnSparkles(enemy.x, enemy.y - 64, 24, '#22d3ee', '#e879f9', 1.4);
+                enemy.x =
+                  Math.abs(enemy.x - (bossStart + 260)) < 380
+                    ? this.currentStage.worldWidth - 260
+                    : bossStart + 260;
+                enemy.y = this.currentStage.floorY - 235;
+                this.spawnSparkles(enemy.x, enemy.y - 64, 28, '#e879f9', '#fef08a', 1.5);
+                const count = isPhase3 ? 14 : enemy.enraged ? 10 : 8;
+                const rot = this.time * 1.6;
+                for (let k = 0; k < count; k++) {
+                  const a = rot + (Math.PI * 2 * k) / count;
+                  const spd = k % 2 === 0 ? 245 : 195;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 64,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.9,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? (isPhase3 ? '#f43f5e' : '#22d3ee') : '#c084fc',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 64,
+                  radius: 20,
+                  maxRadius: 175,
+                  color: '#22d3ee',
+                  life: 0.34,
+                  maxLife: 0.34,
+                });
+                sound.playBackdash();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              } else if (kind === 'singularity_pillars') {
+                // Event-Horizon Cascading Singularity Beam Columns across the bridge!
+                const cols = isPhase3 ? 6 : enemy.enraged ? 5 : 4;
+                const spread = isPhase3 ? 155 : 175;
+                for (let k = 0; k < cols; k++) {
+                  const px = p.x + (k - (cols - 1) / 2) * spread;
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 90, px)),
+                    y: this.currentStage.floorY,
+                    width: 54,
+                    height: 235,
+                    warnTimer: (0.66 + k * 0.06) / ph,
+                    maxWarn: (0.66 + k * 0.06) / ph,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                this.triggerShake(11, 0.28);
+                sound.playHammerBoom();
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.52 / (enemyPace * ph);
+              } else {
+                // Scythe Comet-Dive diagonally across the bridge!
+                const a = Math.atan2(p.y - 28 - enemy.y, p.x - enemy.x);
+                const spd = (isPhase3 ? 640 : enemy.enraged ? 560 : 480);
+                enemy.chargeVx = Math.cos(a) * spd;
+                enemy.chargeVy = Math.sin(a) * spd;
+                enemy.lungeTimer = 0.56;
+                sound.playSwordSlash();
+              }
+            }
+          } else {
+            const hoverY = this.currentStage.floorY - 215 + Math.sin(this.time * 2.5) * 48;
+            const targetX = p.x + (enemy.x >= p.x ? 275 : -275);
+            const clampedX = Math.max(bossStart + 140, Math.min(this.currentStage.worldWidth - 140, targetX));
+            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.35);
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.1);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 4;
+              if (cycle === 1) startTelegraph('plasma_fan', 0.54 / ph);
+              else if (cycle === 2) startTelegraph('singularity_pillars', 0.62 / ph);
+              else if (cycle === 3) startTelegraph('comet_dive', 0.52 / ph);
+              else startTelegraph('warp_ring', 0.56 / ph);
+            }
+          }
+          break;
+        }
+
+        // ===== SKULLTIDE COVE & PIRATE ARMADA — 5 BESPOKE NAUTICAL BOSSES =====
+        case 'boss_pirate_redbeard': {
+          // QUARTERMASTER REDBEARD · RUM-FIRE REAVER (Stage 1 Boss)
+          // Patterns: Blazing Cutlass Vault-Flurry, 5/7-Pellet Brass Blunderbuss Fan, Arcing Flaming Rum-Barrel Pillars!
+          // Phase II (<=55%): ALL HANDS — BLAZING BEARD! Summons Corsair Cutlass-Raider & chains Blunderbuss -> Vault-Flurry!
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.32);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'ALL HANDS — BLAZING BEARD!', '#fb923c', 1.25);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 28, '#f97316', '#fde047', 1.45);
+            this.spawnBossMinion('corsair_duelist', Math.max(bossStart + 140, enemy.x - 190), this.currentStage.floorY);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 24) {
+              this.spawnSparkles(enemy.x, enemy.y - 44, 2, '#f97316', '#fde047', 0.9);
+            }
+            if (prevL > 0.22 && enemy.lungeTimer <= 0.22) {
+              sound.playSwordSlash();
+              this.spawnSlashLine(enemy.x + enemy.facing * 32, enemy.y - 44, 0.35, 108, 6, '#f97316', '#fef08a', 0.22);
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.25 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'cutlass_flurry') {
+                enemy.vy = -445;
+                enemy.onGround = false;
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 485 : 410) * enemyPace;
+                enemy.lungeTimer = 0.48;
+                sound.playSwordSlash();
+                this.spawnSlashLine(enemy.x + enemy.facing * 26, enemy.y - 52, -0.5, 112, 6, '#fbbf24', '#ffffff', 0.22);
+                // Twin crescent flame-waves off his cutlass!
+                for (const ang of [-0.14, 0.08]) {
+                  const base = enemy.facing > 0 ? ang : Math.PI - ang;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28,
+                    y: enemy.y - 48,
+                    vx: Math.cos(base) * 345,
+                    vy: Math.sin(base) * 345,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 1.9,
+                    rotation: base,
+                    kind: 'crimson_wave',
+                    color: '#f97316',
+                    element: 'fire',
+                  });
+                }
+              } else if (kind === 'blunderbuss') {
+                sound.playExplosion(false);
+                this.triggerShake(6, 0.16);
+                const pellets = enemy.enraged ? 7 : 5;
+                const aim = Math.atan2(p.y - 30 - (enemy.y - 52), p.x - enemy.x);
+                for (let k = 0; k < pellets; k++) {
+                  const spread = (k - (pellets - 1) / 2) * 0.14;
+                  const spd = 330 + (k % 2) * 45;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 52,
+                    vx: Math.cos(aim + spread) * spd,
+                    vy: Math.sin(aim + spread) * spd,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.8,
+                    rotation: aim + spread,
+                    kind: 'goblin_arrow',
+                    color: k % 2 === 0 ? '#fbbf24' : '#f97316',
+                    element: 'fire',
+                  });
+                }
+                enemy.vx = -enemy.facing * 170;
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = (enemy.enraged ? 0.95 : 1.35) / (enemyPace * ph);
+              } else {
+                // Rum-Barrel Mortar Volley -> ignites blazing deck flame pillars!
+                sound.playExplosion(false);
+                const barrels = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < barrels; k++) {
+                  const tx = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 100, p.x + (k - (barrels - 1) / 2) * 165)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: tx,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 185,
+                    warnTimer: (0.68 + k * 0.08) / ph,
+                    maxWarn: (0.68 + k * 0.08) / ph,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 62,
+                    vx: (tx - enemy.x) * 1.15,
+                    vy: -430 - k * 35,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.6,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#f97316',
+                    element: 'fire',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const chaseSpd = (enemy.enraged ? 158 : 122) * enemyPace;
+            enemy.vx = distX > 125 ? enemy.facing * chaseSpd : enemy.vx * 0.82;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 3;
+              if (cycle === 1 || distX < 185) startTelegraph('cutlass_flurry', 0.48 / ph);
+              else if (cycle === 2) startTelegraph('blunderbuss', 0.54 / ph);
+              else startTelegraph('rum_barrels', 0.62 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_pirate_bosun': {
+          // POWDER-KEG BOSUN · SIEGE GUN-MASTER (Stage 2 Boss)
+          // Patterns: Rolling Powder-Keg Barrage, Twin Back-Mortar Sky Bombardment Grid, Rocket-Keg Fuse-Charge Tackle!
+          // Phase II (<=55%): LIGHT THE POWDER MAGAZINE! Summons Blackpowder Keg-Sapper & doubles blast carpet!
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.34);
+            this.spawnDamageNumber(enemy.x, enemy.y - 126, 'LIGHT THE POWDER MAGAZINE!', '#f97316', 1.26);
+            this.spawnSparkles(enemy.x, enemy.y - 58, 30, '#f97316', '#ef4444', 1.5);
+            this.spawnBossMinion('pirate_powder_monkey', Math.max(bossStart + 150, enemy.x - 180), this.currentStage.floorY);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 32) {
+              this.spawnSparkles(enemy.x - enemy.facing * 26, enemy.y - 36, 3, '#f97316', '#fef08a', 1.0);
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              sound.playHammerBoom();
+              this.triggerShake(8, 0.2);
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 12,
+                radius: 18,
+                maxRadius: 175,
+                color: '#f97316',
+                life: 0.32,
+                maxLife: 0.32,
+              });
+              if (enemy.enraged) {
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 34,
+                    vx: dir * 240,
+                    vy: -280,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#ef4444',
+                    element: 'fire',
+                  });
+                }
+              }
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.3 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'keg_barrage') {
+                sound.playExplosion(false);
+                this.triggerShake(7, 0.18);
+                const kegs = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < kegs; k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28,
+                    y: enemy.y - 38,
+                    vx: enemy.facing * (195 + k * 92),
+                    vy: -175 - k * 75,
+                    radius: 11,
                     fromEnemy: true,
                     damage: 2,
                     life: 2.7,
                     rotation: 0,
-                    kind: 'orb',
-                    color: '#818cf8',
+                    kind: 'goblin_bomb',
+                    color: k % 2 === 0 ? '#f97316' : '#ef4444',
+                    element: 'fire',
                   });
                 }
-                sound.playBackdash();
+                enemy.vx = -enemy.facing * 120;
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              } else if (kind === 'sky_mortar') {
+                // Twin Back-Mortar Carpet Bombardment across deck!
+                sound.playHammerBoom();
+                this.triggerShake(9, 0.24);
+                const cols = enemy.enraged ? 5 : 4;
+                const startX = bossStart + 115;
+                const span = Math.max(480, this.currentStage.worldWidth - bossStart - 230);
+                const offset = (enemy.stateTimer % 2) * 75;
+                for (let k = 0; k < cols; k++) {
+                  const mx = Math.min(this.currentStage.worldWidth - 95, startX + offset + (k * span) / cols);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: mx,
+                    y: this.currentStage.floorY,
+                    width: 56,
+                    height: 210,
+                    warnTimer: (0.72 + k * 0.07) / ph,
+                    maxWarn: (0.72 + k * 0.07) / ph,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.52 / (enemyPace * ph);
+              } else {
+                // Fuse-Charge Rocket Tackle!
+                sound.playExplosion(false);
+                this.shockwaves.push({
+                  x: enemy.x - enemy.facing * 20,
+                  y: enemy.y - 30,
+                  radius: 14,
+                  maxRadius: 110,
+                  color: '#fbbf24',
+                  life: 0.24,
+                  maxLife: 0.24,
+                });
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 560 : 470) * enemyPace;
+                enemy.lungeTimer = 0.62;
               }
-              enemy.attackCooldown = 1.5 / enemyPace;
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const walkSpd = (enemy.enraged ? 128 : 96) * enemyPace;
+            enemy.vx = distX > 175 ? enemy.facing * walkSpd : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 3;
+              if (cycle === 1) startTelegraph('keg_barrage', 0.56 / ph);
+              else if (cycle === 2) startTelegraph('sky_mortar', 0.64 / ph);
+              else startTelegraph('fuse_charge', 0.52 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_pirate_ironhook': {
+          // FIRST MATE IRONHOOK · GILDED ANCHOR-TITAN (Stage 3 Boss)
+          // Patterns: Chain-Grapple Hook Yank & Rocket-Slam, Bullion Coin-Storm Nova, Tidal Lagoon Geyser Quake!
+          // Phase II (<=55%): THE HOARD CLAIMS YE! Summons Treasure-Chest Crab, 12-way Doubloon Vortex & bouncing gold!
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.34);
+            this.spawnDamageNumber(enemy.x, enemy.y - 128, 'THE HOARD CLAIMS YE!', '#fbbf24', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 60, 32, '#fbbf24', '#34d399', 1.5);
+            this.spawnBossMinion('pirate_bilge_crab', Math.max(bossStart + 150, enemy.x - 210), this.currentStage.floorY);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'tidal_quake') {
+              if (enemy.lungeTimer > 0.34) {
+                enemy.vx = Math.max(-340, Math.min(340, (p.x - enemy.x) * 3.4));
+                enemy.vy = Math.min(enemy.vy, -90);
+              } else {
+                enemy.vx *= 0.65;
+                enemy.vy = 960;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(11, 0.26);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 10,
+                  radius: 20,
+                  maxRadius: 205,
+                  color: '#34d399',
+                  life: 0.35,
+                  maxLife: 0.35,
+                });
+                const pairs = enemy.enraged ? 3 : 2;
+                for (let k = 1; k <= pairs; k++) {
+                  for (const side of [-1, 1]) {
+                    const gx = Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 90, enemy.x + side * k * 160));
+                    this.groundHazards.push({
+                      id: this.nextHazardId++,
+                      x: gx,
+                      y: this.currentStage.floorY,
+                      width: 50,
+                      height: 195,
+                      warnTimer: (0.48 + k * 0.14) / ph,
+                      maxWarn: (0.48 + k * 0.14) / ph,
+                      activeTimer: 0.42,
+                      maxActive: 0.42,
+                      damage: 2,
+                      kind: 'hex_pillar',
+                      hitPlayer: false,
+                    });
+                  }
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              }
+            } else {
+              // Grapple-Hook Reel-In Rush!
+              enemy.vx = enemy.chargeVx;
+              if (Math.random() < dt * 26) {
+                this.spawnSparkles(enemy.x + enemy.facing * 24, enemy.y - 46, 2, '#fbbf24', '#34d399', 0.9);
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                sound.playSwordSlash();
+                this.spawnSlashLine(enemy.x + enemy.facing * 36, enemy.y - 52, -0.45, 118, 7, '#fbbf24', '#ffffff', 0.24);
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.25 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'grapple_yank') {
+                // Fire giant iron grapple-hook projectile, then reel-rush right behind it!
+                sound.playDaggerThrow();
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 32,
+                  y: enemy.y - 54,
+                  vx: enemy.facing * 520,
+                  vy: 0,
+                  radius: 12,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.4,
+                  rotation: enemy.facing > 0 ? 0 : Math.PI,
+                  kind: 'crimson_wave',
+                  color: '#fbbf24',
+                  element: 'metal',
+                });
+                enemy.chargeVx = enemy.facing * (enemy.enraged ? 510 : 420) * enemyPace;
+                enemy.lungeTimer = 0.54;
+              } else if (kind === 'coin_nova') {
+                // Spin the gilded ship's wheel on his back -> spiraling Bullion Coin-Storm!
+                sound.playBossIntro();
+                this.triggerShake(7, 0.2);
+                const count = enemy.enraged ? 12 : 8;
+                const baseRot = this.time * 1.4;
+                for (let k = 0; k < count; k++) {
+                  const a = baseRot + (Math.PI * 2 * k) / count;
+                  const spd = k % 2 === 0 ? 290 : 220;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 62,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#fde047' : '#34d399',
+                    element: 'water',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              } else {
+                // Tidal Anchor-Quake leap!
+                sound.playJump();
+                enemy.vy = -760;
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.72;
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const spd = (enemy.enraged ? 136 : 104) * enemyPace;
+            enemy.vx = distX > 155 ? enemy.facing * spd : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 3;
+              if (cycle === 1) startTelegraph('grapple_yank', 0.54 / ph);
+              else if (cycle === 2) startTelegraph('coin_nova', 0.62 / ph);
+              else startTelegraph('tidal_quake', 0.58 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_pirate_deckmaster': {
+          // CURSED DECK-MASTER · SPECTRAL HELMSMAN (Stage 4 Flying Ghost Boss)
+          // Patterns: Spectral Ship-Helm 6/8-Spoke Ring, Hurricane Blink-Cleave, Phantom Fleet Sweeping Broadside!
+          // Phase II (<=55%): CALL THE PHANTOM FLEET! Summons Bilge-Mist Siren & chains double Blink-Cleaves!
+          if (!enemy.alerted) break;
+          enemy.facing = dx >= 0 ? 1 : -1;
+          if (enemy.hp <= enemy.maxHp * 0.55 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.34);
+            this.spawnDamageNumber(enemy.x, enemy.y - 126, 'CALL THE PHANTOM FLEET!', '#2dd4bf', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 32, '#2dd4bf', '#fde047', 1.5);
+            this.spawnBossMinion('pirate_siren_lantern', Math.max(bossStart + 160, enemy.x - 200), this.currentStage.floorY - 260);
+          }
+          const ph = enemy.enraged ? 1.26 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x = Math.max(bossStart + 80, Math.min(this.currentStage.worldWidth - 90, enemy.x + enemy.chargeVx * dt));
+            enemy.y = Math.max(150, Math.min(this.currentStage.floorY - 24, enemy.y + enemy.chargeVy * dt));
+            if (Math.random() < dt * 28) {
+              this.spawnSparkles(enemy.x, enemy.y - 48, 2, '#2dd4bf', '#5eead4', 0.9);
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              sound.playSwordSlash();
+              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 46, 0.4, 126, 7, '#2dd4bf', '#ffffff', 0.24);
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.2 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'helm_ring') {
+                // Spectral Ship-Helm 6/8-Spoke Rotating Compass Barrage!
+                sound.playShadowBlink();
+                const spokes = enemy.enraged ? 8 : 6;
+                const rot = this.time * 1.9;
+                for (let k = 0; k < spokes; k++) {
+                  const a = rot + (Math.PI * 2 * k) / spokes;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 58,
+                    vx: Math.cos(a) * 285,
+                    vy: Math.sin(a) * 285,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.7,
+                    rotation: a,
+                    kind: 'crimson_wave',
+                    color: k % 2 === 0 ? '#2dd4bf' : '#fbbf24',
+                    element: 'shadow',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 58,
+                  radius: 18,
+                  maxRadius: 155,
+                  color: '#2dd4bf',
+                  life: 0.3,
+                  maxLife: 0.3,
+                });
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              } else if (kind === 'blink_cleave') {
+                // Vanish in emerald sea-mist, reappear flanking player, and diagonal-cleave!
+                sound.playShadowBlink();
+                this.spawnSparkles(enemy.x, enemy.y - 48, 22, '#2dd4bf', '#fde047', 1.2);
+                const flank = p.x > bossStart + 540 ? -1 : 1;
+                enemy.x = Math.max(bossStart + 110, Math.min(this.currentStage.worldWidth - 110, p.x + flank * 210));
+                enemy.y = Math.max(220, p.y - 165);
+                this.spawnSparkles(enemy.x, enemy.y - 48, 24, '#5eead4', '#ffffff', 1.3);
+                const a = Math.atan2(p.y - 28 - enemy.y, p.x - enemy.x);
+                const spd = (enemy.enraged ? 590 : 495) * enemyPace;
+                enemy.chargeVx = Math.cos(a) * spd;
+                enemy.chargeVy = Math.sin(a) * spd;
+                enemy.lungeTimer = 0.5;
+              } else {
+                // Phantom Fleet Sweeping Broadside Wave across the quarterdeck!
+                sound.playHammerBoom();
+                this.triggerShake(10, 0.26);
+                const cols = enemy.enraged ? 6 : 5;
+                const dir = enemy.stateTimer % 2 === 0 ? 1 : -1;
+                const span = Math.max(520, this.currentStage.worldWidth - bossStart - 200);
+                for (let k = 0; k < cols; k++) {
+                  const idx = dir > 0 ? k : cols - 1 - k;
+                  const bx = bossStart + 105 + (idx * span) / Math.max(1, cols - 1);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.min(this.currentStage.worldWidth - 90, bx),
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 225,
+                    warnTimer: (0.58 + k * 0.11) / ph,
+                    maxWarn: (0.58 + k * 0.11) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.56 / (enemyPace * ph);
+              }
+            }
+          } else {
+            const hoverY = this.currentStage.floorY - 210 + Math.sin(this.time * 2.7) * 52;
+            const targetX = p.x + (enemy.x >= p.x ? 260 : -260);
+            const clampedX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, targetX));
+            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.5);
+            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.1);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = enemy.stateTimer % 3;
+              if (cycle === 1) startTelegraph('helm_ring', 0.54 / ph);
+              else if (cycle === 2) startTelegraph('blink_cleave', 0.52 / ph);
+              else startTelegraph('fleet_broadside', 0.62 / ph);
+            }
+          }
+          break;
+        }
+
+        case 'boss_pirate_dreadtide': {
+          // CAPTAIN DREADTIDE · SOVEREIGN ADMIRAL OF THE BLACK SOVEREIGN (3-Phase Final Big Boss!)
+          // Phase I (100-65%): Leviathan Saber Cross-Lunge, Broadside Cannon-Pistol Fan, Maelstrom Compass Pillars
+          // Phase II (<=65%): RISE, BLACK SOVEREIGN! Summons Sky Escort, unlocks Sovereign Sky-Dive Meteor & Double Saber Blitz
+          // Phase III (<=30% · stateTimer >= 100): MAELSTROM ECLIPSE! Flagship Broadside Cataclysm (6 sweeping pillars + 10-orb spiral)!
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.65 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.38);
+            this.spawnDamageNumber(enemy.x, enemy.y - 136, 'RISE, BLACK SOVEREIGN!', '#34d399', 1.32);
+            this.spawnSparkles(enemy.x, enemy.y - 62, 36, '#34d399', '#fbbf24', 1.6);
+            this.spawnBossMinion('reef_parrot', Math.max(bossStart + 160, enemy.x - 240), this.currentStage.floorY - 290);
+            this.spawnBossMinion('pirate_siren_lantern', Math.min(this.currentStage.worldWidth - 160, enemy.x + 240), this.currentStage.floorY - 270);
+          }
+          if (enemy.hp <= enemy.maxHp * 0.3 && enemy.stateTimer < 100) {
+            enemy.stateTimer = 100;
+            sound.playBossIntro();
+            this.triggerShake(15, 0.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 146, 'MAELSTROM ECLIPSE — ALL CANNONS FIRE!', '#fde047', 1.38);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 44, '#fde047', '#10b981', 1.75);
+          }
+          const isPhase3 = enemy.stateTimer >= 100;
+          const ph = isPhase3 ? 1.38 : enemy.enraged ? 1.22 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'sky_meteor') {
+              if (enemy.lungeTimer > 0.36) {
+                enemy.vx = Math.max(-420, Math.min(420, (p.x - enemy.x) * 4.2));
+                enemy.vy = Math.min(enemy.vy, -135);
+              } else {
+                enemy.vx *= 0.65;
+                enemy.vy = 1060;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.36 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(13, 0.3);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 10,
+                  radius: 22,
+                  maxRadius: 230,
+                  color: isPhase3 ? '#fde047' : '#34d399',
+                  life: 0.38,
+                  maxLife: 0.38,
+                });
+                // Twin rolling tidal waves racing left & right across the gilded quarterdeck!
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 26,
+                    vx: dir * (isPhase3 ? 410 : 340),
+                    vy: 0,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#34d399',
+                    element: 'water',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              }
+            } else {
+              // Leviathan Saber Cross-Lunge!
+              enemy.vx = enemy.chargeVx;
+              if (Math.random() < dt * 30) {
+                this.spawnSparkles(enemy.x, enemy.y - 52, 2, '#34d399', '#fbbf24', 1.0);
+              }
+              if (prevL > 0.25 && enemy.lungeTimer <= 0.25 && enemy.enraged) {
+                // Phase II/III Mid-dash reverse tidal slash!
+                sound.playSwordSlash();
+                this.spawnSlashLine(enemy.x + enemy.facing * 32, enemy.y - 52, -0.3, 134, 8, '#34d399', '#fef08a', 0.24);
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.18 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              const kind = enemy.pendingAttackKind;
+              if (kind === 'saber_lunge') {
+                sound.playSwordSlash();
+                this.spawnSlashLine(enemy.x + enemy.facing * 36, enemy.y - 54, 0.22, 140, 8, '#fbbf24', '#ffffff', 0.25);
+                enemy.chargeVx = enemy.facing * (isPhase3 ? 620 : enemy.enraged ? 540 : 455) * enemyPace;
+                enemy.lungeTimer = 0.52;
+                // Triple crescent sea-waves!
+                for (const ang of [-0.22, 0, 0.22]) {
+                  const base = enemy.facing > 0 ? ang : Math.PI - ang;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 30,
+                    y: enemy.y - 50,
+                    vx: Math.cos(base) * 380,
+                    vy: Math.sin(base) * 380,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.0,
+                    rotation: base,
+                    kind: 'crimson_wave',
+                    color: '#34d399',
+                    element: 'water',
+                  });
+                }
+              } else if (kind === 'cannon_fan') {
+                // Broadside Cannon-Pistol Fan + Agile Backvault!
+                sound.playExplosion(false);
+                this.triggerShake(8, 0.2);
+                const count = isPhase3 ? 9 : enemy.enraged ? 7 : 5;
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 58), p.x - enemy.x);
+                for (let k = 0; k < count; k++) {
+                  const spread = (k - (count - 1) / 2) * 0.14;
+                  const spd = 335 + (k % 2) * 55;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 28,
+                    y: enemy.y - 58,
+                    vx: Math.cos(aim + spread) * spd,
+                    vy: Math.sin(aim + spread) * spd,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: aim + spread,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#fbbf24' : '#34d399',
+                    element: 'fire',
+                  });
+                }
+                enemy.vy = -340;
+                enemy.vx = -enemy.facing * 240;
+                enemy.onGround = false;
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.25 / (enemyPace * ph);
+              } else if (kind === 'sky_meteor') {
+                sound.playJump();
+                enemy.vy = -880;
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.78;
+              } else if (kind === 'maelstrom_cataclysm') {
+                // Phase III Signature: 6 Sweeping Flagship Broadside Pillars + 10-Orb Maelstrom Compass Ring!
+                sound.playHammerBoom();
+                this.triggerShake(13, 0.34);
+                const cols = 6;
+                const span = Math.max(600, this.currentStage.worldWidth - bossStart - 220);
+                for (let k = 0; k < cols; k++) {
+                  const cx = bossStart + 110 + (k * span) / (cols - 1);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.min(this.currentStage.worldWidth - 95, cx),
+                    y: this.currentStage.floorY,
+                    width: 54,
+                    height: 245,
+                    warnTimer: (0.62 + k * 0.09) / ph,
+                    maxWarn: (0.62 + k * 0.09) / ph,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                const ringCount = 10;
+                const rot = this.time * 2.1;
+                for (let k = 0; k < ringCount; k++) {
+                  const a = rot + (Math.PI * 2 * k) / ringCount;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 72,
+                    vx: Math.cos(a) * 265,
+                    vy: Math.sin(a) * 265,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#fde047' : '#10b981',
+                    element: 'water',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.6 / (enemyPace * ph);
+              } else {
+                // Maelstrom Compass Pillars tracking player!
+                sound.playHammerBoom();
+                this.triggerShake(9, 0.24);
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(
+                    bossStart + 90,
+                    Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 165)
+                  );
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 220,
+                    warnTimer: (0.64 + k * 0.07) / ph,
+                    maxWarn: (0.64 + k * 0.07) / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const stride = (isPhase3 ? 185 : enemy.enraged ? 155 : 122) * enemyPace;
+            enemy.vx = distX > 140 ? enemy.facing * stride : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              const baseOffset = isPhase3 ? 100 : 0;
+              const nextStep = ((enemy.stateTimer - baseOffset) + 1) % 4;
+              enemy.stateTimer = baseOffset + nextStep;
+              if (nextStep === 1) startTelegraph('saber_lunge', 0.46 / ph);
+              else if (nextStep === 2) startTelegraph('cannon_fan', 0.52 / ph);
+              else if (nextStep === 3 && enemy.enraged) startTelegraph('sky_meteor', 0.54 / ph);
+              else if (isPhase3) startTelegraph('maelstrom_cataclysm', 0.64 / ph);
+              else startTelegraph('compass_pillars', 0.58 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // ===== THE GHOST PARADOX — 5 BESPOKE PARADOX BOSSES =====
+        case 'boss_paradox_quartermaster': {
+          // PHANTOM QUARTERMASTER · RIFT I ADMIRAL-GHOST (Hovering Compass-Wheel Boss)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'ALL HANDS TO THE RIFT!', '#38bdf8', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 24, '#38bdf8', '#fde047', 1.4);
+            this.spawnBossMinion('paradox_hourglass_wraith', Math.max(bossStart + 140, enemy.x - 190), this.currentStage.floorY - 195);
+          }
+          const ph = enemy.enraged ? 1.22 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'compass_blink') {
+                sound.playShadowBlink();
+                this.spawnSparkles(enemy.x, enemy.y - 44, 16, '#38bdf8', '#818cf8', 1.2);
+                const blinkX = Math.max(bossStart + 110, Math.min(this.currentStage.worldWidth - 110, p.x + (p.x > enemy.x ? 165 : -165)));
+                enemy.x = blinkX;
+                enemy.y = Math.max(240, this.currentStage.floorY - 95);
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                sound.playSwordSlash();
+                for (const off of [-24, 24]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 36 + off,
+                    vx: enemy.facing * (350 * ph),
+                    vy: 0,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: enemy.facing > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#38bdf8',
+                    element: 'shadow',
+                  });
+                }
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'abyssal_pillars') {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, p.x + (k - (cols - 1) / 2) * 165));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 50,
+                    height: 225,
+                    warnTimer: (0.64 + k * 0.08) / ph,
+                    maxWarn: (0.64 + k * 0.08) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.55 / (enemyPace * ph);
+              } else {
+                // Ghost Broadside: 5-orb staggered spectral volley
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 48), p.x - enemy.x);
+                const count = enemy.enraged ? 7 : 5;
+                for (let k = 0; k < count; k++) {
+                  const spread = (k - (count - 1) / 2) * 0.17;
+                  const a = aim + spread;
+                  const spd = 275 + (k % 2) * 55;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#38bdf8' : '#fde047',
+                    element: 'shadow',
+                  });
+                }
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              }
               enemy.pendingAttackKind = '';
             }
           } else {
-            enemy.x += (clampedX - enemy.x) * Math.min(1, dt * 2.2);
-            enemy.y += (hoverY - enemy.y) * Math.min(1, dt * 3.0);
+            const targetX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x >= p.x ? 250 : -250)));
+            const targetY = Math.max(240, this.currentStage.floorY - 145 + Math.sin(enemy.animTime * 2.8) * 44);
+            enemy.x += (targetX - enemy.x) * Math.min(1, dt * 2.4 * ph);
+            enemy.y += (targetY - enemy.y) * Math.min(1, dt * 2.8 * ph);
             if (enemy.attackCooldown <= 0) {
-              enemy.stateTimer += 1;
-              startTelegraph(enemy.stateTimer % 2 === 1 ? 'plasma_fan' : 'warp_ring', 0.56);
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('ghost_broadside', 0.54 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('compass_blink', 0.48 / ph);
+              else startTelegraph('abyssal_pillars', 0.58 / ph);
             }
           }
+          break;
+        }
+
+        case 'boss_paradox_butler': {
+          // SPECTRAL BUTLER VEX · ESCHER MAJORDOMO (Twin Clockhand Rapier Blink-Duelist!)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'THE BELL TOLLS TWICE!', '#fbbf24', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 24, '#fbbf24', '#c084fc', 1.4);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 26) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 18, enemy.y - 46, enemy.facing > 0 ? 0.1 : Math.PI - 0.1, 90, 3.5, '#fbbf24', '#c084fc', 0.14);
+            }
+            if (prevL > 0.18 && enemy.lungeTimer <= 0.18 && enemy.enraged && enemy.pendingAttackKind === 'clockhand_flurry') {
+              // Phase II reverse cross-blink second rapier strike!
+              sound.playShadowBlink();
+              enemy.facing = p.x >= enemy.x ? 1 : -1;
+              enemy.chargeVx = enemy.facing * 520 * enemyPace;
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.25 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'clockhand_flurry') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (480 * ph) * enemyPace;
+                enemy.lungeTimer = enemy.enraged ? 0.44 : 0.34;
+              } else if (enemy.pendingAttackKind === 'mirror_duet') {
+                sound.playShadowBlink();
+                const blinkX = Math.max(bossStart + 100, Math.min(this.currentStage.worldWidth - 100, p.x - enemy.facing * 165));
+                enemy.x = blinkX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 42, radius: 14, maxRadius: 120, color: '#c084fc', life: 0.25, maxLife: 0.25 });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 34,
+                    vx: dir * (360 * ph),
+                    vy: 0,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: dir > 0 ? '#fbbf24' : '#c084fc',
+                    element: 'shadow',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              } else {
+                // Candelabra Rain: arcing golden temporal flames
+                sound.playFireball();
+                const cnt = enemy.enraged ? 6 : 4;
+                for (let k = 0; k < cnt; k++) {
+                  const frac = (k - (cnt - 1) / 2) * 0.45;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 68,
+                    vx: enemy.facing * (190 + k * 52) + frac * 65,
+                    vy: -360 - (k % 2) * 75,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fbbf24',
+                    element: 'arcane',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 130 ? enemy.facing * (140 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('clockhand_flurry', 0.44 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('mirror_duet', 0.48 / ph);
+              else startTelegraph('candelabra_rain', 0.54 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_paradox_holo': {
+          // CORRUPTED HOLO-SPECTER · RIFT III GLITCH-ENTITY (Neon Teleporting Prism-Lich!)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 126, 'SYSTEM DESYNC — OVERWRITE!', '#e879f9', 1.26);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 28, '#22d3ee', '#e879f9', 1.5);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'frame_warp') {
+                sound.playShadowBlink();
+                const nx = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x > p.x ? -240 : 240)));
+                enemy.x = nx;
+                enemy.y = Math.max(250, this.currentStage.floorY - 170);
+                const bolts = enemy.enraged ? 10 : 8;
+                for (let k = 0; k < bolts; k++) {
+                  const a = (Math.PI * 2 * k) / bolts + this.time;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 42,
+                    vx: Math.cos(a) * 265,
+                    vy: Math.sin(a) * 265,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#22d3ee' : '#e879f9',
+                    element: 'arcane',
+                  });
+                }
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'glitch_pillars') {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, p.x + (k - (cols - 1) / 2) * 145));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 240,
+                    warnTimer: (0.58 + k * 0.08) / ph,
+                    maxWarn: (0.58 + k * 0.08) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.52 / (enemyPace * ph);
+              } else {
+                // Scanline Fan: crisp 6-bolt neon barrage
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 46), p.x - enemy.x);
+                const cnt = enemy.enraged ? 7 : 5;
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.14;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 46,
+                    vx: Math.cos(a) * (325 * ph),
+                    vy: Math.sin(a) * (325 * ph),
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#22d3ee',
+                    element: 'storm',
+                  });
+                }
+                enemy.attackCooldown = 1.32 / (enemyPace * ph);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            const idealX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x >= p.x ? 260 : -260)));
+            const idealY = Math.max(250, this.currentStage.floorY - 165 + Math.sin(enemy.animTime * 3.2) * 42);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.6 * ph);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.9 * ph);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('scanline_fan', 0.48 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('glitch_pillars', 0.56 / ph);
+              else startTelegraph('frame_warp', 0.5 / ph);
+            }
+          }
+          break;
+        }
+
+        case 'boss_paradox_warden': {
+          // SUNKEN RIFT-WARDEN · STASIS ASTROLABE-TITAN (Heavy Diving-Suit Colossus)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.34);
+            this.spawnDamageNumber(enemy.x, enemy.y - 128, 'TIME STANDS STILL IN THE DEEP!', '#2dd4bf', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 30, '#2dd4bf', '#fde047', 1.5);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'stasis_slam') {
+              if (enemy.lungeTimer > 0.34) {
+                enemy.vx = Math.max(-360, Math.min(360, (p.x - enemy.x) * 3.6));
+                enemy.vy = Math.min(enemy.vy, -120);
+              } else {
+                enemy.vx *= 0.65;
+                enemy.vy = 980;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(11, 0.28);
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 10, radius: 20, maxRadius: 215, color: '#2dd4bf', life: 0.34, maxLife: 0.34 });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 24,
+                    vx: dir * (335 * ph),
+                    vy: 0,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#2dd4bf',
+                    element: 'storm',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            } else {
+              // Armored Tide-Lunge leaving stasis pillars
+              enemy.vx = enemy.chargeVx;
+              if (prevL > 0.24 && enemy.lungeTimer <= 0.24) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: enemy.x,
+                  y: this.currentStage.floorY,
+                  width: 52,
+                  height: 215,
+                  warnTimer: 0.56,
+                  maxWarn: 0.56,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 2,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'stasis_slam') {
+                sound.playBossIntro();
+                enemy.vy = -780;
+                enemy.lungeTimer = 0.74;
+              } else if (enemy.pendingAttackKind === 'tide_lunge') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (410 * ph) * enemyPace;
+                enemy.lungeTimer = 0.52;
+              } else {
+                // Astrolabe Ring: 10-orb rotating compass nova
+                sound.playFireball();
+                const cnt = enemy.enraged ? 12 : 10;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time * 1.4;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 54,
+                    vx: Math.cos(a) * 255,
+                    vy: Math.sin(a) * 255,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#2dd4bf' : '#fbbf24',
+                    element: 'storm',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 135 ? enemy.facing * (112 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('stasis_slam', 0.56 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('astrolabe_ring', 0.54 / ph);
+              else startTelegraph('tide_lunge', 0.5 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_paradox_phantom': {
+          // THE PARADOX PHANTOM · FRACTURED ECHO (3-Phase Final Big Boss of The Ghost Paradox!)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.65 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.38);
+            this.spawnDamageNumber(enemy.x, enemy.y - 138, 'SHATTER THE TIMELINE!', '#e879f9', 1.32);
+            this.spawnSparkles(enemy.x, enemy.y - 64, 36, '#e879f9', '#22d3ee', 1.65);
+            this.spawnBossMinion('paradox_hourglass_wraith', Math.max(bossStart + 160, enemy.x - 240), this.currentStage.floorY - 260);
+            this.spawnBossMinion('paradox_astrolabe_sentinel', Math.min(this.currentStage.worldWidth - 160, enemy.x + 240), this.currentStage.floorY - 260);
+          }
+          if (enemy.hp <= enemy.maxHp * 0.3 && enemy.stateTimer < 100) {
+            enemy.stateTimer = 100;
+            sound.playBossIntro();
+            this.triggerShake(15, 0.45);
+            this.spawnDamageNumber(enemy.x, enemy.y - 148, 'PARADOX COLLAPSE — ALL ERAS CONVERGE!', '#fde047', 1.38);
+            this.spawnSparkles(enemy.x, enemy.y - 68, 44, '#fde047', '#c084fc', 1.8);
+          }
+          const isPhase3 = enemy.stateTimer >= 100;
+          const ph = isPhase3 ? 1.36 : enemy.enraged ? 1.2 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'chronos_scythe') {
+                sound.playShadowBlink();
+                const bx = Math.max(bossStart + 120, Math.min(this.currentStage.worldWidth - 120, p.x + (p.x > enemy.x ? 180 : -180)));
+                enemy.x = bx;
+                enemy.y = Math.max(250, p.y - 36);
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                sound.playSwordSlash();
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 38,
+                    vx: dir * (385 * ph),
+                    vy: 0,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: isPhase3 ? '#fde047' : '#38bdf8',
+                    element: 'arcane',
+                  });
+                }
+                enemy.attackCooldown = 1.3 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'echo_dive') {
+                sound.playHammerBoom();
+                this.triggerShake(13, 0.32);
+                enemy.x = Math.max(bossStart + 140, Math.min(this.currentStage.worldWidth - 140, p.x));
+                enemy.y = this.currentStage.floorY - 14;
+                this.shockwaves.push({ x: enemy.x, y: this.currentStage.floorY - 12, radius: 24, maxRadius: 245, color: '#e879f9', life: 0.38, maxLife: 0.38 });
+                for (const dir of [-1, 1]) {
+                  for (const vy of [0, -145]) {
+                    this.projectiles.push({
+                      id: this.nextProjectileId++,
+                      x: enemy.x + dir * 22,
+                      y: this.currentStage.floorY - 28,
+                      vx: dir * (360 * ph),
+                      vy,
+                      radius: 12,
+                      fromEnemy: true,
+                      damage: 2,
+                      life: 2.4,
+                      rotation: dir > 0 ? 0 : Math.PI,
+                      kind: 'crimson_wave',
+                      color: '#e879f9',
+                      element: 'arcane',
+                    });
+                  }
+                }
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'paradox_cataclysm') {
+                sound.playHammerBoom();
+                this.triggerShake(14, 0.36);
+                const cols = 6;
+                const span = Math.max(600, this.currentStage.worldWidth - bossStart - 220);
+                for (let k = 0; k < cols; k++) {
+                  const cx = bossStart + 110 + (k * span) / (cols - 1);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.min(this.currentStage.worldWidth - 95, cx),
+                    y: this.currentStage.floorY,
+                    width: 54,
+                    height: 255,
+                    warnTimer: (0.62 + k * 0.08) / ph,
+                    maxWarn: (0.62 + k * 0.08) / ph,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                for (let k = 0; k < 14; k++) {
+                  const a = this.time * 2.2 + (Math.PI * 2 * k) / 14;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 68,
+                    vx: Math.cos(a) * 280,
+                    vy: Math.sin(a) * 280,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#fde047' : '#22d3ee',
+                    element: 'arcane',
+                  });
+                }
+                enemy.attackCooldown = 1.62 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'rift_pillars') {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 165));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 235,
+                    warnTimer: (0.62 + k * 0.07) / ph,
+                    maxWarn: (0.62 + k * 0.07) / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              } else {
+                // Clockface Nova: 12-hour radial temporal orb ring!
+                sound.playFireball();
+                const cnt = 12;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 64,
+                    vx: Math.cos(a) * (255 * ph),
+                    vy: Math.sin(a) * (255 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.7,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 3 === 0 ? '#fde047' : '#38bdf8',
+                    element: 'arcane',
+                  });
+                }
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            const targetX = Math.max(bossStart + 140, Math.min(this.currentStage.worldWidth - 140, p.x + (enemy.x >= p.x ? 260 : -260)));
+            const targetY = Math.max(245, this.currentStage.floorY - 190 + Math.sin(enemy.animTime * 2.9) * 52);
+            enemy.x += (targetX - enemy.x) * Math.min(1, dt * 2.5 * ph);
+            enemy.y += (targetY - enemy.y) * Math.min(1, dt * 2.8 * ph);
+            if (enemy.attackCooldown <= 0) {
+              const baseOffset = isPhase3 ? 100 : 0;
+              const nextStep = ((enemy.stateTimer - baseOffset) + 1) % 4;
+              enemy.stateTimer = baseOffset + nextStep;
+              if (nextStep === 1) startTelegraph('chronos_scythe', 0.46 / ph);
+              else if (nextStep === 2) startTelegraph('clockface_nova', 0.54 / ph);
+              else if (nextStep === 3 && enemy.enraged) startTelegraph('echo_dive', 0.56 / ph);
+              else if (isPhase3) startTelegraph('paradox_cataclysm', 0.64 / ph);
+              else startTelegraph('rift_pillars', 0.56 / ph);
+            }
+          }
+          break;
+        }
+
+        // ===== FROSTWARDEN SPIRE · GLACIAL ABYSS — 5 BESPOKE ABYSS BOSSES =====
+        case 'boss_abyss_warden_captain': {
+          // WARDEN-CAPTAIN HALDOR · BELFRY HALBERDIER (Glacial Slide-Lunge + Icicle Fan + Frost Quake)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'FOR THE ETERNAL SPIRE!', '#38bdf8', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 24, '#38bdf8', '#34d399', 1.4);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 26,
+                y: enemy.y - 24,
+                vx: enemy.facing * (360 * ph),
+                vy: 0,
+                radius: 12,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.2,
+                rotation: enemy.facing > 0 ? 0 : Math.PI,
+                kind: 'crimson_wave',
+                color: '#38bdf8',
+                element: 'glacial',
+              });
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.32 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'glacial_thrust') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (460 * ph) * enemyPace;
+                enemy.lungeTimer = 0.44;
+              } else if (enemy.pendingAttackKind === 'frost_quake') {
+                sound.playHammerBoom();
+                this.triggerShake(9.5, 0.24);
+                const cols = enemy.enraged ? 4 : 3;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, enemy.x + enemy.facing * (120 + k * 145)));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 50,
+                    height: 215,
+                    warnTimer: (0.58 + k * 0.09) / ph,
+                    maxWarn: (0.58 + k * 0.09) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'bone_spike',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.5 / (enemyPace * ph);
+              } else {
+                // Icicle Barrage: 5-shard aimed frost fan
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 54), p.x - enemy.x);
+                const cnt = enemy.enraged ? 7 : 5;
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.16;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 54,
+                    vx: Math.cos(a) * (310 * ph),
+                    vy: Math.sin(a) * (310 * ph),
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#7dd3fc',
+                    element: 'glacial',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 130 ? enemy.facing * (128 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('glacial_thrust', 0.46 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('icicle_barrage', 0.52 / ph);
+              else startTelegraph('frost_quake', 0.56 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_abyss_bell_matron': {
+          // CRYO-SEER ISOLDE · PERMAFROST BELL-MATRON (Flying Chime-Nova + Belfry Pillars + Aurora Blink)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 126, 'HEAR THE PERMAFROST CHIME!', '#34d399', 1.25);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 26, '#34d399', '#7dd3fc', 1.45);
+            this.spawnBossMinion('abyss_belfry_wraith', Math.max(bossStart + 140, enemy.x - 200), this.currentStage.floorY - 210);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'chime_nova') {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 12 : 10;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time * 1.2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * 260,
+                    vy: Math.sin(a) * 260,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#7dd3fc' : '#34d399',
+                    element: 'glacial',
+                  });
+                }
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'belfry_pillars') {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, p.x + (k - (cols - 1) / 2) * 155));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 235,
+                    warnTimer: (0.62 + k * 0.08) / ph,
+                    maxWarn: (0.62 + k * 0.08) / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.52 / (enemyPace * ph);
+              } else {
+                // Aurora Blink + converging ice bolts
+                sound.playShadowBlink();
+                enemy.x = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x > p.x ? -245 : 245)));
+                enemy.y = Math.max(255, this.currentStage.floorY - 155);
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 44), p.x - enemy.x);
+                for (let k = -2; k <= 2; k++) {
+                  const a = aim + k * 0.2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 44,
+                    vx: Math.cos(a) * (310 * ph),
+                    vy: Math.sin(a) * (310 * ph),
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#34d399',
+                    element: 'glacial',
+                  });
+                }
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            const idealX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x >= p.x ? 255 : -255)));
+            const idealY = Math.max(255, this.currentStage.floorY - 160 + Math.sin(enemy.animTime * 3.0) * 40);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.5 * ph);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.8 * ph);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('chime_nova', 0.54 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('belfry_pillars', 0.58 / ph);
+              else startTelegraph('aurora_blink', 0.48 / ph);
+            }
+          }
+          break;
+        }
+
+        case 'boss_abyss_rime_colossus': {
+          // RIME-FORGED BEHEMOTH · GLACIER BRIDGE-TITAN (Avalanche Slam + Glacial Boulders + Fissure Charge)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.36);
+            this.spawnDamageNumber(enemy.x, enemy.y - 130, 'THE GLACIER CRACKS!', '#7dd3fc', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 58, 32, '#7dd3fc', '#34d399', 1.55);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'avalanche_slam') {
+              if (enemy.lungeTimer > 0.34) {
+                enemy.vx = Math.max(-340, Math.min(340, (p.x - enemy.x) * 3.5));
+                enemy.vy = Math.min(enemy.vy, -120);
+              } else {
+                enemy.vx *= 0.65;
+                enemy.vy = 1020;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(12.5, 0.3);
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 10, radius: 22, maxRadius: 230, color: '#7dd3fc', life: 0.36, maxLife: 0.36 });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 24,
+                    vx: dir * (350 * ph),
+                    vy: 0,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.4,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#7dd3fc',
+                    element: 'glacial',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.5 / (enemyPace * ph);
+              }
+            } else {
+              // Fissure Charge leaving erupting bone/ice spikes
+              enemy.vx = enemy.chargeVx;
+              if ((prevL > 0.36 && enemy.lungeTimer <= 0.36) || (prevL > 0.16 && enemy.lungeTimer <= 0.16)) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: enemy.x,
+                  y: this.currentStage.floorY,
+                  width: 54,
+                  height: 215,
+                  warnTimer: 0.52,
+                  maxWarn: 0.52,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 2,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'avalanche_slam') {
+                sound.playBossIntro();
+                enemy.vy = -800;
+                enemy.lungeTimer = 0.76;
+              } else if (enemy.pendingAttackKind === 'fissure_charge') {
+                sound.playHammerBoom();
+                enemy.chargeVx = enemy.facing * (430 * ph) * enemyPace;
+                enemy.lungeTimer = 0.56;
+              } else {
+                // Glacial Boulders: 5 arcing ice chunks
+                sound.playHammerBoom();
+                const cnt = enemy.enraged ? 6 : 4;
+                for (let k = 0; k < cnt; k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 74,
+                    vx: enemy.facing * (165 + k * 72),
+                    vy: -380 - (k % 2) * 80,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#bae6fd',
+                    element: 'glacial',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 140 ? enemy.facing * (105 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('avalanche_slam', 0.58 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('glacial_boulders', 0.54 / ph);
+              else startTelegraph('fissure_charge', 0.52 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_abyss_frostblade': {
+          // SERAPHINE FROST-BLADE · SOVEREIGN DUELIST (Swift Double Blink-Cleave + Crystal Fan + Crown Pillars)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 124, 'THE FROZEN KINGS DEMAND BLOOD!', '#34d399', 1.26);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 28, '#34d399', '#e0f2fe', 1.5);
+          }
+          const ph = enemy.enraged ? 1.28 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 28) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 20, enemy.y - 46, enemy.facing > 0 ? -0.15 : Math.PI + 0.15, 98, 4, '#38bdf8', '#ffffff', 0.14);
+            }
+            if (prevL > 0.2 && enemy.lungeTimer <= 0.2 && enemy.enraged) {
+              sound.playShadowBlink();
+              enemy.facing = p.x >= enemy.x ? 1 : -1;
+              enemy.chargeVx = enemy.facing * 560 * enemyPace;
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.18 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'aurora_iaijutsu') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (520 * ph) * enemyPace;
+                enemy.lungeTimer = enemy.enraged ? 0.44 : 0.34;
+              } else if (enemy.pendingAttackKind === 'crown_pillars') {
+                sound.playShadowBlink();
+                const blinkX = Math.max(bossStart + 100, Math.min(this.currentStage.worldWidth - 100, p.x - enemy.facing * 175));
+                enemy.x = blinkX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                for (let k = -1; k <= 1; k++) {
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 90, p.x + k * 140)),
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 225,
+                    warnTimer: (0.56 + Math.abs(k) * 0.08) / ph,
+                    maxWarn: (0.56 + Math.abs(k) * 0.08) / ph,
+                    activeTimer: 0.42,
+                    maxActive: 0.42,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.35 / (enemyPace * ph);
+              } else {
+                // Crystal Fan: 6-blade crescent spread
+                sound.playSwordSlash();
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 52), p.x - enemy.x);
+                const cnt = enemy.enraged ? 7 : 5;
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.16;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 52,
+                    vx: Math.cos(a) * (350 * ph),
+                    vy: Math.sin(a) * (350 * ph),
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: a,
+                    kind: 'crimson_wave',
+                    color: enemy.enraged ? '#34d399' : '#38bdf8',
+                    element: 'glacial',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.32 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 125 ? enemy.facing * (155 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('aurora_iaijutsu', 0.42 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('crystal_fan', 0.48 / ph);
+              else startTelegraph('crown_pillars', 0.5 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_abyss_borealis': {
+          // HIGH WARDEN BOREALIS · SOVEREIGN OF THE GLACIAL ABYSS (3-Phase Final Big Boss!)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.65 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(13, 0.38);
+            this.spawnDamageNumber(enemy.x, enemy.y - 140, 'AWAKEN, GLACIAL ABYSS!', '#34d399', 1.32);
+            this.spawnSparkles(enemy.x, enemy.y - 64, 38, '#34d399', '#38bdf8', 1.65);
+            this.spawnBossMinion('abyss_belfry_wraith', Math.max(bossStart + 160, enemy.x - 240), this.currentStage.floorY - 270);
+            this.spawnBossMinion('abyss_aurora_acolyte', Math.min(this.currentStage.worldWidth - 160, enemy.x + 240), this.currentStage.floorY - 270);
+          }
+          if (enemy.hp <= enemy.maxHp * 0.3 && enemy.stateTimer < 100) {
+            enemy.stateTimer = 100;
+            sound.playBossIntro();
+            this.triggerShake(15, 0.46);
+            this.spawnDamageNumber(enemy.x, enemy.y - 150, 'ABSOLUTE ZERO — CROWN OF THE ABYSS!', '#fde047', 1.38);
+            this.spawnSparkles(enemy.x, enemy.y - 70, 46, '#fde047', '#38bdf8', 1.85);
+          }
+          const isPhase3 = enemy.stateTimer >= 100;
+          const ph = isPhase3 ? 1.38 : enemy.enraged ? 1.22 : 1.0;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'glacier_meteor') {
+              if (enemy.lungeTimer > 0.36) {
+                enemy.vx = Math.max(-420, Math.min(420, (p.x - enemy.x) * 4.2));
+                enemy.vy = Math.min(enemy.vy, -135);
+              } else {
+                enemy.vx *= 0.65;
+                enemy.vy = 1080;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.36 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(13.5, 0.32);
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 10,
+                  radius: 24,
+                  maxRadius: 245,
+                  color: isPhase3 ? '#fde047' : '#38bdf8',
+                  life: 0.38,
+                  maxLife: 0.38,
+                });
+                for (const dir of [-1, 1]) {
+                  for (const vy of [0, -140]) {
+                    this.projectiles.push({
+                      id: this.nextProjectileId++,
+                      x: enemy.x + dir * 24,
+                      y: enemy.y - 28,
+                      vx: dir * (isPhase3 ? 420 : 350),
+                      vy,
+                      radius: 13,
+                      fromEnemy: true,
+                      damage: 2,
+                      life: 2.5,
+                      rotation: dir > 0 ? 0 : Math.PI,
+                      kind: 'crimson_wave',
+                      color: isPhase3 ? '#fde047' : '#38bdf8',
+                      element: 'glacial',
+                    });
+                  }
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              }
+            } else {
+              // Borealis Cathedral-Lance Charge + reverse ice wave
+              enemy.vx = enemy.chargeVx;
+              if (Math.random() < dt * 28) {
+                this.spawnSparkles(enemy.x, enemy.y - 54, 2, '#38bdf8', '#fde047', 1.1);
+              }
+              if (prevL > 0.22 && enemy.lungeTimer <= 0.22) {
+                sound.playSwordSlash();
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 36,
+                    vx: dir * (365 * ph),
+                    vy: 0,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#7dd3fc',
+                    element: 'glacial',
+                  });
+                }
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.28 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'borealis_lance') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (510 * ph) * enemyPace;
+                enemy.lungeTimer = 0.46;
+              } else if (enemy.pendingAttackKind === 'glacier_meteor') {
+                sound.playBossIntro();
+                enemy.vy = -850;
+                enemy.lungeTimer = 0.78;
+              } else if (enemy.pendingAttackKind === 'absolute_zero_cataclysm') {
+                sound.playHammerBoom();
+                this.triggerShake(14, 0.36);
+                const cols = 6;
+                const span = Math.max(600, this.currentStage.worldWidth - bossStart - 220);
+                for (let k = 0; k < cols; k++) {
+                  const cx = bossStart + 110 + (k * span) / (cols - 1);
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: Math.min(this.currentStage.worldWidth - 95, cx),
+                    y: this.currentStage.floorY,
+                    width: 54,
+                    height: 255,
+                    warnTimer: (0.62 + k * 0.08) / ph,
+                    maxWarn: (0.62 + k * 0.08) / ph,
+                    activeTimer: 0.48,
+                    maxActive: 0.48,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                for (let k = 0; k < 14; k++) {
+                  const a = this.time * 2.1 + (Math.PI * 2 * k) / 14;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 72,
+                    vx: Math.cos(a) * 280,
+                    vy: Math.sin(a) * 280,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.8,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#fde047' : '#38bdf8',
+                    element: 'glacial',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.6 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'aurora_fan') {
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 62), p.x - enemy.x);
+                const cnt = isPhase3 ? 9 : enemy.enraged ? 7 : 5;
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.15;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 62,
+                    vx: Math.cos(a) * (320 * ph),
+                    vy: Math.sin(a) * (320 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#38bdf8' : '#34d399',
+                    element: 'glacial',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              } else {
+                // Spire Pillars tracking player
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 165));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 52,
+                    height: 230,
+                    warnTimer: (0.62 + k * 0.07) / ph,
+                    maxWarn: (0.62 + k * 0.07) / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'bone_spike',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.45 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const stride = (isPhase3 ? 185 : enemy.enraged ? 155 : 122) * enemyPace;
+            enemy.vx = distX > 140 ? enemy.facing * stride : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              const baseOffset = isPhase3 ? 100 : 0;
+              const nextStep = ((enemy.stateTimer - baseOffset) + 1) % 4;
+              enemy.stateTimer = baseOffset + nextStep;
+              if (nextStep === 1) startTelegraph('borealis_lance', 0.46 / ph);
+              else if (nextStep === 2) startTelegraph('aurora_fan', 0.52 / ph);
+              else if (nextStep === 3 && enemy.enraged) startTelegraph('glacier_meteor', 0.54 / ph);
+              else if (isPhase3) startTelegraph('absolute_zero_cataclysm', 0.64 / ph);
+              else startTelegraph('spire_pillars', 0.56 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // =========================================================================
+        // VELVET BLOOD CHATEAU — 4 UNIQUE BESPOKE MID-BOSSES
+        // =========================================================================
+        case 'boss_velvet_captain': {
+          // CAPTAIN OF THE HOUSE GUARD (Crimson Glaive Dash + Rose Crescent Waves + Royal Execution Pillars)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10.5, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 120, 'HOUSE VANE COMMANDS YOUR BLOOD!', '#ff334b', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 24, '#f43f5e', '#f5c451', 1.4);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 26) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 46, enemy.facing > 0 ? -0.14 : Math.PI + 0.14, 96, 4.2, '#f43f5e', '#fde047', 0.14);
+            }
+            if (prevL > 0.22 && enemy.lungeTimer <= 0.22) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 24,
+                y: enemy.y - 26,
+                vx: enemy.facing * (360 * ph),
+                vy: 0,
+                radius: 12,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.2,
+                rotation: enemy.facing > 0 ? 0 : Math.PI,
+                kind: 'crimson_wave',
+                color: '#f43f5e',
+                element: 'blood',
+              });
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.28 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'guard_lunge') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (510 * ph) * enemyPace;
+                enemy.lungeTimer = 0.46;
+              } else if (enemy.pendingAttackKind === 'crimson_crescents') {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 5 : 3;
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 52), p.x - enemy.x);
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 52,
+                    vx: Math.cos(a) * (325 * ph),
+                    vy: Math.sin(a) * (325 * ph),
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: a,
+                    kind: 'crimson_wave',
+                    color: k % 2 === 0 ? '#f43f5e' : '#f5c451',
+                    element: 'blood',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              } else {
+                // Royal Execution Pillars
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 3;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 155));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: arenaFloorY,
+                    width: 48,
+                    height: 225,
+                    warnTimer: (0.62 + k * 0.08) / ph,
+                    maxWarn: (0.62 + k * 0.08) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'eclipse_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 155 ? enemy.facing * (140 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('guard_lunge', 0.48 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('crimson_crescents', 0.5 / ph);
+              else startTelegraph('royal_execution_pillars', 0.56 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_velvet_carmilla': {
+          // LADY CARMILLA THE MAÎTRE (Flying Chalice Blink-Ring + Crimson Toast Fan + Chandelier Pillars)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 126, 'DRINK DEEP OF THE CRIMSON BANQUET!', '#f43f5e', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 52, 26, '#f43f5e', '#fbbf24', 1.45);
+            this.spawnBossMinion('chandelier_imp', Math.max(bossStart + 140, enemy.x - 190), this.currentStage.floorY - 210);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'chalice_blink') {
+                sound.playShadowBlink();
+                this.spawnSparkles(enemy.x, enemy.y - 44, 16, '#f43f5e', '#fecdd3', 1.2);
+                enemy.x = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x > p.x ? -235 : 235)));
+                enemy.y = Math.max(255, this.currentStage.floorY - 155);
+                const cnt = enemy.enraged ? 10 : 8;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 46,
+                    vx: Math.cos(a) * (250 * ph),
+                    vy: Math.sin(a) * (250 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#f43f5e' : '#fbbf24',
+                    element: 'blood',
+                  });
+                }
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'crimson_toast_fan') {
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 46), p.x - enemy.x);
+                const cnt = enemy.enraged ? 7 : 5;
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.19;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 46,
+                    vx: Math.cos(a) * (310 * ph),
+                    vy: Math.sin(a) * (310 * ph),
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#ff334b',
+                    element: 'blood',
+                  });
+                }
+                enemy.attackCooldown = 1.36 / (enemyPace * ph);
+              } else {
+                // Banquet Chandelier Flame Pillars
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 155));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 235,
+                    warnTimer: (0.6 + k * 0.08) / ph,
+                    maxWarn: (0.6 + k * 0.08) / ph,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'flame_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.5 / (enemyPace * ph);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            const idealX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x >= p.x ? 250 : -250)));
+            const idealY = Math.max(255, this.currentStage.floorY - 155 + Math.sin(enemy.animTime * 3.1) * 40);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.5 * ph);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.8 * ph);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('chalice_blink', 0.5 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('crimson_toast_fan', 0.48 / ph);
+              else startTelegraph('banquet_chandelier_pillars', 0.56 / ph);
+            }
+          }
+          break;
+        }
+
+        case 'boss_velvet_majordomo': {
+          // CLOCKWORK MAJORDOMO (Leaping Candelabra Slam + Whirling Gear Barrage + Steam-Bell Rush)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.32);
+            this.spawnDamageNumber(enemy.x, enemy.y - 130, 'CHIME OF MIDNIGHT — OVERCLOCKED!', '#fbbf24', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 28, '#f59e0b', '#fb7185', 1.5);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'candelabra_slam') {
+              if (enemy.lungeTimer > 0.24) {
+                enemy.vx = Math.max(-250, Math.min(250, dx * 1.45));
+              } else {
+                enemy.vx *= 0.8;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(12.5, 0.3);
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 10, radius: 22, maxRadius: 235, color: '#fbbf24', life: 0.36, maxLife: 0.36 });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 24,
+                    vx: dir * (350 * ph),
+                    vy: 0,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#f59e0b',
+                    element: 'metal',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            } else {
+              // Steam-Bell Armored Charge leaving flame pillars
+              enemy.vx = enemy.chargeVx;
+              if ((prevL > 0.36 && enemy.lungeTimer <= 0.36) || (prevL > 0.16 && enemy.lungeTimer <= 0.16)) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: enemy.x,
+                  y: arenaFloorY,
+                  width: 52,
+                  height: 215,
+                  warnTimer: 0.54,
+                  maxWarn: 0.54,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 2,
+                  kind: 'flame_pillar',
+                  hitPlayer: false,
+                });
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'candelabra_slam') {
+                sound.playBossIntro();
+                enemy.vy = -790;
+                enemy.lungeTimer = 0.76;
+              } else if (enemy.pendingAttackKind === 'steam_bell_rush') {
+                sound.playHammerBoom();
+                enemy.chargeVx = enemy.facing * (435 * ph) * enemyPace;
+                enemy.lungeTimer = 0.56;
+              } else {
+                // Gear-Tray Whirling Disc Barrage
+                sound.playFireball();
+                const cnt = enemy.enraged ? 6 : 4;
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 58), p.x - enemy.x);
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.22;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 58,
+                    vx: Math.cos(a) * (310 * ph),
+                    vy: Math.sin(a) * (310 * ph),
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#f59e0b' : '#cbd5e1',
+                    element: 'metal',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 140 ? enemy.facing * (108 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('candelabra_slam', 0.58 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('gear_tray_barrage', 0.52 / ph);
+              else startTelegraph('steam_bell_rush', 0.52 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_velvet_inquisitor': {
+          // INQUISITOR OF HOUSE VANE (Flying Rose-Window Nova + Shadow Blink Judgement + Blood Edict Pillars)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11.5, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 130, 'BY BLOOD AND MOON, BE JUDGED!', '#e11d48', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 28, '#e11d48', '#f59e0b', 1.5);
+          }
+          const ph = enemy.enraged ? 1.26 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'rose_window_nova') {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 14 : 10;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time * 1.4;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 54,
+                    vx: Math.cos(a) * (275 * ph),
+                    vy: Math.sin(a) * (275 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#e11d48' : '#fde047',
+                    element: 'shadow',
+                  });
+                }
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'blood_edict_pillars') {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 155));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 50,
+                    height: 245,
+                    warnTimer: (0.58 + k * 0.08) / ph,
+                    maxWarn: (0.58 + k * 0.08) / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              } else {
+                // Inquisitor Blink Judgement: shadow-teleport & tight 5-bolt cross volley
+                sound.playShadowBlink();
+                this.spawnSparkles(enemy.x, enemy.y - 46, 18, '#e11d48', '#fde047', 1.25);
+                enemy.x = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x > p.x ? -240 : 240)));
+                enemy.y = Math.max(245, this.currentStage.floorY - 165);
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 48), p.x - enemy.x);
+                for (let k = -2; k <= 2; k++) {
+                  const a = aim + k * 0.16;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * (340 * ph),
+                    vy: Math.sin(a) * (340 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'crimson_wave',
+                    color: '#e11d48',
+                    element: 'shadow',
+                  });
+                }
+                enemy.attackCooldown = 1.32 / (enemyPace * ph);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            const idealX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x >= p.x ? 255 : -255)));
+            const idealY = Math.max(245, this.currentStage.floorY - 170 + Math.sin(enemy.animTime * 2.9) * 42);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.6 * ph);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.9 * ph);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('rose_window_nova', 0.52 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('inquisitor_blink_judgement', 0.46 / ph);
+              else startTelegraph('blood_edict_pillars', 0.56 / ph);
+            }
+          }
+          break;
+        }
+
+        // =========================================================================
+        // SUNKEN PELAGIA — 4 UNIQUE BESPOKE MID-BOSSES
+        // =========================================================================
+        case 'boss_pelagia_behemoth': {
+          // REEF-SHELL BEHEMOTH (Leaping Claw Slam + Armored Shell Charge + Arcing Barnacle Mortar)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11.5, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'THE LIVING REEF CRUSHES ALL!', '#2dd4bf', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 48, 26, '#2dd4bf', '#f43f5e', 1.45);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'reef_claw_slam') {
+              if (enemy.lungeTimer > 0.24) {
+                enemy.vx = Math.max(-240, Math.min(240, dx * 1.4));
+              } else {
+                enemy.vx *= 0.8;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(12, 0.28);
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 10, radius: 22, maxRadius: 230, color: '#2dd4bf', life: 0.36, maxLife: 0.36 });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 24,
+                    vx: dir * (335 * ph),
+                    vy: 0,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#2dd4bf',
+                    element: 'earth',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            } else {
+              // Armored Shell Juggernaut Roll throwing coral spikes
+              enemy.vx = enemy.chargeVx;
+              if ((prevL > 0.34 && enemy.lungeTimer <= 0.34) || (prevL > 0.14 && enemy.lungeTimer <= 0.14)) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: enemy.x,
+                  y: arenaFloorY,
+                  width: 52,
+                  height: 210,
+                  warnTimer: 0.52,
+                  maxWarn: 0.52,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 2,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'reef_claw_slam') {
+                sound.playBossIntro();
+                enemy.vy = -780;
+                enemy.lungeTimer = 0.74;
+              } else if (enemy.pendingAttackKind === 'shell_juggernaut_roll') {
+                sound.playHammerBoom();
+                enemy.chargeVx = enemy.facing * (420 * ph) * enemyPace;
+                enemy.lungeTimer = 0.54;
+              } else {
+                // Barnacle Coral Mortar Volley
+                sound.playFireball();
+                const cnt = enemy.enraged ? 6 : 4;
+                for (let k = 0; k < cnt; k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 68,
+                    vx: enemy.facing * (155 + k * 74),
+                    vy: -370 - (k % 2) * 85,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#f43f5e' : '#2dd4bf',
+                    element: 'earth',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.46 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 145 ? enemy.facing * (105 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('reef_claw_slam', 0.56 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('barnacle_mortar', 0.52 / ph);
+              else startTelegraph('shell_juggernaut_roll', 0.52 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_pelagia_siren': {
+          // SIREN OF THE CRYSTAL CHOIR (Flying Harmonic Prism Ring + Siren Swoop + Choir Geyser Pillars)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(10, 0.28);
+            this.spawnDamageNumber(enemy.x, enemy.y - 126, 'HEAR THE HYMN OF THE DROWNED CHOIR!', '#22d3ee', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 26, '#22d3ee', '#e879f9', 1.45);
+            this.spawnBossMinion('abyssal_jelly', Math.max(bossStart + 140, enemy.x - 190), this.currentStage.floorY - 210);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x = Math.max(bossStart + 100, Math.min(this.currentStage.worldWidth - 100, enemy.x + enemy.chargeVx * dt));
+            enemy.y = Math.max(260, Math.min(this.currentStage.floorY - 70, enemy.y + enemy.chargeVy * dt));
+            if ((prevL > 0.34 && enemy.lungeTimer <= 0.34) || (prevL > 0.16 && enemy.lungeTimer <= 0.16)) {
+              const aim = Math.atan2(p.y - 30 - (enemy.y - 44), p.x - enemy.x);
+              for (const off of [-0.22, 0, 0.22]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x,
+                  y: enemy.y - 44,
+                  vx: Math.cos(aim + off) * (300 * ph),
+                  vy: Math.sin(aim + off) * (300 * ph),
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.4,
+                  rotation: aim + off,
+                  kind: 'orb',
+                  color: '#22d3ee',
+                  element: 'water',
+                });
+              }
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.36 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'harmonic_prism_ring') {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 12 : 10;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time * 1.1;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * (255 * ph),
+                    vy: Math.sin(a) * (255 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#22d3ee' : '#c084fc',
+                    element: 'water',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.44 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'siren_glide_sweep') {
+                sound.playShadowBlink();
+                const ang = Math.atan2(p.y - 70 - enemy.y, p.x - enemy.x);
+                enemy.chargeVx = Math.cos(ang) * (460 * ph);
+                enemy.chargeVy = Math.sin(ang) * (320 * ph);
+                enemy.lungeTimer = 0.52;
+              } else {
+                // Choir Geyser Pillars
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 155));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 48,
+                    height: 240,
+                    warnTimer: (0.62 + k * 0.08) / ph,
+                    maxWarn: (0.62 + k * 0.08) / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.5 / (enemyPace * ph);
+              }
+            }
+          } else {
+            const idealX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x >= p.x ? 255 : -255)));
+            const idealY = Math.max(260, this.currentStage.floorY - 165 + Math.sin(enemy.animTime * 3.3) * 44);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.5 * ph);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.8 * ph);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('harmonic_prism_ring', 0.52 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('siren_glide_sweep', 0.48 / ph);
+              else startTelegraph('choir_geyser_pillars', 0.56 / ph);
+            }
+          }
+          break;
+        }
+
+        case 'boss_pelagia_trench_warden': {
+          // GILDED TRENCH-WARDEN (Leaping Anchor Vault Slam + Pressure-Chain Rush + Trench Mine Barrage)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12.5, 0.32);
+            this.spawnDamageNumber(enemy.x, enemy.y - 132, 'TREASURY LOCKDOWN — ABYSSAL PRESSURE!', '#f5c451', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 28, '#f5c451', '#2dd4bf', 1.5);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'anchor_vault_slam') {
+              if (enemy.lungeTimer > 0.24) {
+                enemy.vx = Math.max(-260, Math.min(260, dx * 1.45));
+              } else {
+                enemy.vx *= 0.8;
+              }
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(13, 0.3);
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 10, radius: 24, maxRadius: 245, color: '#f5c451', life: 0.38, maxLife: 0.38 });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 26,
+                    y: enemy.y - 24,
+                    vx: dir * (360 * ph),
+                    vy: 0,
+                    radius: 13.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.3,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#f5c451',
+                    element: 'metal',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            } else {
+              // Pressure-Chain Anchor Rush
+              enemy.vx = enemy.chargeVx;
+              if ((prevL > 0.34 && enemy.lungeTimer <= 0.34) || (prevL > 0.14 && enemy.lungeTimer <= 0.14)) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: enemy.x,
+                  y: arenaFloorY,
+                  width: 54,
+                  height: 220,
+                  warnTimer: 0.52,
+                  maxWarn: 0.52,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 2,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'anchor_vault_slam') {
+                sound.playBossIntro();
+                enemy.vy = -800;
+                enemy.lungeTimer = 0.76;
+              } else if (enemy.pendingAttackKind === 'pressure_chain_rush') {
+                sound.playHammerBoom();
+                enemy.chargeVx = enemy.facing * (445 * ph) * enemyPace;
+                enemy.lungeTimer = 0.56;
+              } else {
+                // Trench Mine Barrage
+                sound.playFireball();
+                const cnt = enemy.enraged ? 7 : 5;
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 60), p.x - enemy.x);
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 60,
+                    vx: Math.cos(a) * (305 * ph),
+                    vy: Math.sin(a) * (305 * ph),
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#f5c451' : '#2dd4bf',
+                    element: 'metal',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.44 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 140 ? enemy.facing * (110 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('anchor_vault_slam', 0.58 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('trench_mine_barrage', 0.52 / ph);
+              else startTelegraph('pressure_chain_rush', 0.52 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_pelagia_thalassa': {
+          // HIGH ARCANIST THALASSA (Flying Abyssal Pearl Spiral + Tide-Rift Blink Fan + Maelstrom Hex Pillars)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11.5, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 130, 'THE MUTATED TIDE CLAIMS YOUR SOUL!', '#e879f9', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 56, 28, '#e879f9', '#2dd4bf', 1.5);
+          }
+          const ph = enemy.enraged ? 1.26 : 1.0;
+          enemy.facing = dx >= 0 ? 1 : -1;
+
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'abyssal_pearl_spiral') {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 14 : 10;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time * 1.5;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 52,
+                    vx: Math.cos(a) * (275 * ph),
+                    vy: Math.sin(a) * (275 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.6,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#a855f7' : '#2dd4bf',
+                    element: 'arcane',
+                  });
+                }
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              } else if (enemy.pendingAttackKind === 'maelstrom_hex_pillars') {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 155));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: this.currentStage.floorY,
+                    width: 50,
+                    height: 245,
+                    warnTimer: (0.58 + k * 0.08) / ph,
+                    maxWarn: (0.58 + k * 0.08) / ph,
+                    activeTimer: 0.46,
+                    maxActive: 0.46,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              } else {
+                // Tide-Rift Blink + Aimed 5-Lance Fan
+                sound.playShadowBlink();
+                this.spawnSparkles(enemy.x, enemy.y - 46, 18, '#2dd4bf', '#a855f7', 1.25);
+                enemy.x = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x > p.x ? -245 : 245)));
+                enemy.y = Math.max(245, this.currentStage.floorY - 165);
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 48), p.x - enemy.x);
+                for (let k = -2; k <= 2; k++) {
+                  const a = aim + k * 0.17;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 48,
+                    vx: Math.cos(a) * (340 * ph),
+                    vy: Math.sin(a) * (340 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k === 0 ? '#e879f9' : '#2dd4bf',
+                    element: 'arcane',
+                  });
+                }
+                enemy.attackCooldown = 1.32 / (enemyPace * ph);
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else {
+            const idealX = Math.max(bossStart + 130, Math.min(this.currentStage.worldWidth - 130, p.x + (enemy.x >= p.x ? 255 : -255)));
+            const idealY = Math.max(245, this.currentStage.floorY - 170 + Math.sin(enemy.animTime * 3.0) * 44);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.6 * ph);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.9 * ph);
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('abyssal_pearl_spiral', 0.52 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('tide_rift_blink', 0.46 / ph);
+              else startTelegraph('maelstrom_hex_pillars', 0.56 / ph);
+            }
+          }
+          break;
+        }
+
+        // =========================================================================
+        // DWARVEN MINES & WEEPING NECROPOLIS — FINAL 4 UNIQUE MID-BOSSES
+        // =========================================================================
+        case 'boss_dwarf_foreman': {
+          // FOREMAN GRUDAK · ORE-FEVERED (Leaping Ore-Quake Slam + Molten Slag Barrage + Minecart Bull Rush)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 122, 'STOKED FURNACE — FULL STEAM!', '#f97316', 1.24);
+            this.spawnSparkles(enemy.x, enemy.y - 50, 26, '#f97316', '#fde047', 1.45);
+          }
+          const ph = enemy.enraged ? 1.24 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'ore_quake_slam') {
+              if (enemy.lungeTimer > 0.24) enemy.vx = Math.max(-240, Math.min(240, dx * 1.4));
+              else enemy.vx *= 0.8;
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(12, 0.28);
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 10, radius: 20, maxRadius: 220, color: '#f97316', life: 0.34, maxLife: 0.34 });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 24,
+                    y: enemy.y - 24,
+                    vx: dir * (340 * ph),
+                    vy: 0,
+                    radius: 12.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.2,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#f97316',
+                    element: 'metal',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.46 / (enemyPace * ph);
+              }
+            } else {
+              enemy.vx = enemy.chargeVx;
+              if ((prevL > 0.34 && enemy.lungeTimer <= 0.34) || (prevL > 0.14 && enemy.lungeTimer <= 0.14)) {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: enemy.x,
+                  y: arenaFloorY,
+                  width: 50,
+                  height: 210,
+                  warnTimer: 0.54,
+                  maxWarn: 0.54,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 2,
+                  kind: 'flame_pillar',
+                  hitPlayer: false,
+                });
+              }
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'ore_quake_slam') {
+                sound.playBossIntro();
+                enemy.vy = -780;
+                enemy.lungeTimer = 0.74;
+              } else if (enemy.pendingAttackKind === 'minecart_bull_rush') {
+                sound.playHammerBoom();
+                enemy.chargeVx = enemy.facing * (430 * ph) * enemyPace;
+                enemy.lungeTimer = 0.54;
+              } else {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 6 : 4;
+                for (let k = 0; k < cnt; k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 64,
+                    vx: enemy.facing * (160 + k * 72),
+                    vy: -365 - (k % 2) * 80,
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#f97316' : '#fde047',
+                    element: 'metal',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.44 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 140 ? enemy.facing * (112 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('ore_quake_slam', 0.56 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('molten_slag_barrage', 0.52 / ph);
+              else startTelegraph('minecart_bull_rush', 0.52 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_dwarf_quarry_warden': {
+          // QUARRY WARDEN HALGOR · CRYSTAL-FUSED (Geode Fissure Slam + Crystal Shard Volley + Drill Charge)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12.5, 0.32);
+            this.spawnDamageNumber(enemy.x, enemy.y - 128, 'THE AMETHYST VEIN AWAKENS!', '#c084fc', 1.26);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 28, '#a855f7', '#f472b6', 1.5);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            if (enemy.pendingAttackKind === 'geode_fissure_slam') {
+              if (enemy.lungeTimer > 0.24) enemy.vx = Math.max(-250, Math.min(250, dx * 1.4));
+              else enemy.vx *= 0.8;
+              if (prevL > 0 && (enemy.lungeTimer <= 0 || (enemy.lungeTimer <= 0.34 && enemy.onGround))) {
+                enemy.lungeTimer = 0;
+                sound.playHammerBoom();
+                this.triggerShake(13, 0.3);
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 10, radius: 24, maxRadius: 245, color: '#a855f7', life: 0.36, maxLife: 0.36 });
+                const cols = enemy.enraged ? 5 : 3;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, enemy.x + (k - (cols - 1) / 2) * 160));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: arenaFloorY,
+                    width: 52,
+                    height: 225,
+                    warnTimer: (0.56 + Math.abs(k - (cols - 1) / 2) * 0.08) / ph,
+                    maxWarn: (0.56 + Math.abs(k - (cols - 1) / 2) * 0.08) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'bone_spike',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.5 / (enemyPace * ph);
+              }
+            } else {
+              enemy.vx = enemy.chargeVx;
+              if (prevL > 0 && enemy.lungeTimer <= 0) {
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.38 / (enemyPace * ph);
+              }
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'geode_fissure_slam') {
+                sound.playBossIntro();
+                enemy.vy = -800;
+                enemy.lungeTimer = 0.76;
+              } else if (enemy.pendingAttackKind === 'drill_charge') {
+                sound.playHammerBoom();
+                enemy.chargeVx = enemy.facing * (450 * ph) * enemyPace;
+                enemy.lungeTimer = 0.56;
+              } else {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 7 : 5;
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 58), p.x - enemy.x);
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.19;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 58,
+                    vx: Math.cos(a) * (320 * ph),
+                    vy: Math.sin(a) * (320 * ph),
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#c084fc' : '#f472b6',
+                    element: 'earth',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 140 ? enemy.facing * (104 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('geode_fissure_slam', 0.58 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('crystal_shard_volley', 0.52 / ph);
+              else startTelegraph('drill_charge', 0.52 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_dwarf_runesmith': {
+          // ARCH-RUNESMITH KORIN · BLIGHT-SWORN (Runic Cleave Dash + Blight Anvil Pillars + Void-Rune Nova)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(12, 0.32);
+            this.spawnDamageNumber(enemy.x, enemy.y - 128, 'FORGED IN VOID-BLIGHT!', '#e879f9', 1.28);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 28, '#c084fc', '#f59e0b', 1.5);
+          }
+          const ph = enemy.enraged ? 1.26 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 26) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 48, enemy.facing > 0 ? -0.15 : Math.PI + 0.15, 102, 4.5, '#c084fc', '#f59e0b', 0.15);
+            }
+            if (prevL > 0.22 && enemy.lungeTimer <= 0.22) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 24,
+                y: enemy.y - 26,
+                vx: enemy.facing * (370 * ph),
+                vy: 0,
+                radius: 13,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.3,
+                rotation: enemy.facing > 0 ? 0 : Math.PI,
+                kind: 'crimson_wave',
+                color: '#c084fc',
+                element: 'arcane',
+              });
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.32 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'runic_cleave_dash') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (510 * ph) * enemyPace;
+                enemy.lungeTimer = 0.48;
+              } else if (enemy.pendingAttackKind === 'void_rune_nova') {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 12 : 9;
+                for (let k = 0; k < cnt; k++) {
+                  const a = (Math.PI * 2 * k) / cnt + this.time;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 56,
+                    vx: Math.cos(a) * (270 * ph),
+                    vy: Math.sin(a) * (270 * ph),
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#c084fc' : '#f59e0b',
+                    element: 'arcane',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.42 / (enemyPace * ph);
+              } else {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, p.x + (k - (cols - 1) / 2) * 155));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: arenaFloorY,
+                    width: 50,
+                    height: 235,
+                    warnTimer: (0.6 + k * 0.08) / ph,
+                    maxWarn: (0.6 + k * 0.08) / ph,
+                    activeTimer: 0.45,
+                    maxActive: 0.45,
+                    damage: 2,
+                    kind: 'hex_pillar',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 145 ? enemy.facing * (128 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('runic_cleave_dash', 0.48 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('void_rune_nova', 0.52 / ph);
+              else startTelegraph('blight_anvil_pillars', 0.56 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'boss_necro_headsman': {
+          // CRYPT EXECUTIONER · LICH HEADSMAN (Guillotine Reap Dash + Ossuary Spike Wave + Soul Lantern Volley)
+          if (!enemy.alerted) break;
+          if (enemy.hp <= enemy.maxHp * 0.5 && !enemy.enraged) {
+            enemy.enraged = true;
+            sound.playBossIntro();
+            this.triggerShake(11.5, 0.3);
+            this.spawnDamageNumber(enemy.x, enemy.y - 128, 'THE OSSUARY CLAIMS YOUR NECK!', '#2dd4bf', 1.26);
+            this.spawnSparkles(enemy.x, enemy.y - 54, 28, '#2dd4bf', '#c084fc', 1.5);
+          }
+          const ph = enemy.enraged ? 1.25 : 1.0;
+          const arenaFloorY = Math.max(this.currentStage.floorY, enemy.y);
+
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 26) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 26, enemy.y - 50, enemy.facing > 0 ? -0.18 : Math.PI + 0.18, 108, 4.5, '#2dd4bf', '#e2e8f0', 0.15);
+            }
+            if (prevL > 0.2 && enemy.lungeTimer <= 0.2) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 24,
+                y: enemy.y - 26,
+                vx: enemy.facing * (370 * ph),
+                vy: 0,
+                radius: 13.5,
+                fromEnemy: true,
+                damage: 2,
+                life: 2.3,
+                rotation: enemy.facing > 0 ? 0 : Math.PI,
+                kind: 'crimson_wave',
+                color: '#2dd4bf',
+                element: 'shadow',
+              });
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.pendingAttackKind = '';
+              enemy.attackCooldown = 1.32 / (enemyPace * ph);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'guillotine_reap_dash') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * (505 * ph) * enemyPace;
+                enemy.lungeTimer = 0.48;
+              } else if (enemy.pendingAttackKind === 'soul_lantern_volley') {
+                sound.playFireball();
+                const cnt = enemy.enraged ? 7 : 5;
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 58), p.x - enemy.x);
+                for (let k = 0; k < cnt; k++) {
+                  const a = aim + (k - (cnt - 1) / 2) * 0.2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 58,
+                    vx: Math.cos(a) * (310 * ph),
+                    vy: Math.sin(a) * (310 * ph),
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k % 2 === 0 ? '#2dd4bf' : '#c084fc',
+                    element: 'shadow',
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.4 / (enemyPace * ph);
+              } else {
+                sound.playHammerBoom();
+                const cols = enemy.enraged ? 5 : 4;
+                for (let k = 0; k < cols; k++) {
+                  const px = Math.max(bossStart + 90, Math.min(this.currentStage.worldWidth - 95, enemy.x + enemy.facing * (120 + k * 145)));
+                  this.groundHazards.push({
+                    id: this.nextHazardId++,
+                    x: px,
+                    y: arenaFloorY,
+                    width: 52,
+                    height: 230,
+                    warnTimer: (0.56 + k * 0.09) / ph,
+                    maxWarn: (0.56 + k * 0.09) / ph,
+                    activeTimer: 0.44,
+                    maxActive: 0.44,
+                    damage: 2,
+                    kind: 'bone_spike',
+                    hitPlayer: false,
+                  });
+                }
+                enemy.pendingAttackKind = '';
+                enemy.attackCooldown = 1.48 / (enemyPace * ph);
+              }
+            }
+          } else {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.vx = distX > 145 ? enemy.facing * (132 * ph) * enemyPace : enemy.vx * 0.84;
+            if (enemy.attackCooldown <= 0) {
+              enemy.stateTimer = (enemy.stateTimer + 1) % 3;
+              if (enemy.stateTimer === 0) startTelegraph('guillotine_reap_dash', 0.48 / ph);
+              else if (enemy.stateTimer === 1) startTelegraph('soul_lantern_volley', 0.5 / ph);
+              else startTelegraph('ossuary_spike_wave', 0.56 / ph);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
@@ -17511,139 +26126,303 @@ export class GameEngine {
           break;
         }
 
-        // ===== MUSHROOM KINGDOM BESPOKE ENEMIES =====
+        // ===== MUSHROOM KINGDOM BESPOKE ENEMIES (100% UNIQUE PATTERNS) =====
         case 'spore_hopper': {
+          // SPRING-CAP HOPPER: Acrobatic 2-Bounce Spring-Skirmisher + Evasive Pollen Backflip!
+          //  * spring_double_hop: Chains 2 rapid spring leaps; 2nd landing releases spore ring + 2 diagonal airborne spore_globs!
+          //  * cap_backflip_spores: When crowded (distX < 105), backflips away dropping 3 drifting pollen orbs!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              enemy.vy = -435;
-              enemy.vx = enemy.facing * 225;
-              enemy.onGround = false;
-              enemy.attackCooldown = 1.15 / pace;
-              enemy.pendingAttackKind = '';
-              sound.playJump();
+              if (enemy.pendingAttackKind === 'cap_backflip_spores') {
+                enemy.vy = -445;
+                enemy.vx = -enemy.facing * 235;
+                enemy.onGround = false;
+                for (const ox of [-55, 0, 55]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 24,
+                    vx: ox,
+                    vy: -120,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#ec4899',
+                  });
+                }
+                enemy.attackCooldown = 1.55 / pace;
+                enemy.pendingAttackKind = '';
+                sound.playJump();
+              } else {
+                enemy.vy = -465;
+                enemy.vx = enemy.facing * 255;
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.08;
+                enemy.attackCooldown = 1.45 / pace;
+                enemy.pendingAttackKind = 'second_bounce';
+                sound.playJump();
+              }
             }
           } else if (enemy.alerted && enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (enemy.attackCooldown <= 0 && distX < 360) {
-              startTelegraph('hop', 0.34);
+            if (enemy.pendingAttackKind === 'second_bounce') {
+              enemy.vy = -395;
+              enemy.vx = enemy.facing * 220;
+              enemy.onGround = false;
+              enemy.pendingAttackKind = 'spore_land';
+              sound.playJump();
+            } else if (enemy.attackCooldown <= 0 && distX < 370) {
+              startTelegraph(distX < 105 ? 'cap_backflip_spores' : 'hop', 0.34);
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * 52;
+              enemy.vx = enemy.facing * 58;
             }
           } else if (!enemy.alerted && enemy.onGround) {
-            this.patrolHorizontal(enemy, 46);
+            this.patrolHorizontal(enemy, 48);
             if (enemy.attackCooldown <= 0) {
-              enemy.vy = -310;
+              enemy.vy = -315;
               enemy.onGround = false;
-              enemy.attackCooldown = 1.9;
+              enemy.attackCooldown = 1.85;
             }
           }
           const wasAir = !enemy.onGround;
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           if (wasAir && enemy.onGround && enemy.alerted) {
-            this.spawnSparkles(enemy.x, enemy.y - 6, 8, '#a3e635', '#d9f99d', 0.75);
+            this.spawnSparkles(enemy.x, enemy.y - 8, 12, '#ec4899', '#a3e635', 0.9);
+            if (enemy.pendingAttackKind === 'spore_land') {
+              enemy.pendingAttackKind = '';
+              this.shockwaves.push({
+                x: enemy.x,
+                y: enemy.y - 8,
+                radius: 10,
+                maxRadius: 88,
+                color: '#ec4899',
+                life: 0.24,
+                maxLife: 0.24,
+              });
+              for (const dir of [-1, 1] as const) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + dir * 10,
+                  y: enemy.y - 24,
+                  vx: dir * 125,
+                  vy: -265,
+                  radius: 7.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.2,
+                  rotation: 0,
+                  kind: 'spore_glob',
+                  color: '#ec4899',
+                });
+              }
+              sound.playGasBreak();
+            }
           }
           break;
         }
 
         case 'mycelium_spitter': {
+          // ACID-FUNNEL SPITTER: Rooted Mortar Plant with High-Low Pincer Shells, Umbrella Geyser Eruption & Root-Burrow Reposition!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              const shots = enemy.pendingAttackKind === 'double_spore' ? [-18, 22] : [0];
-              for (const vxOff of shots) {
-                const distFactor = Math.max(0.45, Math.min(1.25, distX / 240));
+              if (enemy.pendingAttackKind === 'root_burrow_shift') {
+                this.spawnSparkles(enemy.x, enemy.y - 16, 16, '#84cc16', '#fef08a', 1.0);
+                const shiftX = Math.max(enemy.homeX - enemy.patrolRadius - 60, Math.min(enemy.homeX + enemy.patrolRadius + 60, enemy.x - enemy.facing * 145));
+                enemy.x = Math.max(80, Math.min(this.currentStage.worldWidth - 80, shiftX));
+                this.spawnSparkles(enemy.x, enemy.y - 18, 18, '#a3e635', '#fef08a', 1.1);
                 this.projectiles.push({
                   id: this.nextProjectileId++,
-                  x: enemy.x + enemy.facing * 12 * eScale,
-                  y: enemy.y - enemy.baseH * eScale * 0.75,
-                  vx: enemy.facing * (195 * distFactor) + vxOff,
-                  vy: -315 - Math.abs(vxOff) * 1.4,
+                  x: enemy.x,
+                  y: enemy.y - 34,
+                  vx: enemy.facing * 145,
+                  vy: -280,
                   radius: 8,
                   fromEnemy: true,
                   damage: 1,
-                  life: 2.8,
+                  life: 2.4,
                   rotation: 0,
                   kind: 'spore_glob',
                   color: '#84cc16',
                 });
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'spore_umbrella') {
+                for (const vxOff of [-135, -48, 48, 135]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - enemy.baseH * eScale * 0.82,
+                    vx: vxOff,
+                    vy: -395 - Math.abs(vxOff) * 0.3,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.9,
+                    rotation: 0,
+                    kind: 'spore_glob',
+                    color: '#a3e635',
+                  });
+                }
+                sound.playGasBreak();
+              } else {
+                const distFactor = Math.max(0.55, Math.min(1.25, distX / 240));
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 12 * eScale,
+                  y: enemy.y - enemy.baseH * eScale * 0.78,
+                  vx: enemy.facing * (185 * distFactor),
+                  vy: -385,
+                  radius: 8.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.9,
+                  rotation: 0,
+                  kind: 'spore_glob',
+                  color: '#84cc16',
+                });
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14 * eScale,
+                  y: enemy.y - enemy.baseH * eScale * 0.65,
+                  vx: enemy.facing * (255 * distFactor),
+                  vy: -195,
+                  radius: 7.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.5,
+                  rotation: 0,
+                  kind: 'spore_glob',
+                  color: '#fef08a',
+                });
+                sound.playGasBreak();
               }
-              sound.playGasBreak();
-              enemy.attackCooldown = 1.9 / pace;
+              enemy.attackCooldown = 1.95 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            enemy.vx = distX < 130 ? -enemy.facing * 42 : 0;
-            if (enemy.attackCooldown <= 0 && distX < 410) {
+            enemy.vx = 0;
+            if (enemy.attackCooldown <= 0 && distX < 430) {
               enemy.stateTimer += 1;
-              startTelegraph(enemy.stateTimer % 2 === 0 ? 'double_spore' : 'spore', 0.56);
+              if (distX < 120) {
+                startTelegraph('root_burrow_shift', 0.42);
+              } else {
+                startTelegraph(enemy.stateTimer % 3 === 0 ? 'spore_umbrella' : 'acid_pincer', 0.56);
+              }
             }
           } else {
-            this.patrolHorizontal(enemy, 28);
+            this.patrolHorizontal(enemy, 26);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'cap_brute': {
+          // ARMORED CAP-JUGGERNAUT: Frontal Toadstool Shield-Cap Roller, Tremor Root-Spike Slam & Close Shield Uppercut!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
+            enemy.shieldActive = enemy.pendingAttackKind !== 'cap_slam';
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               if (enemy.pendingAttackKind === 'cap_slam') {
-                enemy.vy = -380;
-                enemy.vx = enemy.facing * 150;
+                enemy.vy = -405;
+                enemy.vx = enemy.facing * 165;
                 enemy.onGround = false;
-                enemy.attackCooldown = 1.9 / pace;
-              } else {
-                enemy.lungeTimer = 0.44;
-                enemy.chargeVx = enemy.facing * 240;
+                enemy.attackCooldown = 1.95 / pace;
+                sound.playJump();
+              } else if (enemy.pendingAttackKind === 'cap_uppercut') {
+                enemy.lungeTimer = 0.24;
+                enemy.chargeVx = enemy.facing * 260;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 22,
+                  y: enemy.y - 34,
+                  vx: enemy.facing * 255,
+                  vy: -130,
+                  radius: 12,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.5,
+                  rotation: 0,
+                  kind: 'crimson_wave',
+                });
                 enemy.attackCooldown = 1.65 / pace;
+                sound.playSwordSlash();
+              } else {
+                enemy.lungeTimer = 0.62;
+                enemy.chargeVx = enemy.facing * 315;
+                enemy.attackCooldown = 1.75 / pace;
                 sound.playHammerCharge();
               }
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.lungeTimer > 0) {
             enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.shieldActive = true;
             enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.28) {
+              this.spawnSparkles(enemy.x, enemy.y - 14, 3, '#c084fc', '#e9d5ff', 0.8);
+            }
           } else if (enemy.alerted && enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
             enemy.shieldActive = enemy.hurtStunTimer <= 0;
-            if (enemy.attackCooldown <= 0 && distX < 250) {
+            if (enemy.attackCooldown <= 0 && distX < 285) {
               enemy.stateTimer += 1;
-              startTelegraph(enemy.stateTimer % 2 === 0 ? 'cap_slam' : 'cap_charge', 0.62);
+              if (distX < 105) {
+                startTelegraph('cap_uppercut', 0.44);
+              } else {
+                startTelegraph(enemy.stateTimer % 2 === 0 ? 'cap_slam' : 'charge', 0.58);
+              }
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * 56;
+              enemy.vx = enemy.facing * 60;
             }
           } else if (!enemy.alerted) {
-            this.patrolHorizontal(enemy, 38);
+            enemy.shieldActive = false;
+            this.patrolHorizontal(enemy, 40);
           }
           const wasAirBrute = !enemy.onGround;
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           if (wasAirBrute && enemy.onGround && enemy.alerted) {
             sound.playHammerBoom();
-            this.triggerShake(5.5, 0.16);
+            this.triggerShake(6.5, 0.18);
             for (const dir of [-1, 1] as const) {
               this.projectiles.push({
                 id: this.nextProjectileId++,
-                x: enemy.x + dir * 20,
+                x: enemy.x + dir * 22,
                 y: enemy.y - 6,
-                vx: dir * 210,
+                vx: dir * 225,
                 vy: 0,
-                radius: 10,
+                radius: 11,
                 fromEnemy: true,
                 damage: 1,
-                life: 1.35,
+                life: 1.45,
                 rotation: 0,
                 kind: 'shockwave',
                 color: '#a855f7',
               });
             }
+            this.groundHazards.push({
+              id: this.nextHazardId++,
+              x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+              y: enemy.y,
+              width: 46,
+              height: 210,
+              warnTimer: 0.68,
+              maxWarn: 0.68,
+              activeTimer: 0.36,
+              maxActive: 0.36,
+              damage: 1,
+              kind: 'bone_spike',
+              hitPlayer: false,
+            });
           }
           break;
         }
@@ -18415,73 +27194,123 @@ export class GameEngine {
           break;
         }
 
-        // ===== ALIEN SHIP BESPOKE ENEMIES =====
+        // ===== ALIEN SHIP BESPOKE ENEMIES (8 UNIQUE XENOTECH ARCHETYPES) =====
         case 'plasma_drone': {
-          if (enemy.attackChargeTimer > 0) {
+          // PLASMA SAUCER-DRONE: Twin Rail-Salvo + Sweeping Strafing Pass + Close-Range EMP Ring!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.x = Math.max(44, Math.min(this.currentStage.worldWidth - 44, enemy.x + enemy.chargeVx * dt));
+            enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 105, enemy.y + enemy.chargeVy * dt));
+          } else if (enemy.attackChargeTimer > 0) {
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              const aim = Math.atan2(
-                p.y - p.baseH * tuning.playerScale * 0.5 - (enemy.y - enemy.baseH * eScale * 0.5),
-                p.x - enemy.x
-              );
-              for (const off of [-0.07, 0.07]) {
-                this.projectiles.push({
-                  id: this.nextProjectileId++,
-                  x: enemy.x + enemy.facing * 14,
-                  y: enemy.y - enemy.baseH * eScale * 0.5,
-                  vx: Math.cos(aim + off) * 340,
-                  vy: Math.sin(aim + off) * 340,
-                  radius: 6,
-                  fromEnemy: true,
-                  damage: 1,
-                  life: 2.1,
-                  rotation: aim + off,
-                  kind: 'rail_beam',
-                  color: '#38bdf8',
-                });
+              if (enemy.pendingAttackKind === 'emp_ring') {
+                for (let b = 0; b < 6; b++) {
+                  const a = (Math.PI * 2 * b) / 6;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 16,
+                    vx: Math.cos(a) * 225,
+                    vy: Math.sin(a) * 225,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#f472b6',
+                  });
+                }
+                sound.playBackdash();
+              } else {
+                const aim = Math.atan2(
+                  p.y - p.baseH * tuning.playerScale * 0.5 - (enemy.y - enemy.baseH * eScale * 0.5),
+                  p.x - enemy.x
+                );
+                for (const off of [-0.1, 0, 0.1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - enemy.baseH * eScale * 0.5,
+                    vx: Math.cos(aim + off) * 345,
+                    vy: Math.sin(aim + off) * 345,
+                    radius: 6.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: aim + off,
+                    kind: 'rail_beam',
+                    color: off === 0 ? '#f472b6' : '#22d3ee',
+                  });
+                }
+                sound.playWizardBolt();
               }
-              sound.playWizardBolt();
-              enemy.attackCooldown = 1.75 / pace;
+              enemy.attackCooldown = 1.7 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            const targetX = p.x + (enemy.x >= p.x ? 190 : -190);
-            enemy.x += Math.max(-110, Math.min(110, (targetX - enemy.x) * 1.6)) * dt;
-            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.8) * 20;
-            if (enemy.attackCooldown <= 0 && Math.hypot(dx, dy) < 430) {
-              startTelegraph('plasma_twin', 0.48);
+            const targetX = p.x + (enemy.x >= p.x ? 195 : -195);
+            const targetY = Math.min(enemy.homeY, p.y - 125) + Math.sin(enemy.animTime * 2.8) * 26;
+            enemy.x += Math.max(-135, Math.min(135, (targetX - enemy.x) * 1.8)) * dt;
+            enemy.y += Math.max(-95, Math.min(95, (targetY - enemy.y) * 1.8)) * dt;
+            const dist = Math.hypot(dx, dy);
+            if (enemy.attackCooldown <= 0 && dist < 440) {
+              startTelegraph(dist < 130 ? 'emp_ring' : 'plasma_twin', 0.46);
             }
           } else {
-            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.1) * Math.min(95, enemy.patrolRadius);
-            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.4) * 12;
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.1) * Math.min(100, enemy.patrolRadius);
+            enemy.y = enemy.homeY + Math.sin(enemy.animTime * 2.4) * 14;
             enemy.facing = Math.cos(enemy.animTime * 1.1) >= 0 ? 1 : -1;
           }
           break;
         }
 
         case 'void_stalker': {
+          // XENO LEAPER: High-Arc Zero-G Pounce, Tail-Whip Acid Dart & Phase-Blink Ambush!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               if (enemy.pendingAttackKind === 'phase_blink') {
-                // Blink behind the hero on the same elevation!
-                const blinkX = Math.max(
-                  60,
-                  Math.min(this.currentStage.worldWidth - 60, p.x - p.facing * 86)
-                );
-                this.spawnSparkles(enemy.x, enemy.y - 24, 10, '#c084fc', '#38bdf8', 0.85);
+                const blinkX = Math.max(60, Math.min(this.currentStage.worldWidth - 60, p.x - p.facing * 88));
+                this.spawnSparkles(enemy.x, enemy.y - 24, 10, '#c084fc', '#22d3ee', 0.85);
                 enemy.x = blinkX;
                 enemy.facing = p.x >= enemy.x ? 1 : -1;
                 enemy.lungeTimer = 0.28;
-                enemy.chargeVx = enemy.facing * 290;
-                this.spawnSparkles(enemy.x, enemy.y - 24, 12, '#c084fc', '#ffffff', 0.95);
-                sound.playShadowStep();
-                enemy.attackCooldown = 1.85 / pace;
-              } else {
-                enemy.lungeTimer = 0.3;
                 enemy.chargeVx = enemy.facing * 310;
+                this.spawnSparkles(enemy.x, enemy.y - 24, 12, '#f472b6', '#ffffff', 0.95);
+                sound.playShadowStep();
+                enemy.attackCooldown = 1.75 / pace;
+              } else if (enemy.pendingAttackKind === 'tail_dart') {
+                const aim = Math.atan2(p.y - 30 - (enemy.y - 36), p.x - enemy.x);
+                for (const off of [-0.14, 0.14]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 36,
+                    vx: Math.cos(aim + off) * 320,
+                    vy: Math.sin(aim + off) * 320,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'orb',
+                    color: '#a855f7',
+                  });
+                }
+                enemy.vy = -340;
+                enemy.vx = -enemy.facing * 160;
+                enemy.onGround = false;
+                sound.playFireball();
+                enemy.attackCooldown = 1.6 / pace;
+              } else {
+                enemy.lungeTimer = 0.34;
+                enemy.chargeVx = enemy.facing * 345;
+                enemy.vy = -320;
+                enemy.onGround = false;
                 enemy.attackCooldown = 1.35 / pace;
                 sound.playSwordSlash();
               }
@@ -18492,52 +27321,431 @@ export class GameEngine {
             enemy.vx = enemy.chargeVx;
           } else if (enemy.alerted && enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (enemy.attackCooldown <= 0 && distX < 340) {
+            if (enemy.attackCooldown <= 0 && distX < 360) {
               enemy.stateTimer += 1;
-              startTelegraph(enemy.stateTimer % 2 === 0 ? 'phase_blink' : 'void_slash', 0.52);
+              const k = enemy.stateTimer % 3;
+              startTelegraph(k === 0 ? 'phase_blink' : k === 1 ? 'void_slash' : 'tail_dart', 0.48);
               enemy.vx = 0;
             } else {
-              enemy.vx = enemy.facing * 92;
+              enemy.vx = enemy.facing * 102;
             }
           } else if (!enemy.alerted) {
-            this.patrolHorizontal(enemy, 64);
+            this.patrolHorizontal(enemy, 68);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'mech_turret': {
+          // EXO-RAIL WALKER: Piercing 3-Shot Rail-Burst + Lobbed High-Arc Capacitor Mortar!
           enemy.vx = 0;
           if (enemy.attackChargeTimer > 0) {
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              for (const k of [0, 1, 2]) {
-                this.projectiles.push({
-                  id: this.nextProjectileId++,
-                  x: enemy.x + enemy.facing * (18 + k * 24),
-                  y: enemy.y - enemy.baseH * eScale * 0.56,
-                  vx: enemy.facing * (375 + k * 22),
-                  vy: 0,
-                  radius: 6,
-                  fromEnemy: true,
-                  damage: 1,
-                  life: 2.0,
-                  rotation: enemy.facing === 1 ? 0 : Math.PI,
-                  kind: 'rail_beam',
-                  color: '#f43f5e',
-                });
+              if (enemy.pendingAttackKind === 'capacitor_mortar') {
+                for (const spd of [190, 290]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 10,
+                    y: enemy.y - 54,
+                    vx: enemy.facing * spd,
+                    vy: -380,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fbbf24',
+                  });
+                }
+                sound.playHammerBoom();
+              } else {
+                for (const k of [0, 1, 2]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * (18 + k * 24),
+                    y: enemy.y - enemy.baseH * eScale * 0.56,
+                    vx: enemy.facing * (385 + k * 25),
+                    vy: 0,
+                    radius: 6.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: enemy.facing === 1 ? 0 : Math.PI,
+                    kind: 'rail_beam',
+                    color: '#38bdf8',
+                  });
+                }
+                enemy.attackSwingTimer = 0.24;
+                sound.playFireball();
               }
-              sound.playFireball();
+              enemy.attackCooldown = 2.0 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 470 && Math.abs(dy) < 160) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 3 === 0 ? 'capacitor_mortar' : 'rail_burst', 0.58);
+            }
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'alien_xeno_mantis': {
+          // PHASE-SCYTHE MANTIS: Quantum Blink-Flank behind hero, Tri-Crescent Void Slash & Zero-G Backflip Vault!
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              // Backflip evade vault after slashing!
+              enemy.vy = -340;
+              enemy.vx = -enemy.facing * 185;
+              enemy.onGround = false;
+              enemy.attackSwingTimer = 0.24;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'quantum_flank') {
+                this.spawnSparkles(enemy.x, enemy.y - 32, 12, '#22d3ee', '#e879f9', 1.0);
+                enemy.x = Math.max(56, Math.min(this.currentStage.worldWidth - 56, p.x - p.facing * 92));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.spawnSparkles(enemy.x, enemy.y - 32, 14, '#22d3ee', '#ffffff', 1.1);
+                enemy.chargeVx = enemy.facing * 390;
+                enemy.lungeTimer = 0.28;
+                enemy.attackSwingTimer = 0.3;
+                sound.playShadowStep();
+              } else {
+                // Tri-Crescent Plasma Scythe Wave!
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 36), p.x - enemy.x);
+                for (const off of [-0.22, 0, 0.22]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 20,
+                    y: enemy.y - 36,
+                    vx: Math.cos(aim + off) * 335,
+                    vy: Math.sin(aim + off) * 335,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'shockwave',
+                    color: off === 0 ? '#e879f9' : '#22d3ee',
+                  });
+                }
+                enemy.attackSwingTimer = 0.28;
+                sound.playSwordSlash();
+              }
+              enemy.attackCooldown = 1.65 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 390) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'quantum_flank' : 'tri_crescent', 0.48);
+            } else {
+              enemy.vx = enemy.facing * 124;
+            }
+          } else if (!enemy.alerted) {
+            this.patrolHorizontal(enemy, 76);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'alien_grav_weaver': {
+          // GRAV-WELL PSION: Floating telekinetic caster — Gravity Pull + Singularity Pillar & 4-Orb Star-Cross!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'grav_pillar') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(60, Math.min(this.currentStage.worldWidth - 60, p.x)),
+                  y: p.onGround ? p.y : this.currentStage.floorY,
+                  width: 46,
+                  height: 175,
+                  warnTimer: 0.68,
+                  maxWarn: 0.68,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+                sound.playFireball();
+              } else {
+                // 4-Orb Star-Cross Converging Salvo!
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 30), p.x - enemy.x);
+                for (let b = 0; b < 4; b++) {
+                  const a = aim + (b - 1.5) * 0.22;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 30,
+                    vx: Math.cos(a) * 245,
+                    vy: Math.sin(a) * 245,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: a,
+                    kind: 'orb',
+                    color: b % 2 === 0 ? '#818cf8' : '#f0abfc',
+                  });
+                }
+                sound.playWizardBolt();
+              }
               enemy.attackCooldown = 2.15 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (enemy.attackCooldown <= 0 && distX < 460 && Math.abs(dy) < 120) {
-              startTelegraph('rail_burst', 0.62);
+            const orbitX = p.x - enemy.facing * 235 + Math.sin(this.time * 1.9 + enemy.id) * 65;
+            const orbitY = p.y - 165 + Math.cos(this.time * 2.4 + enemy.id) * 38;
+            enemy.vx = Math.max(-135, Math.min(135, (orbitX - enemy.x) * 1.8));
+            enemy.vy = Math.max(-110, Math.min(110, (orbitY - enemy.y) * 1.8));
+            if (enemy.attackCooldown <= 0 && Math.hypot(dx, dy) < 470) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'grav_pillar' : 'star_cross', 0.56);
             }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.2 + enemy.id) * 58;
+            enemy.vy = Math.sin(this.time * 2.2 + enemy.id) * 24;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(44, Math.min(this.currentStage.worldWidth - 44, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 105, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'alien_cryo_trooper': {
+          // CRYO-THRUSTER MARINE: Jetpack Hover-Strafe Dropping Cryo-Shards + 4-Bolt Freezing Cone Fan!
+          if (enemy.lungeTimer > 0) {
+            const prevStep = Math.floor(enemy.lungeTimer * 5);
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            const nextStep = Math.floor(enemy.lungeTimer * 5);
+            enemy.vx = enemy.chargeVx;
+            enemy.vy = -40 + Math.sin(enemy.lungeTimer * 10) * 60;
+            enemy.onGround = false;
+            if (nextStep < prevStep) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x,
+                y: enemy.y - 14,
+                vx: (Math.random() - 0.5) * 40,
+                vy: 175,
+                radius: 7.5,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.0,
+                rotation: 0,
+                kind: 'orb',
+                color: '#7dd3fc',
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'jet_strafe') {
+                enemy.vy = -380;
+                enemy.chargeVx = enemy.facing * 260;
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.72;
+                sound.playJump();
+              } else {
+                const aim = Math.atan2(p.y - 32 - (enemy.y - 38), p.x - enemy.x);
+                for (const off of [-0.24, -0.08, 0.08, 0.24]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 38,
+                    vx: Math.cos(aim + off) * 315,
+                    vy: Math.sin(aim + off) * 315,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'rail_beam',
+                    color: '#38bdf8',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = 1.85 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 410) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'jet_strafe' : 'cryo_cone', 0.5);
+            } else {
+              enemy.vx = distX > 180 ? enemy.facing * 96 : -enemy.facing * 50;
+            }
+          } else if (!enemy.alerted) {
+            this.patrolHorizontal(enemy, 62);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'alien_shield_sentinel': {
+          // AEGIS PRISM-SENTINEL: Hardlight Shield Ram, Angled Golden Prism Spread & Close-Range 6-Way Overcharge Pulse!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'shield_ram') {
+                enemy.chargeVx = enemy.facing * 375;
+                enemy.lungeTimer = 0.44;
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'overcharge_ring') {
+                for (let b = 0; b < 6; b++) {
+                  const a = (Math.PI * 2 * b) / 6;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 32,
+                    vx: Math.cos(a) * 235,
+                    vy: Math.sin(a) * 235,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#fbbf24',
+                  });
+                }
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 32,
+                  radius: 14,
+                  maxRadius: 115,
+                  color: '#fbbf24',
+                  life: 0.28,
+                  maxLife: 0.28,
+                });
+                sound.playHammerBoom();
+              } else {
+                const aim = Math.atan2(p.y - 30 - (enemy.y - 40), p.x - enemy.x);
+                for (const off of [-0.26, 0, 0.26]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 24,
+                    y: enemy.y - 40,
+                    vx: Math.cos(aim + off) * 320,
+                    vy: Math.sin(aim + off) * 320,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: aim + off,
+                    kind: 'rail_beam',
+                    color: '#fbbf24',
+                  });
+                }
+                sound.playWizardBolt();
+              }
+              enemy.attackCooldown = 1.9 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (enemy.attackCooldown <= 0 && distX < 400) {
+              enemy.stateTimer += 1;
+              if (distX < 125) startTelegraph('overcharge_ring', 0.48);
+              else startTelegraph(enemy.stateTimer % 2 === 0 ? 'shield_ram' : 'prism_spread', 0.54);
+            } else {
+              enemy.vx = enemy.facing * 82;
+            }
+          } else if (!enemy.alerted) {
+            this.patrolHorizontal(enemy, 55);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'alien_bio_swarm_pod': {
+          // XENO-HATCH CARRIER: Floating Organic Bio-Sac — Overhead Acid Bomb Drop + 3-Bolt Bio-Tendril Fan!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'acid_drop') {
+                for (const ox of [-48, 0, 48]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + ox,
+                    y: enemy.y - 10,
+                    vx: ox * 1.1,
+                    vy: 165,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: 0,
+                    kind: 'gas_flask',
+                    color: '#4ade80',
+                  });
+                }
+                sound.playFireball();
+              } else {
+                const aim = Math.atan2(p.y - 28 - (enemy.y - 24), p.x - enemy.x);
+                for (const off of [-0.26, 0, 0.26]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 24,
+                    vx: Math.cos(aim + off) * 255,
+                    vy: Math.sin(aim + off) * 255,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: aim + off,
+                    kind: 'orb',
+                    color: off === 0 ? '#a855f7' : '#4ade80',
+                  });
+                }
+                sound.playWizardBolt();
+              }
+              enemy.attackCooldown = 2.0 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const hoverX = p.x + Math.sin(this.time * 1.7 + enemy.id) * 145;
+            const hoverY = p.y - 195 + Math.cos(this.time * 2.5 + enemy.id) * 32;
+            enemy.vx = Math.max(-140, Math.min(140, (hoverX - enemy.x) * 1.9));
+            enemy.vy = Math.max(-115, Math.min(115, (hoverY - enemy.y) * 1.9));
+            if (enemy.attackCooldown <= 0 && Math.hypot(dx, dy) < 460) {
+              enemy.stateTimer += 1;
+              startTelegraph(Math.abs(dx) < 160 ? 'acid_drop' : 'bio_tendril_fan', 0.52);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.1 + enemy.id) * 55;
+            enemy.vy = Math.sin(this.time * 2.3 + enemy.id) * 26;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(44, Math.min(this.currentStage.worldWidth - 44, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 105, enemy.y + enemy.vy * dt));
           break;
         }
 
@@ -20573,131 +29781,990 @@ export class GameEngine {
           break;
         }
 
-        // ===== SKULLTIDE COVE & ARMADA (PIRATE) BESPOKE ENEMIES =====
+        // ===== SKULLTIDE COVE & ARMADA (PIRATE) — 8 BESPOKE NAUTICAL ENEMIES =====
         case 'corsair_duelist': {
-          // Swashbuckling Pirate: acrobatic leap-slash when mid-range OR fires flintlock shot from afar!
+          // Swashbuckling Cutlass-Raider: Acrobatic Vault-Slash at close/mid range OR Backflip Twin-Flintlock Buckshot!
           if (enemy.attackChargeTimer > 0) {
-            enemy.vx = 0;
+            enemy.vx *= 0.8;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               if (enemy.pendingAttackKind === 'leap') {
-                enemy.vy = -385;
-                enemy.vx = enemy.facing * 275 * enemyPace;
+                enemy.vy = -405;
+                enemy.vx = enemy.facing * 295 * enemyPace;
                 enemy.onGround = false;
                 sound.playSwordSlash();
-                this.spawnSlashLine(enemy.x + enemy.facing * 20, enemy.y - 34, -0.4, 72, 4, '#f59e0b', '#ffffff', 0.18);
+                this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 36, -0.45, 84, 5, '#fbbf24', '#ffffff', 0.2);
               } else {
+                // Backflip-vault away while blasting a twin flintlock spread!
                 sound.playDaggerThrow();
-                this.projectiles.push({
-                  id: this.nextProjectileId++,
-                  x: enemy.x + enemy.facing * 18,
-                  y: enemy.y - 30,
-                  vx: enemy.facing * 355,
-                  vy: -12,
-                  radius: 6,
-                  fromEnemy: true,
-                  damage: 1,
-                  life: 1.8,
-                  rotation: 0,
-                  kind: 'goblin_arrow',
-                  color: '#fbbf24',
-                  element: 'water',
-                });
+                enemy.vy = -265;
+                enemy.vx = -enemy.facing * 175;
+                enemy.onGround = false;
+                for (const vyOff of [-42, 22]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 18,
+                    y: enemy.y - 32,
+                    vx: enemy.facing * 365,
+                    vy: vyOff,
+                    radius: 6,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.75,
+                    rotation: 0,
+                    kind: 'goblin_arrow',
+                    color: '#fbbf24',
+                    element: 'water',
+                  });
+                }
               }
-              enemy.attackCooldown = 1.65 / pace;
+              enemy.attackCooldown = 1.55 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted && enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (enemy.attackCooldown <= 0 && distX < 360) {
-              startTelegraph(distX < 180 ? 'leap' : 'dagger', 0.44);
+            if (enemy.attackCooldown <= 0 && distX < 380) {
+              startTelegraph(distX < 185 ? 'leap' : 'flintlock', 0.42);
             } else {
-              enemy.vx = enemy.facing * 105 * enemyPace;
+              enemy.vx = enemy.facing * 112 * enemyPace;
             }
           } else if (!enemy.alerted && enemy.onGround) {
-            this.patrolHorizontal(enemy, 62);
+            this.patrolHorizontal(enemy, 64);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'cannon_buccaneer': {
-          // Heavy Ship-Cannon Brute: braces and fires high-arcing fiery cannonballs!
+          // Broadside Cannoneer: High-arcing fiery mortar cannonball OR low fast deck-skimming Chain-Shot!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               sound.playExplosion(false);
               this.triggerShake(4.5, 0.12);
-              const arcScale = Math.max(0.55, Math.min(1.25, distX / 250));
-              this.projectiles.push({
-                id: this.nextProjectileId++,
-                x: enemy.x + enemy.facing * 24,
-                y: enemy.y - 38,
-                vx: enemy.facing * 225 * arcScale,
-                vy: -360,
-                radius: 10,
-                fromEnemy: true,
-                damage: 1,
-                life: 3.0,
-                rotation: 0,
-                kind: 'goblin_bomb',
-                color: '#f97316',
-                element: 'fire',
-              });
-              enemy.vx = -enemy.facing * 90;
-              enemy.attackCooldown = 2.25 / pace;
+              if (enemy.pendingAttackKind === 'chain_shot') {
+                // Low rapid twin chain-shot skimming along the deck planks!
+                for (const spd of [340, 385]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 26,
+                    y: enemy.y - 26,
+                    vx: enemy.facing * spd,
+                    vy: -14,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fb923c',
+                    element: 'fire',
+                  });
+                }
+              } else {
+                const arcScale = Math.max(0.55, Math.min(1.28, distX / 245));
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 40,
+                  vx: enemy.facing * 230 * arcScale,
+                  vy: -375,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 3.0,
+                  rotation: 0,
+                  kind: 'goblin_bomb',
+                  color: '#f97316',
+                  element: 'fire',
+                });
+              }
+              enemy.vx = -enemy.facing * 95;
+              enemy.attackCooldown = 2.1 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (distX < 410 && enemy.attackCooldown <= 0) {
-              startTelegraph('bomb', 0.62);
+            if (distX < 430 && enemy.attackCooldown <= 0) {
+              const sameDeck = Math.abs(dy) < 55 && distX < 300;
+              startTelegraph(sameDeck ? 'chain_shot' : 'bomb', 0.58);
             } else {
-              enemy.vx = distX < 130 ? -enemy.facing * 45 : enemy.facing * 58 * enemyPace;
+              enemy.vx = distX < 130 ? -enemy.facing * 48 : enemy.facing * 58 * enemyPace;
             }
           } else {
-            this.patrolHorizontal(enemy, 40);
+            this.patrolHorizontal(enemy, 42);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'reef_parrot': {
-          // Spectral Sea-Albatross: wide figure-8 sky swoop -> steep divebomb toward player!
+          // Cursed Storm-Albatross: Figure-8 sky swoop -> alternates 3-Feather Gale Fan & Razor Talon Divebomb!
           if (enemy.lungeTimer > 0) {
             enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
             enemy.x += enemy.chargeVx * dt;
             enemy.y += enemy.chargeVy * dt;
             if (enemy.y > this.currentStage.floorY - 14) {
               enemy.y = this.currentStage.floorY - 14;
-              enemy.chargeVy = -Math.abs(enemy.chargeVy) * 0.7;
+              enemy.chargeVy = -Math.abs(enemy.chargeVy) * 0.72;
             }
             if (enemy.lungeTimer <= 0) {
-              enemy.attackCooldown = 1.9 / pace;
+              enemy.attackCooldown = 1.8 / pace;
             }
           } else if (enemy.attackChargeTimer > 0) {
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              enemy.lungeTimer = 0.62;
-              sound.playJump();
+              if (enemy.pendingAttackKind === 'feather_fan') {
+                sound.playDaggerThrow();
+                const aim = Math.atan2(p.y - 24 - enemy.y, p.x - enemy.x);
+                for (const off of [-0.26, 0, 0.26]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 8,
+                    vx: Math.cos(aim + off) * 320,
+                    vy: Math.sin(aim + off) * 320,
+                    radius: 6,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'goblin_arrow',
+                    color: '#2dd4bf',
+                    element: 'air',
+                  });
+                }
+                enemy.attackCooldown = 1.9 / pace;
+              } else {
+                enemy.lungeTimer = 0.62;
+                sound.playJump();
+              }
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            const swoopX = p.x + Math.sin(enemy.animTime * 2.4) * 185;
-            const swoopY = Math.max(115, p.y - 165 + Math.cos(enemy.animTime * 4.8) * 28);
-            enemy.x += (swoopX - enemy.x) * Math.min(1, dt * 3.0);
+            const swoopX = p.x + Math.sin(enemy.animTime * 2.5) * 190;
+            const swoopY = Math.max(115, p.y - 170 + Math.cos(enemy.animTime * 5.0) * 28);
+            enemy.x += (swoopX - enemy.x) * Math.min(1, dt * 3.1);
             enemy.y += (swoopY - enemy.y) * Math.min(1, dt * 3.4);
-            if (distX < 310 && enemy.attackCooldown <= 0) {
-              const ang = Math.atan2((p.y - 24) - enemy.y, p.x - enemy.x);
-              enemy.chargeVx = Math.cos(ang) * 375 * enemyPace;
-              enemy.chargeVy = Math.sin(ang) * 375 * enemyPace;
-              startTelegraph('dive', 0.48);
+            if (distX < 340 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              if (enemy.stateTimer % 2 === 0) {
+                startTelegraph('feather_fan', 0.44);
+              } else {
+                const ang = Math.atan2(p.y - 24 - enemy.y, p.x - enemy.x);
+                enemy.chargeVx = Math.cos(ang) * 385 * enemyPace;
+                enemy.chargeVy = Math.sin(ang) * 385 * enemyPace;
+                startTelegraph('dive', 0.46);
+              }
             }
           } else {
             enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.9) * Math.min(125, enemy.patrolRadius);
             enemy.y = enemy.homeY + Math.sin(enemy.animTime * 3.8) * 26;
+          }
+          break;
+        }
+
+        case 'pirate_harpooner': {
+          // Kraken Harpoon-Diver: Fires high-velocity tethered whale harpoon -> immediately reels forward in a lunging stab!
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 22) {
+              this.spawnSparkles(enemy.x, enemy.y - 28, 2, '#22d3ee', '#fbbf24', 0.7);
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              sound.playSwordSlash();
+              this.spawnSlashLine(enemy.x + enemy.facing * 26, enemy.y - 32, 0, 86, 5, '#67e8f9', '#ffffff', 0.18);
+              enemy.attackCooldown = 1.85 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playDaggerThrow();
+              const aim = Math.atan2(p.y - 28 - (enemy.y - 32), p.x - enemy.x);
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 22,
+                y: enemy.y - 32,
+                vx: Math.cos(aim) * 440,
+                vy: Math.sin(aim) * 440,
+                radius: 7.5,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.7,
+                rotation: aim,
+                kind: 'goblin_arrow',
+                color: '#22d3ee',
+                element: 'water',
+              });
+              // Follow the harpoon line forward!
+              enemy.chargeVx = enemy.facing * 325 * enemyPace;
+              enemy.lungeTimer = 0.38;
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 420 && enemy.attackCooldown <= 0) {
+              startTelegraph('harpoon_reel', 0.56);
+            } else {
+              enemy.vx = distX > 190 ? enemy.facing * 78 * enemyPace : enemy.vx * 0.85;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 48);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'pirate_powder_monkey': {
+          // Blackpowder Keg-Sapper: Sprints erratically, lobs arcing blackpowder kegs + delayed flame geyser, hops back if crowded!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playExplosion(false);
+              const arc = Math.max(0.5, Math.min(1.25, distX / 220));
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 14,
+                y: enemy.y - 44,
+                vx: enemy.facing * 235 * arc,
+                vy: -395,
+                radius: 9.5,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.5,
+                rotation: 0,
+                kind: 'goblin_bomb',
+                color: '#ef4444',
+                element: 'fire',
+              });
+              // Also scorch a delayed keg-blast pillar near player!
+              this.groundHazards.push({
+                id: this.nextHazardId++,
+                x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                y: p.y,
+                width: 44,
+                height: 140,
+                warnTimer: 0.78,
+                maxWarn: 0.78,
+                activeTimer: 0.36,
+                maxActive: 0.36,
+                damage: 1,
+                kind: 'flame_pillar',
+                hitPlayer: false,
+              });
+              // Frantic backhop!
+              enemy.vy = -310;
+              enemy.vx = -enemy.facing * 185;
+              enemy.onGround = false;
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 400 && enemy.attackCooldown <= 0) {
+              startTelegraph('keg_lob', 0.48);
+            } else if (distX < 135) {
+              enemy.vx = -enemy.facing * 145 * enemyPace;
+            } else {
+              enemy.vx = enemy.facing * 125 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 76);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'pirate_bilge_crab': {
+          // Treasure-Chest Hermit-Behemoth: Alternates 3-Gold-Doubloon Lid Spray & Anchor-Pincer Tidal Ground-Wave!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'doubloon_burst') {
+                sound.playDaggerThrow();
+                for (let k = -1; k <= 1; k++) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 38,
+                    vx: enemy.facing * (185 + Math.abs(k) * 55) + k * 70,
+                    vy: -280 - (1 - Math.abs(k)) * 55,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fde047',
+                    element: 'water',
+                  });
+                }
+              } else {
+                // Anchor-Pincer Tidal Smash!
+                sound.playHammerBoom();
+                this.triggerShake(5, 0.14);
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 8,
+                  radius: 12,
+                  maxRadius: 115,
+                  color: '#34d399',
+                  life: 0.28,
+                  maxLife: 0.28,
+                });
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 28,
+                  y: enemy.y - 18,
+                  vx: enemy.facing * 315,
+                  vy: 0,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.9,
+                  rotation: enemy.facing > 0 ? 0 : Math.PI,
+                  kind: 'crimson_wave',
+                  color: '#34d399',
+                  element: 'water',
+                });
+              }
+              enemy.attackCooldown = 2.0 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 350 && enemy.attackCooldown <= 0) {
+              startTelegraph(distX < 185 ? 'claw_wave' : 'doubloon_burst', 0.6);
+            } else {
+              enemy.vx = distX > 120 ? enemy.facing * 68 * enemyPace : enemy.vx * 0.8;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 45);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'pirate_siren_lantern': {
+          // Bilge-Mist Siren-Lure (Flying): Swings beacon-lantern to summon Sea-Vortex Pillar underfoot OR phase-drifts leaving 3 ghost orbs!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playShadowBlink();
+              if (enemy.pendingAttackKind === 'vortex_pillar') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                  y: p.y,
+                  width: 48,
+                  height: 170,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+                this.spawnSparkles(enemy.x + enemy.facing * 20, enemy.y - 24, 10, '#34d399', '#fde047', 1.0);
+              } else {
+                // Phase-shift sideways leaving 3 ghost-lantern orbs!
+                for (let k = -1; k <= 1; k++) {
+                  const aim = Math.atan2(p.y - 24 - enemy.y, p.x - enemy.x) + k * 0.34;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 20,
+                    vx: Math.cos(aim) * 245,
+                    vy: Math.sin(aim) * 245,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: aim,
+                    kind: 'orb',
+                    color: '#34d399',
+                    element: 'shadow',
+                  });
+                }
+                enemy.x = Math.max(90, Math.min(this.currentStage.worldWidth - 90, enemy.x - enemy.facing * 135));
+                this.spawnSparkles(enemy.x, enemy.y - 24, 14, '#2dd4bf', '#ffffff', 1.1);
+              }
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const idealX = p.x + (enemy.x >= p.x ? 210 : -210);
+            const idealY = Math.max(115, p.y - 135 + Math.sin(enemy.animTime * 3.1) * 32);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.4);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.8);
+            if (distX < 430 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 1 ? 'vortex_pillar' : 'lantern_orbs', 0.56);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.5) * Math.min(115, enemy.patrolRadius);
+            enemy.y = enemy.homeY + Math.cos(enemy.animTime * 2.8) * 24;
+          }
+          break;
+        }
+
+        case 'pirate_deck_brute': {
+          // Iron-Anchor Quarter-Brute: Heavy Overhead Anchor-Slam (dual shockwave) OR Advancing Whirling Chain-Anchor Spin!
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < dt * 20) {
+              this.spawnSlashLine(enemy.x, enemy.y - 36, enemy.animTime * 12, 86, 4, '#fbbf24', '#ffffff', 0.14);
+            }
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.attackCooldown = 1.95 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'anchor_spin') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * 265 * enemyPace;
+                enemy.lungeTimer = 0.62;
+              } else {
+                // Overhead Anchor Slam + twin deck shock-debris!
+                sound.playHammerBoom();
+                this.triggerShake(6.5, 0.16);
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 28,
+                  y: enemy.y - 10,
+                  radius: 16,
+                  maxRadius: 135,
+                  color: '#f59e0b',
+                  life: 0.3,
+                  maxLife: 0.3,
+                });
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 22,
+                    y: enemy.y - 22,
+                    vx: dir * 245,
+                    vy: -170,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.5,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#d97706',
+                    element: 'metal',
+                  });
+                }
+                enemy.attackCooldown = 2.05 / pace;
+                enemy.pendingAttackKind = '';
+              }
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 250 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'anchor_spin' : 'anchor_slam', 0.64);
+            } else {
+              enemy.vx = enemy.facing * 74 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 46);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        // ===== THE GHOST PARADOX — EXPANDED BESPOKE REGULAR ENEMIES =====
+        case 'paradox_hourglass_wraith': {
+          // Chronos Hourglass-Wraith (Flying): fires 3 staggered Chrono-Orbs OR blinks & drops a ticking rift pillar underfoot!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playShadowBlink();
+              if (enemy.pendingAttackKind === 'rift_toll') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                  y: p.y,
+                  width: 46,
+                  height: 175,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+                enemy.x = Math.max(90, Math.min(this.currentStage.worldWidth - 90, enemy.x - enemy.facing * 115));
+              } else {
+                const aim = Math.atan2(p.y - 26 - enemy.y, p.x - enemy.x);
+                for (let k = -1; k <= 1; k++) {
+                  const a = aim + k * 0.24;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 20,
+                    vx: Math.cos(a) * (230 + Math.abs(k) * 35),
+                    vy: Math.sin(a) * (230 + Math.abs(k) * 35),
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k === 0 ? '#fde047' : '#22d3ee',
+                    element: 'arcane',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.1 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const idealX = p.x + (enemy.x >= p.x ? 215 : -215);
+            const idealY = Math.max(120, p.y - 135 + Math.sin(enemy.animTime * 3.1) * 30);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.4);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.8);
+            if (distX < 440 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'rift_toll' : 'chrono_orbs', 0.56);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.5) * Math.min(120, enemy.patrolRadius);
+            enemy.y = enemy.homeY + Math.cos(enemy.animTime * 2.7) * 24;
+          }
+          break;
+        }
+
+        case 'paradox_pendulum_reaper': {
+          // Escher Pendulum-Reaper: Pendulum Cleave Lunge OR twin floor-skimming Mirror-Edge Waves!
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.attackCooldown = 1.9 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playSwordSlash();
+              if (enemy.pendingAttackKind === 'pendulum_lunge') {
+                enemy.chargeVx = enemy.facing * 320 * enemyPace;
+                enemy.lungeTimer = 0.42;
+              } else {
+                for (const dir of [-1, 1]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 20,
+                    y: enemy.y - 22,
+                    vx: dir * 305,
+                    vy: 0,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: dir > 0 ? 0 : Math.PI,
+                    kind: 'crimson_wave',
+                    color: '#fbbf24',
+                    element: 'shadow',
+                  });
+                }
+                enemy.attackCooldown = 2.0 / pace;
+                enemy.pendingAttackKind = '';
+              }
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 280 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(distX < 170 ? 'pendulum_lunge' : 'mirror_waves', 0.56);
+            } else {
+              enemy.vx = enemy.facing * 82 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 48);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'paradox_glitch_phantom': {
+          // Null-Frame Glitch-Phantom: Data-Tear Ambush blink behind player OR 3-bolt Neon Scanline Volley!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'data_blink') {
+                sound.playShadowBlink();
+                this.spawnSparkles(enemy.x, enemy.y - 28, 12, '#e879f9', '#22d3ee', 1.1);
+                enemy.x = Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x - p.facing * 82));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                this.shockwaves.push({ x: enemy.x, y: enemy.y - 26, radius: 10, maxRadius: 85, color: '#22d3ee', life: 0.22, maxLife: 0.22 });
+              } else {
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 28 - (enemy.y - 32), p.x - enemy.x);
+                for (let k = -1; k <= 1; k++) {
+                  const a = aim + k * 0.16;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 32,
+                    vx: Math.cos(a) * 305,
+                    vy: Math.sin(a) * 305,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.2,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k === 0 ? '#e879f9' : '#22d3ee',
+                    element: 'storm',
+                  });
+                }
+              }
+              enemy.attackCooldown = 1.95 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 360 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'data_blink' : 'scanline_volley', 0.52);
+            } else {
+              enemy.vx = enemy.facing * 98 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 58);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'paradox_astrolabe_sentinel': {
+          // Stasis Astrolabe-Sentinel (Flying): 4-Way Compass Star-Pulse OR Gravity-Well Stasis Pillar!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'stasis_well') {
+                sound.playHammerBoom();
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                  y: p.y,
+                  width: 48,
+                  height: 175,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+              } else {
+                sound.playFireball();
+                const baseA = this.time * 1.6;
+                for (let k = 0; k < 4; k++) {
+                  const a = baseA + (Math.PI / 2) * k;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 22,
+                    vx: Math.cos(a) * 245,
+                    vy: Math.sin(a) * 245,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#2dd4bf',
+                    element: 'arcane',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const idealX = p.x + (enemy.x >= p.x ? 195 : -195);
+            const idealY = Math.max(120, p.y - 145 + Math.cos(enemy.animTime * 2.8) * 28);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.3);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.6);
+            if (distX < 430 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'stasis_well' : 'star_pulse', 0.56);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.4) * Math.min(110, enemy.patrolRadius);
+            enemy.y = enemy.homeY + Math.cos(enemy.animTime * 2.6) * 22;
+          }
+          break;
+        }
+
+        // ===== FROSTWARDEN SPIRE · GLACIAL ABYSS — EXPANDED BESPOKE REGULAR ENEMIES =====
+        case 'abyss_belfry_wraith': {
+          // Permafrost Bell-Wraith (Flying): Cryo-Chime 4-Orb Ring OR Frost-Toll Pillar underfoot!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playShadowBlink();
+              if (enemy.pendingAttackKind === 'frost_toll') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                  y: p.y,
+                  width: 46,
+                  height: 175,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.42,
+                  maxActive: 0.42,
+                  damage: 1,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+              } else {
+                for (let k = 0; k < 4; k++) {
+                  const a = (Math.PI / 2) * k + 0.4;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 20,
+                    vx: Math.cos(a) * 240,
+                    vy: Math.sin(a) * 240,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#7dd3fc',
+                    element: 'glacial',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const idealX = p.x + (enemy.x >= p.x ? 210 : -210);
+            const idealY = Math.max(120, p.y - 135 + Math.sin(enemy.animTime * 3.0) * 30);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.4);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.8);
+            if (distX < 430 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'frost_toll' : 'chime_ring', 0.56);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.5) * Math.min(115, enemy.patrolRadius);
+            enemy.y = enemy.homeY + Math.cos(enemy.animTime * 2.7) * 22;
+          }
+          break;
+        }
+
+        case 'abyss_glacier_halberdier': {
+          // Spire Glacier-Halberdier: Ice-Slide Thrust Lunge OR Low Frost-Shatter Wave!
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.attackCooldown = 1.9 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playSwordSlash();
+              if (enemy.pendingAttackKind === 'ice_thrust') {
+                enemy.chargeVx = enemy.facing * 335 * enemyPace;
+                enemy.lungeTimer = 0.42;
+              } else {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 20,
+                  vx: enemy.facing * 320,
+                  vy: 0,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.0,
+                  rotation: enemy.facing > 0 ? 0 : Math.PI,
+                  kind: 'crimson_wave',
+                  color: '#38bdf8',
+                  element: 'glacial',
+                });
+                enemy.attackCooldown = 1.95 / pace;
+                enemy.pendingAttackKind = '';
+              }
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 280 && enemy.attackCooldown <= 0) {
+              startTelegraph(distX < 165 ? 'ice_thrust' : 'frost_wave', 0.56);
+            } else {
+              enemy.vx = enemy.facing * 82 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 46);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'abyss_icicle_stalker': {
+          // Fissure Icicle-Stalker: High Icicle Pounce Leap OR 3-Shard Ice Spine Fan!
+          if (enemy.lungeTimer > 0) {
+            const prevL = enemy.lungeTimer;
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (prevL > 0 && enemy.lungeTimer <= 0) {
+              enemy.attackCooldown = 1.8 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'icicle_pounce') {
+                sound.playSwordSlash();
+                enemy.chargeVx = enemy.facing * 355 * enemyPace;
+                enemy.vy = -440;
+                enemy.lungeTimer = 0.44;
+              } else {
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 26 - (enemy.y - 24), p.x - enemy.x);
+                for (let k = -1; k <= 1; k++) {
+                  const a = aim + k * 0.22;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 24,
+                    vx: Math.cos(a) * 290,
+                    vy: Math.sin(a) * 290,
+                    radius: 7,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.2,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#bae6fd',
+                    element: 'glacial',
+                  });
+                }
+                enemy.attackCooldown = 1.9 / pace;
+                enemy.pendingAttackKind = '';
+              }
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 320 && enemy.attackCooldown <= 0) {
+              startTelegraph(distX < 185 ? 'icicle_pounce' : 'shard_fan', 0.48);
+            } else {
+              enemy.vx = enemy.facing * 108 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 62);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'abyss_aurora_acolyte': {
+          // Aurora Conduit-Acolyte (Flying): 3-Burst Prism Bolts OR Blink with Aurora Nova!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'aurora_blink') {
+                sound.playShadowBlink();
+                enemy.x = Math.max(90, Math.min(this.currentStage.worldWidth - 90, enemy.x - enemy.facing * 135));
+                for (let k = 0; k < 5; k++) {
+                  const a = (Math.PI * 2 * k) / 5;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 22,
+                    vx: Math.cos(a) * 235,
+                    vy: Math.sin(a) * 235,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: a,
+                    kind: 'orb',
+                    color: '#34d399',
+                    element: 'glacial',
+                  });
+                }
+              } else {
+                sound.playFireball();
+                const aim = Math.atan2(p.y - 28 - enemy.y, p.x - enemy.x);
+                for (let k = -1; k <= 1; k++) {
+                  const a = aim + k * 0.16;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 22,
+                    vx: Math.cos(a) * 295,
+                    vy: Math.sin(a) * 295,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: a,
+                    kind: 'orb',
+                    color: k === 0 ? '#34d399' : '#38bdf8',
+                    element: 'glacial',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const idealX = p.x + (enemy.x >= p.x ? 225 : -225);
+            const idealY = Math.max(120, p.y - 140 + Math.sin(enemy.animTime * 3.1) * 32);
+            enemy.x += (idealX - enemy.x) * Math.min(1, dt * 2.5);
+            enemy.y += (idealY - enemy.y) * Math.min(1, dt * 2.8);
+            if (distX < 450 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'aurora_blink' : 'prism_bolts', 0.54);
+            }
+          } else {
+            enemy.x = enemy.homeX + Math.sin(enemy.animTime * 1.5) * Math.min(115, enemy.patrolRadius);
+            enemy.y = enemy.homeY + Math.cos(enemy.animTime * 2.8) * 24;
           }
           break;
         }
@@ -21264,124 +31331,208 @@ export class GameEngine {
 
         // ===== IRONHORN BLOODLANDS (BARBARIC NATION) BESPOKE ENEMIES =====
         case 'blood_berserker': {
-          // Relentless Dual-Axe Charger: sprints fiercely and chains leaping cleave hops!
+          // Relentless Dual-Axe Charger: Enters BLOOD-FRENZY below 50% HP!
+          // Chains leaping axe cleaves + hurls a spinning hand-axe if hero camps on higher ledges!
+          const frenzied = enemy.hp <= Math.ceil(enemy.maxHp * 0.5);
+          if (frenzied && !enemy.enraged) {
+            enemy.enraged = true;
+            this.spawnSparkles(enemy.x, enemy.y - 36, 12, '#ef4444', '#fde047', 1.0);
+          }
+          const fMult = frenzied ? 1.24 : 1.0;
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
-              enemy.vy = -345;
-              enemy.vx = enemy.facing * 315 * enemyPace;
-              enemy.onGround = false;
-              sound.playGreataxeSwing();
-              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 32, 0.3, 86, 6, '#dc2626', '#fef08a', 0.2);
-              enemy.attackCooldown = 1.35 / pace;
+              enemy.attackSwingTimer = 0.24;
+              if (enemy.pendingAttackKind === 'axe_toss') {
+                sound.playDaggerThrow();
+                const aim = Math.atan2((p.y - 26) - (enemy.y - 34), p.x - enemy.x);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 20,
+                  y: enemy.y - 34,
+                  vx: Math.cos(aim) * 320,
+                  vy: Math.sin(aim) * 320,
+                  radius: 8,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.85,
+                  rotation: aim,
+                  kind: 'thrown_dagger',
+                  color: '#dc2626',
+                  color2: '#fef08a',
+                  element: 'blood',
+                });
+                enemy.attackCooldown = 1.6 / (pace * fMult);
+              } else {
+                enemy.vy = frenzied ? -380 : -345;
+                enemy.vx = enemy.facing * (frenzied ? 355 : 315) * enemyPace;
+                enemy.onGround = false;
+                sound.playGreataxeSwing();
+                this.spawnSlashLine(enemy.x + enemy.facing * 26, enemy.y - 32, 0.3, frenzied ? 98 : 86, 6, '#dc2626', '#fef08a', 0.22);
+                enemy.attackCooldown = (frenzied ? 1.05 : 1.38) / pace;
+              }
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted && enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (distX < 215 && enemy.attackCooldown <= 0) {
-              startTelegraph('leap', 0.4);
+            if (distX < 225 && Math.abs(dy) < 95 && enemy.attackCooldown <= 0) {
+              startTelegraph('leap', frenzied ? 0.32 : 0.4);
+            } else if ((dy < -75 || distX > 225) && distX < 340 && enemy.attackCooldown <= 0) {
+              startTelegraph('axe_toss', 0.44);
             } else {
-              enemy.vx = enemy.facing * 138 * enemyPace;
+              enemy.vx = enemy.facing * 144 * enemyPace * fMult;
             }
           } else if (!enemy.alerted && enemy.onGround) {
-            this.patrolHorizontal(enemy, 68);
+            this.patrolHorizontal(enemy, 72);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'tusk_javelin': {
-          // Agile Skirmisher: vaults backwards when crowded, then hurls a fast piercing bone javelin!
+          // Agile Skirmisher: Vault-Shot backflips away AND fires an angled javelin mid-air;
+          // alternates between high-velocity single snipe and a 2-javelin high/low anti-jump spread!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               sound.playDaggerThrow();
               const aimA = Math.atan2((p.y - 28) - (enemy.y - 32), p.x - enemy.x);
-              this.projectiles.push({
-                id: this.nextProjectileId++,
-                x: enemy.x + enemy.facing * 18,
-                y: enemy.y - 32,
-                vx: Math.cos(aimA) * 380,
-                vy: Math.sin(aimA) * 380,
-                radius: 7,
-                fromEnemy: true,
-                damage: 1,
-                life: 2.0,
-                rotation: aimA,
-                kind: 'goblin_arrow',
-                color: '#f5f5f4',
-                element: 'air',
-              });
-              enemy.attackCooldown = 1.85 / pace;
+              const spreads = enemy.pendingAttackKind === 'spread_javelin' ? [-0.14, 0.1] : [0];
+              for (const off of spreads) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 32,
+                  vx: Math.cos(aimA + off) * 395,
+                  vy: Math.sin(aimA + off) * 395,
+                  radius: 7,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.1,
+                  rotation: aimA + off,
+                  kind: 'goblin_arrow',
+                  color: '#fef3c7',
+                  element: 'air',
+                });
+              }
+              enemy.attackCooldown = 1.75 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted && enemy.onGround) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (distX < 120) {
-              enemy.vy = -295;
-              enemy.vx = -enemy.facing * 240;
+            if (distX < 130) {
+              enemy.vy = -315;
+              enemy.vx = -enemy.facing * 255;
               enemy.onGround = false;
               sound.playJump();
-            } else if (distX < 410 && enemy.attackCooldown <= 0) {
-              startTelegraph('arrow', 0.48);
+              if (enemy.attackCooldown <= 0.3) {
+                const aimA = Math.atan2((p.y - 24) - (enemy.y - 42), p.x - enemy.x);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 16,
+                  y: enemy.y - 38,
+                  vx: Math.cos(aimA) * 350,
+                  vy: Math.sin(aimA) * 350,
+                  radius: 6.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.8,
+                  rotation: aimA,
+                  kind: 'goblin_arrow',
+                  color: '#fef3c7',
+                  element: 'air',
+                });
+                enemy.attackCooldown = 1.6 / pace;
+              }
+            } else if (distX < 430 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'spread_javelin' : 'arrow', 0.46);
             } else {
-              enemy.vx = enemy.facing * 92 * enemyPace;
+              enemy.vx = enemy.facing * 98 * enemyPace;
             }
           } else if (!enemy.alerted && enemy.onGround) {
-            this.patrolHorizontal(enemy, 58);
+            this.patrolHorizontal(enemy, 62);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
         }
 
         case 'war_drummer': {
-          // Flaming War-Drum Shaman: slams giant hide drum releasing expanding fire shock-ring + arcing embers!
+          // Pyre War-Drummer (Support + Artillery): Rallies nearby Ironhorn allies with a sonic war-pulse
+          // (accelerating their attack cadence!), alternating between twin ground shockwaves & a 3-ember mortar volley!
           if (enemy.attackChargeTimer > 0) {
             enemy.vx = 0;
             enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
             if (enemy.attackChargeTimer <= 0) {
               sound.playHammerBoom();
-              this.triggerShake(5.5, 0.14);
+              this.triggerShake(6, 0.16);
               this.shockwaves.push({
                 x: enemy.x,
-                y: enemy.y - 22,
-                radius: 12,
-                maxRadius: 135,
+                y: enemy.y - 24,
+                radius: 14,
+                maxRadius: 165,
                 color: '#f97316',
-                life: 0.32,
-                maxLife: 0.32,
+                life: 0.34,
+                maxLife: 0.34,
               });
-              for (const vx of [-145, 145]) {
-                this.projectiles.push({
-                  id: this.nextProjectileId++,
-                  x: enemy.x,
-                  y: enemy.y - 44,
-                  vx,
-                  vy: -310,
-                  radius: 8,
-                  fromEnemy: true,
-                  damage: 1,
-                  life: 2.4,
-                  rotation: 0,
-                  kind: 'lava_orb',
-                  color: '#f97316',
-                  element: 'fire',
-                });
+              // War-Drum Rally Aura: inspires nearby Bloodclan allies!
+              for (const ally of this.enemies) {
+                if (!ally.dead && ally.id !== enemy.id && Math.hypot(ally.x - enemy.x, ally.y - enemy.y) < 340) {
+                  ally.attackCooldown = Math.max(0.15, ally.attackCooldown - 0.55);
+                  this.spawnSparkles(ally.x, ally.y - 42, 4, '#f97316', '#fde047', 0.75);
+                }
               }
-              enemy.attackCooldown = 2.25 / pace;
+              if (enemy.pendingAttackKind === 'ground_wave') {
+                for (const dir of [-1, 1] as const) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 20,
+                    y: enemy.y - 12,
+                    vx: dir * 265,
+                    vy: 0,
+                    radius: 10.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.5,
+                    rotation: 0,
+                    kind: 'shockwave',
+                    color: '#f97316',
+                  });
+                }
+              } else {
+                for (const vx of [-185, 0, 185]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 46,
+                    vx: vx + enemy.facing * 45,
+                    vy: -335 - Math.abs(vx) * 0.22,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'lava_orb',
+                    color: '#f97316',
+                    element: 'fire',
+                  });
+                }
+              }
+              enemy.attackCooldown = 2.15 / pace;
               enemy.pendingAttackKind = '';
             }
           } else if (enemy.alerted) {
             enemy.facing = dx >= 0 ? 1 : -1;
-            if (distX < 310 && enemy.attackCooldown <= 0) {
-              startTelegraph('slam', 0.62);
+            if (distX < 340 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'ground_wave' : 'slam', 0.58);
             } else {
-              enemy.vx = enemy.facing * 64 * enemyPace;
+              enemy.vx = enemy.facing * 68 * enemyPace;
             }
           } else {
-            this.patrolHorizontal(enemy, 42);
+            this.patrolHorizontal(enemy, 44);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
           break;
@@ -22306,6 +32457,1609 @@ export class GameEngine {
             this.patrolHorizontal(enemy, 82);
           }
           this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'blood_sommelier': {
+          // Crimson Wine-Sommelier: Aristocratic vintner who keeps mid-range, back-steps when crowded, and hurls arcing Vintage Blood-Orbs + twin ruby droplets!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              const baseAng = Math.atan2(dy - 14, dx);
+              // Primary crystal decanter blood-orb
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 18,
+                y: enemy.y - 34,
+                vx: Math.cos(baseAng) * 265,
+                vy: Math.sin(baseAng) * 265,
+                radius: 8,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.3,
+                rotation: baseAng,
+                kind: 'orb',
+                color: '#e11d48',
+                color2: '#fde047',
+                element: 'blood',
+              });
+              // Flanking vintage ruby droplets
+              for (const off of [-0.22, 0.22]) {
+                const a = baseAng + off;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 16,
+                  y: enemy.y - 34,
+                  vx: Math.cos(a) * 235,
+                  vy: Math.sin(a) * 235,
+                  radius: 5.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.9,
+                  rotation: a,
+                  kind: 'arcane_bolt',
+                  color: '#fb7185',
+                });
+              }
+              this.spawnSparkles(enemy.x + enemy.facing * 18, enemy.y - 34, 10, '#be123c', '#fde047', 0.95);
+              enemy.attackCooldown = 2.25 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 310 && Math.abs(dy) < 165 && enemy.attackCooldown <= 0) {
+              startTelegraph('barrage', 0.48);
+            } else if (distX < 135) {
+              // Aristocratic back-step to preserve vintage distance
+              enemy.vx = -enemy.facing * 88 * enemyPace;
+            } else if (distX > 255) {
+              enemy.vx = enemy.facing * 72 * enemyPace;
+            } else {
+              enemy.vx = 0;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 46);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'porcelain_dancer': {
+          // Masquerade Waltz-Dancer: Agile Venetian-masked ballroom acrobat performing spinning Crimson Waltz Dashes + horizontal Silk-Blade waves!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.6) {
+              this.spawnSparkles(enemy.x, enemy.y - 28, 2, '#fb7185', '#fde68a', 0.8);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playSwordSlash();
+              enemy.lungeTimer = 0.36;
+              enemy.chargeVx = enemy.facing * 395;
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 20,
+                y: enemy.y - 28,
+                vx: enemy.facing * 330,
+                vy: 0,
+                radius: 9,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.55,
+                rotation: 0,
+                kind: 'crimson_wave',
+              });
+              this.spawnSparkles(enemy.x + enemy.facing * 16, enemy.y - 28, 12, '#f43f5e', '#fef08a', 1.0);
+              enemy.attackCooldown = 1.95 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 255 && Math.abs(dy) < 110 && enemy.attackCooldown <= 0) {
+              startTelegraph('slash', 0.42);
+            } else {
+              enemy.vx = enemy.facing * 118 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 70);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'portrait_specter': {
+          // Haunted Portrait-Wraith: Floating gilded baroque frame bursting with an aristocratic phantom that unleashes a 3-way ruby-violet spectral fan across any stratum!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              const baseAng = Math.atan2(dy - 14, dx);
+              for (const spread of [-0.26, 0, 0.26]) {
+                const a = baseAng + spread;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 14,
+                  y: enemy.y - 26,
+                  vx: Math.cos(a) * 265,
+                  vy: Math.sin(a) * 265,
+                  radius: 7.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.35,
+                  rotation: a,
+                  kind: 'arcane_bolt',
+                  color: '#e879f9',
+                });
+              }
+              this.spawnSparkles(enemy.x, enemy.y - 26, 12, '#c084fc', '#fb7185', 1.05);
+              enemy.attackCooldown = 2.4 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 175;
+            const targetY = p.y - 96 + Math.sin(this.time * 2.9 + enemy.id) * 28;
+            enemy.vx = Math.max(-132, Math.min(132, (targetX - enemy.x) * 2.0)) * enemyPace;
+            enemy.vy = Math.max(-108, Math.min(108, (targetY - enemy.y) * 2.1));
+            if (Math.hypot(dx, dy) < 365 && enemy.attackCooldown <= 0) {
+              startTelegraph('cast', 0.48);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.2 + enemy.id) * 48;
+            enemy.vy = Math.sin(this.time * 2.0 + enemy.id) * 24;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(36, Math.min(this.currentStage.worldWidth - 36, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(120, Math.min(this.currentStage.worldHeight - 140, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'crimson_knight': {
+          // Gilded Sanguine Halberdier: Heavy royal guard with poised frontal guard who cleaves forward with a Rose-Halberd lunge + crimson ground shockwave!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playSwordSlash();
+              enemy.lungeTimer = 0.3;
+              enemy.chargeVx = enemy.facing * 320;
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 26,
+                y: enemy.y - 18,
+                vx: enemy.facing * 295,
+                vy: 0,
+                radius: 10,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.5,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#e11d48',
+              });
+              this.spawnSparkles(enemy.x + enemy.facing * 24, enemy.y - 26, 12, '#be123c', '#fcd34d', 1.05);
+              enemy.attackCooldown = 2.25 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 235 && Math.abs(dy) < 105 && enemy.attackCooldown <= 0) {
+              startTelegraph('charge', 0.52);
+            } else {
+              enemy.vx = enemy.facing * 76 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 48);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'abyssal_angler': {
+          // Abyssal Lure-Beast: Predatory deep-sea beast stalking flooded streets & trenches with a glowing golden lure before pouncing!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playBackdash();
+              enemy.lungeTimer = 0.4;
+              enemy.chargeVx = enemy.facing * 385;
+              if (enemy.onGround) {
+                enemy.vy = -395;
+                enemy.onGround = false;
+              }
+              this.spawnSparkles(enemy.x + enemy.facing * 18, enemy.y - 20, 10, '#5eead4', '#fde047', 1.0);
+              enemy.attackCooldown = 1.9 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 240 && Math.abs(dy) < 120 && enemy.attackCooldown <= 0) {
+              startTelegraph('pounce', 0.38);
+            } else {
+              enemy.vx = enemy.facing * 136 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 76);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'pelagian_trident_guard': {
+          // Gilded Pelagian Trident-Guard: Mutated humanoid sea-warrior with crystal-plated golden armor, frontal guard & piercing Trident Surge + hydro shockwave!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx = 0;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playSwordSlash();
+              enemy.lungeTimer = 0.32;
+              enemy.chargeVx = enemy.facing * 365;
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 26,
+                y: enemy.y - 20,
+                vx: enemy.facing * 315,
+                vy: 0,
+                radius: 10,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.55,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#2dd4bf',
+              });
+              this.spawnSparkles(enemy.x + enemy.facing * 24, enemy.y - 28, 12, '#2dd4bf', '#f5c451', 1.05);
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 245 && Math.abs(dy) < 110 && enemy.attackCooldown <= 0) {
+              startTelegraph('charge', 0.48);
+            } else {
+              enemy.vx = enemy.facing * 82 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 52);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'pelagian_crystal_mage': {
+          // Pelagian Greed-Arcanist: Hovering crystal-mutated sea-mage gliding across all 4 vertical strata, firing 3-way golden-cyan arcane crystal fans & hydro-crystal spikes!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              enemy.stateTimer += 1;
+              const baseAng = Math.atan2(dy - 12, dx);
+              for (const spread of [-0.25, 0, 0.25]) {
+                const a = baseAng + spread;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 16,
+                  y: enemy.y - 30,
+                  vx: Math.cos(a) * 270,
+                  vy: Math.sin(a) * 270,
+                  radius: 7.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.35,
+                  rotation: a,
+                  kind: 'arcane_bolt',
+                  color: spread === 0 ? '#f5c451' : '#2dd4bf',
+                });
+              }
+              if (enemy.stateTimer % 3 === 0 && Math.abs(p.y - this.currentStage.floorY) < 200) {
+                // Every 3rd cast calls up a localized crystal-water spire beneath the intruder!
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                  y: this.currentStage.floorY,
+                  width: 44,
+                  height: 175,
+                  warnTimer: 0.78,
+                  maxWarn: 0.78,
+                  activeTimer: 0.38,
+                  maxActive: 0.38,
+                  damage: 1,
+                  kind: 'eclipse_pillar',
+                  hitPlayer: false,
+                });
+              }
+              this.spawnSparkles(enemy.x, enemy.y - 30, 12, '#5eead4', '#f5c451', 1.05);
+              enemy.attackCooldown = 2.45 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 185;
+            const targetY = p.y - 102 + Math.sin(this.time * 2.7 + enemy.id) * 28;
+            enemy.vx = Math.max(-132, Math.min(132, (targetX - enemy.x) * 2.0)) * enemyPace;
+            enemy.vy = Math.max(-108, Math.min(108, (targetY - enemy.y) * 2.1));
+            if (Math.hypot(dx, dy) < 380 && enemy.attackCooldown <= 0) {
+              startTelegraph('cast', 0.5);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.25 + enemy.id) * 50;
+            enemy.vy = Math.sin(this.time * 2.0 + enemy.id) * 24;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(36, Math.min(this.currentStage.worldWidth - 36, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(120, Math.min(this.currentStage.worldHeight - 140, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'pelagian_abyss_reaver': {
+          // Abyssal Fin-Reaver: Fast amphibious mutated Pelagian marauder dashing across aqueducts and hurling twin crystal tide-daggers!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.55) {
+              this.spawnSparkles(enemy.x, enemy.y - 28, 2, '#2dd4bf', '#f5c451', 0.8);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playSwordSlash();
+              enemy.lungeTimer = 0.34;
+              enemy.chargeVx = enemy.facing * 405;
+              const aim = Math.atan2(dy - 14, dx);
+              for (const off of [-0.14, 0.14]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 18,
+                  y: enemy.y - 30,
+                  vx: Math.cos(aim + off) * 355,
+                  vy: Math.sin(aim + off) * 355,
+                  radius: 6.5,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.75,
+                  rotation: aim + off,
+                  kind: 'thrown_dagger',
+                  color: '#2dd4bf',
+                  color2: '#f5c451',
+                  element: 'water',
+                });
+              }
+              this.spawnSparkles(enemy.x + enemy.facing * 16, enemy.y - 28, 12, '#5eead4', '#fde047', 1.0);
+              enemy.attackCooldown = 1.9 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 265 && Math.abs(dy) < 120 && enemy.attackCooldown <= 0) {
+              startTelegraph('slash', 0.4);
+            } else {
+              enemy.vx = enemy.facing * 124 * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 74);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'ironhorn_bone_shaman': {
+          // Ironhorn Bone-Shaman: Levitating Bloodclan skull-totem mystic!
+          // Alternates between 3-skull fire-spirit fan, bracketing twin pyre/bone pillars,
+          // and a spirit-ash blink reposition when pressured at close range!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'spirit_blink') {
+                this.spawnSparkles(enemy.x, enemy.y - 30, 14, '#f97316', '#fde047', 1.1);
+                enemy.x = Math.max(60, Math.min(this.currentStage.worldWidth - 60, p.x + enemy.facing * 205));
+                enemy.y = Math.max(150, Math.min(this.currentStage.worldHeight - 160, p.y - 120));
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                sound.playFireball();
+                this.spawnSparkles(enemy.x, enemy.y - 30, 16, '#dc2626', '#fde047', 1.15);
+                enemy.attackCooldown = 1.5 / pace;
+              } else {
+                sound.playFireball();
+                const aim = Math.atan2(dy - 14, dx);
+                for (const off of [-0.24, 0, 0.24]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 30,
+                    vx: Math.cos(aim + off) * 295,
+                    vy: Math.sin(aim + off) * 295,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.35,
+                    rotation: aim + off,
+                    kind: off === 0 ? 'soul_skull' : 'orb',
+                    color: '#f97316',
+                    color2: '#dc2626',
+                    element: 'fire',
+                  });
+                }
+                if (Math.abs(dx) < 360) {
+                  for (const pxOff of [-46, 46]) {
+                    this.groundHazards.push({
+                      id: this.nextHazardId++,
+                      x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x + pxOff)),
+                      y: this.currentStage.floorY,
+                      width: 44,
+                      height: 195,
+                      warnTimer: 0.78,
+                      maxWarn: 0.78,
+                      activeTimer: 0.36,
+                      maxActive: 0.36,
+                      damage: 1,
+                      kind: 'eclipse_pillar',
+                      hitPlayer: false,
+                    });
+                  }
+                }
+                this.spawnSparkles(enemy.x, enemy.y - 30, 14, '#f97316', '#fde047', 1.1);
+                enemy.attackCooldown = 2.4 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const targetX = p.x - enemy.facing * 205;
+            const targetY = p.y - 115 + Math.sin(this.time * 2.6 + enemy.id) * 32;
+            enemy.vx = Math.max(-140, Math.min(140, (targetX - enemy.x) * 2.0)) * enemyPace;
+            enemy.vy = Math.max(-115, Math.min(115, (targetY - enemy.y) * 2.1));
+            if (Math.hypot(dx, dy) < 115 && enemy.attackCooldown <= 0.4) {
+              startTelegraph('spirit_blink', 0.36);
+            } else if (Math.hypot(dx, dy) < 405 && enemy.attackCooldown <= 0) {
+              startTelegraph('cast', 0.52);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.2 + enemy.id) * 54;
+            enemy.vy = Math.sin(this.time * 2.1 + enemy.id) * 26;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(36, Math.min(this.currentStage.worldWidth - 36, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(120, Math.min(this.currentStage.worldHeight - 140, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'ironhorn_war_hulk': {
+          // Ironhorn War-Hulk: Towering mammoth-bone shielded juggernaut!
+          // Alternates between armored Shield-Bash Rush and Tusk-Maul Earthsplitter (shockwave + bone spike!).
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.55) {
+              this.spawnSparkles(enemy.x, enemy.y - 18, 2, '#f97316', '#fbbf24', 0.9);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.attackSwingTimer = 0.28;
+              if (enemy.pendingAttackKind === 'shield_rush') {
+                sound.playHammerCharge();
+                enemy.lungeTimer = 0.42;
+                enemy.chargeVx = enemy.facing * 330;
+                this.spawnSparkles(enemy.x + enemy.facing * 20, enemy.y - 30, 14, '#fef3c7', '#f97316', 1.1);
+                enemy.attackCooldown = 1.95 / pace;
+              } else {
+                sound.playHammerBoom();
+                this.triggerShake(5.5, 0.16);
+                enemy.lungeTimer = 0.24;
+                enemy.chargeVx = enemy.facing * 240;
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 26,
+                  y: enemy.y - 12,
+                  vx: enemy.facing * 305,
+                  vy: 0,
+                  radius: 12,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.55,
+                  rotation: 0,
+                  kind: 'shockwave',
+                  color: '#f97316',
+                });
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(60, Math.min(this.currentStage.worldWidth - 60, enemy.x + enemy.facing * 125)),
+                  y: enemy.y,
+                  width: 44,
+                  height: 150,
+                  warnTimer: 0.55,
+                  maxWarn: 0.55,
+                  activeTimer: 0.34,
+                  maxActive: 0.34,
+                  damage: 1,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+                this.shockwaves.push({
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 8,
+                  radius: 10,
+                  maxRadius: 86,
+                  color: '#dc2626',
+                  life: 0.24,
+                  maxLife: 0.24,
+                });
+                this.spawnSparkles(enemy.x + enemy.facing * 22, enemy.y - 18, 14, '#f97316', '#fde047', 1.1);
+                enemy.attackCooldown = 2.1 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 235 && Math.abs(dy) < 115 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'shield_rush' : 'slam', 0.54);
+            } else {
+              enemy.vx = enemy.facing * (distX > 85 ? 92 : 34) * enemyPace;
+            }
+          } else {
+            this.patrolHorizontal(enemy, 60);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'ironhorn_blood_hound': {
+          // IRONHORN DIRE-WARG: Fast quadruped pack-hunter!
+          // Prowls low, vaults onto ledges, telegraphs a feral howl-crouch, and lunges in a 2-part Pounce + Bleed Bite!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.55) {
+              this.spawnSparkles(enemy.x - enemy.facing * 18, enemy.y - 16, 2, '#dc2626', '#fbbf24', 0.75);
+            }
+            if (enemy.lungeTimer <= 0 && enemy.pendingAttackKind === 'bite_follow') {
+              enemy.pendingAttackKind = '';
+              enemy.facing = dx >= 0 ? 1 : -1;
+              enemy.vy = -260;
+              enemy.vx = enemy.facing * 285;
+              enemy.onGround = false;
+              sound.playSwordSlash();
+              this.spawnSlashLine(enemy.x + enemy.facing * 22, enemy.y - 18, 0.2, 68, 5, '#ef4444', '#fef08a', 0.16);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.75;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playJump();
+              enemy.vy = dy < -45 ? -440 : -325;
+              enemy.onGround = false;
+              enemy.lungeTimer = 0.34;
+              enemy.chargeVx = enemy.facing * 395 * enemyPace;
+              enemy.pendingAttackKind = distX < 185 ? 'bite_follow' : '';
+              this.spawnSlashLine(enemy.x + enemy.facing * 20, enemy.y - 20, -0.25, 76, 5, '#dc2626', '#fde047', 0.18);
+              enemy.attackCooldown = 1.45 / pace;
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 250 && Math.abs(dy) < 140 && enemy.attackCooldown <= 0) {
+              startTelegraph('pounce', 0.36);
+            } else {
+              enemy.vx = enemy.facing * 178 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 92);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'ironhorn_chain_reaver': {
+          // BLOODCLAN CHAIN-REAVER: Mid-range pit gladiator wielding a hooked iron war-flail!
+          // Alternates between a Boomerang Hook-Chain Throw (returning scythe!) and a close Spinning Flail Smash!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              enemy.attackSwingTimer = 0.28;
+              if (enemy.pendingAttackKind === 'chain_hook') {
+                sound.playGreataxeSwing();
+                const aim = Math.atan2((p.y - 28) - (enemy.y - 34), p.x - enemy.x);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 22,
+                  y: enemy.y - 34,
+                  vx: Math.cos(aim) * 320,
+                  vy: Math.sin(aim) * 260,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 2.1,
+                  rotation: aim,
+                  kind: 'bone_scythe',
+                  returnTimer: 0.65,
+                  color: '#cbd5e1',
+                  color2: '#f97316',
+                  element: 'earth',
+                });
+                enemy.attackCooldown = 1.9 / pace;
+              } else {
+                // Close Spinning Flail Arc + Shockwave!
+                sound.playHammerBoom();
+                this.triggerShake(4.5, 0.12);
+                this.spawnSlashLine(enemy.x + enemy.facing * 32, enemy.y - 32, 0.15, 108, 7, '#f97316', '#fef3c7', 0.22);
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 24,
+                  y: enemy.y - 16,
+                  vx: enemy.facing * 275,
+                  vy: 0,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 2,
+                  life: 1.25,
+                  rotation: 0,
+                  kind: 'shockwave',
+                  color: '#f59e0b',
+                });
+                enemy.attackCooldown = 1.65 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 130 && Math.abs(dy) < 85 && enemy.attackCooldown <= 0) {
+              startTelegraph('flail_spin', 0.44);
+            } else if (distX < 355 && enemy.attackCooldown <= 0) {
+              startTelegraph('chain_hook', 0.52);
+            } else {
+              enemy.vx = enemy.facing * 102 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 64);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'ironhorn_pyre_bomber': {
+          // CRUCIBLE SLAG-SAPPER: Forge-clan demolitionist with bubbling slag keg backpack!
+          // Lobs arcing explosive pitch-bombs, plants delayed flame-pillars under camping heroes, and back-hops when cornered!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              sound.playFireball();
+              if (enemy.pendingAttackKind === 'pyre_mine') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(70, Math.min(this.currentStage.worldWidth - 70, p.x)),
+                  y: p.y,
+                  width: 52,
+                  height: 175,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.4,
+                  maxActive: 0.4,
+                  damage: 2,
+                  kind: 'flame_pillar',
+                  hitPlayer: false,
+                });
+                this.spawnSparkles(enemy.x, enemy.y - 36, 10, '#f97316', '#fde047', 1.0);
+                enemy.attackCooldown = 2.25 / pace;
+              } else {
+                const throwVx = Math.max(-290, Math.min(290, dx * 1.15));
+                for (const off of [-48, 48]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 14,
+                    y: enemy.y - 40,
+                    vx: throwVx + off,
+                    vy: -340 - Math.abs(off) * 0.4,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.35,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#f97316',
+                    element: 'fire',
+                  });
+                }
+                enemy.attackCooldown = 2.05 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 115) {
+              enemy.vy = -310;
+              enemy.vx = -enemy.facing * 235;
+              enemy.onGround = false;
+              sound.playJump();
+              this.spawnSparkles(enemy.x, enemy.y - 12, 8, '#f97316', '#fde047', 0.85);
+            } else if (distX < 400 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 3 === 0 ? 'pyre_mine' : 'slag_bomb', 0.54);
+            } else {
+              enemy.vx = enemy.facing * 84 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 54);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'ironhorn_sky_roc': {
+          // STEPPE WAR-ROC: High-altitude winged predator prowling canyon skyways & colosseum rafters!
+          // Alternates between a blazing Diagonal Talon-Dive Swoop and an overhead 3-Feather-Dagger Volley!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            enemy.vy = enemy.chargeVy;
+            if (Math.random() < 0.55) {
+              this.spawnSlashLine(enemy.x, enemy.y - 16, Math.atan2(enemy.vy, enemy.vx), 68, 4.5, '#f97316', '#fef3c7', 0.14);
+            }
+            if (enemy.lungeTimer <= 0) {
+              // Pull back up sharply after swoop!
+              enemy.vy = -175;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'talon_dive') {
+                sound.playSwordSlash();
+                const ang = Math.atan2((p.y - 24) - enemy.y, p.x - enemy.x);
+                enemy.lungeTimer = 0.48;
+                enemy.chargeVx = Math.cos(ang) * 420 * enemyPace;
+                enemy.chargeVy = Math.sin(ang) * 420 * enemyPace;
+                enemy.attackCooldown = 1.95 / pace;
+              } else {
+                sound.playDaggerThrow();
+                const aim = Math.atan2((p.y - 20) - enemy.y, p.x - enemy.x);
+                for (const off of [-0.26, 0, 0.26]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 14,
+                    vx: Math.cos(aim + off) * 320,
+                    vy: Math.sin(aim + off) * 320,
+                    radius: 6.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.0,
+                    rotation: aim + off,
+                    kind: 'goblin_arrow',
+                    color: '#fde68a',
+                    element: 'air',
+                  });
+                }
+                enemy.attackCooldown = 2.05 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const perchX = p.x - enemy.facing * 175;
+            const perchY = p.y - 160 + Math.sin(this.time * 3.1 + enemy.id) * 28;
+            enemy.vx = Math.max(-170, Math.min(170, (perchX - enemy.x) * 2.1)) * enemyPace;
+            enemy.vy = Math.max(-135, Math.min(135, (perchY - enemy.y) * 2.1));
+            if (Math.hypot(dx, dy) < 420 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'talon_dive' : 'feather_fan', 0.46);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.4 + enemy.id) * 76;
+            enemy.vy = Math.sin(this.time * 2.4 + enemy.id) * 28;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(36, Math.min(this.currentStage.worldWidth - 36, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 130, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'eclipse_prism_knight': {
+          // SOLAR PRISM-TEMPLAR: Heavy gilded eclipse guardian.
+          // Alternates Mirror-Guard -> Golden Lance Dash-Skewer (leaving a crimson wave) and 3-way golden orb chevron slam!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.6) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 22, enemy.y - 30, 0, 82, 4.5, '#fde047', '#f43f5e', 0.14);
+            }
+            if (enemy.lungeTimer <= 0) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + enemy.facing * 22,
+                y: enemy.y - 32,
+                vx: enemy.facing * 295,
+                vy: 0,
+                radius: 13,
+                fromEnemy: true,
+                damage: 2,
+                life: 1.7,
+                rotation: 0,
+                kind: 'crimson_wave',
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'lance_dash') {
+                sound.playSwordSlash();
+                enemy.lungeTimer = 0.36;
+                enemy.chargeVx = enemy.facing * 435 * enemyPace;
+                enemy.attackCooldown = 1.95 / pace;
+              } else {
+                sound.playHammerBoom();
+                for (const off of [-0.28, 0, 0.28]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 18,
+                    y: enemy.y - 34,
+                    vx: Math.cos(off) * 265 * enemy.facing,
+                    vy: Math.sin(off) * 265,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#fde047',
+                  });
+                }
+                enemy.attackCooldown = 2.05 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 310 && Math.abs(dy) < 130 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'lance_dash' : 'chevron_orb', 0.5);
+            } else {
+              enemy.vx = enemy.facing * (distX > 110 ? 105 : 38) * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 62);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'eclipse_chrono_weaver': {
+          // ASTROLABE CHRONO-WEAVER: Floating time-mage patrolling Upper Canopy & Lower Crypts!
+          // Blinks away when crowded; alternates 4-bolt starlight cross-volleys (cardinal/diagonal) and telegraphed eclipse_pillar!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.84;
+            enemy.vy *= 0.84;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'chrono_pillar') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                  y: p.y > this.currentStage.floorY + 120 ? this.currentStage.worldHeight - 48 : this.currentStage.floorY,
+                  width: 54,
+                  height: 280,
+                  warnTimer: 0.76,
+                  maxWarn: 0.76,
+                  activeTimer: 0.44,
+                  maxActive: 0.44,
+                  damage: 2,
+                  kind: 'eclipse_pillar',
+                  hitPlayer: false,
+                });
+                this.spawnSparkles(enemy.x, enemy.y - 24, 14, '#c084fc', '#fde047', 1.1);
+                sound.playFireball();
+                enemy.attackCooldown = 2.3 / pace;
+              } else {
+                const rot = enemy.stateTimer % 2 === 0 ? 0 : Math.PI * 0.25;
+                for (let b = 0; b < 4; b++) {
+                  const a = rot + b * Math.PI * 0.5;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 24,
+                    vx: Math.cos(a) * 255,
+                    vy: Math.sin(a) * 255,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#c084fc',
+                  });
+                }
+                sound.playFireball();
+                enemy.attackCooldown = 1.95 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (Math.hypot(dx, dy) < 125 && enemy.attackCooldown <= 0.4) {
+              // Blink away cleanly!
+              this.spawnSparkles(enemy.x, enemy.y - 24, 14, '#a855f7', '#fde047', 1.1);
+              enemy.x = Math.max(80, Math.min(this.currentStage.worldWidth - 80, enemy.x - enemy.facing * 200));
+              this.spawnSparkles(enemy.x, enemy.y - 24, 14, '#fde047', '#c084fc', 1.1);
+              sound.playBackdash();
+              enemy.attackCooldown = 1.1 / pace;
+            } else {
+              const perchX = p.x - enemy.facing * 220;
+              const perchY = p.y - 145 + Math.sin(this.time * 2.5 + enemy.id) * 26;
+              enemy.vx = Math.max(-145, Math.min(145, (perchX - enemy.x) * 1.9)) * enemyPace;
+              enemy.vy = Math.max(-115, Math.min(115, (perchY - enemy.y) * 1.9));
+              if (Math.hypot(dx, dy) < 440 && enemy.attackCooldown <= 0) {
+                enemy.stateTimer += 1;
+                startTelegraph(enemy.stateTimer % 3 === 0 ? 'chrono_pillar' : 'star_cross', 0.5);
+              }
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.2 + enemy.id) * 52;
+            enemy.vy = Math.sin(this.time * 2.2 + enemy.id) * 24;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(40, Math.min(this.currentStage.worldWidth - 40, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 105, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'eclipse_rift_stalker': {
+          // VOID-RIFT ASSASSIN: Stealthy catacomb & ledge stalker!
+          // Ambush-blinks behind the hunter, slashes a twin bone_scythe X-cross, and backflips away!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.72;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              // Blink behind player on same vertical tier
+              this.spawnSparkles(enemy.x, enemy.y - 28, 14, '#f43f5e', '#a855f7', 1.1);
+              const ambushX = Math.max(60, Math.min(this.currentStage.worldWidth - 60, p.x - p.facing * 92));
+              if (Math.abs(dy) < 160) {
+                enemy.x = ambushX;
+              }
+              enemy.facing = p.x >= enemy.x ? 1 : -1;
+              this.spawnSparkles(enemy.x, enemy.y - 28, 16, '#f43f5e', '#fef08a', 1.15);
+              sound.playSwordSlash();
+              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 28, -0.35, 86, 5, '#f43f5e', '#fef08a', 0.16);
+              this.spawnSlashLine(enemy.x + enemy.facing * 24, enemy.y - 28, 0.35, 86, 5, '#a855f7', '#ffffff', 0.16);
+              for (const vyOff of [-70, 70]) {
+                this.projectiles.push({
+                  id: this.nextProjectileId++,
+                  x: enemy.x + enemy.facing * 16,
+                  y: enemy.y - 30,
+                  vx: enemy.facing * 295,
+                  vy: vyOff,
+                  radius: 10,
+                  fromEnemy: true,
+                  damage: 1,
+                  life: 1.85,
+                  rotation: 0,
+                  kind: 'bone_scythe',
+                });
+              }
+              // Backflip escape!
+              enemy.vy = -315;
+              enemy.vx = -enemy.facing * 245;
+              enemy.onGround = false;
+              enemy.attackCooldown = 2.0 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 340 && Math.abs(dy) < 155 && enemy.attackCooldown <= 0) {
+              startTelegraph('rift_ambush', 0.44);
+            } else {
+              enemy.vx = enemy.facing * 162 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 88);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'eclipse_sun_sentinel': {
+          // BLACK-SUN RELIC-CONSTRUCT: Orbiting golden halo sentry guarding Sky-Canopies & Vaults!
+          // Alternates a 6-bolt rotating solar orb ring and a piercing dual-beam crimson_wave snipe!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.86;
+            enemy.vy *= 0.86;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'solar_ring') {
+                const rot = (enemy.stateTimer * 0.45) % (Math.PI * 2);
+                for (let b = 0; b < 6; b++) {
+                  const a = rot + (b / 6) * Math.PI * 2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 26,
+                    vx: Math.cos(a) * 235,
+                    vy: Math.sin(a) * 235,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.7,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: b % 2 === 0 ? '#fde047' : '#f43f5e',
+                  });
+                }
+                sound.playFireball();
+                enemy.attackCooldown = 2.25 / pace;
+              } else {
+                const aim = Math.atan2(p.y - 30 - (enemy.y - 26), p.x - enemy.x);
+                for (const off of [-0.11, 0.11]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 26,
+                    vx: Math.cos(aim + off) * 330,
+                    vy: Math.sin(aim + off) * 330,
+                    radius: 13,
+                    fromEnemy: true,
+                    damage: 2,
+                    life: 2.1,
+                    rotation: 0,
+                    kind: 'crimson_wave',
+                  });
+                }
+                sound.playSwordSlash();
+                enemy.attackCooldown = 2.15 / pace;
+              }
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const orbitX = p.x - enemy.facing * 240 + Math.cos(this.time * 1.4 + enemy.id) * 65;
+            const orbitY = p.y - 165 + Math.sin(this.time * 2.1 + enemy.id) * 42;
+            enemy.vx = Math.max(-135, Math.min(135, (orbitX - enemy.x) * 1.7)) * enemyPace;
+            enemy.vy = Math.max(-110, Math.min(110, (orbitY - enemy.y) * 1.7));
+            if (Math.hypot(dx, dy) < 460 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              startTelegraph(enemy.stateTimer % 2 === 0 ? 'solar_ring' : 'dual_beam', 0.56);
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.0 + enemy.id) * 44;
+            enemy.vy = Math.sin(this.time * 1.8 + enemy.id) * 20;
+          }
+          enemy.x = Math.max(44, Math.min(this.currentStage.worldWidth - 44, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 105, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'mushroom_lantern_moth': {
+          // BIOLUME CANOPY-MOTH: High-speed Lantern Dive-Duster, Criss-Cross Silk Fan & 6-Way Blinding Pollen Flash!
+          if (enemy.lungeTimer > 0) {
+            const prevB = Math.floor(enemy.lungeTimer * 6);
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            const nextB = Math.floor(enemy.lungeTimer * 6);
+            enemy.vx = enemy.chargeVx;
+            enemy.vy = enemy.chargeVy * Math.cos((0.55 - enemy.lungeTimer) * 2.6);
+            if (nextB < prevB) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x,
+                y: enemy.y - 12,
+                vx: (Math.random() - 0.5) * 32,
+                vy: 95,
+                radius: 7.5,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.3,
+                rotation: 0,
+                kind: 'orb',
+                color: '#6ee7b7',
+              });
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.85;
+            enemy.vy *= 0.85;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'pollen_flash') {
+                for (let b = 0; b < 6; b++) {
+                  const a = b * (Math.PI / 3) + 0.2;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 18,
+                    vx: Math.cos(a) * 225,
+                    vy: Math.sin(a) * 225,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: b % 2 === 0 ? '#34d399' : '#e879f9',
+                  });
+                }
+                enemy.vy = -190;
+                sound.playFireball();
+              } else if (enemy.pendingAttackKind === 'dive') {
+                enemy.lungeTimer = 0.58;
+                sound.playBackdash();
+              } else {
+                const aim = Math.atan2(p.y - 26 - (enemy.y - 18), p.x - enemy.x);
+                for (const off of [-0.34, -0.17, 0, 0.17, 0.34]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 18,
+                    vx: Math.cos(aim + off) * 255,
+                    vy: Math.sin(aim + off) * 255,
+                    radius: 7.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.3,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: off === 0 ? '#e879f9' : '#6ee7b7',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = 2.0 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const orbitX = p.x - enemy.facing * 195 + Math.sin(this.time * 2.2 + enemy.id) * 72;
+            const orbitY = p.y - 150 + Math.cos(this.time * 2.8 + enemy.id) * 42;
+            enemy.vx = Math.max(-165, Math.min(165, (orbitX - enemy.x) * 2.0)) * enemyPace;
+            enemy.vy = Math.max(-125, Math.min(125, (orbitY - enemy.y) * 2.0));
+            const dist = Math.hypot(dx, dy);
+            if (dist < 440 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              if (dist < 155) {
+                startTelegraph('pollen_flash', 0.46);
+              } else if (enemy.stateTimer % 2 === 0) {
+                const a = Math.atan2(p.y - 36 - enemy.y, p.x - enemy.x);
+                enemy.chargeVx = Math.cos(a) * 340 * enemyPace;
+                enemy.chargeVy = Math.sin(a) * 220;
+                startTelegraph('dive', 0.5);
+              } else {
+                startTelegraph('moon_silk_fan', 0.48);
+              }
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.4 + enemy.id) * 66;
+            enemy.vy = Math.sin(this.time * 2.6 + enemy.id) * 28;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(40, Math.min(this.currentStage.worldWidth - 40, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 105, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'mushroom_puff_bomber': {
+          // PUFFBALL CHAIN-SAPPER: Tri-Shell Mortar Cluster, Volatile Rocket-Backstep Cloud & Pressure Vent Geyser!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.8;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'volatile_backstep') {
+                enemy.vy = -345;
+                enemy.vx = -enemy.facing * 265;
+                enemy.onGround = false;
+                for (const dir of [-1, 1] as const) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 18,
+                    y: enemy.y - 12,
+                    vx: dir * 245,
+                    vy: 0,
+                    radius: 12,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.55,
+                    rotation: 0,
+                    kind: 'shockwave',
+                    color: '#2dd4bf',
+                  });
+                }
+                for (const a of [-2.1, -1.57, -1.04]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 28,
+                    vx: Math.cos(a) * 145,
+                    vy: Math.sin(a) * 145,
+                    radius: 8.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.2,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#5eead4',
+                  });
+                }
+                sound.playHammerBoom();
+              } else if (enemy.pendingAttackKind === 'pressure_vent_spire') {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x)),
+                  y: p.y,
+                  width: 54,
+                  height: 250,
+                  warnTimer: 0.72,
+                  maxWarn: 0.72,
+                  activeTimer: 0.4,
+                  maxActive: 0.4,
+                  damage: 1,
+                  kind: 'hex_pillar',
+                  hitPlayer: false,
+                });
+                this.spawnSparkles(enemy.x, enemy.y - 44, 14, '#2dd4bf', '#fde047', 1.1);
+                sound.playGasBreak();
+              } else {
+                const baseVx = Math.max(-285, Math.min(285, dx * 1.05));
+                for (const off of [-85, 0, 85]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 12,
+                    y: enemy.y - 38,
+                    vx: baseVx + off,
+                    vy: -365 - Math.abs(off) * 0.45,
+                    radius: 9,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'goblin_bomb',
+                    color: '#2dd4bf',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = 2.15 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 415 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              if (distX < 135) {
+                startTelegraph('volatile_backstep', 0.46);
+              } else {
+                startTelegraph(enemy.stateTimer % 3 === 0 ? 'pressure_vent_spire' : 'bomb', 0.56);
+              }
+            } else {
+              enemy.vx = enemy.facing * (distX > 225 ? 76 : -52) * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 52);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'mushroom_root_stalker': {
+          // HYPHAE BURROW-LURKER: Subterranean Root-Ambush Predator, Whip-Vine Lunge & Snare Root-Spike!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.62) {
+              this.spawnSlashLine(enemy.x + enemy.facing * 18, enemy.y - 28, -0.25, 82, 4.8, '#34d399', '#bef264', 0.14);
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.75;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.pendingAttackKind === 'burrow_ambush' && Math.random() < 0.45) {
+              const prog = 1 - enemy.attackChargeTimer / Math.max(0.05, enemy.chargeDuration);
+              const rx = enemy.x + (p.x - enemy.x) * prog;
+              this.spawnSparkles(rx, enemy.y - 8, 3, '#4ade80', '#bef264', 0.85);
+            }
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'burrow_ambush') {
+                this.spawnSparkles(enemy.x, enemy.y - 24, 14, '#4ade80', '#bef264', 1.1);
+                const destX = Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x - p.facing * 95));
+                if (Math.abs(destX - enemy.x) < 340) enemy.x = destX;
+                enemy.facing = p.x >= enemy.x ? 1 : -1;
+                enemy.vy = -340;
+                enemy.onGround = false;
+                this.spawnSparkles(enemy.x, enemy.y - 24, 20, '#bef264', '#ffffff', 1.25);
+                for (const dir of [-1, 1] as const) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + dir * 14,
+                    y: enemy.y - 32,
+                    vx: dir * 265,
+                    vy: -75,
+                    radius: 9.5,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.8,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'lunge') {
+                enemy.vy = -325;
+                enemy.onGround = false;
+                enemy.lungeTimer = 0.38;
+                enemy.chargeVx = enemy.facing * 425 * enemyPace;
+                sound.playSwordSlash();
+              } else {
+                this.groundHazards.push({
+                  id: this.nextHazardId++,
+                  x: Math.max(80, Math.min(this.currentStage.worldWidth - 80, p.x + p.vx * 0.25)),
+                  y: enemy.y,
+                  width: 46,
+                  height: 205,
+                  warnTimer: 0.64,
+                  maxWarn: 0.64,
+                  activeTimer: 0.36,
+                  maxActive: 0.36,
+                  damage: 1,
+                  kind: 'bone_spike',
+                  hitPlayer: false,
+                });
+                for (const vyOff of [-58, 52]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 16,
+                    y: enemy.y - 32,
+                    vx: enemy.facing * 295,
+                    vy: vyOff,
+                    radius: 10,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 1.9,
+                    rotation: 0,
+                    kind: 'bone_scythe',
+                  });
+                }
+                sound.playDaggerThrow();
+              }
+              enemy.attackCooldown = 1.85 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            if (distX < 340 && Math.abs(dy) < 155 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['burrow_ambush', 'lunge', 'snare_lash'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], 0.46);
+            } else {
+              enemy.vx = enemy.facing * 165 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            this.patrolHorizontal(enemy, 86);
+          }
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          break;
+        }
+
+        case 'mushroom_jelly_drifter': {
+          // MEDUSA BELL-DRIFTER (NEW!): Floating Sky-Canopy Jellyfish-Fungus!
+          if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.86;
+            enemy.vy *= 0.86;
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'bell_pulse_nova') {
+                for (let b = 0; b < 6; b++) {
+                  const a = b * (Math.PI / 3);
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 22,
+                    vx: Math.cos(a) * 195,
+                    vy: Math.sin(a) * 195,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: b % 2 === 0 ? '#38bdf8' : '#e879f9',
+                  });
+                }
+                enemy.vy = -175;
+                this.shockwaves.push({
+                  x: enemy.x,
+                  y: enemy.y - 22,
+                  radius: 12,
+                  maxRadius: 92,
+                  color: '#38bdf8',
+                  life: 0.25,
+                  maxLife: 0.25,
+                });
+                sound.playBackdash();
+              } else if (enemy.pendingAttackKind === 'medusa_curtain_drift') {
+                for (const ox of [-54, 0, 54]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + ox,
+                    y: enemy.y - 6,
+                    vx: ox * 0.25,
+                    vy: 165 + Math.abs(ox) * 0.45,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.8,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: ox === 0 ? '#e879f9' : '#38bdf8',
+                  });
+                }
+                enemy.vx = enemy.facing * 175;
+                sound.playFireball();
+              } else {
+                const aim = Math.atan2(p.y - 34 - (enemy.y - 22), p.x - enemy.x);
+                for (let k = -1; k <= 1; k++) {
+                  const spd = 235 + k * 25;
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x,
+                    y: enemy.y - 22,
+                    vx: Math.cos(aim + k * 0.2) * spd,
+                    vy: Math.sin(aim + k * 0.2) * spd,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.4,
+                    rotation: 0,
+                    kind: 'orb',
+                    color: '#7dd3fc',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = 2.05 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            const pulse = 0.65 + 0.55 * Math.sin(this.time * 3.8 + enemy.id);
+            const targetX = p.x + Math.sin(this.time * 1.4 + enemy.id) * 140;
+            const targetY = p.y - 165 + Math.cos(this.time * 2.5 + enemy.id) * 44;
+            enemy.vx = Math.max(-155, Math.min(155, (targetX - enemy.x) * 1.75)) * pulse * enemyPace;
+            enemy.vy = Math.max(-120, Math.min(120, (targetY - enemy.y) * 1.85));
+            const dist = Math.hypot(dx, dy);
+            if (dist < 450 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              if (dist < 175) {
+                startTelegraph('bell_pulse_nova', 0.48);
+              } else {
+                startTelegraph(enemy.stateTimer % 2 === 0 ? 'medusa_curtain_drift' : 'tendril_arc_whip', 0.5);
+              }
+            }
+          } else {
+            enemy.vx = Math.cos(this.time * 1.1 + enemy.id) * 52;
+            enemy.vy = Math.sin(this.time * 2.8 + enemy.id) * 34;
+            enemy.facing = enemy.vx >= 0 ? 1 : -1;
+          }
+          enemy.x = Math.max(40, Math.min(this.currentStage.worldWidth - 40, enemy.x + enemy.vx * dt));
+          enemy.y = Math.max(96, Math.min(this.currentStage.worldHeight - 105, enemy.y + enemy.vy * dt));
+          break;
+        }
+
+        case 'mushroom_amber_beetle': {
+          // AMBER-SAP NECTAR-BEETLE (NEW!): Armored Subterranean Root-Carapace Roller!
+          if (enemy.lungeTimer > 0) {
+            enemy.lungeTimer = Math.max(0, enemy.lungeTimer - dt);
+            enemy.shieldActive = true;
+            enemy.vx = enemy.chargeVx;
+            if (Math.random() < 0.14) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x - enemy.facing * 14,
+                y: enemy.y - 22,
+                vx: -enemy.facing * 65,
+                vy: -245,
+                radius: 7.5,
+                fromEnemy: true,
+                damage: 1,
+                life: 2.0,
+                rotation: 0,
+                kind: 'spore_glob',
+                color: '#fbbf24',
+              });
+            }
+            if (enemy.lungeTimer <= 0) {
+              enemy.shieldActive = false;
+            }
+          } else if (enemy.attackChargeTimer > 0) {
+            enemy.vx *= 0.78;
+            enemy.shieldActive = enemy.pendingAttackKind === 'charge';
+            enemy.attackChargeTimer = Math.max(0, enemy.attackChargeTimer - dt);
+            if (enemy.attackChargeTimer <= 0) {
+              if (enemy.pendingAttackKind === 'charge') {
+                enemy.lungeTimer = 0.72;
+                enemy.chargeVx = enemy.facing * 395 * enemyPace;
+                sound.playHammerCharge();
+              } else if (enemy.pendingAttackKind === 'carapace_hop') {
+                enemy.vy = -375;
+                enemy.vx = enemy.facing * 170;
+                enemy.onGround = false;
+                sound.playJump();
+              } else {
+                const baseVx = Math.max(-245, Math.min(245, dx * 0.95));
+                for (const off of [-60, 0, 60]) {
+                  this.projectiles.push({
+                    id: this.nextProjectileId++,
+                    x: enemy.x + enemy.facing * 14,
+                    y: enemy.y - 26,
+                    vx: baseVx + off,
+                    vy: -340 - Math.abs(off) * 0.35,
+                    radius: 8,
+                    fromEnemy: true,
+                    damage: 1,
+                    life: 2.5,
+                    rotation: 0,
+                    kind: 'spore_glob',
+                    color: '#f59e0b',
+                  });
+                }
+                sound.playFireball();
+              }
+              enemy.attackCooldown = 1.9 / pace;
+              enemy.pendingAttackKind = '';
+            }
+          } else if (enemy.alerted && enemy.onGround) {
+            enemy.facing = dx >= 0 ? 1 : -1;
+            enemy.shieldActive = false;
+            if (distX < 380 && Math.abs(dy) < 160 && enemy.attackCooldown <= 0) {
+              enemy.stateTimer += 1;
+              const cycle = ['charge', 'honey_lob', 'carapace_hop'];
+              startTelegraph(cycle[enemy.stateTimer % cycle.length], 0.5);
+              enemy.vx = 0;
+            } else {
+              enemy.vx = enemy.facing * 92 * enemyPace;
+            }
+          } else if (!enemy.alerted && enemy.onGround) {
+            enemy.shieldActive = false;
+            this.patrolHorizontal(enemy, 64);
+          }
+          const wasAirBeetle = !enemy.onGround;
+          this.applyEnemyGroundPhysics(enemy, dt, tuning);
+          if (wasAirBeetle && enemy.onGround && enemy.alerted) {
+            sound.playHammerBoom();
+            this.spawnSparkles(enemy.x, enemy.y - 10, 14, '#fbbf24', '#f59e0b', 1.0);
+            for (const dir of [-1, 1] as const) {
+              this.projectiles.push({
+                id: this.nextProjectileId++,
+                x: enemy.x + dir * 20,
+                y: enemy.y - 8,
+                vx: dir * 230,
+                vy: 0,
+                radius: 11,
+                fromEnemy: true,
+                damage: 1,
+                life: 1.45,
+                rotation: 0,
+                kind: 'shockwave',
+                color: '#f59e0b',
+              });
+            }
+          }
           break;
         }
 
@@ -23524,9 +35278,30 @@ export class GameEngine {
   private getBossRelicColors(type: EnemyType): { primary: string; secondary: string } {
     switch (type) {
       case 'boss_valerius':
+      case 'boss_duke_vane':
       case 'boss_vampire_duelist':
       case 'boss_eclipse_overlord':
+      case 'boss_eclipse_blade':
+      case 'boss_eclipse_warden':
         return { primary: '#ff334b', secondary: '#ffd166' };
+      case 'boss_eclipse_bellkeeper':
+      case 'boss_eclipse_seraph':
+        return { primary: '#c084fc', secondary: '#fef08a' };
+      case 'boss_eclipse_titan':
+      case 'boss_eclipse_alchemist':
+        return { primary: '#f97316', secondary: '#fde047' };
+      case 'boss_eclipse_crimson_moon':
+        return { primary: '#f43f5e', secondary: '#fda4af' };
+      case 'boss_eclipse_silver_moon':
+        return { primary: '#e0f2fe', secondary: '#a78bfa' };
+      case 'boss_king_nereus':
+        return { primary: '#2dd4bf', secondary: '#f5c451' };
+      case 'boss_ironhorn_champion':
+      case 'boss_ironhorn_archshaman':
+      case 'boss_ironhorn_behemoth':
+      case 'boss_ironhorn_executioner':
+      case 'boss_warchief_kragg':
+        return { primary: '#dc2626', secondary: '#f59e0b' };
       case 'boss_goblin_chief':
       case 'boss_goblin_sapper':
       case 'boss_goblin_drillmaster':
@@ -23536,6 +35311,14 @@ export class GameEngine {
         return { primary: '#4ade80', secondary: '#fbbf24' };
       case 'boss_goblin_shaman':
         return { primary: '#ff334b', secondary: '#4ade80' };
+      case 'boss_mushroom_myceloid':
+      case 'boss_mushroom_cordyceps':
+        return { primary: '#34d399', secondary: '#a3e635' };
+      case 'boss_mushroom_matriarch':
+        return { primary: '#38bdf8', secondary: '#c084fc' };
+      case 'boss_mushroom_paladin':
+      case 'boss_mushroom_sovereign':
+        return { primary: '#ec4899', secondary: '#34d399' };
       case 'boss_gravedigger':
       case 'boss_banshee':
       case 'boss_bone_reaver':
@@ -23555,6 +35338,70 @@ export class GameEngine {
         return { primary: '#22d3ee', secondary: '#ec4899' };
       case 'boss_cyber_shogun':
         return { primary: '#f43f5e', secondary: '#22d3ee' };
+      case 'boss_alien_enforcer':
+        return { primary: '#f59e0b', secondary: '#22d3ee' };
+      case 'boss_alien_probe_alpha':
+        return { primary: '#10b981', secondary: '#22d3ee' };
+      case 'boss_alien_star_golem':
+        return { primary: '#a855f7', secondary: '#22d3ee' };
+      case 'boss_alien_praetorian':
+        return { primary: '#fbbf24', secondary: '#c084fc' };
+      case 'boss_alien_archon':
+        return { primary: '#22d3ee', secondary: '#e879f9' };
+      case 'boss_pirate_redbeard':
+        return { primary: '#f97316', secondary: '#fbbf24' };
+      case 'boss_pirate_bosun':
+        return { primary: '#ef4444', secondary: '#f59e0b' };
+      case 'boss_pirate_ironhook':
+        return { primary: '#fbbf24', secondary: '#34d399' };
+      case 'boss_pirate_deckmaster':
+        return { primary: '#2dd4bf', secondary: '#fde047' };
+      case 'boss_pirate_dreadtide':
+        return { primary: '#10b981', secondary: '#fbbf24' };
+      case 'boss_paradox_quartermaster':
+        return { primary: '#38bdf8', secondary: '#fde047' };
+      case 'boss_paradox_butler':
+        return { primary: '#c084fc', secondary: '#fbbf24' };
+      case 'boss_paradox_holo':
+        return { primary: '#22d3ee', secondary: '#e879f9' };
+      case 'boss_paradox_warden':
+        return { primary: '#2dd4bf', secondary: '#818cf8' };
+      case 'boss_paradox_phantom':
+        return { primary: '#818cf8', secondary: '#fde047' };
+      case 'boss_abyss_warden_captain':
+        return { primary: '#38bdf8', secondary: '#bae6fd' };
+      case 'boss_abyss_bell_matron':
+        return { primary: '#34d399', secondary: '#7dd3fc' };
+      case 'boss_abyss_rime_colossus':
+        return { primary: '#7dd3fc', secondary: '#38bdf8' };
+      case 'boss_abyss_frostblade':
+        return { primary: '#34d399', secondary: '#e0f2fe' };
+      case 'boss_abyss_borealis':
+        return { primary: '#0ea5e9', secondary: '#fde047' };
+      case 'boss_velvet_captain':
+        return { primary: '#f43f5e', secondary: '#f5c451' };
+      case 'boss_velvet_carmilla':
+        return { primary: '#be123c', secondary: '#fecdd3' };
+      case 'boss_velvet_majordomo':
+        return { primary: '#f59e0b', secondary: '#fb7185' };
+      case 'boss_velvet_inquisitor':
+        return { primary: '#e11d48', secondary: '#fde047' };
+      case 'boss_pelagia_behemoth':
+        return { primary: '#2dd4bf', secondary: '#f43f5e' };
+      case 'boss_pelagia_siren':
+        return { primary: '#22d3ee', secondary: '#c084fc' };
+      case 'boss_pelagia_trench_warden':
+        return { primary: '#f5c451', secondary: '#2dd4bf' };
+      case 'boss_pelagia_thalassa':
+        return { primary: '#a855f7', secondary: '#2dd4bf' };
+      case 'boss_dwarf_foreman':
+        return { primary: '#f97316', secondary: '#fde047' };
+      case 'boss_dwarf_quarry_warden':
+        return { primary: '#a855f7', secondary: '#f472b6' };
+      case 'boss_dwarf_runesmith':
+        return { primary: '#c084fc', secondary: '#f59e0b' };
+      case 'boss_necro_headsman':
+        return { primary: '#2dd4bf', secondary: '#c084fc' };
       default:
         return { primary: '#ffd166', secondary: '#ff4d6d' };
     }
@@ -24703,6 +36550,12 @@ export class GameEngine {
     if (this.hasBossCharm('astral_eclipse_prism')) {
       damage = Math.max(damage + 1, Math.round(damage * 1.18));
     }
+    if ((spellHit || isHeavyHit) && this.hasBossCharm('abyssal_frost_crown')) {
+      damage = Math.max(damage + 1, Math.round(damage * 1.2));
+    }
+    if ((enemy.chillTimer ?? 0) > 0 && this.hasCharmSynergy('chronoglacial_rift')) {
+      damage = Math.max(damage + 1, Math.round(damage * 1.25));
+    }
     if (!p.onGround && this.hasBossCharm('jade_feather_pearl')) {
       const airMult = this.hasCharmSynergy('skyforged_tempest') ? 1.75 : 1.45;
       damage = Math.max(damage + 1, Math.round(damage * airMult));
@@ -24851,6 +36704,37 @@ export class GameEngine {
           this.spawnDamageNumber(other.x, other.y - 36, `${splash}`, '#e879f9', 0.9, 'CRYSTAL');
           if (other.hp <= 0) this.handleEnemyKilled(other, other.x, other.y - 24);
         }
+      }
+    }
+    // Crown of the Glacial Abyss (Frostwarden Abyss Boss Reward): Crits unleash an Absolute-Zero Frost Nova!
+    if (isCrit && this.hasBossCharm('abyssal_frost_crown')) {
+      const novaR = this.hasCharmSynergy('chronoglacial_rift') ? 168 : 132;
+      const novaDmg = Math.max(2, Math.round(damage * (this.hasCharmSynergy('chronoglacial_rift') ? 0.42 : 0.3)));
+      enemy.chillTimer = Math.max(enemy.chillTimer ?? 0, 3.2);
+      this.shockwaves.push({
+        x: hitX,
+        y: hitY,
+        radius: 14,
+        maxRadius: novaR,
+        color: '#38bdf8',
+        life: 0.28,
+        maxLife: 0.28,
+      });
+      this.spawnSparkles(hitX, hitY, 18, '#38bdf8', '#e0f2fe', 1.2);
+      for (const other of this.enemies) {
+        if (other.dead || other === enemy) continue;
+        if (Math.hypot(other.x - hitX, other.y - hitY) <= novaR) {
+          other.chillTimer = Math.max(other.chillTimer ?? 0, 3.2);
+          other.hp = Math.max(0, other.hp - novaDmg);
+          other.flashTimer = 0.16;
+          this.spawnDamageNumber(other.x, other.y - 38, `${novaDmg}`, '#7dd3fc', 0.92, 'FROST NOVA');
+          if (other.hp <= 0) this.handleEnemyKilled(other, other.x, other.y - 24);
+        }
+      }
+      if (this.hasCharmSynergy('chronoglacial_rift')) {
+        p.mp = Math.min(p.maxMp, p.mp + 1);
+        p.weaponSkillCooldown = Math.max(0, p.weaponSkillCooldown - 0.5);
+        p.parryCooldownTimer = Math.max(0, p.parryCooldownTimer - 0.5);
       }
     }
 
@@ -25012,6 +36896,24 @@ export class GameEngine {
           let counterKind = 'charge';
           if (enemy.type === 'boss_valerius') {
             counterKind = enemy.enraged ? 'eclipse' : distToPlayer > 155 ? 'orbs' : 'leap';
+          } else if (enemy.type === 'boss_duke_vane') {
+            counterKind = enemy.enraged ? (distToPlayer > 170 ? 'bat_waltz' : 'velvet_lunge') : distToPlayer > 165 ? 'chalice_fan' : 'velvet_lunge';
+          } else if (enemy.type === 'boss_king_nereus') {
+            counterKind = enemy.enraged ? (distToPlayer > 175 ? 'crown_tempest' : 'poseidon_surge') : distToPlayer > 170 ? 'maelstrom_volley' : 'poseidon_surge';
+          } else if (enemy.type === 'boss_ironhorn_champion') {
+            counterKind = distToPlayer > 175 ? 'boomerang_cleaver' : 'whirlwind_charge';
+          } else if (enemy.type === 'boss_ironhorn_archshaman') {
+            counterKind = distToPlayer < 165 ? 'totem_blink_spiral' : 'canyon_pyre_pillars';
+          } else if (enemy.type === 'boss_ironhorn_behemoth') {
+            counterKind = distToPlayer > 180 ? 'slag_chain_sweep' : 'tusk_ram_charge';
+          } else if (enemy.type === 'boss_ironhorn_executioner') {
+            counterKind = distToPlayer > 170 ? 'guillotine_blink' : 'verdict_dash';
+          } else if (enemy.type === 'boss_warchief_kragg') {
+            counterKind = enemy.hp <= enemy.maxHp * 0.33
+              ? 'titan_double_cross'
+              : enemy.enraged
+                ? (distToPlayer > 175 ? 'bonfire_eruption' : 'blood_gore_charge')
+                : distToPlayer > 175 ? 'twin_axe_volley' : 'blood_gore_charge';
           } else if (enemy.type === 'boss_vampire_duelist') {
             counterKind = distToPlayer > 170 ? 'blink' : 'lunge';
           } else if (enemy.type === 'boss_colossus' || enemy.type === 'boss_goblin_behemoth' || enemy.type === 'boss_executioner') {
@@ -25042,10 +36944,44 @@ export class GameEngine {
             counterKind = 'hex_fan';
           } else if (enemy.type === 'boss_pyre_matriarch' || enemy.type === 'boss_slag_titan' || enemy.type === 'boss_cinder_warden' || enemy.type === 'boss_infernal_knight') {
             counterKind = 'lava';
+          } else if (enemy.type === 'boss_eclipse_blade') {
+            counterKind = distToPlayer < 190 ? 'flash_cross' : 'crown_arc';
+          } else if (enemy.type === 'boss_eclipse_warden') {
+            counterKind = distToPlayer < 220 ? 'crown_quake' : 'crown_sweep';
+          } else if (enemy.type === 'boss_eclipse_bellkeeper') {
+            counterKind = distToPlayer < 210 ? 'midnight_toll' : 'chime_pillars';
+          } else if (enemy.type === 'boss_eclipse_seraph') {
+            counterKind = distToPlayer < 210 ? 'astral_spiral' : 'feather_lance';
+          } else if (enemy.type === 'boss_eclipse_titan') {
+            counterKind = distToPlayer < 220 ? 'anvil_meteor' : 'supernova_charge';
+          } else if (enemy.type === 'boss_eclipse_alchemist') {
+            counterKind = distToPlayer < 220 ? 'prism_beam' : 'crucible_grid';
+          } else if (enemy.type === 'boss_eclipse_crimson_moon') {
+            counterKind = distToPlayer < 210 ? 'phase_hunt' : 'blood_crescent';
+          } else if (enemy.type === 'boss_eclipse_silver_moon') {
+            counterKind = distToPlayer < 220 ? 'lunar_spiral' : 'moonbeam_sanctuary';
           } else if (enemy.type === 'boss_eclipse_overlord') {
-            counterKind = distToPlayer < 210 ? 'eclipse' : 'blink';
+            const hpPct = enemy.hp / Math.max(1, enemy.maxHp);
+            counterKind =
+              hpPct <= 0.2
+                ? 'black_sun_nova'
+                : hpPct <= 0.45
+                  ? distToPlayer < 220
+                    ? 'guillotine'
+                    : 'cataclysm'
+                  : distToPlayer < 210
+                    ? 'eclipse'
+                    : 'blink';
+          } else if (enemy.type === 'boss_mushroom_myceloid') {
+            counterKind = distToPlayer < 210 ? 'seismic_canopy_shake' : 'juggernaut_boulder_roll';
+          } else if (enemy.type === 'boss_mushroom_matriarch') {
+            counterKind = distToPlayer < 200 ? 'tidal_double_helix' : 'medusa_tether_beam';
+          } else if (enemy.type === 'boss_mushroom_cordyceps') {
+            counterKind = distToPlayer < 190 ? 'cordyceps_burrow_hunt' : 'triple_phantom_zigdash';
+          } else if (enemy.type === 'boss_mushroom_paladin') {
+            counterKind = distToPlayer < 220 ? 'cathedral_halberd_judgement' : 'royal_joust_charge';
           } else if (enemy.type === 'boss_mushroom_sovereign') {
-            counterKind = distToPlayer < 220 ? 'slam' : 'spore_volley';
+            counterKind = enemy.hp <= enemy.maxHp * 0.3 ? 'heartroot_apocalypse_nova' : distToPlayer < 220 ? 'sovereign_warp_bloom' : 'world_root_curtain';
           } else if (enemy.type === 'boss_sand_pharaoh') {
             counterKind = distToPlayer < 220 ? 'khopesh_charge' : 'solar_pillars';
           } else if (enemy.type === 'boss_sand_thief') {
@@ -25056,8 +36992,70 @@ export class GameEngine {
             counterKind = distToPlayer < 220 ? 'colossus_slam' : 'geyser_pillars';
           } else if (enemy.type === 'boss_solar_vizier') {
             counterKind = distToPlayer < 210 ? 'vizier_blink' : 'sun_pillars';
+          } else if (enemy.type === 'boss_alien_enforcer') {
+            counterKind = distToPlayer < 210 ? 'airstrike_slam' : 'rotary_barrage';
+          } else if (enemy.type === 'boss_alien_probe_alpha') {
+            counterKind = distToPlayer < 220 ? 'helix_spiral' : 'orbital_grid';
+          } else if (enemy.type === 'boss_alien_star_golem') {
+            counterKind = distToPlayer < 210 ? 'gravity_crush' : 'rocket_fists';
+          } else if (enemy.type === 'boss_alien_praetorian') {
+            counterKind = distToPlayer < 220 ? 'blink_glaive' : 'psionic_blades';
           } else if (enemy.type === 'boss_alien_archon') {
-            counterKind = distToPlayer < 230 ? 'warp_ring' : 'plasma_fan';
+            counterKind = enemy.hp <= enemy.maxHp * 0.3 ? 'singularity_pillars' : distToPlayer < 230 ? 'warp_ring' : 'plasma_fan';
+          } else if (enemy.type === 'boss_pirate_redbeard') {
+            counterKind = distToPlayer < 200 ? 'cutlass_flurry' : 'blunderbuss';
+          } else if (enemy.type === 'boss_pirate_bosun') {
+            counterKind = distToPlayer < 210 ? 'fuse_charge' : 'keg_barrage';
+          } else if (enemy.type === 'boss_pirate_ironhook') {
+            counterKind = distToPlayer < 210 ? 'tidal_quake' : 'grapple_yank';
+          } else if (enemy.type === 'boss_pirate_deckmaster') {
+            counterKind = distToPlayer < 220 ? 'blink_cleave' : 'helm_ring';
+          } else if (enemy.type === 'boss_pirate_dreadtide') {
+            counterKind = enemy.stateTimer >= 100 ? 'maelstrom_cataclysm' : distToPlayer < 220 ? 'saber_lunge' : 'cannon_fan';
+          } else if (enemy.type === 'boss_paradox_quartermaster') {
+            counterKind = distToPlayer < 220 ? 'compass_blink' : 'ghost_broadside';
+          } else if (enemy.type === 'boss_paradox_butler') {
+            counterKind = distToPlayer < 210 ? 'clockhand_flurry' : 'mirror_duet';
+          } else if (enemy.type === 'boss_paradox_holo') {
+            counterKind = distToPlayer < 220 ? 'frame_warp' : 'scanline_fan';
+          } else if (enemy.type === 'boss_paradox_warden') {
+            counterKind = distToPlayer < 220 ? 'stasis_slam' : 'astrolabe_ring';
+          } else if (enemy.type === 'boss_paradox_phantom') {
+            counterKind = enemy.stateTimer >= 100 ? 'paradox_cataclysm' : distToPlayer < 230 ? 'chronos_scythe' : 'clockface_nova';
+          } else if (enemy.type === 'boss_abyss_warden_captain') {
+            counterKind = distToPlayer < 210 ? 'glacial_thrust' : 'icicle_barrage';
+          } else if (enemy.type === 'boss_abyss_bell_matron') {
+            counterKind = distToPlayer < 220 ? 'aurora_blink' : 'chime_nova';
+          } else if (enemy.type === 'boss_abyss_rime_colossus') {
+            counterKind = distToPlayer < 220 ? 'avalanche_slam' : 'fissure_charge';
+          } else if (enemy.type === 'boss_abyss_frostblade') {
+            counterKind = distToPlayer < 220 ? 'aurora_iaijutsu' : 'crystal_fan';
+          } else if (enemy.type === 'boss_abyss_borealis') {
+            counterKind = enemy.stateTimer >= 100 ? 'absolute_zero_cataclysm' : distToPlayer < 230 ? 'borealis_lance' : 'aurora_fan';
+          } else if (enemy.type === 'boss_velvet_captain') {
+            counterKind = distToPlayer < 210 ? 'guard_lunge' : 'crimson_crescents';
+          } else if (enemy.type === 'boss_velvet_carmilla') {
+            counterKind = distToPlayer < 220 ? 'chalice_blink' : 'crimson_toast_fan';
+          } else if (enemy.type === 'boss_velvet_majordomo') {
+            counterKind = distToPlayer < 220 ? 'candelabra_slam' : 'steam_bell_rush';
+          } else if (enemy.type === 'boss_velvet_inquisitor') {
+            counterKind = distToPlayer < 220 ? 'inquisitor_blink_judgement' : 'rose_window_nova';
+          } else if (enemy.type === 'boss_pelagia_behemoth') {
+            counterKind = distToPlayer < 220 ? 'reef_claw_slam' : 'shell_juggernaut_roll';
+          } else if (enemy.type === 'boss_pelagia_siren') {
+            counterKind = distToPlayer < 220 ? 'siren_glide_sweep' : 'harmonic_prism_ring';
+          } else if (enemy.type === 'boss_pelagia_trench_warden') {
+            counterKind = distToPlayer < 220 ? 'anchor_vault_slam' : 'pressure_chain_rush';
+          } else if (enemy.type === 'boss_pelagia_thalassa') {
+            counterKind = distToPlayer < 220 ? 'tide_rift_blink' : 'abyssal_pearl_spiral';
+          } else if (enemy.type === 'boss_dwarf_foreman') {
+            counterKind = distToPlayer < 220 ? 'ore_quake_slam' : 'minecart_bull_rush';
+          } else if (enemy.type === 'boss_dwarf_quarry_warden') {
+            counterKind = distToPlayer < 220 ? 'geode_fissure_slam' : 'drill_charge';
+          } else if (enemy.type === 'boss_dwarf_runesmith') {
+            counterKind = distToPlayer < 220 ? 'runic_cleave_dash' : 'void_rune_nova';
+          } else if (enemy.type === 'boss_necro_headsman') {
+            counterKind = distToPlayer < 220 ? 'guillotine_reap_dash' : 'soul_lantern_volley';
           } else if (enemy.type === 'boss_dragon_crane') {
             counterKind = distToPlayer < 260 ? 'vortex_nova' : 'sky_pillars';
           } else if (enemy.type === 'boss_cult_warden') {
@@ -30633,6 +42631,27 @@ export class GameEngine {
         closestAttacker.lungeTimer = 0;
         closestAttacker.vx = (closestAttacker.x >= p.x ? 1 : -1) * 190;
         closestAttacker.flashTimer = 0.22;
+      }
+      // Crown of the Glacial Abyss: Successful Parry unleashes an Absolute-Zero Frost Nova!
+      if (this.hasBossCharm('abyssal_frost_crown')) {
+        const novaR = this.hasCharmSynergy('chronoglacial_rift') ? 210 : 165;
+        this.shockwaves.push({ x: p.x, y: py, radius: 16, maxRadius: novaR, color: '#38bdf8', life: 0.3, maxLife: 0.3 });
+        this.spawnSparkles(p.x, py, 22, '#38bdf8', '#e0f2fe', 1.35);
+        for (const other of this.enemies) {
+          if (other.dead) continue;
+          if (Math.hypot(other.x - p.x, other.y - p.y) <= novaR) {
+            other.chillTimer = Math.max(other.chillTimer ?? 0, 3.6);
+            const novaDmg = Math.max(3, Math.round(4 + this.getWeaponFlatBonus(1 + p.weaponDamageBonus)));
+            other.hp = Math.max(0, other.hp - novaDmg);
+            other.flashTimer = 0.18;
+            this.spawnDamageNumber(other.x, other.y - 42, `${novaDmg}`, '#7dd3fc', 1.0, 'ABSOLUTE ZERO');
+            if (other.hp <= 0) this.handleEnemyKilled(other, other.x, other.y - 24);
+          }
+        }
+        if (this.hasCharmSynergy('chronoglacial_rift')) {
+          p.mp = Math.min(p.maxMp, p.mp + 1);
+          p.parryCooldownTimer = Math.max(4.0, p.parryCooldownTimer - 3.0);
+        }
       }
       return;
     }

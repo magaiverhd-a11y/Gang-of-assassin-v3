@@ -11,6 +11,16 @@ import { drawAnimatedPlayer, drawCampHeroFigure } from './characterAnim';
 import { BOSS_CHARMS, getActiveElementDef } from './defaults';
 import { drawDetailedEnemySprite, drawGroundHazard } from './enemyRenderer';
 import { drawVelvetChateauPlatformTile } from './velvetChateauTiles';
+import { drawIronhornPlatformTile } from './ironhornTiles';
+import { drawEclipsePlatformTile } from './eclipseTiles';
+import { drawMushroomPlatformTile } from './mushroomTiles';
+import { drawAlienPlatformTile } from './alienShipTiles';
+import { drawPiratePlatformTile } from './pirateArmadaTiles';
+import { drawParadoxPlatformTile } from './ghostParadoxTiles';
+import { drawFrostwardenPlatformTile } from './frostwardenTiles';
+import { drawNocturnePlatformTile } from './nocturneCastleTiles';
+import { drawGoblinPlatformTile } from './goblinFortressTiles';
+import { drawNecropolisPlatformTile } from './necropolisTiles';
 export { drawGroundHazard };
 import {
   Afterimage,
@@ -87,7 +97,8 @@ export function drawPlatformTile(
   time = 0,
   environment: StageDef['environment'] = 'castle',
   corruptionStage = 1,
-  frostStyle: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral' = 'moonlit_gothic'
+  frostStyle: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral' = 'moonlit_gothic',
+  isCamp = false
 ): void {
   let { x, y } = p;
   const { w, h, style } = p;
@@ -116,6 +127,79 @@ export function drawPlatformTile(
 
   if (env === 'mansion' || (style && style.startsWith('velvet_'))) {
     if (drawVelvetChateauPlatformTile(ctx, p, x, y, isShaking, time)) {
+      return;
+    }
+  }
+
+  if (env === 'barbaric' || (style && style.startsWith('ironhorn_'))) {
+    if (drawIronhornPlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (env === 'eclipse' || (style && style.startsWith('eclipse_'))) {
+    if (drawEclipsePlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (env === 'mushroom' || (style && style.startsWith('mushroom_'))) {
+    if (drawMushroomPlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (env === 'alien' || (style && style.startsWith('alien_'))) {
+    if (drawAlienPlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (env === 'pirate' || (style && style.startsWith('pirate_'))) {
+    if (drawPiratePlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (env === 'paradox' || (style && style.startsWith('paradox_'))) {
+    if (drawParadoxPlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (
+    env === 'frost_abyss' ||
+    style === 'frost_glacier_wall' ||
+    style === 'frost_bell_deck' ||
+    style === 'frost_ice_stair' ||
+    style === 'frost_aurora_conduit' ||
+    style === 'frost_catapult_ramp' ||
+    style === 'frost_fragile_icicle' ||
+    style === 'frost_crypt_slab' ||
+    style === 'frost_throne_marble'
+  ) {
+    if (drawFrostwardenPlatformTile(ctx, isShaking ? { ...p, x, y } : p, theme, time, frostStyle)) {
+      return;
+    }
+  }
+
+  if (
+    (!isCamp && env === 'castle' && style !== 'camp_ground') ||
+    (style && style.startsWith('nocturne_'))
+  ) {
+    if (drawNocturnePlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (env === 'goblin_camp' || (style && style.startsWith('goblin_'))) {
+    if (drawGoblinPlatformTile(ctx, p, x, y, isShaking, time, depth)) {
+      return;
+    }
+  }
+
+  if (env === 'cemetery' || (style && style.startsWith('necro_'))) {
+    if (drawNecropolisPlatformTile(ctx, p, x, y, isShaking, time, depth)) {
       return;
     }
   }
@@ -1125,6 +1209,204 @@ export function drawPlatformTile(
       ctx.stroke();
     }
     ctx.restore();
+    return;
+  }
+
+  if (style === 'pelagia_bubble_geyser') {
+    // SUNKEN PELAGIA ABYSSAL GEYSER PAD: Clean glowing teal-gold launch vent with rising bubble stream
+    ctx.fillStyle = '#08242c';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#d4a338';
+    ctx.fillRect(x, y, w, 3.5);
+    ctx.fillRect(x, y + h - 3, w, 3);
+    ctx.fillStyle = '#2dd4bf';
+    ctx.fillRect(x + 8, y + 3, Math.max(8, w - 16), 3.5);
+
+    // Rising upward chevron + bubble plume so launch pads read instantaneously
+    ctx.save();
+    const cycle = (time * 2.2) % 1;
+    for (let i = 0; i < 3; i++) {
+      const f = (cycle + i * 0.33) % 1;
+      const by = y - 6 - f * 48;
+      const alpha = (1 - f) * 0.72;
+      ctx.strokeStyle = `rgba(45, 212, 191, ${alpha})`;
+      ctx.lineWidth = 2;
+      const cx = x + w * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, by + 5);
+      ctx.lineTo(cx, by - 2);
+      ctx.lineTo(cx + 10, by + 5);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(245, 196, 81, ${alpha * 0.75})`;
+      ctx.beginPath();
+      ctx.arc(cx + Math.sin(time * 5 + i * 2.4) * (w * 0.24), by - 4, 2.6 + (1 - f) * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'pelagia_tide_current') {
+    // SUNKEN PELAGIA TIDE-CURRENT AQUEDUCT: Clear directional water-flow chevrons pushing along conveyorDir
+    const dir = p.conveyorDir ?? 1;
+    ctx.fillStyle = '#082730';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#0e424e';
+    ctx.fillRect(x + 2, y + 3, w - 4, Math.max(4, h - 6));
+    // Gilded aqueduct trim & glowing turquoise water surface
+    ctx.fillStyle = '#5eead4';
+    ctx.fillRect(x, y, w, 3.5);
+    ctx.fillStyle = '#d4a338';
+    ctx.fillRect(x, y + h - 3.5, w, 3.5);
+    ctx.fillRect(x, y, 5, h);
+    ctx.fillRect(x + w - 5, y, 5, h);
+
+    // Animated directional water-current chevrons
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 5, y + 3, Math.max(0, w - 10), Math.max(2, h - 6));
+    ctx.clip();
+    const spacing = 30;
+    const shift = ((time * 125 * dir) % spacing + spacing) % spacing;
+    ctx.strokeStyle = dir > 0 ? '#5eead4' : '#f5c451';
+    ctx.lineWidth = 2.2;
+    const midY = y + h * 0.52;
+    for (let cx = x - spacing + shift; cx < x + w + spacing; cx += spacing) {
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * 7, midY - 4.5);
+      ctx.lineTo(cx + dir * 5, midY);
+      ctx.lineTo(cx - dir * 7, midY + 4.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'pelagia_crystal_slab') {
+    // SUNKEN PELAGIA GREED-CRYSTAL SLAB: Gilded marine stone inlaid with glowing golden-teal crystal veins
+    ctx.fillStyle = '#0d2e38';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#d4a338';
+    ctx.fillRect(x, y, w, 4);
+    ctx.fillStyle = '#061a21';
+    ctx.fillRect(x, y + h - 3, w, 3);
+    // Clean faceted crystal vein markers along slab
+    const pulse = 0.65 + Math.sin(time * 3.4 + x * 0.02) * 0.25;
+    for (let cx = x + 22; cx < x + w - 18; cx += 48) {
+      ctx.fillStyle = `rgba(45, 212, 191, ${pulse})`;
+      ctx.beginPath();
+      ctx.moveTo(cx, y + 5);
+      ctx.lineTo(cx + 6, y + h * 0.55);
+      ctx.lineTo(cx, y + h - 4);
+      ctx.lineTo(cx - 6, y + h * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `rgba(245, 196, 81, ${pulse * 0.85})`;
+      ctx.fillRect(cx - 1.5, y + 7, 3, Math.max(3, h - 13));
+    }
+    return;
+  }
+
+  if (style === 'ironhorn_war_drum') {
+    // IRONHORN MAMMOTH-HIDE WAR-DRUM: Stretched leather drumhead, bronze rim, laced rope zigzags & rising sonic rings!
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(x, y + 3, w, h - 3);
+    // Stretched ivory-ochre mammoth hide top
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(x + 3, y, w - 6, 5);
+    // Crimson war-paint center band & bronze corner rivets
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(x + w * 0.26, y + 1, w * 0.48, 3);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(x, y + h - 3, w, 3);
+    ctx.fillRect(x, y, 5, h);
+    ctx.fillRect(x + w - 5, y, 5, h);
+    // Laced drum ropes
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let rx = x + 8; rx < x + w - 12; rx += 14) {
+      ctx.moveTo(rx, y + 5);
+      ctx.lineTo(rx + 7, y + h - 3);
+      ctx.lineTo(rx + 14, y + 5);
+    }
+    ctx.stroke();
+
+    // Rising upward war-drum sonic launch chevrons!
+    ctx.save();
+    const cycle = (time * 2.5) % 1;
+    const cx = x + w * 0.5;
+    for (let i = 0; i < 3; i++) {
+      const f = (cycle + i * 0.33) % 1;
+      const by = y - 6 - f * 48;
+      const alpha = (1 - f) * 0.78;
+      ctx.strokeStyle = `rgba(249, 115, 22, ${alpha})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, by + 5);
+      ctx.lineTo(cx, by - 3);
+      ctx.lineTo(cx + 12, by + 5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'ironhorn_ember_draft') {
+    // IRONHORN EMBER-DRAFT DECK: Forged iron hearth grate streaming directional flame-wind chevrons!
+    const dir = p.conveyorDir ?? 1;
+    ctx.fillStyle = '#260c07';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#431407';
+    ctx.fillRect(x + 2, y + 3, w - 4, Math.max(4, h - 6));
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(x, y, w, 3.5);
+    ctx.fillStyle = '#9a3412';
+    ctx.fillRect(x, y + h - 3.5, w, 3.5);
+    ctx.fillRect(x, y, 5, h);
+    ctx.fillRect(x + w - 5, y, 5, h);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 5, y + 3, Math.max(0, w - 10), Math.max(2, h - 6));
+    ctx.clip();
+    const spacing = 30;
+    const shift = ((time * 135 * dir) % spacing + spacing) % spacing;
+    ctx.strokeStyle = dir > 0 ? '#fde047' : '#fb923c';
+    ctx.lineWidth = 2.2;
+    const midY = y + h * 0.52;
+    for (let cx = x - spacing + shift; cx < x + w + spacing; cx += spacing) {
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * 7, midY - 4.5);
+      ctx.lineTo(cx + dir * 5, midY);
+      ctx.lineTo(cx - dir * 7, midY + 4.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (style === 'ironhorn_tusk_rampart') {
+    // IRONHORN MAMMOTH-TUSK RAMPART: Heavy iron-bound war-timber platform rimmed with ivory tusk notches & crimson trim
+    ctx.fillStyle = '#3b180e';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(x, y, w, 3.5);
+    ctx.fillStyle = '#1c0a06';
+    ctx.fillRect(x, y + h - 3.5, w, 3.5);
+    // Ivory tusk studs & bronze iron-bands
+    for (let bx = x + 16; bx < x + w - 14; bx += 42) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(bx - 4, y + h - 3);
+      ctx.lineTo(bx + 4, y + h - 3);
+      ctx.lineTo(bx, y + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(bx + 18, y + 3, 4, h - 6);
+    }
     return;
   }
 

@@ -1311,7 +1311,7 @@ class SoundBank {
     if (!files || !ctx || !this.sfxBus) return false;
     const key = opts.key ?? event;
     const now = performance.now();
-    const gap = EVENT_GAP_MS[event] ?? 30;
+    const gap = EVENT_GAP_MS[key] ?? EVENT_GAP_MS[event] ?? 30;
     const last = this.lastPlayed.get(key) ?? -1e9;
     if (now - last < gap) return true;
     let idx = 0;
@@ -1498,7 +1498,11 @@ class SoundBank {
 
   public playEnemyAlert(t: EnemyType): void {
     if (!this.ensure()) return;
-    this.sample(t.startsWith('goblin') ? 'goblin_alert' : 'alert', { gain: 0.72 });
+    if (t.startsWith('goblin')) {
+      this.sample('enemy_hurt', { gain: 0.72, key: 'goblin_alert' });
+    } else {
+      this.sample('alert', { gain: 0.72 });
+    }
   }
 
   public playEnemyAttack(): void {

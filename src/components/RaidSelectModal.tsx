@@ -120,6 +120,7 @@ const RAID_BTN_BG: Record<RaidId, string> = {
   noble_mansion: '#9f1239',
   underwater_city: '#0369a1',
   frost_wardens: '#0284c7',
+  frostwarden_abyss: '#0369a1',
   barbaric_nation: '#991b1b',
   eclipse_gauntlet: '#9f1239',
 };
@@ -253,6 +254,16 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
         <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
           <path d="M32 10L48 18V33C48 43 41 50 32 54C23 50 16 43 16 33V18L32 10Z" fill="#1e3a5f" stroke="#bae6fd" strokeWidth="2" />
           <path d="M32 18V46M20 26L44 38M44 26L20 38" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'frostwarden_abyss':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <path d="M12 52L20 24L27 52H12Z" fill="#0c4a6e" stroke="#7dd3fc" strokeWidth="1.6" />
+          <path d="M23 52L32 9L41 52H23Z" fill="#0369a1" stroke="#e0f2fe" strokeWidth="2" />
+          <path d="M37 52L44 24L52 52H37Z" fill="#0c4a6e" stroke="#7dd3fc" strokeWidth="1.6" />
+          <path d="M16 44H48" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="32" cy="28" r="4" fill="#bae6fd" />
         </svg>
       );
     case 'barbaric_nation':

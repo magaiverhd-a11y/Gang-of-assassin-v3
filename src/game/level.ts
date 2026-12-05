@@ -299,9 +299,9 @@ export const ENEMY_SPECS: Record<
   },
 
   // The Mushroom Kingdom — Bespoke Fungal Roster
-  spore_hopper: { name: 'Spore Hopper', baseW: 30, baseH: 34, hp: 3, visionRange: 270, isBoss: false },
-  mycelium_spitter: { name: 'Mycelium Spitter', baseW: 32, baseH: 48, hp: 3, visionRange: 340, isBoss: false },
-  cap_brute: { name: 'Toadstool Roller', baseW: 42, baseH: 54, hp: 5, visionRange: 260, isBoss: false },
+  spore_hopper: { name: 'Spring-Cap Hopper', baseW: 32, baseH: 38, hp: 4, visionRange: 320, isBoss: false },
+  mycelium_spitter: { name: 'Acid-Funnel Spitter', baseW: 34, baseH: 50, hp: 4, visionRange: 380, isBoss: false },
+  cap_brute: { name: 'Armored Cap-Juggernaut', baseW: 46, baseH: 58, hp: 6, visionRange: 310, isBoss: false },
 
   // Sand Fortress — Elite Desert Sand-People Roster
   dune_stalker: { name: 'Mirage-Blade Stalker', baseW: 30, baseH: 52, hp: 4, visionRange: 355, isBoss: false },
@@ -505,6 +505,121 @@ export const ENEMY_SPECS: Record<
   ice_lancer: { name: 'Citadel Frost-Lancer', baseW: 38, baseH: 56, hp: 6, visionRange: 330, isBoss: false },
   crystal_gargoyle: { name: 'Glacial Spire-Gargoyle', baseW: 40, baseH: 50, hp: 5, visionRange: 375, isBoss: false },
   snow_warg: { name: 'Tundra Frost-Warg', baseW: 44, baseH: 36, hp: 4, visionRange: 355, isBoss: false },
+
+  // Velvet Blood Chateau — Bespoke Aristocratic Gothic Roster & Final Sovereign Boss
+  blood_sommelier: { name: 'Crimson Wine-Sommelier', baseW: 32, baseH: 54, hp: 4, visionRange: 345, isBoss: false },
+  porcelain_dancer: { name: 'Masquerade Waltz-Dancer', baseW: 30, baseH: 52, hp: 4, visionRange: 335, isBoss: false },
+  portrait_specter: { name: 'Haunted Portrait-Wraith', baseW: 36, baseH: 52, hp: 5, visionRange: 380, isBoss: false },
+  crimson_knight: { name: 'Gilded Sanguine Halberdier', baseW: 40, baseH: 60, hp: 6, visionRange: 315, isBoss: false },
+  boss_duke_vane: { name: 'Duke Aurelius Vane · Velvet Blood Sovereign', baseW: 54, baseH: 96, hp: 30, visionRange: 680, isBoss: true },
+
+  // Sunken Pelagia — Sea Beasts, Mutated Humanoid Pelagians & Mythical Poseidon Archmage Boss
+  abyssal_angler: { name: 'Abyssal Lure-Beast', baseW: 42, baseH: 36, hp: 4, visionRange: 345, isBoss: false },
+  pelagian_trident_guard: { name: 'Pelagian Trident-Guard', baseW: 36, baseH: 58, hp: 6, visionRange: 330, isBoss: false },
+  pelagian_crystal_mage: { name: 'Pelagian Greed-Arcanist', baseW: 34, baseH: 54, hp: 5, visionRange: 390, isBoss: false },
+  pelagian_abyss_reaver: { name: 'Abyssal Fin-Reaver', baseW: 32, baseH: 52, hp: 4, visionRange: 350, isBoss: false },
+  boss_king_nereus: { name: 'King Nereus · Drowned Archmage of Pelagia', baseW: 58, baseH: 100, hp: 32, visionRange: 720, isBoss: true },
+
+  // Ironhorn Bloodlands — Expanded Bespoke Roster, 4 Room Bosses & Final Blood-Titan Boss
+  ironhorn_bone_shaman: { name: 'Ironhorn Bone-Shaman', baseW: 34, baseH: 54, hp: 5, visionRange: 400, isBoss: false },
+  ironhorn_war_hulk: { name: 'Ironhorn War-Hulk', baseW: 48, baseH: 64, hp: 7, visionRange: 330, isBoss: false },
+  ironhorn_blood_hound: { name: 'Ironhorn Dire-Warg', baseW: 46, baseH: 36, hp: 4, visionRange: 380, isBoss: false },
+  ironhorn_chain_reaver: { name: 'Bloodclan Chain-Reaver', baseW: 40, baseH: 58, hp: 6, visionRange: 355, isBoss: false },
+  ironhorn_pyre_bomber: { name: 'Crucible Slag-Sapper', baseW: 36, baseH: 50, hp: 4, visionRange: 390, isBoss: false },
+  ironhorn_sky_roc: { name: 'Steppe War-Roc', baseW: 48, baseH: 42, hp: 5, visionRange: 430, isBoss: false },
+  boss_ironhorn_champion: { name: 'Skarr Blood-Axe · Steppe Champion', baseW: 54, baseH: 88, hp: 18, visionRange: 640, isBoss: true },
+  boss_ironhorn_archshaman: { name: "Vex'kal Bone-Caller · Arch-Shaman", baseW: 48, baseH: 84, hp: 21, visionRange: 680, isBoss: true },
+  boss_ironhorn_behemoth: { name: 'Grim-Tusk · Crucible War-Behemoth', baseW: 66, baseH: 94, hp: 25, visionRange: 680, isBoss: true },
+  boss_ironhorn_executioner: { name: 'Gorrath Iron-Cleaver · High Executioner', baseW: 56, baseH: 96, hp: 28, visionRange: 700, isBoss: true },
+  boss_warchief_kragg: { name: 'Warchief Kragg Ironhorn · Blood-Titan', baseW: 66, baseH: 106, hp: 36, visionRange: 760, isBoss: true },
+
+  // Eclipse Citadel — Bespoke Astral/Eclipse Guardians & 8 Unique Sovereign Duo-Bosses
+  eclipse_prism_knight: { name: 'Solar Prism-Templar', baseW: 40, baseH: 60, hp: 6, visionRange: 370, isBoss: false },
+  eclipse_chrono_weaver: { name: 'Astrolabe Chrono-Weaver', baseW: 38, baseH: 52, hp: 4, visionRange: 440, isBoss: false },
+  eclipse_rift_stalker: { name: 'Void-Rift Assassin', baseW: 34, baseH: 54, hp: 4, visionRange: 390, isBoss: false },
+  eclipse_sun_sentinel: { name: 'Black-Sun Relic-Construct', baseW: 44, baseH: 56, hp: 7, visionRange: 450, isBoss: false },
+  boss_eclipse_blade: { name: 'Seraphine · The Gilded Dawn-Reaper', baseW: 52, baseH: 92, hp: 26, visionRange: 720, isBoss: true },
+  boss_eclipse_warden: { name: 'Valkor · Keeper of Shattered Crowns', baseW: 58, baseH: 98, hp: 28, visionRange: 720, isBoss: true },
+  boss_eclipse_bellkeeper: { name: 'Chronos-Bell · The Toll-Archon', baseW: 56, baseH: 94, hp: 27, visionRange: 740, isBoss: true },
+  boss_eclipse_seraph: { name: 'Aurelia · Six-Winged Rift-Seraph', baseW: 56, baseH: 92, hp: 26, visionRange: 740, isBoss: true },
+  boss_eclipse_titan: { name: 'Helios-Krag · The Solar-Anvil Titan', baseW: 66, baseH: 102, hp: 31, visionRange: 740, isBoss: true },
+  boss_eclipse_alchemist: { name: 'Ignis-Vael · The Star-Smelter', baseW: 52, baseH: 90, hp: 27, visionRange: 740, isBoss: true },
+  boss_eclipse_crimson_moon: { name: 'Selene-Vex · Empress of the Blood Moon', baseW: 54, baseH: 96, hp: 29, visionRange: 760, isBoss: true },
+  boss_eclipse_silver_moon: { name: 'Lyra-Nox · Oracle of the Silver Moon', baseW: 54, baseH: 94, hp: 29, visionRange: 760, isBoss: true },
+
+  // The Mushroom Kingdom — Expanded Bespoke Fungal Ecosystem & 4 Unique Fungal Bosses
+  mushroom_lantern_moth: { name: 'Biolume Canopy-Moth', baseW: 40, baseH: 42, hp: 4, visionRange: 440, isBoss: false },
+  mushroom_puff_bomber: { name: 'Puffball Chain-Sapper', baseW: 42, baseH: 50, hp: 5, visionRange: 420, isBoss: false },
+  mushroom_root_stalker: { name: 'Hyphae Burrow-Lurker', baseW: 38, baseH: 56, hp: 5, visionRange: 400, isBoss: false },
+  mushroom_jelly_drifter: { name: 'Medusa Bell-Drifter', baseW: 42, baseH: 48, hp: 5, visionRange: 450, isBoss: false },
+  mushroom_amber_beetle: { name: 'Amber-Sap Nectar-Beetle', baseW: 46, baseH: 38, hp: 6, visionRange: 380, isBoss: false },
+  boss_mushroom_myceloid: { name: 'Bramblecap · Ancient Mycelial Hulk', baseW: 66, baseH: 98, hp: 24, visionRange: 680, isBoss: true },
+  boss_mushroom_matriarch: { name: 'Lumira · Biolume Spore-Matriarch', baseW: 58, baseH: 92, hp: 26, visionRange: 720, isBoss: true },
+  boss_mushroom_cordyceps: { name: 'Vex-Spore · The Cordyceps Stalker', baseW: 54, baseH: 90, hp: 28, visionRange: 720, isBoss: true },
+  boss_mushroom_paladin: { name: 'Sir Morel · Royal Amanita Knight', baseW: 60, baseH: 98, hp: 30, visionRange: 740, isBoss: true },
+
+  // Alien Ship (Oblivion Ark) — Expanded Bespoke Xenotech Roster & 4 Unique Mid-Bosses
+  alien_xeno_mantis: { name: 'Phase-Scythe Mantis', baseW: 38, baseH: 58, hp: 5, visionRange: 430, isBoss: false },
+  alien_grav_weaver: { name: 'Grav-Well Psion', baseW: 40, baseH: 54, hp: 5, visionRange: 470, isBoss: false },
+  alien_cryo_trooper: { name: 'Cryo-Thruster Marine', baseW: 42, baseH: 58, hp: 6, visionRange: 440, isBoss: false },
+  alien_shield_sentinel: { name: 'Aegis Prism-Sentinel', baseW: 46, baseH: 58, hp: 7, visionRange: 420, isBoss: false },
+  alien_bio_swarm_pod: { name: 'Xeno-Hatch Carrier', baseW: 44, baseH: 48, hp: 5, visionRange: 460, isBoss: false },
+  boss_alien_enforcer: { name: 'VEX-7 · Dropship Enforcer-Mech', baseW: 66, baseH: 102, hp: 25, visionRange: 720, isBoss: true },
+  boss_alien_probe_alpha: { name: 'PROBE-ALPHA · Orbital Annihilator Core', baseW: 68, baseH: 74, hp: 27, visionRange: 740, isBoss: true },
+  boss_alien_star_golem: { name: 'KRYON-IX · Zero-G Star-Golem', baseW: 72, baseH: 108, hp: 30, visionRange: 740, isBoss: true },
+  boss_alien_praetorian: { name: 'ZAL\'KETH · Archon High-Praetorian', baseW: 56, baseH: 98, hp: 32, visionRange: 760, isBoss: true },
+
+  // Skulltide Cove & Pirate Armada — Expanded Bespoke Nautical Roster & 5 Unique Pirate Bosses
+  pirate_harpooner: { name: 'Kraken Harpoon-Diver', baseW: 36, baseH: 54, hp: 5, visionRange: 440, isBoss: false },
+  pirate_powder_monkey: { name: 'Blackpowder Keg-Sapper', baseW: 32, baseH: 46, hp: 4, visionRange: 420, isBoss: false },
+  pirate_bilge_crab: { name: 'Treasure-Chest Hermit-Behemoth', baseW: 50, baseH: 44, hp: 7, visionRange: 380, isBoss: false },
+  pirate_siren_lantern: { name: 'Bilge-Mist Siren-Lure', baseW: 38, baseH: 52, hp: 4, visionRange: 460, isBoss: false },
+  pirate_deck_brute: { name: 'Iron-Anchor Quarter-Brute', baseW: 48, baseH: 64, hp: 7, visionRange: 370, isBoss: false },
+  boss_pirate_redbeard: { name: 'Quartermaster Redbeard · Rum-Fire Reaver', baseW: 56, baseH: 94, hp: 22, visionRange: 720, isBoss: true },
+  boss_pirate_bosun: { name: 'Powder-Keg Bosun · Siege Gun-Master', baseW: 64, baseH: 98, hp: 25, visionRange: 720, isBoss: true },
+  boss_pirate_ironhook: { name: 'First Mate Ironhook · Gilded Anchor-Titan', baseW: 66, baseH: 104, hp: 28, visionRange: 740, isBoss: true },
+  boss_pirate_deckmaster: { name: 'Cursed Deck-Master · Spectral Helmsman', baseW: 58, baseH: 96, hp: 30, visionRange: 760, isBoss: true },
+  boss_pirate_dreadtide: { name: 'Captain Dreadtide · Corsair Admiral', baseW: 64, baseH: 106, hp: 42, visionRange: 780, isBoss: true, isBigBoss: true },
+
+  // The Ghost Paradox — Bespoke Temporal-Rift Roster & 5 Unique Bosses
+  paradox_hourglass_wraith: { name: 'Chronos Hourglass-Wraith', baseW: 38, baseH: 54, hp: 5, visionRange: 470, isBoss: false },
+  paradox_pendulum_reaper: { name: 'Escher Pendulum-Reaper', baseW: 44, baseH: 62, hp: 7, visionRange: 410, isBoss: false },
+  paradox_glitch_phantom: { name: 'Null-Frame Glitch-Phantom', baseW: 36, baseH: 54, hp: 5, visionRange: 440, isBoss: false },
+  paradox_astrolabe_sentinel: { name: 'Stasis Astrolabe-Sentinel', baseW: 44, baseH: 52, hp: 6, visionRange: 470, isBoss: false },
+  boss_paradox_quartermaster: { name: 'Phantom Quartermaster · Rift Admiral', baseW: 58, baseH: 94, hp: 22, visionRange: 740, isBoss: true },
+  boss_paradox_butler: { name: 'Spectral Butler Vex · Escher Majordomo', baseW: 52, baseH: 96, hp: 25, visionRange: 740, isBoss: true },
+  boss_paradox_holo: { name: 'Corrupted Holo-Specter · Glitch Entity', baseW: 60, baseH: 98, hp: 28, visionRange: 760, isBoss: true },
+  boss_paradox_warden: { name: 'Sunken Rift-Warden · Stasis Titan', baseW: 66, baseH: 104, hp: 31, visionRange: 760, isBoss: true },
+  boss_paradox_phantom: { name: 'The Paradox Phantom · Fractured Echo', baseW: 70, baseH: 112, hp: 44, visionRange: 800, isBoss: true, isBigBoss: true },
+
+  // Frostwarden Spire · Glacial Abyss — Bespoke Permafrost Roster & 5 Unique Bosses
+  abyss_belfry_wraith: { name: 'Permafrost Bell-Wraith', baseW: 40, baseH: 54, hp: 5, visionRange: 460, isBoss: false },
+  abyss_glacier_halberdier: { name: 'Spire Glacier-Halberdier', baseW: 44, baseH: 62, hp: 7, visionRange: 400, isBoss: false },
+  abyss_icicle_stalker: { name: 'Fissure Icicle-Stalker', baseW: 46, baseH: 42, hp: 5, visionRange: 440, isBoss: false },
+  abyss_aurora_acolyte: { name: 'Aurora Conduit-Acolyte', baseW: 38, baseH: 54, hp: 5, visionRange: 480, isBoss: false },
+  boss_abyss_warden_captain: { name: 'Warden-Captain Haldor · Belfry Halberdier', baseW: 60, baseH: 98, hp: 22, visionRange: 740, isBoss: true },
+  boss_abyss_bell_matron: { name: 'Cryo-Seer Isolde · Permafrost Matron', baseW: 58, baseH: 96, hp: 25, visionRange: 750, isBoss: true },
+  boss_abyss_rime_colossus: { name: 'Rime-Forged Behemoth · Bridge-Titan', baseW: 72, baseH: 108, hp: 29, visionRange: 740, isBoss: true },
+  boss_abyss_frostblade: { name: 'Seraphine Frost-Blade · Sovereign Duelist', baseW: 54, baseH: 96, hp: 31, visionRange: 760, isBoss: true },
+  boss_abyss_borealis: { name: 'High Warden Borealis · Sovereign of the Abyss', baseW: 72, baseH: 114, hp: 46, visionRange: 800, isBoss: true, isBigBoss: true },
+
+  // Velvet Blood Chateau — 4 Unique Bespoke Mid-Bosses
+  boss_velvet_captain: { name: 'Captain of the House Guard', baseW: 58, baseH: 96, hp: 18, visionRange: 740, isBoss: true },
+  boss_velvet_carmilla: { name: 'Lady Carmilla the Maître', baseW: 54, baseH: 96, hp: 20, visionRange: 750, isBoss: true },
+  boss_velvet_majordomo: { name: 'Clockwork Majordomo', baseW: 68, baseH: 106, hp: 23, visionRange: 740, isBoss: true },
+  boss_velvet_inquisitor: { name: 'Inquisitor of House Vane', baseW: 58, baseH: 100, hp: 26, visionRange: 760, isBoss: true },
+
+  // Sunken Pelagia — 4 Unique Bespoke Mid-Bosses
+  boss_pelagia_behemoth: { name: 'Reef-Shell Behemoth', baseW: 76, baseH: 94, hp: 18, visionRange: 740, isBoss: true },
+  boss_pelagia_siren: { name: 'Siren of the Crystal Choir', baseW: 56, baseH: 98, hp: 21, visionRange: 750, isBoss: true },
+  boss_pelagia_trench_warden: { name: 'Gilded Trench-Warden', baseW: 70, baseH: 108, hp: 24, visionRange: 740, isBoss: true },
+  boss_pelagia_thalassa: { name: 'High Arcanist Thalassa', baseW: 60, baseH: 102, hp: 27, visionRange: 760, isBoss: true },
+
+  // Dwarven Mines & Weeping Necropolis — Final 4 Unique Mid-Bosses
+  boss_dwarf_foreman: { name: 'Foreman Grudak · Ore-Fevered', baseW: 64, baseH: 98, hp: 18, visionRange: 740, isBoss: true },
+  boss_dwarf_quarry_warden: { name: 'Quarry Warden Halgor · Crystal-Fused', baseW: 72, baseH: 106, hp: 24, visionRange: 740, isBoss: true },
+  boss_dwarf_runesmith: { name: 'Arch-Runesmith Korin · Blight-Sworn', baseW: 66, baseH: 104, hp: 27, visionRange: 760, isBoss: true },
+  boss_necro_headsman: { name: 'Crypt Executioner · Lich Headsman', baseW: 64, baseH: 104, hp: 26, visionRange: 750, isBoss: true },
 };
 
 export function isFlyingEnemyType(type: EnemyType): boolean {
@@ -546,7 +661,39 @@ export function isFlyingEnemyType(type: EnemyType): boolean {
     type === 'lantern_reaper' ||
     type === 'cinder_seraph' ||
     type === 'frost_reaper' ||
-    type === 'crystal_gargoyle'
+    type === 'crystal_gargoyle' ||
+    type === 'portrait_specter' ||
+    type === 'pelagian_crystal_mage' ||
+    type === 'ironhorn_bone_shaman' ||
+    type === 'ironhorn_sky_roc' ||
+    type === 'boss_ironhorn_archshaman' ||
+    type === 'eclipse_chrono_weaver' ||
+    type === 'eclipse_sun_sentinel' ||
+    type === 'boss_eclipse_bellkeeper' ||
+    type === 'boss_eclipse_seraph' ||
+    type === 'boss_eclipse_alchemist' ||
+    type === 'boss_eclipse_silver_moon' ||
+    type === 'mushroom_lantern_moth' ||
+    type === 'mushroom_jelly_drifter' ||
+    type === 'boss_mushroom_matriarch' ||
+    type === 'alien_grav_weaver' ||
+    type === 'alien_bio_swarm_pod' ||
+    type === 'boss_alien_probe_alpha' ||
+    type === 'boss_alien_praetorian' ||
+    type === 'pirate_siren_lantern' ||
+    type === 'boss_pirate_deckmaster' ||
+    type === 'paradox_hourglass_wraith' ||
+    type === 'paradox_astrolabe_sentinel' ||
+    type === 'boss_paradox_quartermaster' ||
+    type === 'boss_paradox_holo' ||
+    type === 'boss_paradox_phantom' ||
+    type === 'abyss_belfry_wraith' ||
+    type === 'abyss_aurora_acolyte' ||
+    type === 'boss_abyss_bell_matron' ||
+    type === 'boss_velvet_carmilla' ||
+    type === 'boss_velvet_inquisitor' ||
+    type === 'boss_pelagia_siren' ||
+    type === 'boss_pelagia_thalassa'
   );
 }
 

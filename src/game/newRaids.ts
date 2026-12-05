@@ -5,439 +5,779 @@ const FLOOR = 860;
 const HEIGHT = 1080;
 
 // ============================================================================
-// RAID 5: THE MUSHROOM KINGDOM (4 Fungal Realms + Mycelium Sovereign!)
-// Signature Gimmick: Bouncy Toadstool Spring-Caps ('bounce_cap') + Towering
-// Vertical Canopy Climbs + 100% Bespoke Fungal Enemies (Spore Hopper,
-// Mycelium Spitter, Toadstool Roller)!
+// RAID 5: THE MUSHROOM KINGDOM · LIVING MULTI-LAYER FUNGAL ECOSYSTEM
+// 5 Radically Distinct Vertical Realms with 2 Layers ABOVE (Sky-Crown Jelly-Caps,
+// Spore-Blossoms & Giant Toadstool Canopies) + Undulating Main Realm + 2 Layers
+// BELOW (Woven Root-Arch Mezzanines & Deep Heart-Soil Amber-Sap Caverns)!
 // ============================================================================
-const M1_W = 4160;
-const M1_STAGE: StageDef = withUndergroundPassage(
-  {
-    index: 0,
-    roomNumber: 1,
-    raidId: 'mushroom_kingdom',
-    environment: 'mushroom',
-    name: 'Room 1/4 · Bioluminescent Sporewood',
-    bossName: 'Mycelial Hulk',
-    worldWidth: M1_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 3180,
-    exitDoorX: 4060,
-    theme: {
-      skyTop: '#061a1b',
-      skyBottom: '#133d3a',
-      moonColor: '#a7f3d0',
-      parallaxColor: '#0c2b29',
-      archColor: 'rgba(16, 82, 71, 0.56)',
-      windowColor: 'rgba(52, 211, 153, 0.3)',
-      stoneFill: '#1c2d2a',
-      stoneTop: '#34d399',
-      bossFloorTop: '#10b981',
-    },
-    platforms: [
-      { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'wall-right', x: M1_W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'm1-g1', x: 0, y: FLOOR, w: 1280, h: 220, style: 'stone' },
-      // Bouncy Toadstool launch pads into high canopy rafters!
-      { id: 'm1-bounce1', x: 290, y: 836, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm1-cap2', x: 470, y: 625, w: 205, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm1-bounce2', x: 730, y: 605, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm1-cap4', x: 960, y: 415, w: 260, h: 22, oneWay: true, style: 'rafter' },
-      // Split chasm with bouncy mushroom stepping pads!
-      { id: 'm1-g2', x: 1410, y: 805, w: 740, h: 275, style: 'stone' },
-      { id: 'm1-bounce3', x: 1320, y: 740, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm1-cap5', x: 1460, y: 530, w: 220, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm1-cap6', x: 1760, y: 665, w: 190, h: 20, oneWay: true, style: 'bridge' },
-      { id: 'm1-cap7', x: 1960, y: 495, w: 230, h: 22, oneWay: true, style: 'rafter' },
-      // Sunken glade before boss
-      { id: 'm1-g3', x: 2280, y: FLOOR, w: 780, h: 220, style: 'stone' },
-      { id: 'm1-bounce4', x: 2370, y: 836, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm1-cap9', x: 2560, y: 590, w: 240, h: 20, oneWay: true, style: 'rafter' },
-      // Mini-boss arena with side bounce caps!
-      { id: 'm1-boss', x: 3200, y: FLOOR, w: 960, h: 220, style: 'boss_floor' },
-      { id: 'm1-bp1', x: 3320, y: 836, w: 100, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm1-bp2', x: 3860, y: 836, w: 100, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm1-br', x: 3500, y: 585, w: 290, h: 20, oneWay: true, style: 'rafter' },
-    ],
-    torches: [
-      { x: 170, y: 755, phase: 0.4 },
-      { x: 650, y: 755, phase: 1.8 },
-      { x: 1120, y: 755, phase: 3.1 },
-      { x: 1620, y: 695, phase: 1.2 },
-      { x: 2480, y: 755, phase: 2.6 },
-      { x: 3420, y: 735, phase: 0.9 },
-      { x: 3860, y: 735, phase: 2.5 },
-    ],
-    interactables: [
-      { id: 'm1-brazier', kind: 'brazier', x: 200, y: FLOOR, label: 'Spore Lantern (+2 MP)', used: false },
-      { id: 'm1-chest1', kind: 'chest', x: 1090, y: 415, label: 'Canopy Cap Cache (+Potion & Shards)', used: false },
-      { id: 'm1-altar', kind: 'upgrade_altar', x: 1760, y: 805, label: 'Mycelium Shrine (Choose 1 of 3)', used: false },
-      { id: 'm1-font', kind: 'fountain', x: 3240, y: FLOOR, label: 'Dewdrop Pool (+2 HP / +2 MP)', used: false },
-      { id: 'm1-door', kind: 'exit_door', x: 4060, y: FLOOR, label: 'Enter Room 2 · Bouncing Cap Spire', used: false, locked: true },
-    ],
-    hidingSpots: [
-      { id: 'm1-h1', x: 410, y: FLOOR, w: 66, h: 96, kind: 'alcove' },
-      { id: 'm1-h2', x: 1520, y: 805, w: 66, h: 96, kind: 'curtain' },
-      { id: 'm1-h3', x: 2560, y: FLOOR, w: 66, h: 96, kind: 'alcove' },
-    ],
-    createEnemies: (m = 1, f = 0) =>
-      buildEnemies(
-        [
-          { type: 'spore_hopper', x: 560, y: FLOOR, facing: -1, patrolRadius: 120 },
-          { type: 'mycelium_spitter', x: 580, y: 625, facing: -1, patrolRadius: 50 },
-          { type: 'spore_hopper', x: 1060, y: 415, facing: -1, patrolRadius: 85 },
-          { type: 'cap_brute', x: 1680, y: 805, facing: -1, patrolRadius: 140 },
-          { type: 'mycelium_spitter', x: 2060, y: 495, facing: -1, patrolRadius: 65 },
-          { type: 'cap_brute', x: 2740, y: FLOOR, facing: -1, patrolRadius: 140 },
-          { type: 'boss_goblin_behemoth', x: 3820, y: FLOOR, facing: -1, patrolRadius: 230, customName: 'Mycelial Hulk', customHp: 15, isBigBoss: false },
-        ],
-        0,
-        m,
-        f
-      ),
-  },
-  {
-    idPrefix: 'm1',
-    startX: 460,
-    endX: 1180,
-    grateInX: 505,
-    grateOutX: 1030,
-    chestLabel: 'Root-Tunnel Spore Vault (+Potion & Shards)',
-  }
-);
+const M_FLOOR = 1000;
+const M_ROOT_1 = 1285;
+const M_ROOT_2 = 1510;
+const M_H = 1980;
 
-const M2_W = 4240;
-const M2_STAGE: StageDef = withUndergroundPassage(
-  {
-    index: 1,
-    roomNumber: 2,
-    raidId: 'mushroom_kingdom',
-    environment: 'mushroom',
-    name: 'Room 2/4 · Bouncing Cap Spire',
-    bossName: 'Spore Matriarch',
-    worldWidth: M2_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 3260,
-    exitDoorX: 4140,
-    theme: {
-      skyTop: '#0d0c24',
-      skyBottom: '#1f2b52',
-      moonColor: '#c4b5fd',
-      parallaxColor: '#151a38',
-      archColor: 'rgba(88, 28, 135, 0.45)',
-      windowColor: 'rgba(56, 189, 248, 0.34)',
-      stoneFill: '#1f233d',
-      stoneTop: '#38bdf8',
-      bossFloorTop: '#a855f7',
-    },
-    platforms: [
-      { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'wall-right', x: M2_W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'm2-g1', x: 0, y: FLOOR, w: 720, h: 220, style: 'stone' },
-      // Vertical Spring-Toadstool Spire!
-      { id: 'm2-b0', x: 250, y: 836, w: 115, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm2-t2', x: 430, y: 630, w: 220, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'm2-b1', x: 470, y: 606, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm2-t4', x: 540, y: 390, w: 260, h: 20, oneWay: true, style: 'rafter' },
-      // Mid chasm pillars + bouncy trampoline chain!
-      { id: 'm2-pil1', x: 860, y: 740, w: 130, h: 340, style: 'pillar' },
-      { id: 'm2-b2', x: 872, y: 716, w: 106, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm2-sky1', x: 1020, y: 455, w: 260, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm2-pil2', x: 1180, y: 675, w: 130, h: 405, style: 'pillar' },
-      { id: 'm2-sky2', x: 1350, y: 465, w: 220, h: 18, oneWay: true, style: 'bridge', crumbling: true },
-      // Wide lower meadow with hidden under-tunnel
-      { id: 'm2-g2', x: 1460, y: FLOOR, w: 1580, h: 220, style: 'stone' },
-      { id: 'm2-b3', x: 1640, y: 836, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm2-mid2', x: 1960, y: 585, w: 260, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm2-b4', x: 2420, y: 836, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm2-mid4', x: 2660, y: 575, w: 240, h: 20, oneWay: true, style: 'rafter' },
-      // Boss chamber
-      { id: 'm2-boss', x: 3280, y: FLOOR, w: 960, h: 220, style: 'boss_floor' },
-      { id: 'm2-bp1', x: 3420, y: 836, w: 100, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm2-bp2', x: 3860, y: 836, w: 100, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm2-br', x: 3600, y: 575, w: 250, h: 20, oneWay: true, style: 'rafter' },
-    ],
-    torches: [
-      { x: 160, y: 755, phase: 0.2 },
-      { x: 920, y: 635, phase: 1.6 },
-      { x: 1640, y: 755, phase: 2.9 },
-      { x: 2260, y: 755, phase: 1.1 },
-      { x: 2820, y: 755, phase: 3.4 },
-      { x: 3560, y: 735, phase: 0.7 },
-      { x: 3940, y: 735, phase: 2.3 },
-    ],
-    interactables: [
-      { id: 'm2-chest-top', kind: 'chest', x: 660, y: 390, label: 'Spire Apex Cache (+Potion & Shards)', used: false },
-      { id: 'm2-altar', kind: 'upgrade_altar', x: 2090, y: 585, label: 'Luminous Cap Relic (Choose 1 of 3)', used: false },
-      { id: 'm2-font', kind: 'fountain', x: 3340, y: FLOOR, label: 'Biolume Well (+2 HP / +2 MP)', used: false },
-      { id: 'm2-door', kind: 'exit_door', x: 4140, y: FLOOR, label: 'Enter Room 3 · Sunken Spore Chasm', used: false, locked: true },
-    ],
-    hidingSpots: [
-      { id: 'm2-h1', x: 1510, y: FLOOR, w: 66, h: 96, kind: 'curtain' },
-      { id: 'm2-h2', x: 2300, y: FLOOR, w: 66, h: 96, kind: 'alcove' },
-    ],
-    createEnemies: (m = 1, f = 0) =>
-      buildEnemies(
-        [
-          { type: 'mycelium_spitter', x: 540, y: 630, facing: -1, patrolRadius: 50 },
-          { type: 'spore_hopper', x: 1120, y: 455, facing: -1, patrolRadius: 95 },
-          { type: 'mycelium_spitter', x: 1860, y: FLOOR, facing: -1, patrolRadius: 80 },
-          { type: 'cap_brute', x: 2220, y: FLOOR, facing: -1, patrolRadius: 140 },
-          { type: 'spore_hopper', x: 2740, y: 575, facing: -1, patrolRadius: 90 },
-          { type: 'cap_brute', x: 2860, y: FLOOR, facing: -1, patrolRadius: 120 },
-          { type: 'boss_goblin_shaman', x: 3860, y: 650, facing: -1, patrolRadius: 230, customName: 'Spore Matriarch', customHp: 18, isBigBoss: false },
-        ],
-        1,
-        m,
-        f
-      ),
+const M1_W = 4400;
+const M1_STAGE: StageDef = {
+  index: 0,
+  roomNumber: 1,
+  raidId: 'mushroom_kingdom',
+  environment: 'mushroom',
+  name: 'Room 1/5 · Bioluminescent Sporewood',
+  bossName: 'Bramblecap · Ancient Mycelial Hulk',
+  worldWidth: M1_W,
+  worldHeight: M_H,
+  floorY: M_FLOOR,
+  bossZoneStartX: 3340,
+  exitDoorX: 4290,
+  theme: {
+    skyTop: '#031315',
+    skyBottom: '#144c42',
+    moonColor: '#a7f3d0',
+    parallaxColor: '#0b2927',
+    archColor: 'rgba(16, 82, 71, 0.56)',
+    windowColor: 'rgba(52, 211, 153, 0.34)',
+    stoneFill: '#152b27',
+    stoneTop: '#34d399',
+    bossFloorTop: '#10b981',
   },
-  {
-    idPrefix: 'm2',
-    startX: 1780,
-    endX: 2760,
-    grateInX: 1820,
-    grateOutX: 2610,
-    chestLabel: 'Mycelium Burrow Vault (+Potion & Shards)',
-  }
-);
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: M_H, style: 'pillar' },
+    { id: 'wall-right', x: M1_W, y: 0, w: 40, h: M_H, style: 'pillar' },
 
-const M3_W = 4180;
-const M3_STAGE: StageDef = withUndergroundPassage(
-  {
-    index: 2,
-    roomNumber: 3,
-    raidId: 'mushroom_kingdom',
-    environment: 'mushroom',
-    name: 'Room 3/4 · Sunken Spore Chasm',
-    bossName: 'Blight Stalker',
-    worldWidth: M3_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 3200,
-    exitDoorX: 4080,
-    theme: {
-      skyTop: '#061914',
-      skyBottom: '#1c3b2c',
-      moonColor: '#bbf7d0',
-      parallaxColor: '#0c261c',
-      archColor: 'rgba(20, 83, 45, 0.62)',
-      windowColor: 'rgba(74, 222, 128, 0.28)',
-      stoneFill: '#1e2c24',
-      stoneTop: '#4ade80',
-      bossFloorTop: '#22c55e',
-    },
-    platforms: [
-      { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'wall-right', x: M3_W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'm3-g1', x: 0, y: FLOOR, w: 680, h: 220, style: 'stone' },
-      // Bouncy Toadstool Chasm Gauntlet — bounce from cap to cap across the abyss!
-      { id: 'm3-b1', x: 760, y: 800, w: 130, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm3-b2', x: 1040, y: 740, w: 130, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm3-b3', x: 1310, y: 690, w: 190, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'm3-hi1', x: 870, y: 500, w: 240, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm3-hi2', x: 1210, y: 455, w: 250, h: 20, oneWay: true, style: 'rafter' },
-      // Island stronghold with under-tunnel
-      { id: 'm3-g2', x: 1580, y: FLOOR, w: 1460, h: 220, style: 'stone' },
-      { id: 'm3-p1', x: 1750, y: 745, w: 190, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'm3-p2', x: 2060, y: 615, w: 240, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm3-b4', x: 2420, y: 836, w: 115, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm3-p4', x: 2660, y: 585, w: 230, h: 20, oneWay: true, style: 'rafter' },
-      // Boss zone
-      { id: 'm3-boss', x: 3220, y: FLOOR, w: 960, h: 220, style: 'boss_floor' },
-      { id: 'm3-bp1', x: 3360, y: 836, w: 100, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm3-bp2', x: 3820, y: 836, w: 100, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm3-br', x: 3550, y: 580, w: 240, h: 20, oneWay: true, style: 'rafter' },
-    ],
-    torches: [
-      { x: 180, y: 755, phase: 0.4 },
-      { x: 1720, y: 755, phase: 1.5 },
-      { x: 2320, y: 755, phase: 2.7 },
-      { x: 2880, y: 755, phase: 0.8 },
-      { x: 3520, y: 735, phase: 1.9 },
-      { x: 3880, y: 735, phase: 3.1 },
-    ],
-    interactables: [
-      { id: 'm3-chest1', kind: 'chest', x: 1340, y: 455, label: 'High Cap Cache (+Potion & Shards)', used: false },
-      { id: 'm3-altar', kind: 'upgrade_altar', x: 2170, y: 615, label: 'Fungal Altar (Choose 1 of 3)', used: false },
-      { id: 'm3-font', kind: 'fountain', x: 3280, y: FLOOR, label: 'Nectar Spring (+2 HP / +2 MP)', used: false },
-      { id: 'm3-door', kind: 'exit_door', x: 4080, y: FLOOR, label: 'Enter Room 4 · Royal Spore Court', used: false, locked: true },
-    ],
-    hidingSpots: [
-      { id: 'm3-h1', x: 310, y: FLOOR, w: 66, h: 96, kind: 'alcove' },
-      { id: 'm3-h2', x: 1920, y: FLOOR, w: 66, h: 96, kind: 'curtain' },
-    ],
-    createEnemies: (m = 1, f = 0) =>
-      buildEnemies(
-        [
-          { type: 'spore_hopper', x: 460, y: FLOOR, facing: -1, patrolRadius: 110 },
-          { type: 'mycelium_spitter', x: 990, y: 500, facing: -1, patrolRadius: 65 },
-          { type: 'spore_hopper', x: 1900, y: FLOOR, facing: -1, patrolRadius: 120 },
-          { type: 'cap_brute', x: 2340, y: FLOOR, facing: 1, patrolRadius: 145 },
-          { type: 'mycelium_spitter', x: 2770, y: 585, facing: -1, patrolRadius: 60 },
-          { type: 'boss_bone_reaver', x: 3800, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Blight Stalker', customHp: 22, isBigBoss: false },
-        ],
-        1,
-        m,
-        f
-      ),
+    // ── UNDULATING MAIN FOREST DECK (mossy mounds, hollow tree stalks & 4 root-lattice grates) ──
+    { id: 'm1-d1', x: 0, y: M_FLOOR, w: 540, h: 100, style: 'stone' },
+    { id: 'm1-gr1', x: 540, y: M_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm1-d2', x: 670, y: M_FLOOR, w: 420, h: 100, style: 'stone' },
+    // Raised Mossy Mound #1
+    { id: 'm1-d3', x: 1090, y: 920, w: 320, h: 180, style: 'stone' },
+    { id: 'm1-gr2', x: 1410, y: 920, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm1-d4', x: 1540, y: 920, w: 360, h: 180, style: 'stone' },
+    // Sunken Emerald Glade with amber-sap stream
+    { id: 'm1-d5', x: 2020, y: 1020, w: 280, h: 90, style: 'stone' },
+    { id: 'm1-sap-m', x: 2300, y: 1020, w: 330, h: 90, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm1-gr3', x: 2630, y: 1020, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm1-d6', x: 2760, y: 955, w: 290, h: 145, style: 'stone' },
+    { id: 'm1-gr4', x: 3050, y: 955, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm1-d7', x: 3180, y: M_FLOOR, w: 160, h: 100, style: 'stone' },
+    // Bramblecap's Fairy-Ring Boss Grove
+    { id: 'm1-boss', x: 3340, y: M_FLOOR, w: 1060, h: 140, style: 'boss_floor' },
+
+    // ── UPPER LAYER 1 · MID TOADSTOOL CANOPY (y = 540..760) ──
+    { id: 'm1-b1', x: 290, y: M_FLOOR - 24, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm1-c1', x: 450, y: 740, w: 260, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-gb1', x: 750, y: 650, w: 230, h: 20, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm1-c2', x: 1010, y: 560, w: 290, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-b2', x: 1460, y: 670, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm1-c3', x: 1610, y: 575, w: 280, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-gb2', x: 1930, y: 645, w: 230, h: 20, oneWay: true, crumbling: true, style: 'mushroom_gill_bridge' },
+    { id: 'm1-c4', x: 2200, y: 715, w: 270, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-blos1', x: 2540, y: 690, w: 120, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+    { id: 'm1-c5', x: 2730, y: 550, w: 280, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-v-mid', x: 2860, y: 935, w: 96, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // ── UPPER LAYER 2 · HIGH TREE-CROWN JELLY-MEDUSA CANOPY (y = 240..420) ──
+    { id: 'm1-j1', x: 640, y: 420, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm1-c-top1', x: 840, y: 285, w: 310, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-j2', x: 1240, y: 345, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm1-j3', x: 1470, y: 275, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm1-c-top2', x: 1690, y: 250, w: 340, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-gb-top', x: 2070, y: 315, w: 240, h: 20, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm1-c-top3', x: 2360, y: 280, w: 300, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-j4', x: 2740, y: 350, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm1-c-top4', x: 2940, y: 325, w: 280, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+
+    // Boss arena vertical canopy perches + spring-caps
+    { id: 'm1-bp1', x: 3450, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm1-bp2', x: 4070, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm1-br1', x: 3590, y: 710, w: 250, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-br2', x: 3900, y: 710, w: 230, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm1-bj-top', x: 3790, y: 505, w: 130, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+
+    // ── LOWER LAYER 1 · WOVEN ROOT-ARCH MEZZANINE (y = M_ROOT_1 = 1285) ──
+    { id: 'm1-r-wallL', x: 380, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm1-r-wallR', x: 3260, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm1-ra1', x: 430, y: M_ROOT_1, w: 420, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm1-ra2', x: 1020, y: M_ROOT_1, w: 540, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm1-ra3', x: 1730, y: M_ROOT_1, w: 480, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm1-ra4', x: 2380, y: M_ROOT_1, w: 420, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm1-ra5', x: 2940, y: M_ROOT_1, w: 320, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    // Mid-cavern relay vents directly beneath grates
+    { id: 'm1-rv-mid1', x: 550, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm1-rv-mid2', x: 1420, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm1-rv-mid3', x: 2640, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm1-rv-mid4', x: 3060, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // ── LOWER LAYER 2 · DEEP HEART-SOIL AMBER-SAP CAVERN (y = M_ROOT_2 = 1510) ──
+    { id: 'm1-deep1', x: 426, y: M_ROOT_2, w: 580, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm1-dsap1', x: 1006, y: M_ROOT_2, w: 560, h: 280, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm1-deep2', x: 1566, y: M_ROOT_2, w: 690, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm1-dsap2', x: 2256, y: M_ROOT_2, w: 460, h: 280, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm1-deep3', x: 2716, y: M_ROOT_2, w: 544, h: 280, style: 'mushroom_root_floor' },
+    // Deep Mega-Geyser Vents (vy = -1360 — shoot straight up 2 tiers through grates!)
+    { id: 'm1-mv1', x: 890, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm1-mv2', x: 1610, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm1-mv3', x: 2820, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+  ],
+  customSecretWalls: [
+    // Breakable ancient root wall sealing the Deep Heartroot Vault on Layer 2 Below!
+    { id: 'm1-sec-deep', x: 3030, y: M_ROOT_2 - 195, w: 40, h: 195, hp: 3, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 180, y: M_FLOOR - 105, phase: 0.4 },
+    { x: 1210, y: 815, phase: 1.7 },
+    { x: 2140, y: 915, phase: 2.8 },
+    { x: 3500, y: M_FLOOR - 115, phase: 0.8 },
+    { x: 4160, y: M_FLOOR - 115, phase: 2.3 },
+    { x: 740, y: M_ROOT_2 - 95, phase: 1.4 },
+    { x: 1920, y: M_ROOT_2 - 95, phase: 2.9 },
+    { x: 1860, y: 155, phase: 1.1 },
+  ],
+  interactables: [
+    { id: 'm1-brazier', kind: 'brazier', x: 200, y: M_FLOOR, label: 'Biolume Spore Lantern (+2 MP)', used: false },
+    { id: 'm1-sky-chest', kind: 'chest', x: 1860, y: 250, label: 'Tree-Crown Jelly-Canopy Cache (+Potion & Shards)', used: false },
+    { id: 'm1-altar', kind: 'upgrade_altar', x: 1710, y: 920, label: 'Mycelial Fairy-Ring Shrine (Choose 1 of 3)', used: false },
+    { id: 'm1-mid-chest', kind: 'chest', x: 1260, y: M_ROOT_1, label: 'Root-Arch Mezzanine Stash (+Potion & Shards)', used: false },
+    { id: 'm1-deep-font', kind: 'fountain', x: 1920, y: M_ROOT_2, label: 'Heart-Soil Moon-Dew Grotto (+2 HP / +2 MP)', used: false },
+    { id: 'm1-deep-vault', kind: 'secret_cache', x: 3155, y: M_ROOT_2, label: 'Deep Heartroot Relic Vault (+Shards & Relic)', used: false },
+    { id: 'm1-font', kind: 'fountain', x: 3385, y: M_FLOOR, label: 'Fairy-Ring Dewdrop Pool (+2 HP / +2 MP)', used: false },
+    { id: 'm1-door', kind: 'exit_door', x: 4290, y: M_FLOOR, label: 'Ascend to Room 2 · Bouncing Cap Spire', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'm1-h1', x: 410, y: M_FLOOR, w: 66, h: 96, kind: 'alcove' },
+    { id: 'm1-h2', x: 1620, y: 920, w: 66, h: 96, kind: 'curtain' },
+    { id: 'm1-h3', x: 1220, y: M_ROOT_1, w: 66, h: 96, kind: 'alcove' },
+    { id: 'm1-h4', x: 2060, y: M_ROOT_2, w: 66, h: 96, kind: 'alcove' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        // Upper Sky-Crown & Mid Canopy foes
+        { type: 'mushroom_lantern_moth', x: 990, y: 185, facing: -1, patrolRadius: 150 },
+        { type: 'mycelium_spitter', x: 1140, y: 560, facing: -1, patrolRadius: 70 },
+        { type: 'mushroom_jelly_drifter', x: 2490, y: 185, facing: -1, patrolRadius: 160 },
+        { type: 'mycelium_spitter', x: 2860, y: 550, facing: -1, patrolRadius: 70 },
+        // Main Undulating Forest Floor foes
+        { type: 'spore_hopper', x: 780, y: M_FLOOR, facing: -1, patrolRadius: 120 },
+        { type: 'cap_brute', x: 1240, y: 920, facing: -1, patrolRadius: 120 },
+        { type: 'mushroom_puff_bomber', x: 2140, y: 1020, facing: -1, patrolRadius: 110 },
+        // Lower Root-Arch Mezzanine & Deep Heart-Soil Amber-Sap guardians
+        { type: 'mushroom_root_stalker', x: 1320, y: M_ROOT_1, facing: -1, patrolRadius: 160 },
+        { type: 'spore_hopper', x: 1960, y: M_ROOT_1, facing: -1, patrolRadius: 150 },
+        { type: 'mushroom_amber_beetle', x: 1760, y: M_ROOT_2, facing: -1, patrolRadius: 180 },
+        { type: 'mushroom_puff_bomber', x: 2860, y: M_ROOT_2, facing: -1, patrolRadius: 120 },
+        // Bespoke Stage 1 Boss: Bramblecap
+        {
+          type: 'boss_mushroom_myceloid',
+          x: 3960,
+          y: M_FLOOR,
+          facing: -1,
+          patrolRadius: 290,
+          customName: 'Bramblecap · Ancient Mycelial Hulk',
+          customHp: 24,
+          isBigBoss: false,
+        },
+      ],
+      0,
+      m,
+      f
+    ),
+};
+
+const M2_W = 4520;
+const M2_STAGE: StageDef = {
+  index: 1,
+  roomNumber: 2,
+  raidId: 'mushroom_kingdom',
+  environment: 'mushroom',
+  name: 'Room 2/5 · Bouncing Cap Spire',
+  bossName: 'Lumira · Biolume Spore-Matriarch',
+  worldWidth: M2_W,
+  worldHeight: M_H,
+  floorY: M_FLOOR,
+  bossZoneStartX: 3420,
+  exitDoorX: 4410,
+  theme: {
+    skyTop: '#06081d',
+    skyBottom: '#1c3970',
+    moonColor: '#93c5fd',
+    parallaxColor: '#0e2246',
+    archColor: 'rgba(37, 99, 235, 0.44)',
+    windowColor: 'rgba(56, 189, 248, 0.36)',
+    stoneFill: '#182140',
+    stoneTop: '#38bdf8',
+    bossFloorTop: '#22d3ee',
   },
-  {
-    idPrefix: 'm3',
-    startX: 1680,
-    endX: 2880,
-    grateInX: 1730,
-    grateOutX: 2720,
-    chestLabel: 'Sunken Mycelium Cache (+Potion & Shards)',
-  }
-);
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: M_H, style: 'pillar' },
+    { id: 'wall-right', x: M2_W, y: 0, w: 40, h: M_H, style: 'pillar' },
 
-const M4_W = 4320;
-const M4_STAGE: StageDef = withUndergroundPassage(
-  {
-    index: 3,
-    roomNumber: 4,
-    raidId: 'mushroom_kingdom',
-    environment: 'mushroom',
-    name: 'Room 4/4 · Royal Spore Court',
-    bossName: 'Amanita Guard Captain',
-    worldWidth: M4_W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 3320,
-    exitDoorX: 4220,
-    theme: {
-      skyTop: '#160824',
-      skyBottom: '#2d144a',
-      moonColor: '#f5d0fe',
-      parallaxColor: '#1f0d36',
-      archColor: 'rgba(107, 33, 168, 0.56)',
-      windowColor: 'rgba(52, 211, 153, 0.34)',
-      stoneFill: '#241a38',
-      stoneTop: '#10b981',
-      bossFloorTop: '#ec4899',
-    },
-    platforms: [
-      { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'wall-right', x: M4_W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-      { id: 'm4-g1', x: 0, y: FLOOR, w: 1460, h: 220, style: 'stone' },
-      { id: 'm4-b1', x: 340, y: 836, w: 115, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm4-p2', x: 600, y: 595, w: 260, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm4-b2', x: 1020, y: 836, w: 115, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm4-pil', x: 1590, y: 720, w: 140, h: 360, style: 'pillar' },
-      { id: 'm4-g2', x: 1860, y: FLOOR, w: 1320, h: 220, style: 'stone' },
-      { id: 'm4-b3', x: 2040, y: 836, w: 115, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm4-p5', x: 2340, y: 585, w: 260, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'm4-p6', x: 2740, y: 730, w: 200, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'm4-boss', x: 3340, y: FLOOR, w: 980, h: 220, style: 'boss_floor' },
-      { id: 'm4-bp1', x: 3480, y: 836, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm4-bp2', x: 3940, y: 836, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
-      { id: 'm4-br', x: 3680, y: 575, w: 250, h: 20, oneWay: true, style: 'rafter' },
-    ],
-    torches: [
-      { x: 190, y: 755, phase: 0.3 },
-      { x: 880, y: 755, phase: 1.7 },
-      { x: 2100, y: 755, phase: 2.4 },
-      { x: 2780, y: 755, phase: 3.8 },
-      { x: 3600, y: 735, phase: 0.9 },
-      { x: 4000, y: 735, phase: 2.1 },
-    ],
-    interactables: [
-      { id: 'm4-chest1', kind: 'chest', x: 740, y: 595, label: 'Royal Cap Chest (+Potion & Shards)', used: false },
-      { id: 'm4-altar', kind: 'upgrade_altar', x: 2475, y: 585, label: 'Spore Court Relic (Choose 1 of 3)', used: false },
-      { id: 'm4-font', kind: 'fountain', x: 3400, y: FLOOR, label: 'Crown Spring (+2 HP / +2 MP)', used: false },
-      { id: 'm4-door', kind: 'exit_door', x: 4220, y: FLOOR, label: 'Enter Throne of the Mycelium Sovereign (Big Boss)', used: false, locked: true },
-    ],
-    hidingSpots: [
-      { id: 'm4-h1', x: 480, y: FLOOR, w: 66, h: 96, kind: 'curtain' },
-      { id: 'm4-h2', x: 2220, y: FLOOR, w: 66, h: 96, kind: 'alcove' },
-    ],
-    createEnemies: (m = 1, f = 0) =>
-      buildEnemies(
-        [
-          { type: 'cap_brute', x: 720, y: FLOOR, facing: -1, patrolRadius: 145 },
-          { type: 'mycelium_spitter', x: 1180, y: FLOOR, facing: -1, patrolRadius: 75 },
-          { type: 'cap_brute', x: 2260, y: FLOOR, facing: -1, patrolRadius: 130 },
-          { type: 'spore_hopper', x: 2480, y: 585, facing: -1, patrolRadius: 95 },
-          { type: 'mycelium_spitter', x: 2840, y: 730, facing: -1, patrolRadius: 65 },
-          { type: 'boss_executioner', x: 3920, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Amanita Guard Captain', customHp: 25, isBigBoss: false },
-        ],
-        2,
-        m,
-        f
-      ),
+    // ── MAIN SPIRE BASE TERRACES (Twin Spire Bases with 4 Dew-Well Grates) ──
+    { id: 'm2-d1', x: 0, y: M_FLOOR, w: 540, h: 100, style: 'stone' },
+    { id: 'm2-gr1', x: 540, y: M_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm2-d2', x: 670, y: M_FLOOR, w: 580, h: 100, style: 'stone' },
+    // Mid-spire open waterfall abyss bridged by spring-cap + amber-sap rail
+    { id: 'm2-b-gap', x: 1340, y: 940, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm2-d3', x: 1560, y: M_FLOOR, w: 320, h: 100, style: 'stone' },
+    { id: 'm2-gr2', x: 1880, y: M_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm2-sap-m', x: 2010, y: M_FLOOR, w: 420, h: 100, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm2-d4', x: 2430, y: 930, w: 340, h: 170, style: 'stone' },
+    { id: 'm2-gr3', x: 2770, y: 930, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm2-d5', x: 2900, y: M_FLOOR, w: 440, h: 100, style: 'stone' },
+
+    // Boss Amphitheater Main Terrace with central refuge drop-grate!
+    { id: 'm2-boss1', x: 3420, y: M_FLOOR, w: 480, h: 100, style: 'boss_floor' },
+    { id: 'm2-gr-b', x: 3900, y: M_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm2-boss2', x: 4030, y: M_FLOOR, w: 490, h: 100, style: 'boss_floor' },
+
+    // ── HELICAL TOWER #1 (4 vertical tiers climbing to y = 185!) ──
+    { id: 'm2-b1', x: 250, y: M_FLOOR - 24, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm2-c1', x: 420, y: 745, w: 260, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-b2', x: 740, y: 720, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm2-c2', x: 890, y: 520, w: 270, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-blos1', x: 690, y: 495, w: 115, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+    { id: 'm2-c3', x: 440, y: 315, w: 260, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-j1', x: 780, y: 245, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm2-apex1', x: 980, y: 185, w: 340, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+
+    // ── HIGH-ALTITUDE SKY-SPAN BRIDGING TOWER #1 TO TOWER #2 (y = 220..320) ──
+    { id: 'm2-gb-sky1', x: 1360, y: 240, w: 250, h: 20, oneWay: true, crumbling: true, style: 'mushroom_gill_bridge' },
+    { id: 'm2-j2', x: 1680, y: 280, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm2-gb-sky2', x: 1870, y: 235, w: 250, h: 20, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm2-apex2', x: 2180, y: 210, w: 340, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+
+    // ── HELICAL TOWER #2 (descending & ascending loops!) ──
+    { id: 'm2-c4', x: 1580, y: 695, w: 260, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-v1', x: 1930, y: 675, w: 96, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm2-c5', x: 2120, y: 500, w: 290, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-j3', x: 2510, y: 440, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm2-c6', x: 2680, y: 630, w: 280, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-blos2', x: 3040, y: 605, w: 115, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+    { id: 'm2-c7', x: 2860, y: 340, w: 320, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+
+    // ── LUMIRA'S 3-TIER AERIAL AMPHITHEATER PERCHES ──
+    { id: 'm2-bp1', x: 3510, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm2-bp2', x: 4240, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm2-br1', x: 3540, y: 695, w: 230, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-br2', x: 4100, y: 695, w: 230, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm2-bj1', x: 3845, y: 620, w: 130, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm2-br-hi', x: 3740, y: 420, w: 340, h: 22, oneWay: true, style: 'mushroom_gill_bridge' },
+
+    // ── LOWER LAYER 1 · DEW-WELL ROOT-ARCH AQUEDUCT (y = M_ROOT_1 = 1285) ──
+    { id: 'm2-r-wallL', x: 380, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm2-r-wallR', x: 3340, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm2-ra1', x: 426, y: M_ROOT_1, w: 460, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm2-ra2', x: 1060, y: M_ROOT_1, w: 500, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm2-ra3', x: 1740, y: M_ROOT_1, w: 480, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm2-ra4', x: 2400, y: M_ROOT_1, w: 540, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm2-rv-mid1', x: 550, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm2-rv-mid2', x: 1890, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm2-rv-mid3', x: 2780, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // ── LOWER LAYER 2 · DEEP FLOODED AMBER-DEW CISTERN (y = M_ROOT_2 = 1510) ──
+    { id: 'm2-deep1', x: 426, y: M_ROOT_2, w: 620, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm2-dsap1', x: 1046, y: M_ROOT_2, w: 520, h: 280, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm2-deep2', x: 1566, y: M_ROOT_2, w: 720, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm2-dsap2', x: 2286, y: M_ROOT_2, w: 480, h: 280, conveyorDir: -1, style: 'mushroom_amber_sap' },
+    { id: 'm2-deep3', x: 2766, y: M_ROOT_2, w: 574, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm2-mv1', x: 920, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm2-mv2', x: 1640, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm2-mv3', x: 2920, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // Lumira's Sub-Arena Root Refuge Bunker!
+    { id: 'm2-br-wallL', x: 3560, y: M_FLOOR + 95, w: 40, h: 420, style: 'pillar' },
+    { id: 'm2-br-wallR', x: 4320, y: M_FLOOR + 95, w: 40, h: 420, style: 'pillar' },
+    { id: 'm2-b-root', x: 3600, y: 1320, w: 720, h: 240, style: 'mushroom_root_floor' },
+    { id: 'm2-b-rv', x: 3910, y: 1300, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+  ],
+  customSecretWalls: [
+    { id: 'm2-sec-cistern', x: 3110, y: M_ROOT_2 - 195, w: 40, h: 195, hp: 3, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 160, y: M_FLOOR - 105, phase: 0.7 },
+    { x: 1140, y: 95, phase: 1.9 },
+    { x: 2350, y: 120, phase: 2.6 },
+    { x: 3550, y: M_FLOOR - 115, phase: 0.9 },
+    { x: 4280, y: M_FLOOR - 115, phase: 2.4 },
+    { x: 1020, y: M_ROOT_2 - 95, phase: 1.5 },
+    { x: 2020, y: M_ROOT_2 - 95, phase: 2.8 },
+  ],
+  interactables: [
+    { id: 'm2-brazier', kind: 'brazier', x: 185, y: M_FLOOR, label: 'Azure Dew Lantern (+2 MP)', used: false },
+    { id: 'm2-apex-chest', kind: 'chest', x: 1150, y: 185, label: 'Spire Apex Sky-Vault (+Potion & Shards)', used: false },
+    { id: 'm2-altar', kind: 'upgrade_altar', x: 2350, y: 210, label: 'Celestial Toadstool Shrine (Choose 1 of 3)', used: false },
+    { id: 'm2-deep-font', kind: 'fountain', x: 1960, y: M_ROOT_2, label: 'Deep Dew-Well Reservoir (+2 HP / +2 MP)', used: false },
+    { id: 'm2-deep-vault', kind: 'secret_cache', x: 3240, y: M_ROOT_2, label: 'Submerged Azure Cistern Vault (+Shards & Relic)', used: false },
+    { id: 'm2-boss-font', kind: 'fountain', x: 3720, y: 1320, label: 'Sub-Arena Moon-Dew Refuge (+2 HP / +2 MP)', used: false },
+    { id: 'm2-font', kind: 'fountain', x: 3465, y: M_FLOOR, label: 'Spire Terrace Dew Chalice (+2 HP / +2 MP)', used: false },
+    { id: 'm2-door', kind: 'exit_door', x: 4410, y: M_FLOOR, label: 'Descend to Room 3 · Sunken Spore Chasm', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'm2-h1', x: 410, y: M_FLOOR, w: 66, h: 96, kind: 'alcove' },
+    { id: 'm2-h2', x: 1680, y: M_FLOOR, w: 66, h: 96, kind: 'curtain' },
+    { id: 'm2-h3', x: 1320, y: M_ROOT_1, w: 66, h: 96, kind: 'alcove' },
+    { id: 'm2-h4', x: 2090, y: M_ROOT_2, w: 66, h: 96, kind: 'alcove' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        // Sky-Spire Aerial Medusa & Moth Swarms
+        { type: 'mushroom_jelly_drifter', x: 1120, y: 110, facing: -1, patrolRadius: 165 },
+        { type: 'mycelium_spitter', x: 1020, y: 520, facing: -1, patrolRadius: 70 },
+        { type: 'mushroom_lantern_moth', x: 1960, y: 150, facing: -1, patrolRadius: 170 },
+        { type: 'cap_brute', x: 2260, y: 500, facing: -1, patrolRadius: 100 },
+        { type: 'mushroom_jelly_drifter', x: 3010, y: 230, facing: -1, patrolRadius: 160 },
+        // Main Spire Terraces
+        { type: 'spore_hopper', x: 920, y: M_FLOOR, facing: -1, patrolRadius: 130 },
+        { type: 'mushroom_puff_bomber', x: 2560, y: 930, facing: -1, patrolRadius: 110 },
+        // 2-Tier Dew-Well Cistern Guardians
+        { type: 'mushroom_root_stalker', x: 1320, y: M_ROOT_1, facing: -1, patrolRadius: 160 },
+        { type: 'mushroom_amber_beetle', x: 1840, y: M_ROOT_2, facing: -1, patrolRadius: 160 },
+        { type: 'mushroom_root_stalker', x: 2860, y: M_ROOT_2, facing: -1, patrolRadius: 130 },
+        // Bespoke Stage 2 Boss: Lumira (flying Biolume Spore-Matriarch!)
+        {
+          type: 'boss_mushroom_matriarch',
+          x: 4060,
+          y: M_FLOOR - 240,
+          facing: -1,
+          patrolRadius: 310,
+          customName: 'Lumira · Biolume Spore-Matriarch',
+          customHp: 26,
+          isBigBoss: false,
+        },
+      ],
+      1,
+      m,
+      f
+    ),
+};
+
+const M3_W = 4480;
+const M3_STAGE: StageDef = {
+  index: 2,
+  roomNumber: 3,
+  raidId: 'mushroom_kingdom',
+  environment: 'mushroom',
+  name: 'Room 3/5 · Sunken Spore Chasm',
+  bossName: 'Vex-Spore · The Cordyceps Stalker',
+  worldWidth: M3_W,
+  worldHeight: M_H,
+  floorY: M_FLOOR,
+  bossZoneStartX: 3400,
+  exitDoorX: 4370,
+  theme: {
+    skyTop: '#061408',
+    skyBottom: '#254d1d',
+    moonColor: '#d9f99d',
+    parallaxColor: '#163318',
+    archColor: 'rgba(132, 204, 22, 0.38)',
+    windowColor: 'rgba(250, 204, 21, 0.34)',
+    stoneFill: '#1c2b14',
+    stoneTop: '#a3e635',
+    bossFloorTop: '#facc15',
   },
-  {
-    idPrefix: 'm4',
-    startX: 1960,
-    endX: 3040,
-    grateInX: 2010,
-    grateOutX: 2880,
-    chestLabel: 'Royal Root-Vault (+Potion & Shards)',
-  }
-);
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: M_H, style: 'pillar' },
+    { id: 'wall-right', x: M3_W, y: 0, w: 40, h: M_H, style: 'pillar' },
 
-const M5_W = 1660;
+    // ── CANYON ENTRY LEDGE & BOSS PROMONTORY (Huge open 2700px chasm in the middle!) ──
+    { id: 'm3-entry', x: 0, y: M_FLOOR, w: 540, h: 110, style: 'stone' },
+    { id: 'm3-boss', x: 3400, y: M_FLOOR, w: 1080, h: 150, style: 'boss_floor' },
+
+    // ── SUSPENDED LAYER 2 (MID CHASM NET · y = 780..980 — pure suspension traversal!) ──
+    { id: 'm3-b1', x: 630, y: 945, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm3-gb1', x: 820, y: 860, w: 230, h: 20, oneWay: true, crumbling: true, style: 'mushroom_gill_bridge' },
+    { id: 'm3-sap-air1', x: 1120, y: 910, w: 340, h: 26, oneWay: true, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    // Suspended Central Chasm Spire-Rock Island with root-grate hatch
+    { id: 'm3-mid-isle1', x: 1550, y: 950, w: 280, h: 100, style: 'stone' },
+    { id: 'm3-gr-isle', x: 1830, y: 950, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm3-mid-isle2', x: 1960, y: 950, w: 270, h: 100, style: 'stone' },
+    // Second Suspended Abyss Crossing
+    { id: 'm3-b2', x: 2320, y: 915, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm3-gb2', x: 2510, y: 830, w: 240, h: 20, oneWay: true, crumbling: true, style: 'mushroom_gill_bridge' },
+    { id: 'm3-sap-air2', x: 2820, y: 900, w: 320, h: 26, oneWay: true, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm3-v-lip', x: 3210, y: 950, w: 105, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // ── SUSPENDED LAYER 3 & 4 (HIGH RIM CANOPY SHELVES & SKY JELLY-CAPS · y = 260..600) ──
+    { id: 'm3-v-entry', x: 360, y: M_FLOOR - 20, w: 100, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm3-c1', x: 470, y: 580, w: 280, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm3-j1', x: 840, y: 470, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm3-c2', x: 1050, y: 340, w: 300, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm3-gb-hi', x: 1410, y: 390, w: 230, h: 20, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm3-blos-hi', x: 1710, y: 430, w: 120, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+    { id: 'm3-c3', x: 1920, y: 270, w: 340, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm3-j2', x: 2340, y: 360, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm3-c4', x: 2560, y: 495, w: 290, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm3-c5', x: 2940, y: 380, w: 300, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    // Vex-Spore's Boss Chasm Perches
+    { id: 'm3-bp1', x: 3500, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm3-bp2', x: 4140, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm3-br1', x: 3680, y: 685, w: 340, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm3-bj-top', x: 3790, y: 485, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+
+    // ── DEEP HANGING ROOT-WEB SAFETY NET (BELOW LAYER 1 · y = 1285) ──
+    // Catches daring chasm-divers across the gorge & links into the Cordyceps Burrow!
+    { id: 'm3-ra1', x: 560, y: M_ROOT_1, w: 440, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm3-rv1', x: 720, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm3-ra2', x: 1140, y: M_ROOT_1, w: 500, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm3-ra3', x: 1760, y: M_ROOT_1, w: 520, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm3-rv2', x: 1840, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm3-ra4', x: 2460, y: M_ROOT_1, w: 560, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm3-rv3', x: 2880, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // ── DEEP CORDYCEPS BURROW POCKET (BELOW LAYER 2 · y = 1510) ──
+    { id: 'm3-r-wallL', x: 1160, y: M_ROOT_1 + 20, w: 46, h: 480, style: 'pillar' },
+    { id: 'm3-r-wallR', x: 2660, y: M_ROOT_1 + 20, w: 46, h: 480, style: 'pillar' },
+    { id: 'm3-deep1', x: 1206, y: M_ROOT_2, w: 540, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm3-dsap', x: 1746, y: M_ROOT_2, w: 390, h: 280, conveyorDir: -1, style: 'mushroom_amber_sap' },
+    { id: 'm3-deep2', x: 2136, y: M_ROOT_2, w: 524, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm3-mv1', x: 1320, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm3-mv2', x: 2220, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+  ],
+  customSecretWalls: [
+    { id: 'm3-sec-cordy', x: 2440, y: M_ROOT_2 - 195, w: 40, h: 195, hp: 3, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 190, y: M_FLOOR - 105, phase: 0.5 },
+    { x: 1690, y: 845, phase: 1.8 },
+    { x: 2090, y: 180, phase: 2.7 },
+    { x: 3560, y: M_FLOOR - 115, phase: 0.9 },
+    { x: 4220, y: M_FLOOR - 115, phase: 2.3 },
+    { x: 1520, y: M_ROOT_2 - 95, phase: 1.4 },
+    { x: 2280, y: M_ROOT_2 - 95, phase: 2.9 },
+  ],
+  interactables: [
+    { id: 'm3-brazier', kind: 'brazier', x: 195, y: M_FLOOR, label: 'Amber Spore Torch (+2 MP)', used: false },
+    { id: 'm3-sky-chest', kind: 'chest', x: 2090, y: 270, label: 'High Canyon Crown Stash (+Potion & Shards)', used: false },
+    { id: 'm3-altar', kind: 'upgrade_altar', x: 3090, y: 380, label: 'Cordyceps Canopy Shrine (Choose 1 of 3)', used: false },
+    { id: 'm3-deep-font', kind: 'fountain', x: 1560, y: M_ROOT_2, label: 'Abyssal Nectar Pool (+2 HP / +2 MP)', used: false },
+    { id: 'm3-deep-vault', kind: 'secret_cache', x: 2560, y: M_ROOT_2, label: 'Sealed Cordyceps Burrow Vault (+Shards & Relic)', used: false },
+    { id: 'm3-font', kind: 'fountain', x: 3450, y: M_FLOOR, label: 'Chasm Rim Dewdrop Spring (+2 HP / +2 MP)', used: false },
+    { id: 'm3-door', kind: 'exit_door', x: 4370, y: M_FLOOR, label: 'Enter Room 4 · Royal Amanita Court', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'm3-h1', x: 290, y: M_FLOOR, w: 66, h: 96, kind: 'alcove' },
+    { id: 'm3-h2', x: 1650, y: 950, w: 66, h: 96, kind: 'curtain' },
+    { id: 'm3-h3', x: 1920, y: M_ROOT_1, w: 66, h: 96, kind: 'alcove' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        // High Rim Canopy & Abyss Flyers
+        { type: 'mushroom_lantern_moth', x: 760, y: 460, facing: -1, patrolRadius: 160 },
+        { type: 'mycelium_spitter', x: 1180, y: 340, facing: -1, patrolRadius: 75 },
+        { type: 'mushroom_jelly_drifter', x: 2140, y: 170, facing: -1, patrolRadius: 175 },
+        { type: 'cap_brute', x: 2680, y: 495, facing: -1, patrolRadius: 100 },
+        { type: 'mushroom_lantern_moth', x: 3060, y: 260, facing: -1, patrolRadius: 150 },
+        // Mid Island & Suspension Net
+        { type: 'mushroom_root_stalker', x: 1720, y: 950, facing: -1, patrolRadius: 110 },
+        { type: 'mushroom_puff_bomber', x: 2090, y: 950, facing: -1, patrolRadius: 100 },
+        // Deep Hanging Root-Web & Cordyceps Burrow
+        { type: 'spore_hopper', x: 1360, y: M_ROOT_1, facing: -1, patrolRadius: 160 },
+        { type: 'mushroom_root_stalker', x: 2680, y: M_ROOT_1, facing: -1, patrolRadius: 170 },
+        { type: 'mushroom_amber_beetle', x: 1640, y: M_ROOT_2, facing: -1, patrolRadius: 160 },
+        { type: 'cap_brute', x: 2290, y: M_ROOT_2, facing: -1, patrolRadius: 110 },
+        // Bespoke Stage 3 Boss: Vex-Spore
+        {
+          type: 'boss_mushroom_cordyceps',
+          x: 4040,
+          y: M_FLOOR,
+          facing: -1,
+          patrolRadius: 300,
+          customName: 'Vex-Spore · The Cordyceps Stalker',
+          customHp: 28,
+          isBigBoss: false,
+        },
+      ],
+      2,
+      m,
+      f
+    ),
+};
+
+const M4_W = 4560;
+const M4_STAGE: StageDef = {
+  index: 3,
+  roomNumber: 4,
+  raidId: 'mushroom_kingdom',
+  environment: 'mushroom',
+  name: 'Room 4/5 · Royal Amanita Court',
+  bossName: 'Sir Morel · Royal Amanita Knight',
+  worldWidth: M4_W,
+  worldHeight: M_H,
+  floorY: M_FLOOR,
+  bossZoneStartX: 3460,
+  exitDoorX: 4450,
+  theme: {
+    skyTop: '#160521',
+    skyBottom: '#61144b',
+    moonColor: '#f9a8d4',
+    parallaxColor: '#360d47',
+    archColor: 'rgba(219, 39, 119, 0.44)',
+    windowColor: 'rgba(244, 114, 182, 0.36)',
+    stoneFill: '#2c122d',
+    stoneTop: '#f472b6',
+    bossFloorTop: '#fb7185',
+  },
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: M_H, style: 'pillar' },
+    { id: 'wall-right', x: M4_W, y: 0, w: 40, h: M_H, style: 'pillar' },
+
+    // ── TERRACED ROYAL PALACE NAVE (paired opposing sap conduits & 4 Royal Crypt grates) ──
+    { id: 'm4-d1', x: 0, y: M_FLOOR, w: 560, h: 100, style: 'stone' },
+    { id: 'm4-gr1', x: 560, y: M_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm4-sap1', x: 690, y: M_FLOOR, w: 440, h: 100, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    // Elevated Crimson Dais
+    { id: 'm4-d2', x: 1130, y: 930, w: 380, h: 170, style: 'stone' },
+    { id: 'm4-gr2', x: 1510, y: 930, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm4-d3', x: 1640, y: 930, w: 430, h: 170, style: 'stone' },
+    { id: 'm4-sap2', x: 2070, y: M_FLOOR, w: 440, h: 100, conveyorDir: -1, style: 'mushroom_amber_sap' },
+    { id: 'm4-gr3', x: 2510, y: M_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm4-d4', x: 2640, y: M_FLOOR, w: 360, h: 100, style: 'stone' },
+    { id: 'm4-gr4', x: 3000, y: M_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm4-d5', x: 3130, y: M_FLOOR, w: 330, h: 100, style: 'stone' },
+    // Sir Morel's Grand Jousting Court
+    { id: 'm4-boss', x: 3460, y: M_FLOOR, w: 1100, h: 150, style: 'boss_floor' },
+
+    // ── UPPER LAYER 1 · MID ROYAL PALACE BALCONIES (y = 580..720) ──
+    { id: 'm4-b1', x: 300, y: M_FLOOR - 24, w: 110, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm4-c1', x: 460, y: 710, w: 290, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-gb1', x: 790, y: 630, w: 240, h: 20, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm4-c2', x: 1080, y: 585, w: 320, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-blos1', x: 1470, y: 590, w: 120, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+    { id: 'm4-c3', x: 1680, y: 635, w: 300, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-gb2', x: 2020, y: 690, w: 240, h: 20, oneWay: true, crumbling: true, style: 'mushroom_gill_bridge' },
+    { id: 'm4-c4', x: 2320, y: 615, w: 300, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-blos2', x: 2700, y: 605, w: 120, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+    { id: 'm4-c5', x: 2890, y: 575, w: 300, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+
+    // ── UPPER LAYER 2 · HIGH ROYAL CHANDELIER GALLERY (y = 240..420) ──
+    { id: 'm4-j1', x: 640, y: 420, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm4-c-hi1', x: 860, y: 290, w: 330, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-gb-hi1', x: 1240, y: 340, w: 240, h: 20, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm4-c-hi2', x: 1560, y: 255, w: 360, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-j2', x: 2010, y: 325, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm4-c-hi3', x: 2220, y: 275, w: 340, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-gb-hi2', x: 2610, y: 335, w: 240, h: 20, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm4-c-hi4', x: 2920, y: 290, w: 320, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+
+    // Sir Morel's Jousting Court Balconies & Bounce Caps
+    { id: 'm4-bp1', x: 3560, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm4-bp2', x: 4220, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm4-br1', x: 3740, y: 690, w: 360, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm4-bj-top', x: 3860, y: 475, w: 125, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+
+    // ── LOWER LAYER 1 · ROYAL CATACOMB ROOT-ARCH GALLERY (y = M_ROOT_1 = 1285) ──
+    { id: 'm4-r-wallL', x: 380, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm4-r-wallR', x: 3380, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm4-ra1', x: 426, y: M_ROOT_1, w: 480, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm4-ra2', x: 1080, y: M_ROOT_1, w: 620, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm4-ra3', x: 1880, y: M_ROOT_1, w: 540, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm4-ra4', x: 2500, y: M_ROOT_1, w: 660, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm4-rv-mid1', x: 570, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm4-rv-mid2', x: 1520, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm4-rv-mid3', x: 2520, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm4-rv-mid4', x: 3010, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // ── LOWER LAYER 2 · DEEP ROYAL TREASURY ROOT-CRYPT (y = M_ROOT_2 = 1510) ──
+    { id: 'm4-deep1', x: 426, y: M_ROOT_2, w: 680, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm4-dsap1', x: 1106, y: M_ROOT_2, w: 520, h: 280, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm4-deep2', x: 1626, y: M_ROOT_2, w: 680, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm4-dsap2', x: 2306, y: M_ROOT_2, w: 460, h: 280, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm4-deep3', x: 2766, y: M_ROOT_2, w: 614, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm4-mv1', x: 960, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm4-mv2', x: 1780, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm4-mv3', x: 2940, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+  ],
+  customSecretWalls: [
+    // TWO secret royal crypt barriers! West Wine-Dew Vault + East Royal Treasury Vault!
+    { id: 'm4-sec-west', x: 640, y: M_ROOT_2 - 195, w: 40, h: 195, hp: 3, rewardRelic: false, blocking: true },
+    { id: 'm4-sec-east', x: 3160, y: M_ROOT_2 - 195, w: 40, h: 195, hp: 4, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 190, y: M_FLOOR - 105, phase: 0.3 },
+    { x: 1320, y: 825, phase: 1.6 },
+    { x: 1740, y: 165, phase: 2.7 },
+    { x: 3240, y: M_FLOOR - 105, phase: 1.1 },
+    { x: 3620, y: M_FLOOR - 115, phase: 0.7 },
+    { x: 4280, y: M_FLOOR - 115, phase: 2.4 },
+    { x: 1180, y: M_ROOT_2 - 95, phase: 1.5 },
+    { x: 2140, y: M_ROOT_2 - 95, phase: 2.8 },
+  ],
+  interactables: [
+    { id: 'm4-brazier', kind: 'brazier', x: 210, y: M_FLOOR, label: 'Crimson Palace Censer (+2 MP)', used: false },
+    { id: 'm4-sky-chest', kind: 'chest', x: 1740, y: 255, label: 'Royal Sky-Gallery Reliquary (+Potion & Shards)', used: false },
+    { id: 'm4-altar', kind: 'upgrade_altar', x: 2390, y: 275, label: 'Royal Amanita Chandelier Altar (Choose 1 of 3)', used: false },
+    { id: 'm4-west-font', kind: 'fountain', x: 530, y: M_ROOT_2, label: 'Sealed Wine-Dew Sanctuary (+2 HP / +2 MP)', used: false },
+    { id: 'm4-deep-font', kind: 'fountain', x: 2040, y: M_ROOT_2, label: 'Crypt Moon-Dew Basin (+2 HP / +2 MP)', used: false },
+    { id: 'm4-east-vault', kind: 'secret_cache', x: 3285, y: M_ROOT_2, label: 'Royal Treasury Root Vault (+Shards & Relic)', used: false },
+    { id: 'm4-font', kind: 'fountain', x: 3510, y: M_FLOOR, label: 'Palace Dewdrop Chalice (+2 HP / +2 MP)', used: false },
+    { id: 'm4-door', kind: 'exit_door', x: 4450, y: M_FLOOR, label: 'Enter Final Chamber · Throne of the Mycelium Sovereign', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'm4-h1', x: 420, y: M_FLOOR, w: 66, h: 96, kind: 'curtain' },
+    { id: 'm4-h2', x: 1780, y: 930, w: 66, h: 96, kind: 'curtain' },
+    { id: 'm4-h3', x: 1320, y: M_ROOT_1, w: 66, h: 96, kind: 'alcove' },
+    { id: 'm4-h4', x: 2150, y: M_ROOT_2, w: 66, h: 96, kind: 'alcove' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        // High & Mid Royal Galleries
+        { type: 'mushroom_jelly_drifter', x: 1020, y: 185, facing: -1, patrolRadius: 160 },
+        { type: 'mycelium_spitter', x: 1220, y: 585, facing: -1, patrolRadius: 75 },
+        { type: 'mushroom_lantern_moth', x: 2380, y: 175, facing: -1, patrolRadius: 160 },
+        { type: 'cap_brute', x: 3020, y: 575, facing: -1, patrolRadius: 100 },
+        // Main Royal Nave
+        { type: 'mushroom_amber_beetle', x: 890, y: M_FLOOR, facing: -1, patrolRadius: 140 },
+        { type: 'mushroom_puff_bomber', x: 1860, y: 930, facing: -1, patrolRadius: 130 },
+        { type: 'mushroom_root_stalker', x: 2820, y: M_FLOOR, facing: -1, patrolRadius: 140 },
+        // 2-Tier Royal Root Catacombs
+        { type: 'mushroom_root_stalker', x: 1360, y: M_ROOT_1, facing: -1, patrolRadius: 180 },
+        { type: 'spore_hopper', x: 2140, y: M_ROOT_1, facing: -1, patrolRadius: 160 },
+        { type: 'mushroom_amber_beetle', x: 1920, y: M_ROOT_2, facing: -1, patrolRadius: 150 },
+        { type: 'cap_brute', x: 2860, y: M_ROOT_2, facing: -1, patrolRadius: 130 },
+        // Bespoke Stage 4 Boss: Sir Morel
+        {
+          type: 'boss_mushroom_paladin',
+          x: 4080,
+          y: M_FLOOR,
+          facing: -1,
+          patrolRadius: 310,
+          customName: 'Sir Morel · Royal Amanita Knight',
+          customHp: 30,
+          isBigBoss: false,
+        },
+      ],
+      3,
+      m,
+      f
+    ),
+};
+
+const M5_W = 2960;
 const M5_STAGE: StageDef = {
   index: 4,
   roomNumber: 5,
   raidId: 'mushroom_kingdom',
   environment: 'mushroom',
   isBigBossRoom: true,
-  name: 'Final Boss · Mycelium Sovereign Throne',
+  name: 'Room 5/5 · Throne of the Mycelium Sovereign',
   bossName: 'Sporelord Amanita · Mycelium Sovereign',
   worldWidth: M5_W,
-  worldHeight: HEIGHT,
-  floorY: FLOOR,
-  bossZoneStartX: 200,
-  exitDoorX: 1560,
+  worldHeight: M_H,
+  floorY: M_FLOOR,
+  bossZoneStartX: 180,
+  exitDoorX: 2810,
   theme: {
-    skyTop: '#081e1c',
-    skyBottom: '#271242',
+    skyTop: '#041317',
+    skyBottom: '#4a103d',
     moonColor: '#6ee7b7',
-    parallaxColor: '#13242b',
-    archColor: 'rgba(16, 185, 129, 0.42)',
-    windowColor: 'rgba(236, 72, 153, 0.35)',
-    stoneFill: '#1a272a',
+    parallaxColor: '#122625',
+    archColor: 'rgba(16, 185, 129, 0.38)',
+    windowColor: 'rgba(232, 121, 249, 0.36)',
+    stoneFill: '#1c1530',
     stoneTop: '#34d399',
-    bossFloorTop: '#ec4899',
+    bossFloorTop: '#e879f9',
   },
   platforms: [
-    { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-    { id: 'wall-right', x: M5_W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-    { id: 'm5-floor', x: 0, y: FLOOR, w: M5_W, h: 220, style: 'boss_floor' },
-    { id: 'm5-cap-l', x: 240, y: 836, w: 120, h: 24, oneWay: true, style: 'bounce_cap' },
-    { id: 'm5-cap-c', x: 710, y: 655, w: 240, h: 20, oneWay: true, style: 'rafter' },
-    { id: 'm5-cap-r', x: 1290, y: 836, w: 120, h: 24, oneWay: true, style: 'bounce_cap' },
-    { id: 'm5-cap-hi', x: 690, y: 495, w: 280, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: M_H, style: 'pillar' },
+    { id: 'wall-right', x: M5_W, y: 0, w: 40, h: M_H, style: 'pillar' },
+
+    // ── TIER 2 · SOVEREIGN THRONE DECK (3 woven root-lattice grates into 2-tier Heartroot Bunker!) ──
+    { id: 'm5-d1', x: 0, y: M_FLOOR, w: 690, h: 100, style: 'boss_floor' },
+    { id: 'm5-gr1', x: 690, y: M_FLOOR, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm5-d2', x: 830, y: M_FLOOR, w: 580, h: 100, style: 'boss_floor' },
+    { id: 'm5-gr2', x: 1410, y: M_FLOOR, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm5-d3', x: 1550, y: M_FLOOR, w: 580, h: 100, style: 'boss_floor' },
+    { id: 'm5-gr3', x: 2130, y: M_FLOOR, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'm5-d4', x: 2270, y: M_FLOOR, w: 690, h: 100, style: 'boss_floor' },
+
+    // ── SIDE & INNER SPRING-CAPS ──
+    { id: 'm5-bL', x: 310, y: M_FLOOR - 24, w: 115, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm5-bML', x: 1040, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm5-bMR', x: 1815, y: M_FLOOR - 24, w: 105, h: 24, oneWay: true, style: 'bounce_cap' },
+    { id: 'm5-bR', x: 2535, y: M_FLOOR - 24, w: 115, h: 24, oneWay: true, style: 'bounce_cap' },
+
+    // ── TIER 3 · CANOPY SPORE-GALLERIES (y = 520..660) ──
+    { id: 'm5-cL', x: 460, y: 660, w: 360, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm5-cR', x: 2140, y: 660, w: 360, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+    { id: 'm5-gb-mid', x: 1180, y: 530, w: 600, h: 22, oneWay: true, style: 'mushroom_gill_bridge' },
+    { id: 'm5-blosL', x: 920, y: 630, w: 120, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+    { id: 'm5-blosR', x: 1920, y: 630, w: 120, h: 24, oneWay: true, style: 'mushroom_spore_blossom' },
+
+    // ── TIER 4 · WORLD-CROWN APEX SKY-SANCTUARY (y = 260..360) ──
+    { id: 'm5-jL', x: 890, y: 365, w: 130, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm5-jR', x: 1940, y: 365, w: 130, h: 24, oneWay: true, style: 'mushroom_jelly_cap' },
+    { id: 'm5-crown', x: 1280, y: 270, w: 400, h: 26, oneWay: true, style: 'mushroom_canopy_cap' },
+
+    // ── TIER 1A · UPPER HEARTROOT ARCH MEZZANINE (y = M_ROOT_1 = 1285) ──
+    { id: 'm5-r-wallL', x: 340, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm5-r-wallR', x: 2574, y: M_FLOOR + 95, w: 46, h: 680, style: 'pillar' },
+    { id: 'm5-raL', x: 420, y: M_ROOT_1, w: 540, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm5-raM', x: 1220, y: M_ROOT_1, w: 520, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    { id: 'm5-raR', x: 2000, y: M_ROOT_1, w: 540, h: 24, oneWay: true, style: 'mushroom_root_arch' },
+    // Mid-tier vent ejectors directly under grates
+    { id: 'm5-rv-mid1', x: 705, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm5-rv-mid2', x: 1425, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm5-rv-mid3', x: 2145, y: M_ROOT_1 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+
+    // ── TIER 1B · DEEP HEARTROOT SANCTUM BUNKER (y = M_ROOT_2 = 1510) ──
+    { id: 'm5-deep1', x: 386, y: M_ROOT_2, w: 620, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm5-dsap1', x: 1006, y: M_ROOT_2, w: 340, h: 280, conveyorDir: 1, style: 'mushroom_amber_sap' },
+    { id: 'm5-deep2', x: 1346, y: M_ROOT_2, w: 268, h: 280, style: 'mushroom_root_floor' },
+    { id: 'm5-dsap2', x: 1614, y: M_ROOT_2, w: 340, h: 280, conveyorDir: -1, style: 'mushroom_amber_sap' },
+    { id: 'm5-deep3', x: 1954, y: M_ROOT_2, w: 620, h: 280, style: 'mushroom_root_floor' },
+    // 3 Deep Heartroot Mega-Geyser Vents shooting up through the entire cathedral!
+    { id: 'm5-mv1', x: 705, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm5-mv2', x: 1425, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+    { id: 'm5-mv3', x: 2145, y: M_ROOT_2 - 20, w: 110, h: 20, oneWay: true, style: 'mushroom_spore_vent' },
+  ],
+  customSecretWalls: [
+    // Hidden Sovereign Heartroot Relic Vault deep in the eastern Sanctum!
+    { id: 'm5-sec-heart', x: 2340, y: M_ROOT_2 - 195, w: 40, h: 195, hp: 4, rewardRelic: true, blocking: true },
   ],
   torches: [
-    { x: 210, y: 735, phase: 0.5 },
-    { x: 600, y: 735, phase: 1.9 },
-    { x: 1060, y: 735, phase: 3.1 },
-    { x: 1450, y: 735, phase: 0.9 },
+    { x: 260, y: M_FLOOR - 115, phase: 0.4 },
+    { x: 960, y: M_FLOOR - 115, phase: 1.6 },
+    { x: 1480, y: M_FLOOR - 125, phase: 2.8 },
+    { x: 2000, y: M_FLOOR - 115, phase: 1.1 },
+    { x: 2660, y: M_FLOOR - 115, phase: 2.4 },
+    { x: 1480, y: 175, phase: 0.6 },
+    { x: 920, y: M_ROOT_2 - 95, phase: 0.9 },
+    { x: 2040, y: M_ROOT_2 - 95, phase: 2.2 },
   ],
   interactables: [
-    { id: 'm5-door', kind: 'exit_door', x: 1560, y: FLOOR, label: 'Claim Mycelial Crown & Return to Camp', used: false, locked: true },
+    { id: 'm5-crown-chest', kind: 'chest', x: 1480, y: 270, label: 'World-Crown Apex Sky-Cache (+Potion & Shards)', used: false },
+    { id: 'm5-bunker-font', kind: 'fountain', x: 540, y: M_ROOT_2, label: 'Emergency Heartroot Dew Spring (+2 HP / +2 MP)', used: false },
+    { id: 'm5-bunker-cache', kind: 'secret_cache', x: 2470, y: M_ROOT_2, label: 'Sovereign Heartroot Vault (+Shards & Relic)', used: false },
+    { id: 'm5-door', kind: 'exit_door', x: 2810, y: M_FLOOR, label: 'Claim Mycelial Crown & Return to Camp', used: false, locked: true },
   ],
-  hidingSpots: [],
+  hidingSpots: [
+    { id: 'm5-h1', x: 1320, y: M_ROOT_1, w: 66, h: 96, kind: 'alcove' },
+  ],
   createEnemies: (m = 1, f = 0) =>
     buildEnemies(
       [
+        // Upper Canopy Biolume Medusa & Moth escorts
+        { type: 'mushroom_jelly_drifter', x: 660, y: 470, facing: -1, patrolRadius: 180 },
+        { type: 'mushroom_lantern_moth', x: 2300, y: 470, facing: -1, patrolRadius: 180 },
+        // Lower Heartroot Sanctuary subterranean guards
+        { type: 'mushroom_amber_beetle', x: 1080, y: M_ROOT_2, facing: 1, patrolRadius: 180 },
+        { type: 'mushroom_root_stalker', x: 1880, y: M_ROOT_2, facing: -1, patrolRadius: 180 },
+        // Upgraded 3-Phase Final Boss: Sporelord Amanita · Mycelium Sovereign!
         {
           type: 'boss_mushroom_sovereign',
-          x: 1220,
-          y: FLOOR,
+          x: 1960,
+          y: M_FLOOR,
           facing: -1,
-          patrolRadius: 400,
+          patrolRadius: 760,
           customName: 'Sporelord Amanita · Mycelium Sovereign',
-          customHp: 29,
+          customHp: 56,
+          customScaleW: 88,
+          customScaleH: 132,
           isBigBoss: true,
         },
       ],
-      0,
+      4,
       m,
       f
     ),
@@ -993,143 +1333,572 @@ export const SAND_RAID_ROOMS: StageDef[] = [
 ];
 
 // ============================================================================
-// RAID 7: ALIEN SHIP (4 Mothership Decks + Void Archon Xel'Vora!)
-// Signature Gimmick: Low-Gravity Orbital Decks (0.80x gravity in engine!) +
-// Multi-Deck Bulkhead Shafts & 100% Bespoke Xeno-Tech Enemies (Plasma Saucer-
-// Drone, Xeno Leaper, Exo-Rail Walker)!
+// RAID 7: ALIEN SHIP ("OBLIVION ARK" XENO-DREADNOUGHT)
+// 5 Radically Distinct Non-Repeating Starship Topologies with 12 Bespoke Tiles:
+//   Stage 1 · Low-G Docking Hangar   — Climb ON TOP OF & drop UNDER a 2-story Landed Xeno-Dropship!
+//   Stage 2 · Plasma Reactor Shaft   — Ascend 3 Helix Reactor-Ring Shafts & plunge into Dual-Core Sumps!
+//   Stage 3 · Zero-G Bio-Airlock     — Open Outer-Space Exterior Hull Breach Spacewalk + Sub-Hull Bio-Lab!
+//   Stage 4 · Neural Command Deck    — Stepped Imperial Amphitheater CIC + Elevated Holo War-Table & Server Crypt!
+//   Stage 5 · Singularity Bridge     — 3-Tier Event-Horizon Cathedral w/ Orbiting Reactor-Rings & Underdeck Slingshot!
 // ============================================================================
-function buildAlienRoom(
-  index: number,
-  roomNumber: number,
-  name: string,
-  bossName: string,
-  nextLabel: string,
-  deckKind: 'hangar' | 'reactor' | 'airlock' | 'bridge',
-  spawns: EnemySpawn[]
-): StageDef {
-  const W = 4240;
-  const platforms: Platform[] = [
-    { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-    { id: 'wall-right', x: W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-  ];
+const A_FLOOR = 1000;
+const A_H = 1980;
 
-  if (deckKind === 'hangar') {
-    // Low-G Dual-Tier Mothership Bay with soaring upper gantries
-    platforms.push(
-      { id: 'al-g1', x: 0, y: FLOOR, w: 1480, h: 220, style: 'obsidian' },
-      { id: 'al-d1', x: 240, y: 705, w: 280, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-d2', x: 600, y: 545, w: 340, h: 18, oneWay: true, style: 'rafter' },
-      { id: 'al-d3', x: 1020, y: 705, w: 260, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-g2', x: 1640, y: FLOOR, w: 1460, h: 220, style: 'obsidian' },
-      { id: 'al-d4', x: 1780, y: 680, w: 280, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-d5', x: 2180, y: 500, w: 340, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'al-d6', x: 2620, y: 680, w: 260, h: 18, oneWay: true, style: 'bridge' }
-    );
-  } else if (deckKind === 'reactor') {
-    // Vertical 4-Deck Reactor Elevator Core!
-    platforms.push(
-      { id: 'al-g1', x: 0, y: FLOOR, w: 1120, h: 220, style: 'obsidian' },
-      { id: 'al-r1', x: 240, y: 720, w: 240, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-r2', x: 540, y: 565, w: 260, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-r3', x: 840, y: 415, w: 300, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'al-r4', x: 1240, y: 540, w: 260, h: 18, oneWay: true, style: 'bridge', crumbling: true },
-      { id: 'al-g2', x: 1540, y: FLOOR, w: 1560, h: 220, style: 'obsidian' },
-      { id: 'al-r5', x: 1740, y: 710, w: 240, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-r6', x: 2080, y: 545, w: 280, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'al-r7', x: 2480, y: 410, w: 260, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'al-r8', x: 2740, y: 710, w: 220, h: 18, oneWay: true, style: 'bridge' }
-    );
-  } else if (deckKind === 'airlock') {
-    // Wide Zero-G Spacewalk Catwalks with long low-gravity leaps!
-    platforms.push(
-      { id: 'al-g1', x: 0, y: FLOOR, w: 620, h: 220, style: 'obsidian' },
-      { id: 'al-a1', x: 750, y: 760, w: 200, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-a2', x: 1060, y: 630, w: 210, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-a3', x: 1360, y: 520, w: 220, h: 18, oneWay: true, style: 'rafter' },
-      { id: 'al-a4', x: 960, y: 425, w: 280, h: 18, oneWay: true, style: 'rafter' },
-      { id: 'al-g2', x: 1640, y: FLOOR, w: 1460, h: 220, style: 'obsidian' },
-      { id: 'al-a5', x: 1860, y: 695, w: 240, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-a6', x: 2280, y: 530, w: 280, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'al-a7', x: 2720, y: 695, w: 220, h: 18, oneWay: true, style: 'bridge' }
-    );
-  } else {
-    // Command Bridge dual-level security promenade
-    platforms.push(
-      { id: 'al-g1', x: 0, y: FLOOR, w: 1400, h: 220, style: 'obsidian' },
-      { id: 'al-c1', x: 280, y: 705, w: 280, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-c2', x: 660, y: 535, w: 340, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'al-c3', x: 1100, y: 705, w: 240, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-g2', x: 1540, y: FLOOR, w: 1560, h: 220, style: 'obsidian' },
-      { id: 'al-c4', x: 1760, y: 695, w: 260, h: 18, oneWay: true, style: 'bridge' },
-      { id: 'al-c5', x: 2140, y: 525, w: 340, h: 20, oneWay: true, style: 'rafter' },
-      { id: 'al-c6', x: 2620, y: 695, w: 260, h: 18, oneWay: true, style: 'bridge' }
-    );
-  }
+// ────────────────────────────────────────────────────────────────────────────
+// STAGE 1: LOW-G DOCKING HANGAR — 2-STORY LANDED XENO-DROPSHIP + SUB-BAY TUNNEL
+// ────────────────────────────────────────────────────────────────────────────
+const AL1_W = 4460;
+const AL1_SUB1 = 1265;
+const AL1_SUB2 = 1500;
+const AL1_STAGE: StageDef = {
+  index: 0,
+  roomNumber: 1,
+  raidId: 'alien_ship',
+  environment: 'alien',
+  name: 'Room 1/5 · Low-G Docking Hangar',
+  bossName: 'VEX-7 · Dropship Enforcer-Mech',
+  worldWidth: AL1_W,
+  worldHeight: A_H,
+  floorY: A_FLOOR,
+  bossZoneStartX: 3380,
+  exitDoorX: 4340,
+  theme: {
+    skyTop: '#010512',
+    skyBottom: '#0c2847',
+    moonColor: '#67e8f9',
+    parallaxColor: '#07152e',
+    archColor: 'rgba(14, 116, 144, 0.48)',
+    windowColor: 'rgba(34, 211, 238, 0.34)',
+    stoneFill: '#152538',
+    stoneTop: '#38bdf8',
+    bossFloorTop: '#f59e0b',
+  },
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: A_H, style: 'pillar' },
+    { id: 'wall-right', x: AL1_W, y: 0, w: 40, h: A_H, style: 'pillar' },
 
-  platforms.push(
-    { id: `al${roomNumber}-boss`, x: 3260, y: FLOOR, w: 980, h: 220, style: 'boss_floor' },
-    { id: `al${roomNumber}-bp1`, x: 3420, y: 710, w: 175, h: 18, oneWay: true, style: 'bridge' },
-    { id: `al${roomNumber}-bp2`, x: 3840, y: 710, w: 175, h: 18, oneWay: true, style: 'bridge' },
-    { id: `al${roomNumber}-br`, x: 3600, y: 525, w: 250, h: 20, oneWay: true, style: 'rafter' }
-  );
+    // ── MAIN HANGAR FLOOR (Apron -> Under-Dropship Freight Mag-Rail -> Boarding Ramp -> Boss Apron) ──
+    { id: 'al1-d1', x: 0, y: A_FLOOR, w: 620, h: 105, style: 'alien_hull_deck' },
+    { id: 'al1-gr1', x: 620, y: A_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al1-d2', x: 750, y: A_FLOOR, w: 460, h: 105, style: 'alien_hull_deck' },
+    // Under-Dropship Cargo Loading Strip (fast Mag-Rail conveyor under the docked dropship belly!)
+    { id: 'al1-mag1', x: 1210, y: A_FLOOR + 16, w: 460, h: 90, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al1-gr2', x: 1670, y: A_FLOOR + 16, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al1-d3', x: 1800, y: A_FLOOR, w: 580, h: 105, style: 'alien_hull_deck' },
+    // Elevated Munitions Dock #2
+    { id: 'al1-d4', x: 2380, y: 920, w: 340, h: 185, style: 'alien_hull_deck' },
+    { id: 'al1-gr3', x: 2720, y: 920, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al1-d5', x: 2850, y: 960, w: 530, h: 145, style: 'alien_hull_deck' },
+    // Boss Hangar Apron
+    { id: 'al1-boss', x: 3380, y: A_FLOOR, w: 1080, h: 145, style: 'boss_floor' },
 
-  const stage: StageDef = {
-    index,
-    roomNumber,
-    raidId: 'alien_ship',
-    environment: 'alien',
-    name,
-    bossName,
-    worldWidth: W,
-    worldHeight: HEIGHT,
-    floorY: FLOOR,
-    bossZoneStartX: 3240,
-    exitDoorX: 4140,
-    theme: {
-      skyTop: '#020617',
-      skyBottom: '#0c2338',
-      moonColor: '#67e8f9',
-      parallaxColor: '#071526',
-      archColor: 'rgba(14, 116, 144, 0.45)',
-      windowColor: 'rgba(34, 211, 238, 0.34)',
-      stoneFill: '#111c2b',
-      stoneTop: '#06b6d4',
-      bossFloorTop: '#22d3ee',
-    },
-    platforms,
-    torches: [
-      { x: 180, y: 755, phase: 0.4 },
-      { x: 960, y: 755, phase: 1.7 },
-      { x: 1960, y: 755, phase: 2.8 },
-      { x: 2740, y: 755, phase: 1.1 },
-      { x: 3560, y: 735, phase: 0.6 },
-      { x: 3960, y: 735, phase: 2.4 },
-    ],
-    interactables: [
-      { id: `al${roomNumber}-brz`, kind: 'brazier', x: 210, y: FLOOR, label: 'Plasma Cell (+2 MP)', used: false },
-      { id: `al${roomNumber}-chest`, kind: 'chest', x: 1040, y: deckKind === 'airlock' ? 425 : deckKind === 'reactor' ? 415 : 535, label: 'Xeno Pod Cache (+Potion & Shards)', used: false },
-      { id: `al${roomNumber}-altar`, kind: 'upgrade_altar', x: 2300, y: FLOOR, label: 'Quantum Console (Choose 1 of 3)', used: false },
-      { id: `al${roomNumber}-font`, kind: 'fountain', x: 3320, y: FLOOR, label: 'Nano-Med Bay (+2 HP / +2 MP)', used: false },
-      { id: `al${roomNumber}-door`, kind: 'exit_door', x: 4140, y: FLOOR, label: nextLabel, used: false, locked: true },
-    ],
-    hidingSpots: [
-      { id: `al${roomNumber}-h1`, x: 420, y: FLOOR, w: 66, h: 96, kind: 'alcove' },
-      { id: `al${roomNumber}-h2`, x: 2020, y: FLOOR, w: 66, h: 96, kind: 'curtain' },
-    ],
-    createEnemies: (m = 1, f = 0) => buildEnemies(spawns, Math.floor(index / 2), m, f),
-  };
+    // ── UPPER LAYER 1 · LANDED XENO-DROPSHIP WINGS & BOARDING CATWALKS (y = 560..760) ──
+    { id: 'al1-cv1', x: 340, y: A_FLOOR - 22, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    { id: 'al1-g1', x: 540, y: 745, w: 290, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al1-hb1', x: 870, y: 665, w: 250, h: 20, oneWay: true, style: 'alien_holo_bridge' },
+    // Swept Lower Wings & Main Fuselage Deck of the Landed Xeno-Dropship!
+    { id: 'al1-ship1', x: 1170, y: 610, w: 380, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    { id: 'al1-ship2', x: 1620, y: 585, w: 460, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    { id: 'al1-ship3', x: 2140, y: 650, w: 280, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    { id: 'al1-cv2', x: 2470, y: 898, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    { id: 'al1-g2', x: 2660, y: 615, w: 320, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al1-hb2', x: 3020, y: 715, w: 240, h: 20, oneWay: true, crumbling: true, style: 'alien_holo_bridge' },
 
-  return withUndergroundPassage(stage, {
-    idPrefix: `al${roomNumber}`,
-    startX: 1760,
-    endX: 2920,
-    grateInX: 1810,
-    grateOutX: 2760,
-    chestLabel: 'Maintenance Duct Vault (+Potion & Shards)',
-  });
-}
+    // ── UPPER LAYER 2 · DORSAL DROPSHIP FIN & OVERHEAD CRANE-RAIL DECK (y = 245..410) ──
+    { id: 'al1-sp1', x: 970, y: 455, w: 125, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al1-hi1', x: 1180, y: 345, w: 320, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al1-ship-fin', x: 1580, y: 270, w: 420, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    { id: 'al1-mag-hi', x: 2080, y: 330, w: 310, h: 24, oneWay: true, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al1-sp2', x: 2480, y: 390, w: 125, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al1-hi2', x: 2690, y: 310, w: 340, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
 
-const AL5_W = 1680;
+    // Boss Arena Vertical Catwalks & Wing Thrusters
+    { id: 'al1-bcvL', x: 3470, y: A_FLOOR - 22, w: 108, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    { id: 'al1-bcvR', x: 4140, y: A_FLOOR - 22, w: 108, h: 22, oneWay: true, conveyorDir: -1, style: 'alien_cryo_vent' },
+    { id: 'al1-bg1', x: 3600, y: 700, w: 250, h: 22, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al1-bg2', x: 3940, y: 700, w: 250, h: 22, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al1-bsp', x: 3825, y: 495, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+
+    // ── LOWER LAYER 1 · SUB-BAY FUEL PIPELINES (y = AL1_SUB1 = 1265) ──
+    { id: 'al1-sub-wL', x: 460, y: A_FLOOR + 100, w: 46, h: 680, style: 'pillar' },
+    { id: 'al1-sub-wR', x: 3280, y: A_FLOOR + 100, w: 46, h: 680, style: 'pillar' },
+    { id: 'al1-cp1', x: 506, y: AL1_SUB1, w: 510, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al1-cp2', x: 1180, y: AL1_SUB1, w: 680, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al1-cp3', x: 2040, y: AL1_SUB1, w: 540, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al1-cp4', x: 2700, y: AL1_SUB1, w: 580, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al1-sgl1', x: 630, y: AL1_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al1-sgl2', x: 1680, y: AL1_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al1-sgl3', x: 2730, y: AL1_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+
+    // ── LOWER LAYER 2 · DEEP UNDER-HANGAR COOLANT TRENCH & ARMORY (y = AL1_SUB2 = 1500) ──
+    { id: 'al1-deep1', x: 506, y: AL1_SUB2, w: 640, h: 280, style: 'alien_core_floor' },
+    { id: 'al1-dmag1', x: 1146, y: AL1_SUB2, w: 580, h: 280, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al1-deep2', x: 1726, y: AL1_SUB2, w: 800, h: 280, style: 'alien_core_floor' },
+    { id: 'al1-deep3', x: 2526, y: AL1_SUB2, w: 754, h: 280, style: 'alien_core_floor' },
+    { id: 'al1-hgl1', x: 960, y: AL1_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al1-hgl2', x: 1840, y: AL1_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al1-hgl3', x: 2840, y: AL1_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+  ],
+  customSecretWalls: [
+    { id: 'al1-sec-deep', x: 3040, y: AL1_SUB2 - 195, w: 40, h: 195, hp: 3, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 190, y: A_FLOOR - 105, phase: 0.4 },
+    { x: 1410, y: 515, phase: 1.7 },
+    { x: 2490, y: 820, phase: 2.8 },
+    { x: 3530, y: A_FLOOR - 115, phase: 0.8 },
+    { x: 4200, y: A_FLOOR - 115, phase: 2.3 },
+    { x: 820, y: AL1_SUB2 - 95, phase: 1.4 },
+    { x: 2040, y: AL1_SUB2 - 95, phase: 2.9 },
+    { x: 1790, y: 175, phase: 1.1 },
+  ],
+  interactables: [
+    { id: 'al1-brz', kind: 'brazier', x: 210, y: A_FLOOR, label: 'Plasma Cell (+2 MP)', used: false },
+    { id: 'al1-sky-chest', kind: 'chest', x: 1790, y: 270, label: 'Dropship Dorsal Fin Pod Cache (+Potion & Shards)', used: false },
+    { id: 'al1-altar', kind: 'upgrade_altar', x: 2040, y: A_FLOOR, label: 'Quantum Console (Choose 1 of 3)', used: false },
+    { id: 'al1-sub-chest', kind: 'chest', x: 1440, y: AL1_SUB1, label: 'Fuel Conduit Stash (+Potion & Shards)', used: false },
+    { id: 'al1-deep-font', kind: 'fountain', x: 2040, y: AL1_SUB2, label: 'Sub-Keel Nano-Repair Bay (+2 HP / +2 MP)', used: false },
+    { id: 'al1-deep-vault', kind: 'secret_cache', x: 3175, y: AL1_SUB2, label: 'Deep Keel Xenotech Armory (+Shards & Relic)', used: false },
+    { id: 'al1-font', kind: 'fountain', x: 3430, y: A_FLOOR, label: 'Nano-Med Bay (+2 HP / +2 MP)', used: false },
+    { id: 'al1-door', kind: 'exit_door', x: 4340, y: A_FLOOR, label: 'Enter Room 2 · Plasma Reactor Shaft', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'al1-h1', x: 430, y: A_FLOOR, w: 66, h: 96, kind: 'alcove' },
+    { id: 'al1-h2', x: 1920, y: A_FLOOR, w: 66, h: 96, kind: 'curtain' },
+    { id: 'al1-h3', x: 1320, y: AL1_SUB1, w: 66, h: 96, kind: 'alcove' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        { type: 'plasma_drone', x: 1020, y: 460, facing: -1, patrolRadius: 170 },
+        { type: 'alien_grav_weaver', x: 1850, y: 205, facing: -1, patrolRadius: 180 },
+        { type: 'alien_cryo_trooper', x: 840, y: A_FLOOR, facing: -1, patrolRadius: 130 },
+        { type: 'alien_shield_sentinel', x: 1350, y: 610, facing: -1, patrolRadius: 110 },
+        { type: 'void_stalker', x: 1860, y: 585, facing: -1, patrolRadius: 135 },
+        { type: 'alien_xeno_mantis', x: 2150, y: A_FLOOR, facing: -1, patrolRadius: 145 },
+        { type: 'alien_cryo_trooper', x: 1380, y: AL1_SUB1, facing: -1, patrolRadius: 150 },
+        { type: 'mech_turret', x: 2100, y: AL1_SUB2, facing: -1, patrolRadius: 120 },
+        { type: 'plasma_drone', x: 2820, y: 470, facing: -1, patrolRadius: 165 },
+        { type: 'boss_alien_enforcer', x: 3940, y: A_FLOOR, facing: -1, patrolRadius: 270, customName: 'VEX-7 · Dropship Enforcer-Mech', customHp: 22, isBigBoss: false },
+      ],
+      0,
+      m,
+      f
+    ),
+};
+
+// ────────────────────────────────────────────────────────────────────────────
+// STAGE 2: PLASMA REACTOR SHAFT — 3 HELICAL REACTOR-RING TOWERS + DUAL CORE SUMPS
+// ────────────────────────────────────────────────────────────────────────────
+const AL2_W = 4560;
+const AL2_SUB1 = 1315;
+const AL2_SUB2 = 1555;
+const AL2_STAGE: StageDef = {
+  index: 1,
+  roomNumber: 2,
+  raidId: 'alien_ship',
+  environment: 'alien',
+  name: 'Room 2/5 · Plasma Reactor Shaft',
+  bossName: 'PROBE-ALPHA · Orbital Annihilator Core',
+  worldWidth: AL2_W,
+  worldHeight: A_H,
+  floorY: A_FLOOR,
+  bossZoneStartX: 3480,
+  exitDoorX: 4440,
+  theme: {
+    skyTop: '#020c0c',
+    skyBottom: '#0f3b31',
+    moonColor: '#6ee7b7',
+    parallaxColor: '#072221',
+    archColor: 'rgba(16, 185, 129, 0.45)',
+    windowColor: 'rgba(250, 204, 21, 0.32)',
+    stoneFill: '#122622',
+    stoneTop: '#34d399',
+    bossFloorTop: '#fde047',
+  },
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: A_H, style: 'pillar' },
+    { id: 'wall-right', x: AL2_W, y: 0, w: 40, h: A_H, style: 'pillar' },
+
+    // ── SEGMENTED REACTOR CORE MAIN BRIDGES (separated by open vertical shaft drop-chutes!) ──
+    { id: 'al2-d1', x: 0, y: A_FLOOR, w: 540, h: 105, style: 'alien_hull_deck' },
+    { id: 'al2-gr1', x: 540, y: A_FLOOR, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al2-rr-m1', x: 680, y: 950, w: 440, h: 26, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-d2', x: 1180, y: 910, w: 380, h: 195, style: 'alien_hull_deck' },
+    { id: 'al2-gr2', x: 1560, y: 910, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al2-rr-m2', x: 1700, y: 880, w: 460, h: 26, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-d3', x: 2220, y: 945, w: 410, h: 160, style: 'alien_hull_deck' },
+    { id: 'al2-gr3', x: 2630, y: 945, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al2-mag1', x: 2770, y: 965, w: 380, h: 140, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al2-d4', x: 3150, y: A_FLOOR, w: 330, h: 105, style: 'alien_hull_deck' },
+    // Reactor Boss Chamber
+    { id: 'al2-boss', x: 3480, y: A_FLOOR, w: 1080, h: 145, style: 'boss_floor' },
+
+    // ── UPPER LAYER 1 & 2 · 3 CLIMBING HELIX REACTOR-RING CONTAINMENT GALLERIES (y = 210..740) ──
+    // Core Shaft #1 (x = 420..1150)
+    { id: 'al2-gl1', x: 340, y: A_FLOOR - 22, w: 105, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al2-r1a', x: 450, y: 725, w: 320, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-r1b', x: 760, y: 545, w: 340, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-r1c', x: 520, y: 365, w: 340, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-cv1', x: 940, y: 523, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    // Core Shaft #2 (x = 1280..2180 — tallest apex spire at y = 215!)
+    { id: 'al2-wp1', x: 1320, y: 888, w: 115, h: 22, oneWay: true, style: 'alien_warp_pad' },
+    { id: 'al2-r2a', x: 1240, y: 590, w: 350, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-hb1', x: 1640, y: 470, w: 240, h: 20, oneWay: true, crumbling: true, style: 'alien_holo_bridge' },
+    { id: 'al2-r2b', x: 1420, y: 235, w: 420, h: 26, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-sp1', x: 1920, y: 315, w: 125, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    // Core Shaft #3 (x = 2120..3150)
+    { id: 'al2-r3a', x: 2120, y: 635, w: 340, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-cv2', x: 2310, y: 613, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    { id: 'al2-r3b', x: 2540, y: 450, w: 360, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-hi3', x: 2180, y: 270, w: 340, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al2-sp2', x: 2980, y: 610, w: 125, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+
+    // Aerial Boss Ring Arena for Void Probe-Alpha
+    { id: 'al2-bp1', x: 3600, y: 710, w: 240, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-bp2', x: 4140, y: 710, w: 240, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al2-bsp', x: 3920, y: 580, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al2-bhi', x: 3800, y: 395, w: 360, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+
+    // ── LOWER LAYER 1 · SUB-REACTOR COOLANT CONDUIT MANIFOLD (y = AL2_SUB1 = 1315) ──
+    { id: 'al2-sub-wL', x: 420, y: A_FLOOR + 100, w: 46, h: 700, style: 'pillar' },
+    { id: 'al2-sub-wR', x: 3390, y: A_FLOOR + 100, w: 46, h: 700, style: 'pillar' },
+    { id: 'al2-cp1', x: 466, y: AL2_SUB1, w: 540, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al2-cp2', x: 1160, y: AL2_SUB1, w: 620, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al2-cp3', x: 1940, y: AL2_SUB1, w: 580, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al2-cp4', x: 2660, y: AL2_SUB1, w: 730, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al2-sgl1', x: 550, y: AL2_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al2-sgl2', x: 1570, y: AL2_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al2-sgl3', x: 2645, y: AL2_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+
+    // ── LOWER LAYER 2 · DEEP DUAL-CHANNEL REACTOR COOLANT SUMP (y = AL2_SUB2 = 1555) ──
+    { id: 'al2-deep1', x: 466, y: AL2_SUB2, w: 660, h: 280, style: 'alien_core_floor' },
+    { id: 'al2-dmag1', x: 1126, y: AL2_SUB2, w: 540, h: 280, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al2-deep2', x: 1666, y: AL2_SUB2, w: 720, h: 280, style: 'alien_core_floor' },
+    { id: 'al2-dmag2', x: 2386, y: AL2_SUB2, w: 460, h: 280, conveyorDir: -1, style: 'alien_mag_rail' },
+    { id: 'al2-deep3', x: 2846, y: AL2_SUB2, w: 544, h: 280, style: 'alien_core_floor' },
+    { id: 'al2-hgl1', x: 960, y: AL2_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al2-hgl2', x: 1740, y: AL2_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al2-hgl3', x: 2980, y: AL2_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+  ],
+  customSecretWalls: [
+    { id: 'al2-sec-deep', x: 3150, y: AL2_SUB2 - 195, w: 40, h: 195, hp: 3, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 200, y: A_FLOOR - 105, phase: 0.5 },
+    { x: 1380, y: 810, phase: 1.9 },
+    { x: 2410, y: 845, phase: 2.7 },
+    { x: 3620, y: A_FLOOR - 115, phase: 1.1 },
+    { x: 4300, y: A_FLOOR - 115, phase: 2.5 },
+    { x: 1920, y: AL2_SUB2 - 95, phase: 0.9 },
+    { x: 1620, y: 140, phase: 2.1 },
+  ],
+  interactables: [
+    { id: 'al2-brz', kind: 'brazier', x: 200, y: A_FLOOR, label: 'Plasma Cell (+2 MP)', used: false },
+    { id: 'al2-sky-chest', kind: 'chest', x: 1620, y: 235, label: 'Apex Reactor-Ring Cache (+Potion & Shards)', used: false },
+    { id: 'al2-altar', kind: 'upgrade_altar', x: 2410, y: 945, label: 'Quantum Console (Choose 1 of 3)', used: false },
+    { id: 'al2-sub-chest', kind: 'chest', x: 2140, y: AL2_SUB1, label: 'Coolant Manifold Stash (+Potion & Shards)', used: false },
+    { id: 'al2-deep-vault', kind: 'secret_cache', x: 3285, y: AL2_SUB2, label: 'Reactor Core Relic Vault (+Shards & Relic)', used: false },
+    { id: 'al2-font', kind: 'fountain', x: 3540, y: A_FLOOR, label: 'Nano-Med Bay (+2 HP / +2 MP)', used: false },
+    { id: 'al2-door', kind: 'exit_door', x: 4440, y: A_FLOOR, label: 'Enter Room 3 · Zero-G Bio-Airlock', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'al2-h1', x: 1260, y: 910, w: 66, h: 96, kind: 'alcove' },
+    { id: 'al2-h2', x: 2300, y: 945, w: 66, h: 96, kind: 'curtain' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        { type: 'alien_bio_swarm_pod', x: 860, y: 410, facing: -1, patrolRadius: 180 },
+        { type: 'alien_grav_weaver', x: 1680, y: 165, facing: -1, patrolRadius: 185 },
+        { type: 'alien_shield_sentinel', x: 1380, y: 910, facing: -1, patrolRadius: 110 },
+        { type: 'alien_xeno_mantis', x: 2380, y: 945, facing: -1, patrolRadius: 145 },
+        { type: 'plasma_drone', x: 2740, y: 365, facing: -1, patrolRadius: 175 },
+        { type: 'alien_cryo_trooper', x: 1440, y: AL2_SUB1, facing: -1, patrolRadius: 165 },
+        { type: 'mech_turret', x: 1960, y: AL2_SUB2, facing: -1, patrolRadius: 130 },
+        { type: 'void_stalker', x: 2320, y: 635, facing: -1, patrolRadius: 130 },
+        { type: 'boss_alien_probe_alpha', x: 4000, y: 640, facing: -1, patrolRadius: 270, customName: 'PROBE-ALPHA · Orbital Annihilator Core', customHp: 24, isBigBoss: false },
+      ],
+      0,
+      m,
+      f
+    ),
+};
+
+// ────────────────────────────────────────────────────────────────────────────
+// STAGE 3: ZERO-G BIO-AIRLOCK — OPEN OUTER-SPACE HULL BREACH + SUB-HULL BIO-LAB
+// ────────────────────────────────────────────────────────────────────────────
+const AL3_W = 4600;
+const AL3_SUB1 = 1225;
+const AL3_SUB2 = 1480;
+const AL3_STAGE: StageDef = {
+  index: 2,
+  roomNumber: 3,
+  raidId: 'alien_ship',
+  environment: 'alien',
+  name: 'Room 3/5 · Zero-G Bio-Airlock',
+  bossName: 'KRYON-IX · Zero-G Star-Golem',
+  worldWidth: AL3_W,
+  worldHeight: A_H,
+  floorY: A_FLOOR,
+  bossZoneStartX: 3520,
+  exitDoorX: 4480,
+  theme: {
+    skyTop: '#070316',
+    skyBottom: '#1d2152',
+    moonColor: '#99f6e4',
+    parallaxColor: '#150d34',
+    archColor: 'rgba(168, 85, 247, 0.44)',
+    windowColor: 'rgba(45, 212, 191, 0.36)',
+    stoneFill: '#1a1538',
+    stoneTop: '#2dd4bf',
+    bossFloorTop: '#e879f9',
+  },
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: A_H, style: 'pillar' },
+    { id: 'wall-right', x: AL3_W, y: 0, w: 40, h: A_H, style: 'pillar' },
+
+    // ── LEFT HALF (x = 0..1940): OPEN OUTER-SPACE BREACHED HULL EXTERIOR WALK! ──
+    { id: 'al3-d1', x: 0, y: 890, w: 500, h: 120, style: 'alien_hull_deck' },
+    { id: 'al3-gr1', x: 500, y: 890, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al3-cv1', x: 350, y: 868, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    // Floating Detached Hull Debris & Unstable Hardlight Bridges over open deep space!
+    { id: 'al3-deb1', x: 690, y: 810, w: 280, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    { id: 'al3-hb-sp1', x: 1030, y: 860, w: 240, h: 20, oneWay: true, crumbling: true, style: 'alien_holo_bridge' },
+    { id: 'al3-deb2', x: 1340, y: 790, w: 300, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    { id: 'al3-sp-gap', x: 1710, y: 870, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+
+    // ── RIGHT HALF (x = 1940..3520): PRESSURIZED BIO-SPECIMEN CONTAINMENT WING! ──
+    { id: 'al3-d2', x: 1940, y: A_FLOOR, w: 480, h: 105, style: 'alien_hull_deck' },
+    { id: 'al3-gr2', x: 2420, y: A_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al3-mag1', x: 2550, y: A_FLOOR, w: 380, h: 105, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al3-gr3', x: 2930, y: A_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al3-d3', x: 3060, y: A_FLOOR, w: 460, h: 105, style: 'alien_hull_deck' },
+    // Airlock Heavy-Armor Boss Deck
+    { id: 'al3-boss', x: 3520, y: A_FLOOR, w: 1080, h: 145, style: 'boss_floor' },
+
+    // ── UPPER LAYER 1 & 2 · ZERO-G FLOATING DEBRIS FIELD & BIO-LAB GANTRIES (y = 240..640) ──
+    { id: 'al3-sp1', x: 640, y: 560, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al3-deb-hi1', x: 860, y: 410, w: 320, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    { id: 'al3-cv-hi', x: 1040, y: 388, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    { id: 'al3-sp2', x: 1320, y: 310, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al3-deb-hi2', x: 1540, y: 265, w: 340, h: 28, oneWay: true, style: 'alien_dropship_hull' },
+    // Inside Pressurized Bio-Lab Upper Galleries (x > 1950)
+    { id: 'al3-g1', x: 2020, y: 660, w: 340, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al3-wp1', x: 2230, y: 978, w: 115, h: 22, oneWay: true, style: 'alien_warp_pad' },
+    { id: 'al3-hi1', x: 2140, y: 345, w: 380, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al3-hb-hi', x: 2580, y: 445, w: 260, h: 20, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al3-g2', x: 2890, y: 560, w: 340, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+
+    // Boss Arena Zero-G Perches
+    { id: 'al3-bg1', x: 3720, y: 700, w: 360, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al3-bsp', x: 3860, y: 495, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+
+    // ── LOWER LAYER 1 · SUB-HULL QUARANTINE BIO-VAULT MEZZANINE (y = AL3_SUB1 = 1225) ──
+    { id: 'al3-sub-wL', x: 420, y: 1005, w: 46, h: 740, style: 'pillar' },
+    { id: 'al3-sub-wR', x: 3380, y: A_FLOOR + 100, w: 46, h: 740, style: 'pillar' },
+    { id: 'al3-cp1', x: 466, y: AL3_SUB1, w: 620, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al3-sgl1', x: 510, y: AL3_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al3-cp2', x: 1240, y: AL3_SUB1, w: 580, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al3-cp3', x: 1980, y: AL3_SUB1, w: 600, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al3-sgl2', x: 2430, y: AL3_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al3-cp4', x: 2740, y: AL3_SUB1, w: 640, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al3-sgl3', x: 2940, y: AL3_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+
+    // ── LOWER LAYER 2 · DEEP DECOMPRESSION SUMP & XENO-LAB VAULT (y = AL3_SUB2 = 1480) ──
+    { id: 'al3-deep1', x: 466, y: AL3_SUB2, w: 720, h: 280, style: 'alien_core_floor' },
+    { id: 'al3-dmag', x: 1186, y: AL3_SUB2, w: 540, h: 280, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al3-deep2', x: 1726, y: AL3_SUB2, w: 1020, h: 280, style: 'alien_core_floor' },
+    { id: 'al3-hgl1', x: 840, y: AL3_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al3-hgl2', x: 1860, y: AL3_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al3-hgl3', x: 2380, y: AL3_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+  ],
+  customSecretWalls: [
+    { id: 'al3-sec-deep', x: 2530, y: AL3_SUB2 - 195, w: 40, h: 195, hp: 3, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 200, y: 785, phase: 0.6 },
+    { x: 2140, y: A_FLOOR - 105, phase: 1.8 },
+    { x: 1710, y: 175, phase: 2.4 },
+    { x: 3680, y: A_FLOOR - 115, phase: 0.9 },
+    { x: 4340, y: A_FLOOR - 115, phase: 2.1 },
+    { x: 1920, y: AL3_SUB2 - 95, phase: 1.5 },
+  ],
+  interactables: [
+    { id: 'al3-brz', kind: 'brazier', x: 200, y: 890, label: 'Plasma Cell (+2 MP)', used: false },
+    { id: 'al3-sky-chest', kind: 'chest', x: 1710, y: 265, label: 'Drifting Hull-Debris Pod Cache (+Potion & Shards)', used: false },
+    { id: 'al3-altar', kind: 'upgrade_altar', x: 2140, y: A_FLOOR, label: 'Quantum Console (Choose 1 of 3)', used: false },
+    { id: 'al3-sub-chest', kind: 'chest', x: 1520, y: AL3_SUB1, label: 'Quarantine Bio-Vault Cache (+Potion & Shards)', used: false },
+    { id: 'al3-deep-vault', kind: 'secret_cache', x: 2660, y: AL3_SUB2, label: 'Decompression Sump Relic Vault (+Shards & Relic)', used: false },
+    { id: 'al3-font', kind: 'fountain', x: 3580, y: A_FLOOR, label: 'Nano-Med Bay (+2 HP / +2 MP)', used: false },
+    { id: 'al3-door', kind: 'exit_door', x: 4480, y: A_FLOOR, label: 'Enter Room 4 · Neural Command Deck', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'al3-h1', x: 2040, y: A_FLOOR, w: 66, h: 96, kind: 'alcove' },
+    { id: 'al3-h2', x: 2120, y: AL3_SUB1, w: 66, h: 96, kind: 'curtain' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        { type: 'alien_bio_swarm_pod', x: 960, y: 510, facing: -1, patrolRadius: 185 },
+        { type: 'alien_grav_weaver', x: 1760, y: 195, facing: -1, patrolRadius: 185 },
+        { type: 'alien_cryo_trooper', x: 1460, y: 790, facing: -1, patrolRadius: 130 },
+        { type: 'alien_xeno_mantis', x: 2240, y: A_FLOOR, facing: -1, patrolRadius: 130 },
+        { type: 'alien_bio_swarm_pod', x: 2940, y: 455, facing: -1, patrolRadius: 175 },
+        { type: 'void_stalker', x: 1420, y: AL3_SUB1, facing: -1, patrolRadius: 160 },
+        { type: 'alien_shield_sentinel', x: 1960, y: AL3_SUB2, facing: -1, patrolRadius: 135 },
+        { type: 'plasma_drone', x: 2380, y: 270, facing: -1, patrolRadius: 165 },
+        { type: 'boss_alien_star_golem', x: 4040, y: A_FLOOR, facing: -1, patrolRadius: 270, customName: 'KRYON-IX · Zero-G Star-Golem', customHp: 28, isBigBoss: false },
+      ],
+      1,
+      m,
+      f
+    ),
+};
+
+// ────────────────────────────────────────────────────────────────────────────
+// STAGE 4: NEURAL COMMAND DECK — STEPPED IMPERIAL AMPHITHEATER CIC + SERVER CRYPT
+// ────────────────────────────────────────────────────────────────────────────
+const AL4_W = 4640;
+const AL4_SUB1 = 1295;
+const AL4_SUB2 = 1530;
+const AL4_STAGE: StageDef = {
+  index: 3,
+  roomNumber: 4,
+  raidId: 'alien_ship',
+  environment: 'alien',
+  name: 'Room 4/5 · Neural Command Deck',
+  bossName: 'ZAL\'KETH · Archon High-Praetorian',
+  worldWidth: AL4_W,
+  worldHeight: A_H,
+  floorY: A_FLOOR,
+  bossZoneStartX: 3560,
+  exitDoorX: 4520,
+  theme: {
+    skyTop: '#090318',
+    skyBottom: '#2e1654',
+    moonColor: '#fde68a',
+    parallaxColor: '#1b0b38',
+    archColor: 'rgba(192, 132, 252, 0.45)',
+    windowColor: 'rgba(251, 191, 36, 0.34)',
+    stoneFill: '#21133b',
+    stoneTop: '#fbbf24',
+    bossFloorTop: '#c084fc',
+  },
+  platforms: [
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: A_H, style: 'pillar' },
+    { id: 'wall-right', x: AL4_W, y: 0, w: 40, h: A_H, style: 'pillar' },
+
+    // ── STEPPED IMPERIAL AMPHITHEATER CIC MAIN DECK (ascends 1000 -> 885 -> 770 Apex War-Dais -> 885 -> 1000!) ──
+    { id: 'al4-d1', x: 0, y: A_FLOOR, w: 540, h: 105, style: 'alien_hull_deck' },
+    { id: 'al4-gr1', x: 540, y: A_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al4-mag1', x: 670, y: 945, w: 360, h: 160, conveyorDir: 1, style: 'alien_mag_rail' },
+    // Amphitheater Tier 2 (y = 875)
+    { id: 'al4-d2', x: 1030, y: 875, w: 420, h: 230, style: 'alien_hull_deck' },
+    { id: 'al4-gr2', x: 1450, y: 875, w: 130, h: 20, oneWay: true, style: 'grate' },
+    // Imperial Command Apex Dais (y = 785)
+    { id: 'al4-d3', x: 1580, y: 785, w: 560, h: 320, style: 'alien_hull_deck' },
+    { id: 'al4-gr3', x: 2140, y: 875, w: 130, h: 20, oneWay: true, style: 'grate' },
+    // Descending Amphitheater Tier 2 & Opposing Mag-Rail
+    { id: 'al4-d4', x: 2270, y: 875, w: 410, h: 230, style: 'alien_hull_deck' },
+    { id: 'al4-mag2', x: 2680, y: 950, w: 380, h: 155, conveyorDir: -1, style: 'alien_mag_rail' },
+    { id: 'al4-gr4', x: 3060, y: A_FLOOR, w: 130, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al4-d5', x: 3190, y: A_FLOOR, w: 370, h: 105, style: 'alien_hull_deck' },
+    // Command Praetorian Audience Dais
+    { id: 'al4-boss', x: 3560, y: A_FLOOR, w: 1080, h: 145, style: 'boss_floor' },
+
+    // ── UPPER LAYER 1 & 2 · TWIN-WING HOLOGRAPHIC WAR-TABLE CANOPY (y = 245..640) ──
+    { id: 'al4-cv1', x: 320, y: A_FLOOR - 22, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    { id: 'al4-hb1', x: 480, y: 690, w: 300, h: 20, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al4-g1', x: 850, y: 540, w: 330, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al4-wp1', x: 1800, y: 763, w: 120, h: 22, oneWay: true, style: 'alien_warp_pad' },
+    { id: 'al4-rr-mid', x: 1580, y: 490, w: 560, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al4-g2', x: 2240, y: 540, w: 340, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al4-hb2', x: 2660, y: 660, w: 300, h: 20, oneWay: true, crumbling: true, style: 'alien_holo_bridge' },
+
+    // High Telemetry Star-Chart Observation Deck (y = 245..320)
+    { id: 'al4-sp1', x: 1240, y: 360, w: 125, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al4-hi1', x: 1460, y: 255, w: 420, h: 24, oneWay: true, style: 'alien_cryo_gantry' },
+    { id: 'al4-hb-hi', x: 1940, y: 255, w: 340, h: 20, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al4-sp2', x: 2360, y: 350, w: 125, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+
+    // Boss Arena Multi-Tier Holo-Gallery
+    { id: 'al4-bp1', x: 3680, y: 710, w: 240, h: 20, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al4-bp2', x: 4200, y: 710, w: 240, h: 20, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al4-bhi', x: 3890, y: 500, w: 330, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al4-bwp', x: 4000, y: A_FLOOR - 22, w: 115, h: 22, oneWay: true, style: 'alien_warp_pad' },
+
+    // ── LOWER LAYER 1 · MAINFRAME NEURAL-BUS MEZZANINE (y = AL4_SUB1 = 1295) ──
+    { id: 'al4-sub-wL', x: 420, y: A_FLOOR + 100, w: 46, h: 700, style: 'pillar' },
+    { id: 'al4-sub-wR', x: 3460, y: A_FLOOR + 100, w: 46, h: 700, style: 'pillar' },
+    { id: 'al4-cp1', x: 466, y: AL4_SUB1, w: 540, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al4-cp2', x: 1160, y: AL4_SUB1, w: 580, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al4-cp3', x: 1900, y: AL4_SUB1, w: 580, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al4-cp4', x: 2640, y: AL4_SUB1, w: 660, h: 24, oneWay: true, style: 'alien_conduit_pipe' },
+    { id: 'al4-sgl1', x: 550, y: AL4_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al4-sgl2', x: 1460, y: AL4_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al4-sgl3', x: 2150, y: AL4_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al4-sgl4', x: 3070, y: AL4_SUB1 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+
+    // ── LOWER LAYER 2 · DEEP AI CORE SERVER CRYPT (y = AL4_SUB2 = 1530) ──
+    { id: 'al4-deep1', x: 466, y: AL4_SUB2, w: 680, h: 280, style: 'alien_core_floor' },
+    { id: 'al4-dmag1', x: 1146, y: AL4_SUB2, w: 560, h: 280, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al4-deep2', x: 1706, y: AL4_SUB2, w: 720, h: 280, style: 'alien_core_floor' },
+    { id: 'al4-dmag2', x: 2426, y: AL4_SUB2, w: 460, h: 280, conveyorDir: -1, style: 'alien_mag_rail' },
+    { id: 'al4-deep3', x: 2886, y: AL4_SUB2, w: 574, h: 280, style: 'alien_core_floor' },
+    { id: 'al4-hgl1', x: 960, y: AL4_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al4-hgl2', x: 1780, y: AL4_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al4-hgl3', x: 3000, y: AL4_SUB2 - 22, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+  ],
+  customSecretWalls: [
+    { id: 'al4-sec-deep', x: 3220, y: AL4_SUB2 - 195, w: 40, h: 195, hp: 3, rewardRelic: true, blocking: true },
+  ],
+  torches: [
+    { x: 220, y: A_FLOOR - 105, phase: 0.4 },
+    { x: 1860, y: 685, phase: 1.5 },
+    { x: 2440, y: 775, phase: 2.6 },
+    { x: 3720, y: A_FLOOR - 115, phase: 0.7 },
+    { x: 4380, y: A_FLOOR - 115, phase: 2.2 },
+    { x: 1680, y: 165, phase: 1.2 },
+    { x: 2040, y: AL4_SUB2 - 95, phase: 2.8 },
+  ],
+  interactables: [
+    { id: 'al4-brz', kind: 'brazier', x: 210, y: A_FLOOR, label: 'Plasma Cell (+2 MP)', used: false },
+    { id: 'al4-sky-chest', kind: 'chest', x: 1680, y: 255, label: 'Star-Chart Telemetry Vault (+Potion & Shards)', used: false },
+    { id: 'al4-altar', kind: 'upgrade_altar', x: 1920, y: 785, label: 'Imperial War-Table Console (Choose 1 of 3)', used: false },
+    { id: 'al4-sub-font', kind: 'fountain', x: 2060, y: AL4_SUB2, label: 'AI Core Nano-Med Well (+2 HP / +2 MP)', used: false },
+    { id: 'al4-deep-vault', kind: 'secret_cache', x: 3345, y: AL4_SUB2, label: 'Mainframe Core Relic Vault (+Shards & Relic)', used: false },
+    { id: 'al4-font', kind: 'fountain', x: 3620, y: A_FLOOR, label: 'Nano-Med Bay (+2 HP / +2 MP)', used: false },
+    { id: 'al4-door', kind: 'exit_door', x: 4520, y: A_FLOOR, label: 'Enter Singularity Bridge (Big Boss)', used: false, locked: true },
+  ],
+  hidingSpots: [
+    { id: 'al4-h1', x: 420, y: A_FLOOR, w: 66, h: 96, kind: 'alcove' },
+    { id: 'al4-h2', x: 1680, y: 785, w: 66, h: 96, kind: 'curtain' },
+  ],
+  createEnemies: (m = 1, f = 0) =>
+    buildEnemies(
+      [
+        { type: 'alien_shield_sentinel', x: 1180, y: 875, facing: -1, patrolRadius: 120 },
+        { type: 'alien_grav_weaver', x: 1320, y: 420, facing: -1, patrolRadius: 180 },
+        { type: 'alien_bio_swarm_pod', x: 1960, y: 185, facing: -1, patrolRadius: 175 },
+        { type: 'alien_xeno_mantis', x: 1860, y: 785, facing: -1, patrolRadius: 165 },
+        { type: 'alien_cryo_trooper', x: 2450, y: 875, facing: -1, patrolRadius: 125 },
+        { type: 'void_stalker', x: 1460, y: AL4_SUB1, facing: -1, patrolRadius: 165 },
+        { type: 'mech_turret', x: 2020, y: AL4_SUB2, facing: -1, patrolRadius: 130 },
+        { type: 'plasma_drone', x: 2560, y: 460, facing: -1, patrolRadius: 175 },
+        { type: 'boss_alien_praetorian', x: 4080, y: 640, facing: -1, patrolRadius: 270, customName: 'ZAL\'KETH · Archon High-Praetorian', customHp: 31, isBigBoss: false },
+      ],
+      1,
+      m,
+      f
+    ),
+};
+
+// ────────────────────────────────────────────────────────────────────────────
+// STAGE 5: SINGULARITY BRIDGE — 3-TIER GRAVITATIONAL-WELL BOSS CATHEDRAL
+// ────────────────────────────────────────────────────────────────────────────
+const AL5_W = 2240;
+const AL5_H = 1840;
 const AL5_STAGE: StageDef = {
   index: 4,
   roomNumber: 5,
@@ -1139,43 +1908,67 @@ const AL5_STAGE: StageDef = {
   name: 'Final Boss · Singularity Bridge',
   bossName: 'Void Archon Xel\'Vora · Star Harvester',
   worldWidth: AL5_W,
-  worldHeight: HEIGHT,
-  floorY: FLOOR,
-  bossZoneStartX: 200,
-  exitDoorX: 1580,
+  worldHeight: AL5_H,
+  floorY: A_FLOOR,
+  bossZoneStartX: 180,
+  exitDoorX: 2110,
   theme: {
-    skyTop: '#020617',
-    skyBottom: '#161b3a',
+    skyTop: '#01020d',
+    skyBottom: '#1b144a',
     moonColor: '#a5f3fc',
-    parallaxColor: '#091128',
+    parallaxColor: '#0b0a29',
     archColor: 'rgba(6, 182, 212, 0.45)',
-    windowColor: 'rgba(129, 140, 248, 0.4)',
-    stoneFill: '#0f172a',
-    stoneTop: '#22d3ee',
-    bossFloorTop: '#818cf8',
+    windowColor: 'rgba(129, 140, 248, 0.44)',
+    stoneFill: '#141838',
+    stoneTop: '#67e8f9',
+    bossFloorTop: '#f472b6',
   },
   platforms: [
-    { id: 'wall-left', x: -40, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-    { id: 'wall-right', x: AL5_W, y: 0, w: 40, h: HEIGHT, style: 'pillar' },
-    { id: 'al5-floor', x: 0, y: FLOOR, w: AL5_W, h: 220, style: 'boss_floor' },
-    { id: 'al5-p1', x: 260, y: 710, w: 190, h: 18, oneWay: true, style: 'bridge' },
-    { id: 'al5-p2', x: 720, y: 615, w: 240, h: 20, oneWay: true, style: 'rafter' },
-    { id: 'al5-p3', x: 1230, y: 710, w: 190, h: 18, oneWay: true, style: 'bridge' },
-    { id: 'al5-hi', x: 690, y: 455, w: 300, h: 20, oneWay: true, style: 'rafter' },
+    { id: 'wall-left', x: -40, y: 0, w: 40, h: AL5_H, style: 'pillar' },
+    { id: 'wall-right', x: AL5_W, y: 0, w: 40, h: AL5_H, style: 'pillar' },
+
+    // ── MAIN EVENT-HORIZON BRIDGE (with twin laser hatches & wing vector-thrusters!) ──
+    { id: 'al5-f1', x: 0, y: A_FLOOR, w: 560, h: 120, style: 'boss_floor' },
+    { id: 'al5-gr1', x: 560, y: A_FLOOR, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al5-f2', x: 700, y: A_FLOOR, w: 840, h: 120, style: 'boss_floor' },
+    { id: 'al5-gr2', x: 1540, y: A_FLOOR, w: 140, h: 20, oneWay: true, style: 'grate' },
+    { id: 'al5-f3', x: 1680, y: A_FLOOR, w: 560, h: 120, style: 'boss_floor' },
+    // Wing Vector-Thrusters launching diagonally toward the orbiting Singularity halo tiers!
+    { id: 'al5-cvL', x: 180, y: A_FLOOR - 22, w: 112, h: 22, oneWay: true, conveyorDir: 1, style: 'alien_cryo_vent' },
+    { id: 'al5-cvR', x: 1948, y: A_FLOOR - 22, w: 112, h: 22, oneWay: true, conveyorDir: -1, style: 'alien_cryo_vent' },
+
+    // ── UPPER LAYER 1 & 2 · ORBITING SINGULARITY REACTOR-RINGS & REPULSOR HALO ──
+    { id: 'al5-p1', x: 310, y: 735, w: 280, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al5-p2', x: 940, y: 635, w: 360, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al5-p3', x: 1650, y: 735, w: 280, h: 24, oneWay: true, style: 'alien_reactor_ring' },
+    { id: 'al5-spL', x: 660, y: 500, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al5-spR', x: 1450, y: 500, w: 130, h: 22, oneWay: true, style: 'alien_stasis_pod' },
+    { id: 'al5-hi', x: 880, y: 360, w: 480, h: 24, oneWay: true, style: 'alien_holo_bridge' },
+    { id: 'al5-wp', x: 1060, y: A_FLOOR - 22, w: 120, h: 22, oneWay: true, style: 'alien_warp_pad' },
+
+    // ── LOWER SUB-BRIDGE SINGULARITY SLINGSHOT UNDERDECK (y = 1340) ──
+    { id: 'al5-sub-wL', x: 380, y: A_FLOOR + 115, w: 46, h: 480, style: 'pillar' },
+    { id: 'al5-sub-wR', x: 1814, y: A_FLOOR + 115, w: 46, h: 480, style: 'pillar' },
+    { id: 'al5-sub1', x: 426, y: 1340, w: 460, h: 240, style: 'alien_core_floor' },
+    { id: 'al5-sub-mag', x: 886, y: 1340, w: 468, h: 240, conveyorDir: 1, style: 'alien_mag_rail' },
+    { id: 'al5-sub2', x: 1354, y: 1340, w: 460, h: 240, style: 'alien_core_floor' },
+    { id: 'al5-sgl1', x: 575, y: 1318, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
+    { id: 'al5-sgl2', x: 1555, y: 1318, w: 110, h: 22, oneWay: true, style: 'alien_grav_lift' },
   ],
   torches: [
-    { x: 210, y: 735, phase: 0.3 },
-    { x: 630, y: 735, phase: 1.7 },
-    { x: 1050, y: 735, phase: 2.9 },
-    { x: 1460, y: 735, phase: 1.2 },
+    { x: 240, y: A_FLOOR - 115, phase: 0.3 },
+    { x: 780, y: A_FLOOR - 115, phase: 1.7 },
+    { x: 1460, y: A_FLOOR - 115, phase: 2.9 },
+    { x: 2000, y: A_FLOOR - 115, phase: 1.2 },
+    { x: 1120, y: 1245, phase: 0.8 },
   ],
   interactables: [
-    { id: 'al5-door', kind: 'exit_door', x: 1580, y: FLOOR, label: 'Claim Singularity Core & Return to Camp', used: false, locked: true },
+    { id: 'al5-door', kind: 'exit_door', x: 2110, y: A_FLOOR, label: 'Claim Singularity Core & Return to Camp', used: false, locked: true },
   ],
   hidingSpots: [],
   createEnemies: (m = 1, f = 0) =>
     buildEnemies(
-      [{ type: 'boss_alien_archon', x: 1220, y: 640, facing: -1, patrolRadius: 420, customName: 'Void Archon Xel\'Vora · Star Harvester', customHp: 29, isBigBoss: true }],
+      [{ type: 'boss_alien_archon', x: 1460, y: 690, facing: -1, patrolRadius: 560, customName: 'Void Archon Xel\'Vora · Star Harvester', customHp: 44, isBigBoss: true }],
       0,
       m,
       f
@@ -1183,35 +1976,10 @@ const AL5_STAGE: StageDef = {
 };
 
 export const ALIEN_RAID_ROOMS: StageDef[] = [
-  buildAlienRoom(0, 1, 'Room 1/4 · Low-G Docking Hangar', 'Cyber-Enforcer Unit', 'Enter Room 2 · Plasma Reactor Shaft', 'hangar', [
-    { type: 'void_stalker', x: 580, y: FLOOR, facing: -1, patrolRadius: 130 },
-    { type: 'plasma_drone', x: 1020, y: 540, facing: -1, patrolRadius: 180 },
-    { type: 'mech_turret', x: 2080, y: FLOOR, facing: -1, patrolRadius: 110 },
-    { type: 'plasma_drone', x: 2560, y: 520, facing: -1, patrolRadius: 170 },
-    { type: 'void_stalker', x: 2840, y: FLOOR, facing: -1, patrolRadius: 120 },
-    { type: 'boss_cinder_warden', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Cyber-Enforcer Unit', customHp: 15, isBigBoss: false },
-  ]),
-  buildAlienRoom(1, 2, 'Room 2/4 · Plasma Reactor Shaft', 'Void Probe-Alpha', 'Enter Room 3 · Zero-G Airlock', 'reactor', [
-    { type: 'plasma_drone', x: 760, y: 520, facing: -1, patrolRadius: 180 },
-    { type: 'mech_turret', x: 1960, y: FLOOR, facing: -1, patrolRadius: 110 },
-    { type: 'void_stalker', x: 2440, y: FLOOR, facing: -1, patrolRadius: 130 },
-    { type: 'plasma_drone', x: 2660, y: 490, facing: -1, patrolRadius: 185 },
-    { type: 'boss_malakor', x: 3860, y: 640, facing: -1, patrolRadius: 240, customName: 'Void Probe-Alpha', customHp: 18, isBigBoss: false },
-  ]),
-  buildAlienRoom(2, 3, 'Room 3/4 · Zero-G Airlock', 'Star-Golem MK-IX', 'Enter Room 4 · Command Deck', 'airlock', [
-    { type: 'plasma_drone', x: 1080, y: 510, facing: -1, patrolRadius: 185 },
-    { type: 'void_stalker', x: 2020, y: FLOOR, facing: -1, patrolRadius: 135 },
-    { type: 'mech_turret', x: 2480, y: FLOOR, facing: -1, patrolRadius: 105 },
-    { type: 'plasma_drone', x: 2820, y: 530, facing: -1, patrolRadius: 175 },
-    { type: 'boss_slag_titan', x: 3860, y: FLOOR, facing: -1, patrolRadius: 240, customName: 'Star-Golem MK-IX', customHp: 22, isBigBoss: false },
-  ]),
-  buildAlienRoom(3, 4, 'Room 4/4 · Command Deck', 'Archon Praetorian', 'Enter Singularity Bridge (Big Boss)', 'bridge', [
-    { type: 'mech_turret', x: 960, y: FLOOR, facing: -1, patrolRadius: 110 },
-    { type: 'plasma_drone', x: 1320, y: 520, facing: -1, patrolRadius: 180 },
-    { type: 'void_stalker', x: 2120, y: FLOOR, facing: -1, patrolRadius: 140 },
-    { type: 'mech_turret', x: 2680, y: FLOOR, facing: -1, patrolRadius: 110 },
-    { type: 'boss_pyre_matriarch', x: 3880, y: 640, facing: -1, patrolRadius: 240, customName: 'Archon Praetorian', customHp: 25, isBigBoss: false },
-  ]),
+  AL1_STAGE,
+  AL2_STAGE,
+  AL3_STAGE,
+  AL4_STAGE,
   AL5_STAGE,
 ];
 
@@ -2547,7 +3315,7 @@ function buildKhazStage2Smeltery(): StageDef {
     { type: 'dwarf_miner', x: 3620, y: F, facing: -1, patrolRadius: 140, customName: 'Ore-Fevered Miner', corruptionTier: 1 },
     { type: 'runed_golem', x: 4120, y: F, facing: -1, patrolRadius: 110, customName: 'Foundry Sentinel', corruptionTier: 1 },
     {
-      type: 'boss_cinder_warden',
+      type: 'boss_dwarf_foreman',
       x: 5140,
       y: F,
       facing: -1,
@@ -2556,7 +3324,6 @@ function buildKhazStage2Smeltery(): StageDef {
       customHp: 16,
       isBigBoss: false,
       corruptionTier: 1,
-      dwarfBossForm: 1,
     },
   ];
 
@@ -2912,7 +3679,7 @@ function buildKhazStage5Cathedral(): StageDef {
     { type: 'dwarf_miner', x: 3400, y: 1230, facing: -1, patrolRadius: 130, customName: 'Crystal-Blighted Miner', corruptionTier: 3 },
     { type: 'runed_golem', x: 3980, y: F, facing: -1, patrolRadius: 120, customName: 'Geode-Crusted Golem', corruptionTier: 3 },
     {
-      type: 'boss_slag_titan',
+      type: 'boss_dwarf_quarry_warden',
       x: 5260,
       y: F,
       facing: -1,
@@ -2921,7 +3688,6 @@ function buildKhazStage5Cathedral(): StageDef {
       customHp: 23,
       isBigBoss: false,
       corruptionTier: 3,
-      dwarfBossForm: 3,
     },
   ];
 
@@ -3156,7 +3922,7 @@ function buildKhazStage7Sanctum(): StageDef {
     { type: 'dwarf_sapper', x: 3520, y: 780, facing: -1, patrolRadius: 130, customName: 'Seal-Gallery Zealot', corruptionTier: 4 },
     { type: 'runed_golem', x: 3760, y: F, facing: -1, patrolRadius: 130, customName: 'Heartstone Monolith', corruptionTier: 4 },
     {
-      type: 'boss_executioner',
+      type: 'boss_dwarf_runesmith',
       x: 4980,
       y: F,
       facing: -1,
@@ -3165,7 +3931,6 @@ function buildKhazStage7Sanctum(): StageDef {
       customHp: 26,
       isBigBoss: false,
       corruptionTier: 4,
-      dwarfBossForm: 4,
     },
   ];
 

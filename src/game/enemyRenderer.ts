@@ -1,5 +1,10 @@
 import { Enemy, GroundHazard } from './types';
 import { BASE_ELEMENTS, getEnemyElement } from './elementFusions';
+import { drawAlienShipEnemySprite } from './alienShipEnemies';
+import { drawPirateArmadaEnemySprite } from './pirateArmadaEnemies';
+import { drawGhostParadoxEnemySprite } from './ghostParadoxEnemies';
+import { drawFrostwardenAbyssEnemySprite } from './frostwardenAbyssEnemies';
+import { drawChateauPelagiaBossSprite } from './chateauPelagiaBosses';
 
 function snap30(t: number): number {
   return Math.floor(t * 30) / 30;
@@ -458,7 +463,29 @@ export function drawDetailedEnemySprite(
     enemy.type === 'lantern_reaper' ||
     enemy.type === 'cinder_seraph' ||
     enemy.type === 'frost_reaper' ||
-    enemy.type === 'crystal_gargoyle';
+    enemy.type === 'crystal_gargoyle' ||
+    enemy.type === 'portrait_specter' ||
+    enemy.type === 'pelagian_crystal_mage' ||
+    enemy.type === 'ironhorn_bone_shaman' ||
+    enemy.type === 'ironhorn_sky_roc' ||
+    enemy.type === 'boss_ironhorn_archshaman' ||
+    enemy.type === 'eclipse_chrono_weaver' ||
+    enemy.type === 'eclipse_sun_sentinel' ||
+    enemy.type === 'boss_eclipse_bellkeeper' ||
+    enemy.type === 'boss_eclipse_seraph' ||
+    enemy.type === 'boss_eclipse_alchemist' ||
+    enemy.type === 'boss_eclipse_silver_moon' ||
+    enemy.type === 'mushroom_lantern_moth' ||
+    enemy.type === 'mushroom_jelly_drifter' ||
+    enemy.type === 'boss_mushroom_matriarch' ||
+    enemy.type === 'plasma_drone' ||
+    enemy.type === 'alien_grav_weaver' ||
+    enemy.type === 'alien_bio_swarm_pod' ||
+    enemy.type === 'boss_alien_probe_alpha' ||
+    enemy.type === 'boss_alien_praetorian' ||
+    enemy.type === 'boss_alien_archon' ||
+    enemy.type === 'pirate_siren_lantern' ||
+    enemy.type === 'boss_pirate_deckmaster';
   drawGroundShadow(ctx, w, flyingVisual, scale);
 
   // Squash / Stretch + Wind-up Crouch + Hurt Recoil Transform
@@ -490,7 +517,30 @@ export function drawDetailedEnemySprite(
   const windupLift = isCharging ? -chargeProg * h * 0.24 : isSwinging ? h * 0.12 : 0;
 
   const spriteKey = enemy.dwarfBossForm ? 'boss_dwarf_king' : enemy.type;
-  switch (spriteKey) {
+  const spritePayload = {
+    w,
+    h,
+    t,
+    scale,
+    bob,
+    stridePhase,
+    isMoving,
+    isAirborne,
+    isCharging,
+    chargeProg,
+    isLunging,
+    isSwinging,
+    windupLift,
+    pick,
+  };
+  const handledByModular =
+    !enemy.dwarfBossForm &&
+    (drawAlienShipEnemySprite(ctx, enemy, spritePayload) ||
+      drawPirateArmadaEnemySprite(ctx, enemy, spritePayload) ||
+      drawGhostParadoxEnemySprite(ctx, enemy, spritePayload) ||
+      drawFrostwardenAbyssEnemySprite(ctx, enemy, spritePayload) ||
+      drawChateauPelagiaBossSprite(ctx, enemy, spritePayload));
+  if (!handledByModular) switch (spriteKey) {
     // =========================================================================
     // NOCTURNE CASTLE — REGULAR ENEMIES
     // =========================================================================
@@ -1694,6 +1744,1031 @@ export function drawDetailedEnemySprite(
       break;
     }
 
+    case 'boss_duke_vane': {
+      // DUKE AURELIUS VANE · VELVET BLOOD SOVEREIGN (Bespoke 3-Phase Castlevania Grand Salon Boss!)
+      const isPhase3 = enemy.hp <= enemy.maxHp * 0.33;
+      const flap = Math.sin(t * (isPhase3 ? 9.5 : 7.2)) * 13 * scale;
+      const velvet = pick('#7f0d24');
+      const noir = pick('#18111f');
+      const gold = '#f5c451';
+
+      if (enemy.enraged) {
+        // Phase II & III: Unleashed Scarlet Velvet Bat-Wings with gilded wing-ribs
+        drawBatWing(ctx, -w * 0.12, -h * 0.68, -1, w * 1.18, h * 0.7, flap, isPhase3 ? '#9f1239' : '#6b0d1d', gold);
+        drawBatWing(ctx, w * 0.12, -h * 0.68, 1, w * 1.18, h * 0.7, flap, isPhase3 ? '#9f1239' : '#6b0d1d', gold);
+
+        // Orbiting Antique Golden Candelabras with crimson-gold flames
+        for (let ci = 0; ci < 2; ci++) {
+          const orbAng = t * (isPhase3 ? 2.8 : 2.1) + ci * Math.PI;
+          const cxOff = Math.cos(orbAng) * w * 0.96;
+          const cyOff = -h * 0.72 + Math.sin(orbAng * 2) * 10 * scale;
+          ctx.fillStyle = gold;
+          ctx.fillRect(cxOff - 2 * scale, cyOff, 4 * scale, 14 * scale);
+          ctx.fillRect(cxOff - 8 * scale, cyOff + 3 * scale, 16 * scale, 2.5 * scale);
+          // Three candle tapers & flickering ruby-gold flames
+          for (const tx of [-6, 0, 6]) {
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(cxOff + (tx - 1) * scale, cyOff - 6 * scale, 2.2 * scale, 8 * scale);
+            drawEyeGlow(ctx, cxOff + tx * scale, cyOff - 8 * scale, 3.2 * scale, isPhase3 ? '#ff2e55' : '#fbbf24');
+          }
+        }
+      }
+
+      // Billowing Floor-Length Crimson Velvet & Gold Brocade Opera Cape
+      drawFlowingCape(ctx, -w * 0.1, -h * 0.88 + bob, w * 1.38, h * 0.9, t * 1.1, velvet, gold);
+      drawBipedLegs(ctx, -h * 0.34, w * 0.92, stridePhase * 0.82, isMoving, isAirborne, '#160d1c', '#2a1224', 7.5 * scale);
+
+      // Tailored Aristocratic Obsidian-Velvet Frock Coat
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.4, -h * 0.82 + bob],
+          [w * 0.4, -h * 0.82 + bob],
+          [w * 0.34, -h * 0.26],
+          [-w * 0.36, -h * 0.26],
+        ],
+        noir,
+        gold,
+        1.7
+      );
+      // Crimson velvet lapels & double-breasted gold brocade frogs
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.26, -h * 0.81 + bob],
+          [0, -h * 0.56 + bob],
+          [w * 0.26, -h * 0.81 + bob],
+          [w * 0.14, -h * 0.82 + bob],
+          [0, -h * 0.68 + bob],
+          [-w * 0.14, -h * 0.82 + bob],
+        ],
+        '#9f1239'
+      );
+      // Ivory ruffled jabot cravat + pulsing Ruby Signet Heart
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.1, -h * 0.8 + bob],
+          [w * 0.1, -h * 0.8 + bob],
+          [w * 0.13, -h * 0.62 + bob],
+          [0, -h * 0.56 + bob],
+          [-w * 0.13, -h * 0.62 + bob],
+        ],
+        '#f8fafc',
+        '#cbd5e1',
+        1.1
+      );
+      ctx.fillStyle = gold;
+      for (let r = 0; r < 3; r++) {
+        ctx.fillRect(-w * 0.22, -h * (0.52 - r * 0.08) + bob, w * 0.44, 2.5 * scale);
+      }
+      drawEyeGlow(ctx, 0, -h * 0.68 + bob, 5.2 * scale, '#ff1e4d');
+
+      // Towering Winged Opera Collar (Crimson & Gold)
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.38, -h * 0.8 + bob],
+          [-w * 0.64, -h * 1.09 + bob],
+          [-w * 0.24, -h * 0.94 + bob],
+          [-w * 0.18, -h * 0.82 + bob],
+        ],
+        '#881337',
+        gold,
+        1.8
+      );
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.32, -h * 0.8 + bob],
+          [w * 0.52, -h * 1.05 + bob],
+          [w * 0.2, -h * 0.92 + bob],
+        ],
+        '#6b0d1d',
+        gold,
+        1.5
+      );
+
+      // Swept-back Silver-White Aristocratic Hair + Pale Noble Visage
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.3, -h * 0.94 + bob],
+          [-w * 0.48, -h * 0.82 + bob],
+          [-w * 0.36, -h * 0.72 + bob],
+          [-w * 0.18, -h * 0.8 + bob],
+        ],
+        '#e2e8f0',
+        '#94a3b8',
+        1.2
+      );
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 1.01 + bob],
+          [w * 0.24, -h * 1.0 + bob],
+          [w * 0.26, -h * 0.79 + bob],
+          [-w * 0.2, -h * 0.79 + bob],
+        ],
+        pick('#f1ebe6'),
+        '#3b1824',
+        1.4
+      );
+      // Gilded Blood-Thorn Diadem with central ruby spire
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.26, -h * 0.99 + bob],
+          [-w * 0.22, -h * 1.13 + bob],
+          [-w * 0.1, -h * 1.04 + bob],
+          [0, -h * 1.2 + bob],
+          [w * 0.1, -h * 1.04 + bob],
+          [w * 0.22, -h * 1.13 + bob],
+          [w * 0.26, -h * 0.99 + bob],
+        ],
+        gold,
+        '#78350f',
+        1.4
+      );
+      drawEyeGlow(ctx, 0, -h * 1.08 + bob, 3.2 * scale, '#ff1e4d');
+      drawEyeGlow(ctx, w * 0.11, -h * 0.9 + bob, 4.0 * scale, isCharging ? '#ffffff' : '#ff244e');
+
+      // Floating Golden Blood-Chalice beside off-hand
+      const chaliceY = -h * 0.66 + bob + Math.sin(t * 4.5) * 4 * scale;
+      const chaliceX = -w * 0.56;
+      ctx.fillStyle = gold;
+      ctx.fillRect(chaliceX - 4 * scale, chaliceY + 7 * scale, 8 * scale, 2.5 * scale);
+      ctx.fillRect(chaliceX - 1.5 * scale, chaliceY + 1 * scale, 3 * scale, 7 * scale);
+      roundedPoly(
+        ctx,
+        [
+          [chaliceX - 7 * scale, chaliceY - 7 * scale],
+          [chaliceX + 7 * scale, chaliceY - 7 * scale],
+          [chaliceX + 4 * scale, chaliceY + 2 * scale],
+          [chaliceX - 4 * scale, chaliceY + 2 * scale],
+        ],
+        gold,
+        '#78350f',
+        1.2
+      );
+      drawEyeGlow(ctx, chaliceX, chaliceY - 6 * scale, 4.2 * scale, '#ff1e4d');
+
+      // Gilded Crimson Rapier-Cane with ornate Rose-Basket Hilt
+      ctx.save();
+      ctx.translate(w * 0.36, -h * 0.56 + bob + windupLift * 0.65);
+      ctx.rotate(isCharging ? -0.68 : isSwinging ? 0.98 : 0.18);
+      // Slender crimson-edged rapier blade
+      roundedPoly(
+        ctx,
+        [
+          [-2.6 * scale, 10 * scale],
+          [2.6 * scale, 10 * scale],
+          [3.6 * scale, -h * 0.64],
+          [0, -h * 0.78],
+          [-3.6 * scale, -h * 0.64],
+        ],
+        '#f8fafc',
+        '#e11d48',
+        1.8
+      );
+      // Ornate gold rose-basket guard & ruby pommel
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 2.4 * scale;
+      ctx.beginPath();
+      ctx.arc(0, 6 * scale, 9 * scale, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = gold;
+      ctx.fillRect(-13 * scale, 5 * scale, 26 * scale, 4 * scale);
+      drawEyeGlow(ctx, 0, 12 * scale, 2.8 * scale, '#ff1e4d');
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_ironhorn_champion': {
+      // SKARR BLOOD-AXE · STEPPE CHAMPION (Room 1 Bespoke Boss)
+      // Crimson-mantled steppe war-duelist with dire-wolf pelt, spiked pauldrons & colossal Twin-Headed Blood-Greataxe!
+      const bronze = '#b45309';
+      const darkIron = '#1c1210';
+      const crimson = '#991b1b';
+      const ivory = '#fef3c7';
+      const enraged = Boolean(enemy.enraged);
+
+      if (enraged || isCharging) {
+        const ag = ctx.createRadialGradient(0, -h * 0.52 + bob, 8, 0, -h * 0.52 + bob, 48 * scale);
+        ag.addColorStop(0, enraged ? 'rgba(220, 38, 38, 0.45)' : 'rgba(249, 115, 22, 0.3)');
+        ag.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.52 + bob, 48 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Billowing torn crimson war-mantle
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.46, -h * 0.8 + bob],
+          [w * 0.14, -h * 0.8 + bob],
+          [-w * 0.34 + Math.sin(t * 6) * 7 * scale, -h * 0.08],
+          [-w * 0.62 + Math.sin(t * 5.2) * 9 * scale, -h * 0.16],
+        ],
+        crimson,
+        '#450a0a',
+        1.8
+      );
+
+      // Articulated armored war-legs
+      drawBipedLegs(ctx, -h * 0.34 + bob, w * 0.95, stridePhase, isMoving, isAirborne, '#292524', '#451a03', 8 * scale);
+
+      // Muscular bronze-strapped chest & belt of throwing hatchets
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.42, -h * 0.82 + bob],
+          [w * 0.4, -h * 0.82 + bob],
+          [w * 0.32, -h * 0.3 + bob],
+          [-w * 0.34, -h * 0.3 + bob],
+        ],
+        '#5c2d16',
+        bronze,
+        2.0
+      );
+      // Crimson war-paint X-brand on chest
+      ctx.strokeStyle = enraged ? '#fde047' : '#dc2626';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.2, -h * 0.72 + bob);
+      ctx.lineTo(w * 0.18, -h * 0.44 + bob);
+      ctx.moveTo(w * 0.18, -h * 0.72 + bob);
+      ctx.lineTo(-w * 0.2, -h * 0.44 + bob);
+      ctx.stroke();
+
+      // Dire-Wolf Pelt Shoulder Mantle + Ivory Fang Collar
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.52, -h * 0.86 + bob],
+          [w * 0.48, -h * 0.86 + bob],
+          [w * 0.4, -h * 0.68 + bob],
+          [-w * 0.48, -h * 0.66 + bob],
+        ],
+        '#3b180e',
+        '#78350f',
+        1.8
+      );
+      // Spiked iron pauldron
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.54, -h * 0.88 + bob],
+          [-w * 0.22, -h * 0.92 + bob],
+          [-w * 0.2, -h * 0.7 + bob],
+          [-w * 0.52, -h * 0.72 + bob],
+        ],
+        darkIron,
+        '#f59e0b',
+        1.8
+      );
+
+      // Horned Steppe Champion Helm
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 1.02 + bob],
+          [w * 0.22, -h * 1.02 + bob],
+          [w * 0.24, -h * 0.8 + bob],
+          [-w * 0.24, -h * 0.8 + bob],
+        ],
+        darkIron,
+        '#f59e0b',
+        1.8
+      );
+      ctx.strokeStyle = ivory;
+      ctx.lineWidth = 4.6 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.2, -h * 0.95 + bob);
+      ctx.quadraticCurveTo(-w * 0.52, -h * 1.06 + bob, -w * 0.36, -h * 1.2 + bob);
+      ctx.moveTo(w * 0.2, -h * 0.95 + bob);
+      ctx.quadraticCurveTo(w * 0.52, -h * 1.06 + bob, w * 0.36, -h * 1.2 + bob);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.1, -h * 0.91 + bob, 3.8 * scale, enraged || isCharging ? '#fde047' : '#ef4444');
+
+      // Colossal Twin-Headed Blood-Greataxe
+      ctx.save();
+      ctx.translate(w * 0.34, -h * 0.58 + bob + windupLift * 0.7);
+      ctx.rotate(isLunging ? t * 18 : isCharging ? -1.08 : isSwinging ? 1.15 : 0.24);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(-3.5 * scale, -h * 0.62, 7 * scale, h * 0.92);
+      // Front & Back notched axe blades
+      roundedPoly(
+        ctx,
+        [
+          [3 * scale, -h * 0.58],
+          [w * 0.5, -h * 0.7],
+          [w * 0.44, -h * 0.3],
+          [3 * scale, -h * 0.38],
+        ],
+        enraged ? '#ef4444' : '#cbd5e1',
+        '#7f1d1d',
+        2.0
+      );
+      roundedPoly(
+        ctx,
+        [
+          [-3 * scale, -h * 0.56],
+          [-w * 0.36, -h * 0.64],
+          [-w * 0.32, -h * 0.34],
+          [-3 * scale, -h * 0.4],
+        ],
+        '#94a3b8',
+        '#450a0a',
+        1.8
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_ironhorn_archshaman': {
+      // VEX'KAL BONE-CALLER · CANYON ARCH-SHAMAN (Room 2 Bespoke Flying Boss)
+      // Towering levitating tribal arch-mystic with huge mammoth-skull stag-antler mask & 4 orbiting spirit-skulls!
+      const floatY = Math.sin(t * 3.6) * 7 * scale;
+      const enraged = Boolean(enemy.enraged);
+
+      // Fiery canyon spirit aura
+      const ag = ctx.createRadialGradient(0, -h * 0.52 + floatY, 10, 0, -h * 0.52 + floatY, (enraged ? 58 : 44) * scale);
+      ag.addColorStop(0, enraged ? 'rgba(249, 115, 22, 0.52)' : 'rgba(234, 88, 12, 0.32)');
+      ag.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.52 + floatY, (enraged ? 58 : 44) * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Layered Tattered Crimson & Ochre Spirit-Banner Robes
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.44, -h * 0.78 + floatY],
+          [w * 0.44, -h * 0.78 + floatY],
+          [w * 0.58 + Math.sin(t * 5) * 6 * scale, -h * 0.04 + floatY],
+          [w * 0.16, -h * 0.18 + floatY],
+          [0, -h * 0.02 + floatY],
+          [-w * 0.18, -h * 0.18 + floatY],
+          [-w * 0.58 + Math.sin(t * 4.4) * 6 * scale, -h * 0.06 + floatY],
+        ],
+        '#7f1d1d',
+        '#f59e0b',
+        2.0
+      );
+      // Bone-talisman stole
+      ctx.fillStyle = '#fef3c7';
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(-w * 0.12, -h * (0.68 - i * 0.11) + floatY, w * 0.24, 4.2 * scale);
+      }
+
+      // Towering Bleached Mammoth-Skull & Branching Stag-Antler Mask
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.32, -h * 1.02 + floatY],
+          [w * 0.32, -h * 1.02 + floatY],
+          [w * 0.26, -h * 0.74 + floatY],
+          [0, -h * 0.68 + floatY],
+          [-w * 0.26, -h * 0.74 + floatY],
+        ],
+        '#fef3c7',
+        '#291512',
+        2.0
+      );
+      // Branching Antler Crown
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 4 * scale;
+      ctx.lineCap = 'round';
+      for (const side of [-1, 1] as const) {
+        ctx.beginPath();
+        ctx.moveTo(side * w * 0.24, -h * 0.98 + floatY);
+        ctx.quadraticCurveTo(side * w * 0.62, -h * 1.14 + floatY, side * w * 0.56, -h * 1.32 + floatY);
+        ctx.moveTo(side * w * 0.44, -h * 1.12 + floatY);
+        ctx.lineTo(side * w * 0.72, -h * 1.2 + floatY);
+        ctx.stroke();
+      }
+      drawEyeGlow(ctx, -w * 0.1, -h * 0.88 + floatY, 4 * scale, enraged || isCharging ? '#fde047' : '#f97316');
+      drawEyeGlow(ctx, w * 0.14, -h * 0.88 + floatY, 4 * scale, enraged || isCharging ? '#fde047' : '#f97316');
+
+      // Blazing Double-Ended Ritual War-Drum Staff
+      ctx.save();
+      ctx.translate(w * 0.44, -h * 0.56 + floatY);
+      ctx.rotate(isCharging ? -0.35 : 0.14);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 4.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.44);
+      ctx.lineTo(0, -h * 0.56);
+      ctx.stroke();
+      // Flaming Ritual Drum Hoop at top of staff
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.56, 13 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      drawEyeGlow(ctx, 0, -h * 0.56, (isCharging ? 11 : 7) * scale, '#fde047');
+      ctx.restore();
+
+      // 4 Orbiting Flaming Spirit-Skulls
+      const skullCount = enraged ? 4 : 3;
+      for (let k = 0; k < skullCount; k++) {
+        const a = t * (enraged ? 3.8 : 2.6) + (k / skullCount) * Math.PI * 2;
+        const ox = Math.cos(a) * w * 0.85;
+        const oy = -h * 0.55 + floatY + Math.sin(a) * 18 * scale;
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.arc(ox, oy, 5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        drawEyeGlow(ctx, ox, oy, 3.8 * scale, k % 2 === 0 ? '#f97316' : '#fde047');
+      }
+      break;
+    }
+
+    case 'boss_ironhorn_behemoth': {
+      // GRIM-TUSK · CRUCIBLE WAR-BEHEMOTH (Room 3 Bespoke Siege-Titan Boss)
+      // Colossal volcanic-iron furnace juggernaut with molten slag-grille ribcage, twin 8-foot curved tusks & chained anvil-flail!
+      const crouch = isCharging ? 9 * scale : 0;
+      const enraged = Boolean(enemy.enraged);
+
+      if (enraged || isCharging) {
+        const ag = ctx.createRadialGradient(0, -h * 0.5 + bob, 14, 0, -h * 0.5 + bob, 62 * scale);
+        ag.addColorStop(0, 'rgba(249, 115, 22, 0.46)');
+        ag.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.5 + bob, 62 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Massive Pillar Legs
+      drawBipedLegs(ctx, -h * 0.3 + bob, w * 0.92, stridePhase, isMoving, isAirborne, '#1c1917', '#44403c', 11 * scale);
+
+      // Broad Forged Basalt-Iron Furnace Torso
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.54, -h * 0.84 + bob + crouch],
+          [w * 0.52, -h * 0.84 + bob + crouch],
+          [w * 0.44, -h * 0.22 + bob + crouch],
+          [-w * 0.46, -h * 0.22 + bob + crouch],
+        ],
+        '#241410',
+        '#b45309',
+        2.4
+      );
+      // Glowing Molten Slag-Grille Furnace Belly!
+      ctx.fillStyle = enraged ? '#fde047' : '#f97316';
+      ctx.fillRect(-w * 0.26, -h * 0.68 + bob + crouch, w * 0.48, h * 0.28);
+      ctx.fillStyle = '#1c0f0c';
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(-w * 0.26, -h * (0.66 - i * 0.07) + bob + crouch, w * 0.48, 3.2 * scale);
+      }
+
+      // Twin Colossal 8-Foot Curved Mammoth Tusks bolted to shoulders!
+      for (const side of [-1, 1] as const) {
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 8.5 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(side * w * 0.42, -h * 0.78 + bob + crouch);
+        ctx.quadraticCurveTo(side * w * 0.82, -h * 0.92 + bob + crouch, side * w * 0.66, -h * 1.18 + bob + crouch);
+        ctx.stroke();
+        // Bronze clamp rings on tusks
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.moveTo(side * w * 0.48, -h * 0.84 + bob + crouch);
+        ctx.lineTo(side * w * 0.56, -h * 0.78 + bob + crouch);
+        ctx.stroke();
+      }
+
+      // Horned Iron Bull-Mask Head
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 1.0 + bob + crouch],
+          [w * 0.26, -h * 1.0 + bob + crouch],
+          [w * 0.28, -h * 0.78 + bob + crouch],
+          [-w * 0.24, -h * 0.78 + bob + crouch],
+        ],
+        '#1f1210',
+        '#f59e0b',
+        2.0
+      );
+      drawEyeGlow(ctx, w * 0.14, -h * 0.9 + bob + crouch, 4.4 * scale, enraged || isCharging ? '#fde047' : '#f97316');
+
+      // Frontal Ironhorn Bulwark Guard (glows amber when shieldActive!)
+      if (enemy.shieldActive) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
+        ctx.lineWidth = 3.5 * scale;
+        ctx.beginPath();
+        ctx.arc(w * 0.44, -h * 0.52 + bob, h * 0.34, -0.75, 0.75);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Chained Molten Anvil-Flail Hammer!
+      ctx.save();
+      ctx.translate(w * 0.36, -h * 0.58 + bob + crouch + windupLift * 0.7);
+      ctx.rotate(isCharging ? -1.1 : isSwinging ? 1.15 : 0.25);
+      // Forged iron chain links
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -h * 0.5);
+      ctx.stroke();
+      // Glowing molten anvil head
+      roundedPoly(
+        ctx,
+        [
+          [-20 * scale, -h * 0.66],
+          [22 * scale, -h * 0.66],
+          [18 * scale, -h * 0.44],
+          [-18 * scale, -h * 0.44],
+        ],
+        '#291512',
+        enraged ? '#fde047' : '#f97316',
+        2.5
+      );
+      drawEyeGlow(ctx, 0, -h * 0.55, 8 * scale, '#f97316');
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_ironhorn_executioner': {
+      // GORRATH IRON-CLEAVER · HIGH EXECUTIONER (Room 4 Bespoke Citadel Boss)
+      // Towering blackened-iron executioner with back-mounted skull trophy rack, horned iron hood & Serrated Guillotine Greatsword!
+      const darkSteel = '#18141a';
+      const crimson = '#991b1b';
+      const bone = '#fef3c7';
+      const enraged = Boolean(enemy.enraged);
+
+      if (enraged || isCharging) {
+        const ag = ctx.createRadialGradient(0, -h * 0.55 + bob, 10, 0, -h * 0.55 + bob, 56 * scale);
+        ag.addColorStop(0, 'rgba(220, 38, 38, 0.48)');
+        ag.addColorStop(1, 'rgba(127, 29, 29, 0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.55 + bob, 56 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Back-Mounted Iron Skull-Trophy Rack + Tattered Citadel War-Banners!
+      ctx.strokeStyle = '#44403c';
+      ctx.lineWidth = 3.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.28, -h * 0.72 + bob);
+      ctx.lineTo(-w * 0.54, -h * 1.18 + bob);
+      ctx.moveTo(-w * 0.08, -h * 0.72 + bob);
+      ctx.lineTo(-w * 0.22, -h * 1.24 + bob);
+      ctx.stroke();
+      for (const [sx, sy] of [[-w * 0.54, -h * 1.18 + bob], [-w * 0.22, -h * 1.24 + bob]]) {
+        ctx.fillStyle = bone;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 6 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Flowing Crimson Executioner Cloak
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.42, -h * 0.84 + bob],
+          [w * 0.16, -h * 0.84 + bob],
+          [-w * 0.28 + Math.sin(t * 5.8) * 9 * scale, -h * 0.04],
+          [-w * 0.66 + Math.sin(t * 5.0) * 11 * scale, -h * 0.1],
+        ],
+        crimson,
+        '#450a0a',
+        2.0
+      );
+
+      // Tall Armored Executioner Legs
+      drawBipedLegs(ctx, -h * 0.36 + bob, w * 0.9, stridePhase, isMoving, isAirborne, '#1c1917', '#450a0a', 7.5 * scale);
+
+      // Blackened Iron Plate & Blood-Rib Breastplate
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.38, -h * 0.84 + bob],
+          [w * 0.38, -h * 0.84 + bob],
+          [w * 0.3, -h * 0.32 + bob],
+          [-w * 0.3, -h * 0.32 + bob],
+        ],
+        darkSteel,
+        '#b91c1c',
+        2.0
+      );
+      // Coiled barbed chain-harpoon across chest
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.34, -h * 0.76 + bob);
+      ctx.lineTo(w * 0.3, -h * 0.42 + bob);
+      ctx.stroke();
+
+      // Spiked Horned Executioner Hood-Helm
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 1.04 + bob],
+          [0, -h * 1.14 + bob],
+          [w * 0.24, -h * 1.04 + bob],
+          [w * 0.22, -h * 0.82 + bob],
+          [-w * 0.22, -h * 0.82 + bob],
+        ],
+        darkSteel,
+        '#dc2626',
+        1.8
+      );
+      ctx.strokeStyle = bone;
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.18, -h * 1.0 + bob);
+      ctx.quadraticCurveTo(-w * 0.46, -h * 1.12 + bob, -w * 0.36, -h * 1.26 + bob);
+      ctx.moveTo(w * 0.18, -h * 1.0 + bob);
+      ctx.quadraticCurveTo(w * 0.46, -h * 1.12 + bob, w * 0.36, -h * 1.26 + bob);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.1, -h * 0.92 + bob, 4.2 * scale, enraged || isCharging ? '#fef08a' : '#ef4444');
+
+      // Massive Serrated Guillotine Greatsword
+      ctx.save();
+      ctx.translate(w * 0.32, -h * 0.56 + bob + windupLift * 0.75);
+      ctx.rotate(isCharging ? -1.15 : isSwinging ? 1.25 : 0.18);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(-3.5 * scale, -h * 0.12, 7 * scale, h * 0.36);
+      // Heavy rectangular executioner cleaver blade with blood edge!
+      roundedPoly(
+        ctx,
+        [
+          [-6 * scale, -h * 0.76],
+          [16 * scale, -h * 0.72],
+          [18 * scale, -h * 0.1],
+          [-6 * scale, -h * 0.1],
+        ],
+        '#334155',
+        enraged ? '#ef4444' : '#e2e8f0',
+        2.2
+      );
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(12 * scale, -h * 0.7, 5 * scale, h * 0.58);
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_warchief_kragg': {
+      // WARCHIEF KRAGG IRONHORN · BLOOD-TITAN (Supreme 3-Phase Final Boss — Full Visual Overhaul!)
+      // Towering Seven-Clan Blood-Titan with skull-knee greaves, glowing molten clan-runes, billowing wolf-fur war-cape,
+      // colossal curved mammoth-tusk shoulder arches with hanging war-skulls, seven-horned Greathelm,
+      // DUAL-WIELDED giant notched Great-Axes that ignite in Phases II & III, and an orbiting Phase III ember-rune halo!
+      const crimson = '#991b1b';
+      const darkIron = '#1a0f0e';
+      const ivory = '#fef3c7';
+      const amber = '#f59e0b';
+      const phase2 = enemy.hp <= enemy.maxHp * 0.6;
+      const phase3 = enemy.hp <= enemy.maxHp * 0.33;
+
+      // Blazing Blood-Titan Rage Aura + Phase III Orbiting Ember-Rune Halo
+      if (phase2 || isCharging) {
+        const auraR = (phase3 ? 74 : 58) * scale + Math.sin(t * 10) * 6 * scale;
+        const ag = ctx.createRadialGradient(0, -h * 0.55 + bob, 12, 0, -h * 0.55 + bob, auraR);
+        ag.addColorStop(0, phase3 ? 'rgba(239, 68, 68, 0.58)' : 'rgba(249, 115, 22, 0.4)');
+        ag.addColorStop(0.65, phase3 ? 'rgba(251, 191, 36, 0.22)' : 'rgba(220, 38, 38, 0.14)');
+        ag.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.55 + bob, auraR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (phase3) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.62 + bob, 56 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let k = 0; k < 7; k++) {
+          const a = t * 3.2 + (k / 7) * Math.PI * 2;
+          drawEyeGlow(ctx, Math.cos(a) * 56 * scale, -h * 0.62 + bob + Math.sin(a) * 56 * scale, 4.2 * scale, '#fde047');
+        }
+        ctx.restore();
+      }
+
+      // Off-Hand Back Great-Axe (dual-wielded!)
+      ctx.save();
+      ctx.translate(-w * 0.36, -h * 0.56 + bob + windupLift * 0.5);
+      ctx.rotate(isCharging ? 0.88 : isSwinging ? -0.95 : -0.35 + Math.sin(t * 3.2) * 0.08);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(-3.2 * scale, -h * 0.54, 6.4 * scale, h * 0.8);
+      roundedPoly(
+        ctx,
+        [
+          [-2 * scale, -h * 0.52],
+          [-w * 0.46, -h * 0.62],
+          [-w * 0.42, -h * 0.26],
+          [-2 * scale, -h * 0.34],
+        ],
+        phase3 ? '#f97316' : '#b91c1c',
+        phase2 ? '#fde047' : ivory,
+        2.0
+      );
+      ctx.restore();
+
+      // Multi-Layered Billowing Crimson Wolf-Fur War-Cloak
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.58, -h * 0.84 + bob],
+          [w * 0.26, -h * 0.84 + bob],
+          [-w * 0.38 + Math.sin(t * 5.2) * 9 * scale, -h * 0.03],
+          [-w * 0.78 + Math.sin(t * 4.5) * 12 * scale, -h * 0.12],
+        ],
+        crimson,
+        '#450a0a',
+        2.2
+      );
+
+      // Massive Articulated Armored Legs & Skull-Knee Greaves
+      drawBipedLegs(ctx, -h * 0.34 + bob, w * 0.96, stridePhase, isMoving, isAirborne, darkIron, '#291512', 10 * scale);
+      ctx.fillStyle = ivory;
+      ctx.beginPath();
+      ctx.arc(-w * 0.16, -h * 0.18 + bob * 0.4, 4.6 * scale, 0, Math.PI * 2);
+      ctx.arc(w * 0.18, -h * 0.18 + bob * 0.4, 4.6 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hulking Seven-Clan Obsidian Breastplate & Molten War-Scar Runes
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.48, -h * 0.86 + bob],
+          [w * 0.48, -h * 0.86 + bob],
+          [w * 0.38, -h * 0.28 + bob],
+          [-w * 0.38, -h * 0.28 + bob],
+        ],
+        darkIron,
+        amber,
+        2.4
+      );
+      // Horned skull belt buckle
+      ctx.fillStyle = ivory;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.33 + bob, 7.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      // Glowing molten war-brand runes on chest
+      ctx.strokeStyle = phase3 ? '#fde047' : phase2 ? '#fb923c' : '#dc2626';
+      ctx.lineWidth = 2.8 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.22, -h * 0.74 + bob);
+      ctx.lineTo(0, -h * 0.5 + bob);
+      ctx.lineTo(w * 0.22, -h * 0.74 + bob);
+      ctx.moveTo(0, -h * 0.76 + bob);
+      ctx.lineTo(0, -h * 0.42 + bob);
+      ctx.stroke();
+
+      // Colossal Curved Mammoth-Tusk Shoulder Arches + Hanging War-Skulls
+      for (const side of [-1, 1] as const) {
+        ctx.strokeStyle = ivory;
+        ctx.lineWidth = 8 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(side * w * 0.38, -h * 0.8 + bob);
+        ctx.quadraticCurveTo(side * w * 0.76, -h * 0.96 + bob, side * w * 0.58, -h * 1.18 + bob);
+        ctx.stroke();
+        // Hanging clan trophy skull under each tusk arch
+        ctx.fillStyle = '#e7e5e4';
+        ctx.beginPath();
+        ctx.arc(side * w * 0.52, -h * 0.78 + bob, 4.8 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Crowned Seven-Horned Ironhorn Greathelm & Blazing Titan Eyes
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.25, -h * 1.04 + bob],
+          [w * 0.25, -h * 1.04 + bob],
+          [w * 0.28, -h * 0.82 + bob],
+          [-w * 0.28, -h * 0.82 + bob],
+        ],
+        '#2b1713',
+        amber,
+        2.0
+      );
+      // Golden iron crown spikes
+      ctx.fillStyle = amber;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 6 * scale - 3 * scale, -h * 1.03 + bob);
+        ctx.lineTo(i * 7 * scale, -h * 1.14 + bob);
+        ctx.lineTo(i * 6 * scale + 3 * scale, -h * 1.03 + bob);
+        ctx.fill();
+      }
+      drawEyeGlow(ctx, w * 0.11, -h * 0.93 + bob, 4.8 * scale, isCharging || phase3 ? '#fde047' : '#ef4444');
+
+      // Primary Giant Notched Blood-Titan Great-Axe
+      ctx.save();
+      ctx.translate(w * 0.4, -h * 0.58 + bob + windupLift * 0.75);
+      ctx.rotate(isCharging ? -1.02 : isSwinging ? 1.2 : 0.2);
+      ctx.fillStyle = '#5c2d16';
+      ctx.fillRect(-4 * scale, -h * 0.64, 8 * scale, h * 0.92);
+      roundedPoly(
+        ctx,
+        [
+          [3 * scale, -h * 0.6],
+          [w * 0.56, -h * 0.74],
+          [w * 0.48, -h * 0.28],
+          [3 * scale, -h * 0.36],
+        ],
+        phase3 ? '#f97316' : '#dc2626',
+        phase2 ? '#fde047' : ivory,
+        2.4
+      );
+      if (phase2) {
+        drawEyeGlow(ctx, w * 0.34, -h * 0.5, (phase3 ? 11 : 7) * scale, '#fde047');
+      }
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_king_nereus': {
+      // KING NEREUS · DROWNED ARCHMAGE OF PELAGIA (Poseidon-like Sea-King corrupted by greed-crystals)
+      const teal = '#0f4c5c';
+      const deepTeal = '#072a35';
+      const gold = '#f5c451';
+      const cyan = '#2dd4bf';
+      const phase2 = enemy.hp <= enemy.maxHp * 0.6;
+      const phase3 = enemy.hp <= enemy.maxHp * 0.33;
+      const windupLift = isCharging ? -10 * scale * chargeProg : 0;
+      const mantleWave = Math.sin(t * 4.4) * 7 * scale;
+
+      // Phase II / III Arcane Greed-Crystal Rune Halo
+      if (phase2) {
+        ctx.save();
+        ctx.strokeStyle = phase3 ? 'rgba(245, 196, 81, 0.72)' : 'rgba(45, 212, 191, 0.56)';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.setLineDash([7 * scale, 6 * scale]);
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.62 + bob, w * 0.68, t * 1.6, t * 1.6 + Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < (phase3 ? 5 : 3); i++) {
+          const ang = t * 2.1 + (i * Math.PI * 2) / (phase3 ? 5 : 3);
+          const rx = Math.cos(ang) * w * 0.68;
+          const ry = -h * 0.62 + bob + Math.sin(ang) * w * 0.52;
+          ctx.fillStyle = i % 2 === 0 ? gold : cyan;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry - 6 * scale);
+          ctx.lineTo(rx + 4 * scale, ry);
+          ctx.lineTo(rx, ry + 6 * scale);
+          ctx.lineTo(rx - 4 * scale, ry);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Billowing Royal Abyssal Sea-Mantle
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.42, -h * 0.78 + bob],
+          [w * 0.3, -h * 0.78 + bob],
+          [w * 0.48 + mantleWave * 0.4, -h * 0.06],
+          [-w * 0.62 + mantleWave, -h * 0.04],
+        ],
+        deepTeal,
+        gold,
+        1.8
+      );
+
+      // Regal Gilded Sea-King Armor & Mutated Crystal Chestplate
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.34, -h * 0.8 + bob],
+          [w * 0.34, -h * 0.8 + bob],
+          [w * 0.28, -h * 0.14],
+          [-w * 0.28, -h * 0.14],
+        ],
+        teal,
+        gold,
+        2.0
+      );
+      // Glowing Crystal Core embedded in chest
+      roundedPoly(
+        ctx,
+        [
+          [0, -h * 0.68 + bob],
+          [w * 0.12, -h * 0.56 + bob],
+          [0, -h * 0.44 + bob],
+          [-w * 0.12, -h * 0.56 + bob],
+        ],
+        phase3 ? gold : cyan,
+        '#ffffff',
+        1.5
+      );
+
+      // Broad Finned Golden Pauldrons
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.56, -h * 0.84 + bob],
+          [-w * 0.24, -h * 0.86 + bob],
+          [-w * 0.28, -h * 0.68 + bob],
+          [-w * 0.52, -h * 0.7 + bob],
+        ],
+        '#134e5e',
+        gold,
+        1.8
+      );
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.24, -h * 0.86 + bob],
+          [w * 0.56, -h * 0.84 + bob],
+          [w * 0.52, -h * 0.7 + bob],
+          [w * 0.28, -h * 0.68 + bob],
+        ],
+        '#134e5e',
+        gold,
+        1.8
+      );
+
+      // Head, Luminous Poseidon Sea-Beard & Jagged Gold-Crystal Crown
+      ctx.fillStyle = '#5f9ea0';
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.9 + bob, w * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = deepTeal;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Flowing Luminous White-Teal Beard
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.18, -h * 0.85 + bob],
+          [w * 0.2, -h * 0.85 + bob],
+          [w * 0.14, -h * 0.64 + bob],
+          [0, -h * 0.58 + bob],
+          [-w * 0.14, -h * 0.66 + bob],
+        ],
+        '#ccfbf1',
+        cyan,
+        1.3
+      );
+
+      // Jagged Gold & Crystal Greed-Crown
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.98 + bob],
+          [-w * 0.2, -h * 1.18 + bob],
+          [-w * 0.08, -h * 1.04 + bob],
+          [0, -h * 1.24 + bob],
+          [w * 0.08, -h * 1.04 + bob],
+          [w * 0.2, -h * 1.18 + bob],
+          [w * 0.24, -h * 0.98 + bob],
+        ],
+        gold,
+        '#78350f',
+        1.5
+      );
+      drawEyeGlow(ctx, w * 0.09, -h * 0.91 + bob, 4.2 * scale, isCharging ? '#ffffff' : phase3 ? gold : cyan);
+
+      // Towering Abyssal Crystal Trident
+      ctx.save();
+      ctx.translate(w * 0.4, -h * 0.52 + bob + windupLift * 0.7);
+      ctx.rotate(isCharging ? -0.58 : isSwinging ? 0.95 : 0.1);
+      ctx.fillStyle = gold;
+      ctx.fillRect(-3 * scale, -h * 0.68, 6 * scale, h * 1.05);
+      // Trident cross-bar & three crystal prongs
+      ctx.fillRect(-16 * scale, -h * 0.68, 32 * scale, 5 * scale);
+      for (const px of [-13, 0, 13]) {
+        const tipH = px === 0 ? h * 0.34 : h * 0.24;
+        roundedPoly(
+          ctx,
+          [
+            [(px - 3.5) * scale, -h * 0.68],
+            [px * scale, -h * 0.68 - tipH],
+            [(px + 3.5) * scale, -h * 0.68],
+          ],
+          px === 0 ? cyan : gold,
+          '#ffffff',
+          1.4
+        );
+      }
+      drawEyeGlow(ctx, 0, -h * 0.72, 4.5 * scale, isCharging ? '#ffffff' : cyan);
+      ctx.restore();
+      break;
+    }
+
     // =========================================================================
     // GOBLIN DARK FORTRESS — 7 UNIQUE GROTESQUE BOSSES
     // =========================================================================
@@ -2502,62 +3577,643 @@ export function drawDetailedEnemySprite(
     }
 
     // =========================================================================
-    // ECLIPSE CITADEL — BIG BAD FINAL END BOSS
+    // ECLIPSE CITADEL — 8 BESPOKE SOVEREIGN DUO-BOSSES & BIG BAD FINAL END BOSS
     // =========================================================================
-    case 'boss_eclipse_overlord': {
-      // Draculor · Eclipse Overlord (GARGANTUAN Final End Boss!)
-      const hover = Math.sin(t * 2.8) * 5 * scale;
-      const flap = Math.sin(t * 6.5) * 16 * scale;
-      const cloak = pick('#450514');
-      const armor = pick('#130f1c');
-      const gold = '#ffd166';
-
-      // Spinning Celestial Blood-Eclipse Ring (Black Sun + Golden Corona!)
+    case 'boss_eclipse_blade': {
+      // SERAPHINE · THE GILDED DAWN-REAPER
+      const armor = pick('#1c1026');
+      const gold = enemy.enraged ? '#fef08a' : '#fbbf24';
+      const bladeCol = enemy.enraged ? '#ff334b' : '#fde047';
+      const hover = Math.sin(t * 4.2) * 3 * scale;
+      // Orbiting Dawn Crescent Halo behind shoulders
       ctx.save();
-      ctx.translate(0, -h * 0.86 + hover);
-      ctx.rotate(t * 1.1);
-      ctx.fillStyle = '#07040a';
+      ctx.translate(0, -h * 0.72 + hover);
+      ctx.rotate(Math.sin(t * 2.2) * 0.14);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 3.2 * scale;
       ctx.beginPath();
-      ctx.arc(0, 0, w * 0.64, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = enemy.enraged ? gold : '#ff334b';
-      ctx.lineWidth = 5 * scale;
+      ctx.arc(0, 0, w * 0.62, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.stroke();
+      ctx.restore();
+      // Twin Crimson-Gold Silk Ribbons flowing behind
+      drawFlowingCape(ctx, -w * 0.16, -h * 0.64, w * 0.54, h * 0.6, t * 1.4, '#7f1d1d', '#fbbf24');
+      // Sleek Armored Torso & Greaves
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.72],
+          [w * 0.26, -h * 0.72],
+          [w * 0.34, -h * 0.04],
+          [-w * 0.32, -h * 0.04],
+        ],
+        armor,
+        gold,
+        2.0
+      );
+      // Dawn-Crested Helm
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.18, -h * 0.96],
+          [w * 0.2, -h * 0.94],
+          [w * 0.16, -h * 0.72],
+          [-w * 0.16, -h * 0.72],
+        ],
+        '#f8fafc',
+        gold,
+        1.8
+      );
+      // Twin Sweeping Dawn-Crown Horns
+      roundedPoly(ctx, [[-w * 0.14, -h * 0.94], [-w * 0.42, -h * 1.14], [-w * 0.06, -h * 0.88]], gold, '#7f1d1d', 1.4);
+      roundedPoly(ctx, [[w * 0.14, -h * 0.94], [w * 0.44, -h * 1.12], [w * 0.08, -h * 0.86]], gold, '#7f1d1d', 1.4);
+      drawEyeGlow(ctx, w * 0.08, -h * 0.83, 4.2 * scale, enemy.enraged ? '#ff334b' : '#fde047');
+      // Dual Radiant Crescent Twinblades
+      ctx.save();
+      ctx.translate(w * 0.28, -h * 0.52 + windupLift * 0.6);
+      ctx.rotate(isSwinging ? 0.55 : isCharging ? -0.65 : -0.2);
+      roundedPoly(
+        ctx,
+        [
+          [-4 * scale, 0],
+          [w * 0.88, -h * 0.24],
+          [w * 0.62, -h * 0.02],
+          [4 * scale, 8 * scale],
+        ],
+        bladeCol,
+        '#ffffff',
+        1.8
+      );
+      ctx.restore();
+      ctx.save();
+      ctx.translate(-w * 0.26, -h * 0.46 - windupLift * 0.4);
+      ctx.rotate(isSwinging ? -0.5 : 0.35);
+      roundedPoly(
+        ctx,
+        [
+          [0, 0],
+          [-w * 0.66, -h * 0.18],
+          [-w * 0.44, 4 * scale],
+        ],
+        gold,
+        '#f43f5e',
+        1.6
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_warden': {
+      // VALKOR · KEEPER OF SHATTERED CROWNS
+      const plate = pick('#181124');
+      const gold = enemy.enraged ? '#fef08a' : '#f59e0b';
+      const crimson = '#881337';
+      drawFlowingCape(ctx, -w * 0.24, -h * 0.72, w * 0.66, h * 0.68, t * 0.9, crimson, gold);
+      // Colossal Sovereign Armor Body
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.38, -h * 0.76],
+          [w * 0.38, -h * 0.76],
+          [w * 0.44, -h * 0.02],
+          [-w * 0.42, -h * 0.02],
+        ],
+        plate,
+        gold,
+        2.4
+      );
+      // Heavy Gilded Pauldrons
+      roundedPoly(ctx, [[-w * 0.54, -h * 0.78], [-w * 0.16, -h * 0.82], [-w * 0.2, -h * 0.56], [-w * 0.48, -h * 0.58]], '#2e1065', gold, 2.0);
+      roundedPoly(ctx, [[w * 0.16, -h * 0.82], [w * 0.54, -h * 0.78], [w * 0.48, -h * 0.58], [w * 0.2, -h * 0.56]], '#2e1065', gold, 2.0);
+      // Greathelm & Orbiting Shattered Crown Shards
+      roundedPoly(ctx, [[-w * 0.2, -h * 0.98], [w * 0.2, -h * 0.98], [w * 0.22, -h * 0.74], [-w * 0.22, -h * 0.74]], '#0f0720', gold, 2.0);
+      drawEyeGlow(ctx, w * 0.07, -h * 0.86, 4.5 * scale, enemy.enraged ? '#ff334b' : '#fde047');
+      for (let i = 0; i < 5; i++) {
+        const a = t * 1.8 + (i / 5) * Math.PI * 2;
+        const cx = Math.cos(a) * w * 0.42;
+        const cy = -h * 1.04 + Math.sin(a) * 8 * scale;
+        roundedPoly(ctx, [[cx, cy - 10 * scale], [cx + 5 * scale, cy + 4 * scale], [cx - 5 * scale, cy + 4 * scale]], gold, '#fffbeb', 1.2);
+      }
+      // Colossal Sovereign Scepter-Halberd
+      ctx.save();
+      ctx.translate(w * 0.34, -h * 0.54 + windupLift * 0.7);
+      ctx.rotate(isSwinging ? 0.65 : isCharging ? -0.45 : -0.1);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 4.5 * scale;
       ctx.beginPath();
-      ctx.arc(0, 0, w * 0.68, 0, Math.PI * 2);
+      ctx.moveTo(0, h * 0.45);
+      ctx.lineTo(0, -h * 0.58);
+      ctx.stroke();
+      roundedPoly(
+        ctx,
+        [
+          [-14 * scale, -h * 0.54],
+          [0, -h * 0.74],
+          [18 * scale, -h * 0.52],
+          [0, -h * 0.42],
+        ],
+        enemy.enraged ? '#ff334b' : '#fde047',
+        '#ffffff',
+        1.8
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_bellkeeper': {
+      // CHRONOS-BELL · THE TOLL-ARCHON (Floating Colossal Astral Bell Construct)
+      const hover = Math.sin(t * 3.1 + enemy.id) * 6 * scale;
+      const sway = Math.sin(t * 4.4) * (isCharging ? 0.18 : 0.07);
+      ctx.save();
+      ctx.translate(0, -h * 0.52 + hover);
+      ctx.rotate(sway);
+      // Rotating Astral Clockwork Ring behind the Bell
+      ctx.save();
+      ctx.rotate(t * (enemy.enraged ? 1.8 : 0.9));
+      ctx.strokeStyle = enemy.enraged ? '#fde047' : '#c084fc';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.08, w * 0.78, 0, Math.PI * 2);
       ctx.stroke();
       for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
-        ctx.fillStyle = i % 2 === 0 ? gold : '#ff334b';
+        const a = (i / 8) * Math.PI * 2;
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(Math.cos(a) * w * 0.75 - 2 * scale, -h * 0.08 + Math.sin(a) * w * 0.75 - 2 * scale, 4 * scale, 4 * scale);
+      }
+      ctx.restore();
+      // Tattered Violet Astral Vestments below Bell
+      drawFlowingCape(ctx, -w * 0.28, h * 0.16, w * 0.56, h * 0.34, t * 1.5, '#3b0764', '#c084fc');
+      // Colossal Ornate Astral-Bronze Cathedral Bell Body
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.42],
+          [w * 0.24, -h * 0.42],
+          [w * 0.48, h * 0.18],
+          [-w * 0.48, h * 0.18],
+        ],
+        pick('#312e81'),
+        '#fbbf24',
+        2.6
+      );
+      // Glowing Bell Crown Arch & Core Rune Eye
+      roundedPoly(ctx, [[-w * 0.16, -h * 0.56], [w * 0.16, -h * 0.56], [w * 0.22, -h * 0.4], [-w * 0.22, -h * 0.4]], '#f59e0b', '#fef08a', 1.8);
+      drawEyeGlow(ctx, 0, -h * 0.12, (isCharging ? 9.5 : 6.5) * scale, enemy.enraged ? '#fde047' : '#e879f9');
+      // Swinging Molten Bell Clapper
+      const clapperX = Math.sin(t * 7.5) * w * 0.22;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.05);
+      ctx.lineTo(clapperX, h * 0.3);
+      ctx.stroke();
+      ctx.fillStyle = enemy.enraged ? '#ff334b' : '#fde047';
+      ctx.beginPath();
+      ctx.arc(clapperX, h * 0.32, 8 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_seraph': {
+      // AURELIA · SIX-WINGED RIFT-SERAPH (Radiant 6-Wing Celestial Sovereign)
+      const hover = Math.sin(t * 3.8 + enemy.id) * 6 * scale;
+      const flap = Math.sin(t * (enemy.enraged ? 10 : 6.5)) * 12 * scale;
+      ctx.save();
+      ctx.translate(0, hover);
+      // 3 Pairs of Radiant Feathered Light-Wings (6 Wings Total!)
+      const wingTiers = [
+        { y: -h * 0.78, span: w * 1.05, lift: -h * 0.26 - flap, col: '#fef08a' },
+        { y: -h * 0.6, span: w * 0.92, lift: -h * 0.04 + flap * 0.6, col: '#38bdf8' },
+        { y: -h * 0.44, span: w * 0.72, lift: h * 0.14 - flap * 0.4, col: '#c084fc' },
+      ];
+      for (const wt of wingTiers) {
+        for (const side of [-1, 1] as const) {
+          roundedPoly(
+            ctx,
+            [
+              [side * w * 0.12, wt.y],
+              [side * wt.span, wt.y + wt.lift],
+              [side * wt.span * 0.74, wt.y + wt.lift + 18 * scale],
+              [side * w * 0.14, wt.y + 12 * scale],
+            ],
+            wt.col,
+            '#ffffff',
+            1.5
+          );
+        }
+      }
+      // White-Obsidian Seraphic Robes
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.2, -h * 0.76],
+          [w * 0.2, -h * 0.76],
+          [w * 0.3, -h * 0.08],
+          [-w * 0.3, -h * 0.08],
+        ],
+        pick('#f1f5f9'),
+        '#fbbf24',
+        2.0
+      );
+      // Celestial Visor Head & Radiant Halo Crown
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.86, w * 0.17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 1.04, w * 0.28, 6 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.05, -h * 0.86, 4.2 * scale, enemy.enraged ? '#fde047' : '#38bdf8');
+      // Twin Light-Lance Spears
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.26, -h * 0.25);
+      ctx.lineTo(w * 0.56, -h * 0.95);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_titan': {
+      // HELIOS-KRAG · THE SOLAR-ANVIL TITAN (Colossal Molten Obsidian Forge Juggernaut)
+      const rock = pick('#1c1110');
+      const lava = enemy.enraged ? '#fef08a' : '#f97316';
+      // Rotating Solar-Gear Back Crest
+      ctx.save();
+      ctx.translate(0, -h * 0.76);
+      ctx.rotate(t * (enemy.enraged ? 2.4 : 1.1));
+      ctx.strokeStyle = lava;
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.56, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(Math.cos(a) * w * 0.58 - 4 * scale, Math.sin(a) * w * 0.58 - 4 * scale, 8 * scale, 8 * scale);
+      }
+      ctx.restore();
+      // Massive Anvil-Shaped Obsidian Torso
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.48, -h * 0.82],
+          [w * 0.48, -h * 0.82],
+          [w * 0.38, -h * 0.02],
+          [-w * 0.38, -h * 0.02],
+        ],
+        rock,
+        lava,
+        2.8
+      );
+      // Blazing Furnace Chest-Core
+      drawEyeGlow(ctx, 0, -h * 0.52, (enemy.enraged ? 13 : 9.5) * scale, lava);
+      // Horned Anvil Helm
+      roundedPoly(ctx, [[-w * 0.26, -h * 1.0], [w * 0.26, -h * 1.0], [w * 0.22, -h * 0.78], [-w * 0.22, -h * 0.78]], '#291512', '#fbbf24', 2.2);
+      drawEyeGlow(ctx, w * 0.08, -h * 0.89, 4.6 * scale, '#fef08a');
+      // Gigantic Solar-Anvil Greathammer
+      ctx.save();
+      ctx.translate(w * 0.38, -h * 0.56 + windupLift);
+      ctx.rotate(isSwinging ? 0.85 : isCharging ? -0.65 : -0.18);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.38);
+      ctx.lineTo(0, -h * 0.44);
+      ctx.stroke();
+      roundedPoly(
+        ctx,
+        [
+          [-26 * scale, -h * 0.56],
+          [28 * scale, -h * 0.56],
+          [22 * scale, -h * 0.34],
+          [-22 * scale, -h * 0.34],
+        ],
+        '#431407',
+        lava,
+        2.6
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_alchemist': {
+      // IGNIS-VAEL · THE STAR-SMELTER (Floating Crucible Alchemist with Orbiting Molten Flasks)
+      const hover = Math.sin(t * 3.4 + enemy.id) * 6 * scale;
+      ctx.save();
+      ctx.translate(0, hover);
+      drawFlowingCape(ctx, -w * 0.26, -h * 0.68, w * 0.58, h * 0.62, t * 1.3, '#431407', '#fb923c');
+      // Ember-Gold Alchemist Robe
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.74],
+          [w * 0.24, -h * 0.74],
+          [w * 0.34, -h * 0.12],
+          [-w * 0.34, -h * 0.12],
+        ],
+        pick('#27120e'),
+        '#f59e0b',
+        2.0
+      );
+      // Brass Astrolabe Hood & Visor Mask
+      roundedPoly(ctx, [[-w * 0.2, -h * 0.96], [w * 0.2, -h * 0.96], [w * 0.18, -h * 0.72], [-w * 0.18, -h * 0.72]], '#fbbf24', '#7c2d12', 1.8);
+      drawEyeGlow(ctx, w * 0.06, -h * 0.84, 4.4 * scale, enemy.enraged ? '#fef08a' : '#f97316');
+      // 3 Orbiting Molten Solar-Crucible Flasks
+      for (let i = 0; i < 3; i++) {
+        const a = t * (enemy.enraged ? 3.2 : 2.0) + (i / 3) * Math.PI * 2;
+        const fx = Math.cos(a) * w * 0.64;
+        const fy = -h * 0.54 + Math.sin(a) * 16 * scale;
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.6 * scale;
         ctx.beginPath();
-        ctx.arc(Math.cos(a) * w * 0.76, Math.sin(a) * w * 0.76, 4.5 * scale, 0, Math.PI * 2);
+        ctx.arc(fx, fy, 7.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Crackling Plasma-Prism Staff
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3.2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.28, -h * 0.16);
+      ctx.lineTo(w * 0.34, -h * 0.92);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.34, -h * 0.96, 6.5 * scale, '#fde047');
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_crimson_moon': {
+      // SELENE-VEX · EMPRESS OF THE BLOOD MOON
+      const robe = pick('#3b0714');
+      const crimson = '#f43f5e';
+      const gold = '#fda4af';
+      // Hovering Blood-Moon Crescent Halo behind her
+      ctx.save();
+      ctx.translate(0, -h * 0.86);
+      ctx.fillStyle = crimson;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#09030f';
+      ctx.beginPath();
+      ctx.arc(w * 0.18, -4 * scale, w * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      drawFlowingCape(ctx, -w * 0.24, -h * 0.72, w * 0.64, h * 0.66, t * 1.2, '#6b0820', crimson);
+      // Regal Crimson Dress & Armored Corset
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 0.74],
+          [w * 0.22, -h * 0.74],
+          [w * 0.36, -h * 0.02],
+          [-w * 0.36, -h * 0.02],
+        ],
+        robe,
+        gold,
+        2.0
+      );
+      // Horned Blood-Crystal Diadem Head
+      ctx.fillStyle = '#fce7f3';
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.84, w * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      roundedPoly(ctx, [[-w * 0.2, -h * 0.9], [0, -h * 1.1], [w * 0.2, -h * 0.9], [0, -h * 0.94]], crimson, '#fef08a', 1.6);
+      drawEyeGlow(ctx, w * 0.06, -h * 0.84, 4.2 * scale, '#ff334b');
+      // Twin-Crescent Blood-Moon Glaive
+      ctx.save();
+      ctx.translate(w * 0.32, -h * 0.5 + windupLift * 0.65);
+      ctx.rotate(isSwinging ? 0.6 : isCharging ? -0.55 : -0.15);
+      ctx.strokeStyle = '#fda4af';
+      ctx.lineWidth = 3.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.36);
+      ctx.lineTo(0, -h * 0.52);
+      ctx.stroke();
+      ctx.strokeStyle = crimson;
+      ctx.lineWidth = 4.2 * scale;
+      ctx.beginPath();
+      ctx.arc(8 * scale, -h * 0.44, 18 * scale, -Math.PI * 0.65, Math.PI * 0.65);
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_silver_moon': {
+      // LYRA-NOX · ORACLE OF THE SILVER MOON (Floating Silver-Starlight Sovereign)
+      const hover = Math.sin(t * 3.0 + enemy.id) * 6 * scale;
+      ctx.save();
+      ctx.translate(0, hover);
+      // Luminous Silver-Moon Crescent Halo behind Oracle
+      ctx.save();
+      ctx.translate(0, -h * 0.84);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0b1026';
+      ctx.beginPath();
+      ctx.arc(-w * 0.18, -4 * scale, w * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      drawFlowingCape(ctx, -w * 0.24, -h * 0.72, w * 0.62, h * 0.64, t * 1.1, '#1e1b4b', '#a78bfa');
+      // Flowing Silver-Indigo Astral Gown
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 0.74],
+          [w * 0.22, -h * 0.74],
+          [w * 0.34, -h * 0.08],
+          [-w * 0.34, -h * 0.08],
+        ],
+        pick('#312e81'),
+        '#e0f2fe',
+        2.0
+      );
+      // Veiled Starlight Oracle Head
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.84, w * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      drawEyeGlow(ctx, w * 0.06, -h * 0.84, 4.4 * scale, enemy.enraged ? '#ffffff' : '#38bdf8');
+      // 4 Orbiting Silver Starlight Spheres
+      for (let i = 0; i < 4; i++) {
+        const a = t * 2.4 + (i / 4) * Math.PI * 2;
+        const sx = Math.cos(a) * w * 0.68;
+        const sy = -h * 0.52 + Math.sin(a) * 18 * scale;
+        drawEyeGlow(ctx, sx, sy, 4.8 * scale, i % 2 === 0 ? '#e0f2fe' : '#a78bfa');
+      }
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_eclipse_overlord': {
+      // DRACULOR · SOVEREIGN OF THE BLOOD ECLIPSE (4-PHASE GARGANTUAN FINAL END BOSS!)
+      const hpRatio = enemy.hp / Math.max(1, enemy.maxHp);
+      const phase = hpRatio <= 0.2 ? 4 : hpRatio <= 0.45 ? 3 : hpRatio <= 0.75 ? 2 : 1;
+      const hover = Math.sin(t * (2.8 + phase * 0.45)) * (5 + phase) * scale;
+      const flap = Math.sin(t * (6.2 + phase * 0.9)) * (16 + phase * 2) * scale;
+      const cloak = pick(phase >= 4 ? '#5c071b' : '#450514');
+      const armor = pick('#130b1c');
+      const gold = phase >= 4 ? '#fef08a' : '#ffd166';
+      const accent = phase === 3 ? '#e879f9' : '#ff334b';
+
+      // 1. Escalating Celestial Black-Sun Singularity Corona behind Draculor
+      ctx.save();
+      ctx.translate(0, -h * 0.88 + hover);
+      const sunRadius = w * (0.64 + (phase - 1) * 0.11);
+      const coronaGrad = ctx.createRadialGradient(0, 0, sunRadius * 0.5, 0, 0, sunRadius * 1.65);
+      coronaGrad.addColorStop(0, phase >= 4 ? 'rgba(254, 240, 138, 0.65)' : 'rgba(255, 51, 75, 0.45)');
+      coronaGrad.addColorStop(0.55, phase === 3 ? 'rgba(192, 132, 252, 0.24)' : 'rgba(245, 158, 11, 0.22)');
+      coronaGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = coronaGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, sunRadius * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gravitational lensing ring in Phase III & IV
+      if (phase >= 3) {
+        ctx.save();
+        ctx.rotate(Math.sin(t * 1.2) * 0.22 - 0.18);
+        ctx.strokeStyle = phase === 4 ? 'rgba(254, 240, 138, 0.78)' : 'rgba(232, 121, 249, 0.68)';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, sunRadius * 1.48, sunRadius * 0.36, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.rotate(t * (0.95 + phase * 0.35));
+      ctx.fillStyle = '#050208';
+      ctx.beginPath();
+      ctx.arc(0, 0, sunRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = phase >= 2 ? gold : '#ff334b';
+      ctx.lineWidth = (4.5 + phase) * scale;
+      ctx.beginPath();
+      ctx.arc(0, 0, sunRadius + 3 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Orbiting Astral Prism Shards (8 -> 12 across phases)
+      const shardCount = phase >= 4 ? 12 : phase >= 2 ? 10 : 8;
+      for (let i = 0; i < shardCount; i++) {
+        const a = (i / shardCount) * Math.PI * 2;
+        const r = sunRadius + (11 + (i % 2) * 5) * scale;
+        const sx = Math.cos(a) * r;
+        const sy = Math.sin(a) * r;
+        ctx.fillStyle = i % 2 === 0 ? gold : accent;
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.cos(a) * 7 * scale, sy + Math.sin(a) * 7 * scale);
+        ctx.lineTo(sx + Math.cos(a + 1.5) * 3.5 * scale, sy + Math.sin(a + 1.5) * 3.5 * scale);
+        ctx.lineTo(sx - Math.cos(a) * 5 * scale, sy - Math.sin(a) * 5 * scale);
+        ctx.lineTo(sx + Math.cos(a - 1.5) * 3.5 * scale, sy + Math.sin(a - 1.5) * 3.5 * scale);
+        ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
 
-      // Massive Dynamic Bat-Demon Wings
-      drawBatWing(ctx, -w * 0.14, -h * 0.72 + hover, -1, w * 1.24, h * 0.72, flap, cloak, gold);
-      drawBatWing(ctx, w * 0.14, -h * 0.72 + hover, 1, w * 1.24, h * 0.72, flap, cloak, gold);
-      drawFlowingCape(ctx, -w * 0.08, -h * 0.86 + hover, w * 1.32, h * 0.86, t, cloak, gold);
+      // 2. Dual-Layered Sovereign Bat-Demon Wings + Regal Flowing Cape
+      if (phase >= 3) {
+        // Upper astral energy wings unfurling behind physical demon wings!
+        drawBatWing(ctx, -w * 0.16, -h * 0.82 + hover, -1, w * 1.44, h * 0.62, -flap * 0.7, 'rgba(136, 19, 55, 0.72)', gold);
+        drawBatWing(ctx, w * 0.16, -h * 0.82 + hover, 1, w * 1.44, h * 0.62, -flap * 0.7, 'rgba(136, 19, 55, 0.72)', gold);
+      }
+      drawBatWing(ctx, -w * 0.14, -h * 0.72 + hover, -1, w * 1.28, h * 0.74, flap, cloak, gold);
+      drawBatWing(ctx, w * 0.14, -h * 0.72 + hover, 1, w * 1.28, h * 0.74, flap, cloak, gold);
+      drawFlowingCape(ctx, -w * 0.08, -h * 0.86 + hover, w * 1.38, h * 0.88, t, cloak, gold);
 
-      // Towering Gilded Gothic Plate Body
-      roundedPoly(ctx, [[-w * 0.44, -h * 0.82 + hover], [w * 0.44, -h * 0.82 + hover], [w * 0.36, -h * 0.08 + hover], [-w * 0.36, -h * 0.08 + hover]], armor, gold, 2);
+      // 3. Towering Gilded Gothic Plate Body & Burning Blood-Sun Chest Core
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.46, -h * 0.84 + hover],
+          [w * 0.46, -h * 0.84 + hover],
+          [w * 0.37, -h * 0.07 + hover],
+          [-w * 0.37, -h * 0.07 + hover],
+        ],
+        armor,
+        gold,
+        2.2
+      );
+      // Spiked pauldrons
+      roundedPoly(ctx, [[-w * 0.62, -h * 0.92 + hover], [-w * 0.32, -h * 0.86 + hover], [-w * 0.38, -h * 0.68 + hover]], armor, gold, 1.8);
+      roundedPoly(ctx, [[w * 0.62, -h * 0.92 + hover], [w * 0.32, -h * 0.86 + hover], [w * 0.38, -h * 0.68 + hover]], armor, gold, 1.8);
       ctx.fillStyle = gold;
       ctx.fillRect(-w * 0.34, -h * 0.68 + hover, w * 0.68, 6 * scale);
       ctx.fillRect(-w * 0.26, -h * 0.52 + hover, w * 0.52, 5 * scale);
-      drawEyeGlow(ctx, 0, -h * 0.62 + hover, 7 * scale, '#ff334b');
+      drawEyeGlow(ctx, 0, -h * 0.61 + hover, (7 + phase) * scale, phase >= 4 ? '#fde047' : accent);
 
-      // Sovereign Crown & Pale Vampire Visage
-      roundedPoly(ctx, [[-w * 0.26, -h * 1.02 + hover], [w * 0.26, -h * 1.02 + hover], [w * 0.28, -h * 0.8 + hover], [-w * 0.26, -h * 0.8 + hover]], pick('#e6dfd7'));
-      roundedPoly(ctx, [[-w * 0.34, -h * 1.0 + hover], [-w * 0.32, -h * 1.2 + hover], [-w * 0.12, -h * 1.06 + hover], [0, -h * 1.24 + hover], [w * 0.12, -h * 1.06 + hover], [w * 0.32, -h * 1.2 + hover], [w * 0.34, -h * 1.0 + hover]], gold);
-      drawEyeGlow(ctx, w * 0.12, -h * 0.91 + hover, 5 * scale, '#ff334b');
+      // 4. Horned Sovereign Crown & Pale Vampire Visage
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.26, -h * 1.02 + hover],
+          [w * 0.26, -h * 1.02 + hover],
+          [w * 0.28, -h * 0.8 + hover],
+          [-w * 0.26, -h * 0.8 + hover],
+        ],
+        pick('#e6dfd7')
+      );
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.38, -h * 1.0 + hover],
+          [-w * 0.42, -h * 1.24 + hover],
+          [-w * 0.14, -h * 1.08 + hover],
+          [0, -h * 1.3 + hover],
+          [w * 0.14, -h * 1.08 + hover],
+          [w * 0.42, -h * 1.24 + hover],
+          [w * 0.38, -h * 1.0 + hover],
+        ],
+        gold,
+        '#450a1a',
+        1.6
+      );
+      drawEyeGlow(ctx, w * 0.12, -h * 0.91 + hover, (5 + (phase >= 3 ? 1.5 : 0)) * scale, phase >= 4 ? '#fef08a' : '#ff334b');
 
-      // Enormous Pulsing Eclipse Claymore
+      // 5. Gargantuan Pulsing Eclipse Claymore (Ignites with Solar-Gold Energy Edge in Phase III/IV!)
       ctx.save();
-      ctx.translate(w * 0.42, -h * 0.58 + hover + windupLift * 0.65);
-      ctx.rotate(isCharging ? -0.65 : isSwinging ? 0.95 : 0.14);
-      roundedPoly(ctx, [[-5 * scale, 16 * scale], [5 * scale, 16 * scale], [8 * scale, -h * 0.64], [0, -h * 0.8], [-8 * scale, -h * 0.64]], '#ff334b', gold, 2.2);
+      ctx.translate(w * 0.44, -h * 0.58 + hover + windupLift * 0.68);
+      ctx.rotate(isCharging ? -0.72 : isSwinging ? 1.02 : 0.14);
+      if (phase >= 3) {
+        // Blazing outer eclipse-flame energy blade aura
+        roundedPoly(
+          ctx,
+          [
+            [-11 * scale, 12 * scale],
+            [11 * scale, 12 * scale],
+            [14 * scale, -h * 0.72],
+            [0, -h * 0.94],
+            [-14 * scale, -h * 0.72],
+          ],
+          phase === 4 ? 'rgba(254, 240, 138, 0.42)' : 'rgba(232, 121, 249, 0.36)',
+          gold,
+          1.4
+        );
+      }
+      roundedPoly(
+        ctx,
+        [
+          [-6 * scale, 16 * scale],
+          [6 * scale, 16 * scale],
+          [9 * scale, -h * 0.68],
+          [0, -h * 0.85],
+          [-9 * scale, -h * 0.68],
+        ],
+        phase >= 4 ? '#ef4444' : '#ff334b',
+        gold,
+        2.4
+      );
+      // Glowing rune fuller down blade
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-1.6 * scale, -h * 0.62, 3.2 * scale, h * 0.66);
       ctx.fillStyle = gold;
-      ctx.fillRect(-18 * scale, 8 * scale, 36 * scale, 6 * scale);
+      ctx.fillRect(-20 * scale, 8 * scale, 40 * scale, 7 * scale);
       ctx.restore();
       break;
     }
@@ -2565,51 +4221,450 @@ export function drawDetailedEnemySprite(
     // =========================================================================
     // 4 NEW RAID BIG BOSSES — BESPOKE ELABORATE SILHOUETTES
     // =========================================================================
-    case 'boss_mushroom_sovereign': {
-      // Mycelior · The Spore Sovereign (Colossal Bioluminescent Toadstool Monarch!)
-      const sway = Math.sin(t * 2.5) * 4 * scale;
-      const glow = enemy.enraged ? '#f472b6' : '#34d399';
-      const capCol = pick('#6d28d9');
-      const stalkCol = pick('#e2e8f0');
+    case 'boss_mushroom_myceloid': {
+      // BRAMBLECAP · ANCIENT MYCELIAL HULK (Forest Seismic Behemoth)
+      const bark = pick('#182a23');
+      const capCol = enemy.enraged ? '#059669' : '#0f766e';
+      const glow = enemy.enraged ? '#bef264' : '#34d399';
+      const isRolling = enemy.lungeTimer > 0;
 
-      // Rooted Fungal Tendrils & Spore Cape
-      drawFlowingCape(ctx, -w * 0.08, -h * 0.65 + bob, w * 1.15, h * 0.65, t, '#3b0764', glow);
-      drawBipedLegs(ctx, -h * 0.25, w * 0.9, stridePhase * 0.7, isMoving, isAirborne, '#cbd5e1', '#475569', 10 * scale);
+      if (isRolling) {
+        // Armored Toadstool Boulder Roll form!
+        ctx.save();
+        ctx.translate(0, -h * 0.44);
+        ctx.rotate(t * 16);
+        ctx.fillStyle = capCol;
+        ctx.strokeStyle = glow;
+        ctx.lineWidth = 3.2 * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d1fae5';
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * w * 0.34, Math.sin(a) * w * 0.34, 6.5 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        break;
+      }
 
-      // Thick Mycelial Stalk Torso with glowing cyan gills
-      roundedPoly(ctx, [[-w * 0.34, -h * 0.72 + bob], [w * 0.34, -h * 0.72 + bob], [w * 0.42, -h * 0.18], [-w * 0.42, -h * 0.18]], stalkCol, glow, 2);
-      ctx.fillStyle = glow;
-      ctx.globalAlpha = 0.65;
-      ctx.fillRect(-w * 0.22, -h * 0.56 + bob, w * 0.44, h * 0.16);
-      ctx.globalAlpha = 1;
-
-      // Giant Royal Bioluminescent Mushroom Dome Crown!
+      // Enraged Mycelial Overgrowth aura pulse
+      if (enemy.enraged) {
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.45)';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.ellipse(0, -h * 0.52, w * 0.72 + Math.sin(t * 7) * 5 * scale, h * 0.56, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Heavy Stomping Root-Legs
+      drawBipedLegs(ctx, -h * 0.24, w * 0.84, stridePhase * 0.85, isMoving, isAirborne, '#1f2e24', glow, 11 * scale);
+      // Broad Mossy Bark-Armor Torso with glowing vertical mycelium veins
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.48, -h * 0.74 + bob],
+          [w * 0.48, -h * 0.74 + bob],
+          [w * 0.4, -h * 0.14],
+          [-w * 0.4, -h * 0.14],
+        ],
+        bark,
+        glow,
+        2.6
+      );
+      // Glowing rib-cracks pulsing across bark chest
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = (enemy.enraged ? 2.6 : 1.8) * scale;
+      for (const ox of [-0.2, 0, 0.2]) {
+        ctx.beginPath();
+        ctx.moveTo(w * ox, -h * 0.64 + bob);
+        ctx.quadraticCurveTo(w * (ox + 0.06), -h * 0.44 + bob, w * (ox - 0.04), -h * 0.22);
+        ctx.stroke();
+      }
+      // Protruding Shelf-Mushroom Shoulder Pauldrons!
+      for (const side of [-1, 1] as const) {
+        ctx.fillStyle = '#0d9488';
+        ctx.strokeStyle = glow;
+        ctx.lineWidth = 1.8 * scale;
+        ctx.beginPath();
+        ctx.ellipse(side * w * 0.5, -h * 0.66 + bob, w * 0.24, h * 0.08, side * 0.18, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Backlit Pleated Gill Underside of Giant Toadstool Dome
+      ctx.fillStyle = enemy.enraged ? 'rgba(190, 242, 100, 0.45)' : 'rgba(52, 211, 153, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.76 + bob, w * 0.7, h * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Giant Emerald Polka-Dot Toadstool Cap Hood
       ctx.fillStyle = capCol;
       ctx.strokeStyle = glow;
-      ctx.lineWidth = 3 * scale;
+      ctx.lineWidth = 2.8 * scale;
       ctx.beginPath();
-      ctx.ellipse(sway, -h * 0.84 + bob, w * 0.78, h * 0.32, 0, Math.PI, 0);
-      ctx.lineTo(w * 0.78 + sway, -h * 0.72 + bob);
-      ctx.quadraticCurveTo(sway, -h * 0.64 + bob, -w * 0.78 + sway, -h * 0.72 + bob);
+      ctx.ellipse(0, -h * 0.78 + bob, w * 0.74, h * 0.3, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d1fae5';
+      for (const [sx, sy, sr] of [[-0.42, -0.88, 6.5], [-0.14, -0.97, 8], [0.18, -0.95, 7.5], [0.44, -0.86, 6]] as const) {
+        ctx.beginPath();
+        ctx.arc(w * sx, h * sy + bob, sr * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Three fierce forest-spirit eyes beneath cap brim
+      drawEyeGlow(ctx, w * 0.14, -h * 0.65 + bob, 5.2 * scale, glow);
+      drawEyeGlow(ctx, -w * 0.14, -h * 0.65 + bob, 4.6 * scale, glow);
+      drawEyeGlow(ctx, 0, -h * 0.6 + bob, 3.2 * scale, '#fef08a');
+      // Colossal Crystal-Studded Gnarled Root-Club Fist
+      ctx.save();
+      ctx.translate(w * 0.42, -h * 0.44 + bob + windupLift);
+      ctx.rotate(isCharging ? -0.45 : isSwinging ? 0.68 : 0.08);
+      roundedPoly(
+        ctx,
+        [
+          [-10 * scale, -22 * scale],
+          [26 * scale, -28 * scale],
+          [32 * scale, 24 * scale],
+          [-8 * scale, 20 * scale],
+        ],
+        '#291c12',
+        glow,
+        2.4
+      );
+      drawEyeGlow(ctx, 14 * scale, -8 * scale, 5.5 * scale, '#a3e635');
+      drawEyeGlow(ctx, 18 * scale, 10 * scale, 4.2 * scale, '#34d399');
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_mushroom_matriarch': {
+      // LUMIRA · BIOLUME SPORE-MATRIARCH (Celestial Translucent Medusa Queen)
+      const hover = Math.sin(t * 3.0 + enemy.id) * 8 * scale;
+      const bellPulse = 1 + Math.sin(t * 5.2) * 0.05;
+      ctx.save();
+      ctx.translate(0, hover);
+      // Enraged Celestial Constellation Halo behind her bell!
+      if (enemy.enraged) {
+        ctx.save();
+        ctx.translate(0, -h * 0.72);
+        ctx.rotate(t * 1.1);
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.55)';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.setLineDash([7 * scale, 6 * scale]);
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.88, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let s = 0; s < 6; s++) {
+          const sa = (s / 6) * Math.PI * 2;
+          drawEyeGlow(ctx, Math.cos(sa) * w * 0.88, Math.sin(sa) * w * 0.88, 4 * scale, s % 2 === 0 ? '#7dd3fc' : '#f0abfc');
+        }
+        ctx.restore();
+      }
+      // 8 Fluidly Undulating Bioluminescent Ribbon-Tentacles with Glowing Pearl Tips
+      for (let i = 0; i < 8; i++) {
+        const tx = (i - 3.5) * w * 0.16;
+        const sway = Math.sin(t * 4.4 + i * 0.85) * 12 * scale;
+        const tipX = tx - sway * 0.65;
+        const tipY = -h * (0.02 + (i % 2) * 0.08);
+        ctx.strokeStyle = i % 2 === 0 ? '#38bdf8' : '#e879f9';
+        ctx.lineWidth = (i === 3 || i === 4 ? 3.5 : 2.6) * scale;
+        ctx.beginPath();
+        ctx.moveTo(tx, -h * 0.58);
+        ctx.quadraticCurveTo(tx + sway, -h * 0.3, tipX, tipY);
+        ctx.stroke();
+        drawEyeGlow(ctx, tipX, tipY, 3.2 * scale, i % 2 === 0 ? '#bae6fd' : '#f5d0fe');
+      }
+      // Slender Luminous Gown-Stalk with Translucent Veil
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.2, -h * 0.64],
+          [w * 0.2, -h * 0.64],
+          [w * 0.3, -h * 0.16],
+          [-w * 0.3, -h * 0.16],
+        ],
+        pick('#1e1b4b'),
+        enemy.enraged ? '#e879f9' : '#38bdf8',
+        2.0
+      );
+      // Translucent Layered Azure-to-Violet Medusa Bell-Cap
+      ctx.save();
+      ctx.scale(bellPulse, 2 - bellPulse);
+      const capG = ctx.createRadialGradient(0, -h * 0.88, 6 * scale, 0, -h * 0.7, w * 0.84);
+      capG.addColorStop(0, '#e0f2fe');
+      capG.addColorStop(0.45, enemy.enraged ? '#c026d3' : '#2563eb');
+      capG.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = capG;
+      ctx.strokeStyle = enemy.enraged ? '#f0abfc' : '#7dd3fc';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.62, w * 0.82, h * 0.4, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Scalloped Luminous Frill Trim along Bell Rim
+      for (let sc = -3; sc <= 3; sc++) {
+        ctx.fillStyle = sc % 2 === 0 ? 'rgba(125, 211, 252, 0.7)' : 'rgba(240, 171, 252, 0.7)';
+        ctx.beginPath();
+        ctx.arc(sc * w * 0.22, -h * 0.62, 5.5 * scale, 0, Math.PI);
+        ctx.fill();
+      }
+      // Constellation Star-Spots inside Translucent Bell
+      for (const [sx, sy, sr] of [[-0.4, -0.78, 4.5], [-0.14, -0.9, 6], [0.16, -0.88, 5.5], [0.42, -0.76, 4.5]] as const) {
+        drawEyeGlow(ctx, w * sx, h * sy, sr * scale, '#e0f2fe');
+      }
+      ctx.restore();
+      // Radiant Psychic Archmage Core Eye
+      drawEyeGlow(ctx, 0, -h * 0.5, (isCharging ? 10 : 6.2) * scale, enemy.enraged ? '#f0abfc' : '#38bdf8');
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_mushroom_cordyceps': {
+      // VEX-SPORE · THE CORDYCEPS STALKER (Predatory Burrowing Fungal Mantis-Assassin)
+      const body = pick('#142010');
+      const lime = enemy.enraged ? '#fef08a' : '#a3e635';
+      const bladeGlow = isCharging || enemy.lungeTimer > 0 ? '#ffffff' : lime;
+      const crouch = isCharging ? 8 * scale : 0;
+
+      // Burrow-warning spore shimmer when diving underground
+      if (isCharging && enemy.pendingAttackKind === 'cordyceps_burrow_hunt') {
+        ctx.globalAlpha = 0.55;
+      }
+      // Tattered Spore-Membrane Mantis Cloak
+      drawFlowingCape(ctx, -w * 0.22, -h * 0.68 + crouch, w * 0.76, h * 0.6, t * 2.2, '#1a2e05', lime);
+      // Articulated Raptor-Mantis Legs
+      drawBipedLegs(ctx, -h * 0.26, w * 0.88, stridePhase * 1.4, isMoving, isAirborne, '#1a2e05', lime, 6 * scale);
+      // Sleek Chitin-Fungal Carapace Torso
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.74 + crouch],
+          [w * 0.3, -h * 0.78 + crouch],
+          [w * 0.24, -h * 0.2],
+          [-w * 0.32, -h * 0.2],
+        ],
+        body,
+        lime,
+        2.2
+      );
+      // Jagged Cordyceps Antler-Spires erupting from Assassin Cowl!
+      roundedPoly(ctx, [[-w * 0.18, -h * 0.94 + crouch], [w * 0.22, -h * 0.9 + crouch], [w * 0.18, -h * 0.72 + crouch], [-w * 0.2, -h * 0.72 + crouch]], '#2c4212', lime, 1.9);
+      roundedPoly(ctx, [[-w * 0.08, -h * 0.92 + crouch], [-w * 0.44, -h * 1.24 + crouch], [-w * 0.02, -h * 0.98 + crouch]], '#bef264', '#365314', 1.5);
+      roundedPoly(ctx, [[w * 0.08, -h * 0.92 + crouch], [w * 0.46, -h * 1.22 + crouch], [w * 0.16, -h * 0.88 + crouch]], '#fde047', '#365314', 1.5);
+      if (enemy.enraged) {
+        roundedPoly(ctx, [[0, -h * 0.95 + crouch], [w * 0.04, -h * 1.32 + crouch], [w * 0.12, -h * 0.95 + crouch]], '#fef08a', '#ffffff', 1.4);
+      }
+      // Glowing Compound Mantis Predator Eyes
+      drawEyeGlow(ctx, w * 0.12, -h * 0.82 + crouch, 4.8 * scale, '#fde047');
+      drawEyeGlow(ctx, w * 0.02, -h * 0.84 + crouch, 2.8 * scale, '#bef264');
+      // Back & Front Oversized Serrated Mantis-Fungus Scythe Forearms!
+      for (const arm of [-1, 1] as const) {
+        ctx.save();
+        ctx.translate(arm > 0 ? w * 0.24 : -w * 0.1, -h * (arm > 0 ? 0.54 : 0.48) + crouch + windupLift * 0.65);
+        ctx.rotate(enemy.lungeTimer > 0 ? 0.82 : isSwinging ? 0.72 : isCharging ? -0.68 : arm * 0.14);
+        roundedPoly(
+          ctx,
+          [
+            [0, -4 * scale],
+            [w * 0.96, -h * 0.28],
+            [w * 0.72, 10 * scale],
+            [w * 0.24, 6 * scale],
+          ],
+          arm > 0 ? lime : '#65a30d',
+          bladeGlow,
+          1.8
+        );
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      break;
+    }
+
+    case 'boss_mushroom_paladin': {
+      // SIR MOREL · ROYAL AMANITA KNIGHT (Honorable Armored Lance-Joust Paladin)
+      const plate = pick('#2b0f26');
+      const crimson = '#e11d48';
+      const gold = '#fde047';
+      const cream = '#fff1f2';
+
+      // Phase II Royal Oath Aura!
+      if (enemy.enraged) {
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.ellipse(0, -h * 0.52, w * 0.76, h * 0.58, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Billowing Royal Velvet Cloak studded with cream Amanita spots
+      drawFlowingCape(ctx, -w * 0.26, -h * 0.74 + bob, w * 0.74, h * 0.68, t * 1.3, '#881337', '#fbcfe8');
+      drawBipedLegs(ctx, -h * 0.24, w * 0.84, stridePhase * 0.95, isMoving, isAirborne, '#4c0519', gold, 9 * scale);
+      // Gilded Cathedral Plate Armor Torso
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.38, -h * 0.74 + bob],
+          [w * 0.38, -h * 0.74 + bob],
+          [w * 0.42, -h * 0.14],
+          [-w * 0.4, -h * 0.14],
+        ],
+        plate,
+        gold,
+        2.4
+      );
+      // Golden Royal Cross-Crest on Breastplate
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.66 + bob);
+      ctx.lineTo(0, -h * 0.3 + bob);
+      ctx.moveTo(-w * 0.18, -h * 0.52 + bob);
+      ctx.lineTo(w * 0.18, -h * 0.52 + bob);
+      ctx.stroke();
+      // Grand Crowned Scarlet-and-Ivory Amanita Dome Helm
+      ctx.fillStyle = crimson;
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 2.5 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.8 + bob, w * 0.58, h * 0.26, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = cream;
+      for (const [sx, sy, sr] of [[-0.3, -0.89, 5.5], [0, -0.97, 6.8], [0.3, -0.89, 5.5]] as const) {
+        ctx.beginPath();
+        ctx.arc(w * sx, h * sy + bob, sr * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Golden Royal Crown Spire atop Helm
+      roundedPoly(ctx, [[-10 * scale, -h * 1.04 + bob], [-6 * scale, -h * 1.15 + bob], [0, -h * 1.07 + bob], [6 * scale, -h * 1.15 + bob], [10 * scale, -h * 1.04 + bob]], gold, '#ffffff', 1.2);
+      drawEyeGlow(ctx, w * 0.1, -h * 0.73 + bob, 4.8 * scale, enemy.enraged ? '#fde047' : '#f472b6');
+      // Towering Gilded Crescent Spore-Halberd (couched forward during Royal Joust!)
+      ctx.save();
+      ctx.translate(-w * 0.12, -h * 0.52 + bob + windupLift * 0.7);
+      ctx.rotate(enemy.lungeTimer > 0 ? 1.48 : isSwinging ? 0.88 : isCharging ? -0.52 : -0.12);
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 4.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.44);
+      ctx.lineTo(0, -h * 0.64);
+      ctx.stroke();
+      roundedPoly(ctx, [[-14 * scale, -h * 0.56], [0, -h * 0.78], [22 * scale, -h * 0.5], [0, -h * 0.4]], '#f472b6', '#ffffff', 1.8);
+      ctx.restore();
+      // Giant Round Scarlet Spotted Toadstool Tower-Shield (flares bright gold when shieldActive!)
+      ctx.fillStyle = crimson;
+      ctx.strokeStyle = enemy.shieldActive ? '#ffffff' : gold;
+      ctx.lineWidth = (enemy.shieldActive ? 3.8 : 2.6) * scale;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.36, -h * 0.44 + bob, w * 0.25, h * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = cream;
+      for (const [sx, sy] of [[0.36, -0.56], [0.28, -0.4], [0.44, -0.38]] as const) {
+        ctx.beginPath();
+        ctx.arc(w * sx, h * sy + bob, 4.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'boss_mushroom_sovereign': {
+      // SPORELORD AMANITA · MYCELIUM SOVEREIGN (Colossal 3-Phase World-Tree God-Monarch!)
+      const hpRatio = enemy.hp / Math.max(1, enemy.maxHp);
+      const isPhase3 = hpRatio <= 0.3;
+      const sway = Math.sin(t * 2.5) * 4 * scale;
+      const glow = isPhase3 ? '#f472b6' : enemy.enraged ? '#a78bfa' : '#34d399';
+      const glow2 = isPhase3 ? '#6ee7b7' : '#ec4899';
+      const capCol = pick(isPhase3 ? '#9d174d' : enemy.enraged ? '#7e22ce' : '#5b21b6');
+      const stalkCol = pick('#e2e8f0');
+
+      // Transcendent World-Tree Halo Ring behind Sovereign in Phase II & III!
+      if (enemy.enraged) {
+        ctx.save();
+        ctx.translate(sway, -h * 0.78 + bob);
+        ctx.rotate(t * (isPhase3 ? 1.8 : 0.9));
+        ctx.strokeStyle = isPhase3 ? 'rgba(244, 114, 182, 0.72)' : 'rgba(52, 211, 153, 0.52)';
+        ctx.lineWidth = (isPhase3 ? 3.8 : 2.6) * scale;
+        ctx.setLineDash([10 * scale, 6 * scale]);
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.92, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (let k = 0; k < (isPhase3 ? 8 : 6); k++) {
+          const a = (k / (isPhase3 ? 8 : 6)) * Math.PI * 2;
+          drawEyeGlow(ctx, Math.cos(a) * w * 0.92, Math.sin(a) * w * 0.92, 4.8 * scale, k % 2 === 0 ? glow : glow2);
+        }
+        ctx.restore();
+      }
+
+      // Rooted Living Fungal Tendrils & Royal Spore-Mantle Cape
+      drawFlowingCape(ctx, -w * 0.1, -h * 0.68 + bob, w * 1.24, h * 0.68, t * 1.2, isPhase3 ? '#500724' : '#3b0764', glow);
+      drawBipedLegs(ctx, -h * 0.25, w * 0.92, stridePhase * 0.7, isMoving, isAirborne, '#cbd5e1', '#475569', 11 * scale);
+
+      // Thick Fluted Mycelial Monarch Stalk Torso with Pulsing Heartroot Ribcage Core
+      roundedPoly(ctx, [[-w * 0.36, -h * 0.74 + bob], [w * 0.36, -h * 0.74 + bob], [w * 0.44, -h * 0.18], [-w * 0.44, -h * 0.18]], stalkCol, glow, 2.4);
+      const heartPulse = 0.72 + Math.sin(t * (isPhase3 ? 9 : 4.5)) * 0.28;
+      ctx.fillStyle = glow;
+      ctx.globalAlpha = 0.55 * heartPulse;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.48 + bob, w * 0.22, h * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      drawEyeGlow(ctx, 0, -h * 0.48 + bob, (isPhase3 ? 9.5 : 6.5) * scale, glow2);
+
+      // Backlit Pleated Gills Beneath Sovereign Crown
+      ctx.fillStyle = isPhase3 ? 'rgba(244, 114, 182, 0.55)' : 'rgba(52, 211, 153, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(sway, -h * 0.74 + bob, w * 0.82, h * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Colossal Double-Tiered Royal Bioluminescent Toadstool Crown!
+      ctx.fillStyle = capCol;
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 3.2 * scale;
+      ctx.beginPath();
+      ctx.ellipse(sway, -h * 0.84 + bob, w * 0.84, h * 0.34, 0, Math.PI, 0);
+      ctx.lineTo(w * 0.84 + sway, -h * 0.72 + bob);
+      ctx.quadraticCurveTo(sway, -h * 0.64 + bob, -w * 0.84 + sway, -h * 0.72 + bob);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Glowing Spore Spots across the Toadstool Crown
-      for (const [sx, sy, sr] of [[-0.44, -0.94, 7], [-0.14, -1.04, 8.5], [0.22, -0.98, 7.5], [0.48, -0.88, 6]]) {
+      // Upper Secondary Crown-Cap Crest!
+      ctx.fillStyle = isPhase3 ? '#be185d' : '#7c3aed';
+      ctx.strokeStyle = glow2;
+      ctx.lineWidth = 2.2 * scale;
+      ctx.beginPath();
+      ctx.ellipse(sway, -h * 1.05 + bob, w * 0.44, h * 0.16, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Luminous Bioluminescent Spots across Toadstool Crown
+      for (const [sx, sy, sr] of [[-0.48, -0.92, 7.5], [-0.18, -1.03, 9], [0.2, -0.99, 8], [0.5, -0.88, 6.8]]) {
         drawEyeGlow(ctx, sx * w + sway, sy * h + bob, sr * scale, glow);
       }
-      // Three luminous eyes beneath the cap gill shadow
-      drawEyeGlow(ctx, -w * 0.12, -h * 0.68 + bob, 4.5 * scale, '#fde047');
-      drawEyeGlow(ctx, w * 0.14, -h * 0.68 + bob, 5.2 * scale, '#fde047');
-      drawEyeGlow(ctx, 0, -h * 0.63 + bob, 3.5 * scale, glow);
+      // Three Sovereign Eyes beneath the gill shadow
+      drawEyeGlow(ctx, -w * 0.14, -h * 0.68 + bob, 5 * scale, '#fde047');
+      drawEyeGlow(ctx, w * 0.15, -h * 0.68 + bob, 5.6 * scale, '#fde047');
+      drawEyeGlow(ctx, 0, -h * 0.62 + bob, 4 * scale, glow2);
 
-      // Fungal Spore-Lantern Staff
+      // Grand World-Root Spore-Lantern Scepter
       ctx.save();
-      ctx.translate(w * 0.46, -h * 0.5 + bob + windupLift * 0.75);
-      ctx.rotate(isCharging ? -0.58 : isSwinging ? 0.85 : 0.12);
-      limb(ctx, 0, h * 0.38, 0, -h * 0.54, 6.5 * scale, '#78350f');
-      drawEyeGlow(ctx, 0, -h * 0.58, 11 * scale, glow);
+      ctx.translate(w * 0.48, -h * 0.5 + bob + windupLift * 0.75);
+      ctx.rotate(isCharging ? -0.62 : isSwinging ? 0.88 : 0.14);
+      limb(ctx, 0, h * 0.4, 0, -h * 0.6, 7 * scale, '#78350f');
+      // Twin curling root prongs cradling the Sovereign Lantern Orb!
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.64, 14 * scale, 0.2, Math.PI - 0.2, true);
+      ctx.stroke();
+      drawEyeGlow(ctx, 0, -h * 0.64, (isCharging ? 15 : 11.5) * scale, isPhase3 ? '#f472b6' : glow);
       ctx.restore();
       break;
     }
@@ -2847,57 +4902,135 @@ export function drawDetailedEnemySprite(
       break;
     }
 
-    // ===== MUSHROOM KINGDOM BESPOKE ENEMIES =====
+    // ===== MUSHROOM KINGDOM BESPOKE ENEMIES (UPGRADED ART) =====
     case 'spore_hopper': {
-      const squash = enemy.onGround ? Math.sin(t * 9) * 0.08 : -0.14;
+      // SPRING-CAP HOPPER: Accordion spring-stalk, bouncing mushroom stubs & spotted neon magenta dome!
+      const coil = isCharging ? 0.24 * chargeProg : enemy.onGround ? Math.sin(t * 9) * 0.08 : -0.16;
       const cap = pick('#ec4899');
       const stem = pick('#fef3c7');
-      // Bouncy stem body
-      ctx.fillStyle = stem;
-      ctx.fillRect(-w * 0.24, -h * (0.55 - squash), w * 0.48, h * (0.55 - squash));
-      // Spotted magenta mushroom cap
+      // Bouncy pleated accordion stalk
+      const stemH = h * (0.58 - coil);
+      roundedPoly(ctx, [[-w * 0.24, -stemH], [w * 0.24, -stemH], [w * 0.3, -h * 0.04], [-w * 0.3, -h * 0.04]], stem, '#f472b6', 1.6);
+      ctx.strokeStyle = 'rgba(236, 72, 153, 0.55)';
+      ctx.lineWidth = 1.4 * scale;
+      for (let r = 1; r <= 3; r++) {
+        const ry = -stemH * (r / 4);
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.24, ry);
+        ctx.lineTo(w * 0.24, ry);
+        ctx.stroke();
+      }
+      // Backlit pale pink gills
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.ellipse(0, -stemH, w * 0.58, h * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Spotted neon magenta spring-cap dome
       ctx.fillStyle = cap;
+      ctx.strokeStyle = '#f9a8d4';
+      ctx.lineWidth = 1.8 * scale;
       ctx.beginPath();
-      ctx.ellipse(0, -h * (0.58 - squash), w * 0.56, h * 0.36, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(0, -stemH - h * 0.02, w * 0.62, h * 0.38, 0, Math.PI, Math.PI * 2);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = '#fdf2f8';
-      ctx.beginPath();
-      ctx.arc(-w * 0.22, -h * 0.72, 3.8 * scale, 0, Math.PI * 2);
-      ctx.arc(w * 0.16, -h * 0.76, 4.4 * scale, 0, Math.PI * 2);
-      ctx.fill();
-      drawEyeGlow(ctx, w * 0.1, -h * 0.36, 3.2 * scale, '#a3e635');
+      for (const [sx, sy, sr] of [[-0.28, -0.76, 3.8], [0.02, -0.86, 4.6], [0.3, -0.74, 3.6]] as const) {
+        ctx.beginPath();
+        ctx.arc(w * sx, h * (sy + coil), sr * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawEyeGlow(ctx, w * 0.14, -stemH * 0.65, 3.4 * scale, '#a3e635');
+      drawEyeGlow(ctx, -w * 0.08, -stemH * 0.65, 2.8 * scale, '#a3e635');
       break;
     }
 
     case 'mycelium_spitter': {
+      // ACID-FUNNEL SPITTER: Twisted root-claws, pulsing glowing toxin-sac & fluted chartreuse mortar-chalice!
       const cap = pick('#84cc16');
       const stalk = pick('#3f6212');
-      // Rooted fungal stalk
-      roundedPoly(ctx, [[-w * 0.32, 0], [-w * 0.2, -h * 0.68], [w * 0.2, -h * 0.68], [w * 0.32, 0]], stalk);
-      // Glowing toxic funnel cap
-      ctx.fillStyle = cap;
+      const bulge = isCharging ? 1 + chargeProg * 0.2 : 1 + Math.sin(t * 5) * 0.04;
+      // Anchored creeping root-feet
+      ctx.strokeStyle = '#365314';
+      ctx.lineWidth = 3.2 * scale;
+      for (const rx of [-0.46, -0.22, 0.22, 0.46]) {
+        ctx.beginPath();
+        ctx.moveTo(w * rx * 0.4, -h * 0.12);
+        ctx.quadraticCurveTo(w * rx, -h * 0.04, w * rx * 1.18, 0);
+        ctx.stroke();
+      }
+      // Ribbed fungal mortar stalk with pulsing toxin bulb
+      roundedPoly(ctx, [[-w * 0.3, 0], [-w * 0.2, -h * 0.7], [w * 0.2, -h * 0.7], [w * 0.3, 0]], stalk, '#a3e635', 1.6);
+      ctx.fillStyle = 'rgba(190, 242, 100, 0.55)';
       ctx.beginPath();
-      ctx.ellipse(0, -h * 0.72, w * 0.52, h * 0.26, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -h * 0.36, w * 0.22 * bulge, h * 0.16 * bulge, 0, 0, Math.PI * 2);
       ctx.fill();
-      drawEyeGlow(ctx, w * 0.14, -h * 0.72, 4.5 * scale, '#fef08a');
+      // Fluted Acid-Chalice Funnel Mouth
+      ctx.fillStyle = cap;
+      ctx.strokeStyle = '#d9f99d';
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.74, w * 0.56 * bulge, h * 0.25, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing Acid Throat Crater
+      ctx.fillStyle = '#1a2e05';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.74, w * 0.32 * bulge, h * 0.13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawEyeGlow(ctx, 0, -h * 0.74, (isCharging ? 6.5 : 4.2) * scale, '#fef08a');
+      drawEyeGlow(ctx, w * 0.22, -h * 0.52, 3.2 * scale, '#fef08a');
       break;
     }
 
     case 'cap_brute': {
+      // ARMORED CAP-JUGGERNAUT: Heavy birch-bark bruiser with armored amethyst dome-shield & boulder-roll spin!
       const cap = pick('#7e22ce');
       const body = pick('#e2e8f0');
-      // Hulking fungal brute legs & torso
-      ctx.fillStyle = body;
-      ctx.fillRect(-w * 0.34, -h * 0.68, w * 0.68, h * 0.68);
-      // Massive Armored Toadstool Shield-Cap!
+      if (enemy.lungeTimer > 0) {
+        // Spinning Armored Amethyst Cap-Wheel!
+        ctx.save();
+        ctx.translate(0, -h * 0.44);
+        ctx.rotate(t * 17);
+        ctx.fillStyle = cap;
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 3 * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f3e8ff';
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * w * 0.32, Math.sin(a) * w * 0.32, 4.8 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        break;
+      }
+      drawBipedLegs(ctx, -h * 0.22, w * 0.78, stridePhase * 0.9, isMoving, isAirborne, '#94a3b8', '#7e22ce', 8 * scale);
+      roundedPoly(ctx, [[-w * 0.36, -h * 0.7], [w * 0.36, -h * 0.7], [w * 0.32, -h * 0.14], [-w * 0.32, -h * 0.14]], body, '#c084fc', 2);
+      // Giant Armored Amethyst Toadstool Shield-Cap!
       ctx.fillStyle = cap;
+      ctx.strokeStyle = enemy.shieldActive ? '#ffffff' : '#c084fc';
+      ctx.lineWidth = (enemy.shieldActive ? 3.2 : 2.4) * scale;
       ctx.beginPath();
-      ctx.ellipse(0, -h * 0.72, w * 0.64, h * 0.34, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(0, -h * 0.72, w * 0.72, h * 0.36, 0, Math.PI, Math.PI * 2);
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 2.5 * scale;
       ctx.stroke();
-      drawEyeGlow(ctx, w * 0.16, -h * 0.48, 4.2 * scale, '#f43f5e');
+      // Ivory armored cap ridges
+      ctx.fillStyle = '#f3e8ff';
+      for (const [sx, sy] of [[-0.36, -0.84], [0, -0.94], [0.36, -0.84]] as const) {
+        ctx.beginPath();
+        ctx.arc(w * sx, h * sy, 4.8 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawEyeGlow(ctx, w * 0.16, -h * 0.5, 4.4 * scale, '#f43f5e');
+      drawEyeGlow(ctx, -w * 0.08, -h * 0.5, 3.6 * scale, '#f43f5e');
+      // Heavy Armored Fungal Gauntlet
+      roundedPoly(ctx, [[w * 0.26, -h * 0.46 + windupLift * 0.5], [w * 0.56, -h * 0.48 + windupLift * 0.5], [w * 0.52, -h * 0.2 + windupLift * 0.5], [w * 0.24, -h * 0.22 + windupLift * 0.5]], '#581c87', '#e9d5ff', 1.6);
       break;
     }
 
@@ -5345,61 +7478,90 @@ export function drawDetailedEnemySprite(
     case 'blood_berserker': {
       const skin = pick('#b45309');
       const fur = pick('#451a03');
-      drawBipedLegs(ctx, -h * 0.34 + bob, w * 0.92, stridePhase, isMoving, isAirborne, '#292524', '#451a03', 6.2 * scale);
+      const frenzied = Boolean(enemy.enraged);
+      if (frenzied) {
+        const ag = ctx.createRadialGradient(0, -h * 0.55 + bob, 4, 0, -h * 0.55 + bob, 32 * scale);
+        ag.addColorStop(0, 'rgba(239, 68, 68, 0.45)');
+        ag.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(0, -h * 0.55 + bob, 32 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Off-hand back blood-axe
+      ctx.save();
+      ctx.translate(-w * 0.24, -h * 0.54 + bob);
+      ctx.rotate(isCharging ? 0.9 : isSwinging ? -0.85 : -0.35);
+      limb(ctx, 0, 8 * scale, -w * 0.32, -h * 0.24, 3.2 * scale, '#78350f');
+      roundedPoly(ctx, [[-w * 0.2, -h * 0.3], [-w * 0.52, -h * 0.32], [-w * 0.46, -h * 0.12], [-w * 0.22, -h * 0.18]], '#94a3b8', '#dc2626', 1.4);
+      ctx.restore();
+
+      drawBipedLegs(ctx, -h * 0.34 + bob, w * 0.92, stridePhase, isMoving, isAirborne, '#292524', '#451a03', 6.4 * scale);
       // Fur cloak & scarred torso with crimson war-paint
-      roundedPoly(ctx, [[-w * 0.34, -h * 0.8 + bob], [w * 0.32, -h * 0.8 + bob], [w * 0.26, -h * 0.32 + bob], [-w * 0.28, -h * 0.32 + bob]], skin, '#090b12', 1.8);
-      roundedPoly(ctx, [[-w * 0.42, -h * 0.82 + bob], [w * 0.34, -h * 0.82 + bob], [w * 0.28, -h * 0.64 + bob], [-w * 0.38, -h * 0.64 + bob]], fur, '#090b12', 1.4);
-      ctx.strokeStyle = '#dc2626';
+      roundedPoly(ctx, [[-w * 0.34, -h * 0.8 + bob], [w * 0.34, -h * 0.8 + bob], [w * 0.28, -h * 0.32 + bob], [-w * 0.28, -h * 0.32 + bob]], skin, '#090b12', 1.8);
+      roundedPoly(ctx, [[-w * 0.44, -h * 0.83 + bob], [w * 0.36, -h * 0.83 + bob], [w * 0.3, -h * 0.64 + bob], [-w * 0.4, -h * 0.64 + bob]], fur, '#090b12', 1.4);
+      ctx.strokeStyle = frenzied ? '#fde047' : '#dc2626';
       ctx.lineWidth = 2.6 * scale;
       ctx.beginPath();
-      ctx.moveTo(-w * 0.12, -h * 0.64 + bob);
-      ctx.lineTo(w * 0.14, -h * 0.44 + bob);
+      ctx.moveTo(-w * 0.14, -h * 0.64 + bob);
+      ctx.lineTo(w * 0.16, -h * 0.44 + bob);
       ctx.stroke();
       // Horned Barbarian Helm
-      roundedPoly(ctx, [[-w * 0.2, -h * 0.96 + bob], [w * 0.2, -h * 0.96 + bob], [w * 0.22, -h * 0.78 + bob], [-w * 0.22, -h * 0.78 + bob]], '#44403c', '#090b12', 1.5);
-      ctx.strokeStyle = '#f5f5f4';
+      roundedPoly(ctx, [[-w * 0.21, -h * 0.96 + bob], [w * 0.21, -h * 0.96 + bob], [w * 0.22, -h * 0.78 + bob], [-w * 0.22, -h * 0.78 + bob]], '#44403c', '#090b12', 1.5);
+      ctx.strokeStyle = '#fef3c7';
       ctx.lineWidth = 3.2 * scale;
       ctx.beginPath();
       ctx.moveTo(-w * 0.18, -h * 0.92 + bob);
-      ctx.quadraticCurveTo(-w * 0.42, -h * 1.04 + bob, -w * 0.32, -h * 1.16 + bob);
+      ctx.quadraticCurveTo(-w * 0.44, -h * 1.05 + bob, -w * 0.34, -h * 1.18 + bob);
       ctx.moveTo(w * 0.18, -h * 0.92 + bob);
-      ctx.quadraticCurveTo(w * 0.42, -h * 1.04 + bob, w * 0.32, -h * 1.16 + bob);
+      ctx.quadraticCurveTo(w * 0.44, -h * 1.05 + bob, w * 0.34, -h * 1.18 + bob);
       ctx.stroke();
-      drawEyeGlow(ctx, w * 0.08, -h * 0.87 + bob, 2.8 * scale, '#ef4444');
-      // Twin notched Blood-Axes
+      drawEyeGlow(ctx, w * 0.09, -h * 0.87 + bob, 3.0 * scale, frenzied ? '#fde047' : '#ef4444');
+      // Primary Notched Blood-Axe
       ctx.save();
       ctx.translate(w * 0.28, -h * 0.56 + bob);
-      ctx.rotate(isCharging ? -1.25 : isAirborne ? -0.8 : 0.35);
-      limb(ctx, 0, 10 * scale, w * 0.42, -h * 0.28, 3.8 * scale, '#78350f');
-      roundedPoly(ctx, [[w * 0.24, -h * 0.34], [w * 0.64, -h * 0.38], [w * 0.58, -h * 0.14], [w * 0.28, -h * 0.2]], '#cbd5e1', '#dc2626', 1.6);
+      ctx.rotate(isCharging ? -1.25 : isSwinging ? 1.1 : isAirborne ? -0.8 : 0.35);
+      limb(ctx, 0, 10 * scale, w * 0.44, -h * 0.28, 3.8 * scale, '#78350f');
+      roundedPoly(ctx, [[w * 0.24, -h * 0.35], [w * 0.66, -h * 0.39], [w * 0.6, -h * 0.14], [w * 0.28, -h * 0.2]], frenzied ? '#ef4444' : '#cbd5e1', '#dc2626', 1.6);
       ctx.restore();
       break;
     }
 
     case 'tusk_javelin': {
       const hide = pick('#78350f');
+      // Back quiver of bone javelins + fluttering feathered cape
+      ctx.strokeStyle = '#e7e5e4';
+      ctx.lineWidth = 2.4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.12, -h * 0.58 + bob);
+      ctx.lineTo(-w * 0.42, -h * 0.98 + bob);
+      ctx.moveTo(-w * 0.04, -h * 0.56 + bob);
+      ctx.lineTo(-w * 0.3, -h * 1.02 + bob);
+      ctx.stroke();
+      roundedPoly(ctx, [[-w * 0.32, -h * 0.74 + bob], [0, -h * 0.74 + bob], [-w * 0.22 + Math.sin(t * 6) * 4 * scale, -h * 0.28], [-w * 0.46 + Math.sin(t * 5) * 5 * scale, -h * 0.32]], '#991b1b', '#450a0a', 1.3);
+
       drawBipedLegs(ctx, -h * 0.34 + bob, w * 0.9, stridePhase, isMoving, isAirborne, '#451a03', '#1c1917', 5 * scale);
       roundedPoly(ctx, [[-w * 0.26, -h * 0.74 + bob], [w * 0.26, -h * 0.74 + bob], [w * 0.2, -h * 0.32 + bob], [-w * 0.22, -h * 0.32 + bob]], hide, '#090b12', 1.5);
-      // Mammoth-Skull Mask + Tusks
+      // Mammoth-Skull Mask + Curved Tusks
       roundedPoly(ctx, [[-w * 0.2, -h * 0.96 + bob], [w * 0.24, -h * 0.96 + bob], [w * 0.22, -h * 0.74 + bob], [-w * 0.18, -h * 0.74 + bob]], '#f5f5f4', '#090b12', 1.5);
       ctx.strokeStyle = '#fef3c7';
       ctx.lineWidth = 3 * scale;
       ctx.beginPath();
       ctx.moveTo(w * 0.18, -h * 0.8 + bob);
-      ctx.quadraticCurveTo(w * 0.46, -h * 0.74 + bob, w * 0.42, -h * 0.94 + bob);
+      ctx.quadraticCurveTo(w * 0.48, -h * 0.74 + bob, w * 0.44, -h * 0.96 + bob);
       ctx.stroke();
-      drawEyeGlow(ctx, w * 0.08, -h * 0.86 + bob, 2.6 * scale, '#f59e0b');
+      drawEyeGlow(ctx, w * 0.08, -h * 0.86 + bob, 2.8 * scale, isCharging ? '#fde047' : '#f59e0b');
       // Long Feathered Bone Javelin
       ctx.save();
       ctx.translate(0, -h * 0.6 + bob);
-      ctx.rotate(isCharging ? -0.35 : -0.1);
+      ctx.rotate(isCharging ? -0.38 : -0.1);
       ctx.strokeStyle = '#e7e5e4';
       ctx.lineWidth = 3 * scale;
       ctx.beginPath();
-      ctx.moveTo(-w * 0.55, 0);
-      ctx.lineTo(w * 0.98, 0);
+      ctx.moveTo(-w * 0.58, 0);
+      ctx.lineTo(w * 1.0, 0);
       ctx.stroke();
-      roundedPoly(ctx, [[w * 0.82, -5 * scale], [w * 1.12, 0], [w * 0.82, 5 * scale]], '#f8fafc', '#dc2626', 1.2);
+      roundedPoly(ctx, [[w * 0.82, -5 * scale], [w * 1.15, 0], [w * 0.82, 5 * scale]], '#f8fafc', '#dc2626', 1.3);
       ctx.restore();
       break;
     }
@@ -5408,22 +7570,32 @@ export function drawDetailedEnemySprite(
       const body = pick('#7c2d12');
       drawBipedLegs(ctx, -h * 0.3 + bob, w * 0.95, stridePhase, isMoving, isAirborne, '#451a03', '#1c1917', 7.2 * scale);
       roundedPoly(ctx, [[-w * 0.38, -h * 0.82 + bob], [w * 0.36, -h * 0.82 + bob], [w * 0.32, -h * 0.28 + bob], [-w * 0.34, -h * 0.28 + bob]], body, '#090b12', 1.8);
+      // Twin blazing shoulder ember-braziers
+      drawEyeGlow(ctx, -w * 0.36, -h * 0.86 + bob, 4.2 * scale, '#f97316');
+      drawEyeGlow(ctx, w * 0.34, -h * 0.86 + bob, 4.2 * scale, '#f97316');
       // Shaman feathered war-crown
       for (let i = -2; i <= 2; i++) {
         ctx.strokeStyle = i % 2 === 0 ? '#ef4444' : '#f59e0b';
         ctx.lineWidth = 3 * scale;
         ctx.beginPath();
         ctx.moveTo(i * 5 * scale, -h * 0.92 + bob);
-        ctx.lineTo(i * 11 * scale, -h * 1.14 + bob);
+        ctx.lineTo(i * 11 * scale, -h * 1.16 + bob);
         ctx.stroke();
       }
       drawEyeGlow(ctx, w * 0.1, -h * 0.88 + bob, 3.2 * scale, '#fb923c');
-      // Giant Flaming Hide War-Drum strapped in front!
-      const drumBeat = isCharging ? Math.sin(t * 26) * 4 * scale : Math.sin(t * 8) * 1.5 * scale;
-      roundedPoly(ctx, [[-w * 0.08, -h * 0.64 + bob], [w * 0.52, -h * 0.64 + bob], [w * 0.48, -h * 0.32 + bob], [-w * 0.06, -h * 0.32 + bob]], '#451a03', '#f97316', 2);
+      // Giant Bronze-Hooped Flaming Hide War-Drum strapped in front + slamming drumsticks!
+      const drumBeat = isCharging ? Math.sin(t * 28) * 5 * scale : Math.sin(t * 9) * 1.8 * scale;
+      roundedPoly(ctx, [[-w * 0.08, -h * 0.64 + bob], [w * 0.54, -h * 0.64 + bob], [w * 0.5, -h * 0.32 + bob], [-w * 0.06, -h * 0.32 + bob]], '#451a03', '#f97316', 2);
       ctx.fillStyle = '#fef3c7';
-      ctx.fillRect(-w * 0.04, -h * 0.66 + bob + drumBeat * 0.3, w * 0.52, 6 * scale);
-      drawEyeGlow(ctx, w * 0.22, -h * 0.72 + bob, 4.5 * scale, isCharging ? '#fef08a' : '#f97316');
+      ctx.fillRect(-w * 0.04, -h * 0.66 + bob + drumBeat * 0.25, w * 0.54, 6 * scale);
+      // Animated Bone Drumstick
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 2.8 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.04, -h * 0.76 + bob);
+      ctx.lineTo(w * 0.28, -h * 0.66 + bob - Math.abs(drumBeat));
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.24, -h * 0.72 + bob, (isCharging ? 6.5 : 4.5) * scale, isCharging ? '#fef08a' : '#f97316');
       break;
     }
 
@@ -6564,6 +8736,1453 @@ export function drawDetailedEnemySprite(
       drawEyeGlow(ctx, w * 0.42, -h * 0.8 + crouch, 2.6 * scale, '#38bdf8');
       break;
     }
+
+    case 'blood_sommelier': {
+      // CRIMSON WINE-SOMMELIER: Floor-length burgundy tailcoat, silk top-hat, crimson monocle & silver tray with glowing Crystal Blood-Decanter!
+      const coat = pick('#5b0e20');
+      const trim = '#f5c451';
+      drawBipedLegs(ctx, -h * 0.32, w * 0.85, stridePhase, isMoving, isAirborne, '#160d18', '#09050b', 4.8 * scale);
+      // Fluttering split burgundy tailcoat tails
+      const tailWave = Math.sin(t * 6.5 + enemy.id) * 4 * scale;
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.34, -h * 0.44 + bob],
+          [-w * 0.14, -h * 0.44 + bob],
+          [-w * 0.28 + tailWave, -h * 0.08],
+          [-w * 0.46 + tailWave, -h * 0.1],
+        ],
+        '#430916',
+        trim,
+        1.2
+      );
+      // Tailored velvet coat torso + crisp ivory waistcoat + gold lapel braid
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.34, -h * 0.78 + bob],
+          [w * 0.32, -h * 0.78 + bob],
+          [w * 0.28, -h * 0.3],
+          [-w * 0.32, -h * 0.3],
+        ],
+        coat,
+        trim,
+        1.5
+      );
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.1, -h * 0.77 + bob],
+          [w * 0.14, -h * 0.77 + bob],
+          [w * 0.12, -h * 0.44 + bob],
+          [-w * 0.08, -h * 0.44 + bob],
+        ],
+        '#f8fafc'
+      );
+      // Crimson silk bow-tie
+      ctx.fillStyle = '#e11d48';
+      ctx.fillRect(-w * 0.08, -h * 0.76 + bob, w * 0.22, 4 * scale);
+
+      // Pale aristocratic head + tall silk top-hat with crimson ribbon + glowing crimson monocle
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.2, -h * 0.96 + bob],
+          [w * 0.22, -h * 0.96 + bob],
+          [w * 0.22, -h * 0.78 + bob],
+          [-w * 0.2, -h * 0.78 + bob],
+        ],
+        pick('#ece5df'),
+        '#2b1019',
+        1.3
+      );
+      // Silk top-hat brim & crown
+      ctx.fillStyle = '#140c18';
+      ctx.fillRect(-w * 0.34, -h * 0.97 + bob, w * 0.68, 4 * scale);
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 1.2 + bob],
+          [w * 0.24, -h * 1.2 + bob],
+          [w * 0.21, -h * 0.96 + bob],
+          [-w * 0.21, -h * 0.96 + bob],
+        ],
+        '#1a1020',
+        '#4c1d2e',
+        1.3
+      );
+      ctx.fillStyle = '#be123c';
+      ctx.fillRect(-w * 0.22, -h * 1.02 + bob, w * 0.44, 4.5 * scale);
+      // Gold-rimmed crimson monocle
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = 1.6 * scale;
+      ctx.beginPath();
+      ctx.arc(w * 0.11, -h * 0.87 + bob, 4.2 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.11, -h * 0.87 + bob, 2.7 * scale, isCharging ? '#ffffff' : '#ff244e');
+
+      // Extended arm bearing Silver Tray + Glowing Crystal Blood-Decanter
+      const trayTilt = isCharging ? -0.32 : 0;
+      ctx.save();
+      ctx.translate(w * 0.36, -h * 0.56 + bob + windupLift * 0.45);
+      ctx.rotate(trayTilt);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-10 * scale, 0, 24 * scale, 3 * scale);
+      // Crystal decanter bottle filled with glowing crimson vintage
+      roundedPoly(
+        ctx,
+        [
+          [-4 * scale, -14 * scale],
+          [2 * scale, -14 * scale],
+          [6 * scale, -4 * scale],
+          [6 * scale, 0],
+          [-7 * scale, 0],
+          [-7 * scale, -4 * scale],
+        ],
+        '#be123c',
+        '#fde68a',
+        1.3
+      );
+      drawEyeGlow(ctx, -0.5 * scale, -6 * scale, 3.6 * scale, '#ff2e55');
+      // Wine goblet next to decanter
+      ctx.fillStyle = trim;
+      ctx.fillRect(8 * scale, -7 * scale, 5 * scale, 4 * scale);
+      ctx.fillRect(10 * scale, -3 * scale, 1.5 * scale, 3 * scale);
+      ctx.restore();
+      break;
+    }
+
+    case 'porcelain_dancer': {
+      // MASQUERADE WALTZ-DANCER: Flared crimson-and-black ballroom gown, porcelain Venetian mask, silk ribbons & twin curved opera sabers!
+      const gown = pick('#881337');
+      const gold = '#f5c451';
+      const spinGlow = enemy.lungeTimer > 0;
+      const ribbonWave = Math.sin(t * 9 + enemy.id) * 6 * scale;
+
+      // Flowing trailing rose-silk ballroom ribbons
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.18, -h * 0.64 + bob);
+      ctx.quadraticCurveTo(-w * 0.58, -h * 0.52 + ribbonWave, -w * 0.84, -h * 0.34 - ribbonWave * 0.6);
+      ctx.stroke();
+
+      // Delicate dancer legs en pointe
+      drawBipedLegs(ctx, -h * 0.28, w * 0.72, stridePhase * 1.35, isMoving, isAirborne, '#f1e6e1', '#1c101b', 3.6 * scale);
+
+      // Flared layered crimson-and-obsidian velvet ballroom skirt with gold lace trim
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.52 + bob],
+          [w * 0.24, -h * 0.52 + bob],
+          [w * 0.52, -h * 0.22 + bob * 0.4],
+          [-w * 0.52, -h * 0.22 + bob * 0.4],
+        ],
+        gown,
+        gold,
+        1.6
+      );
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 0.52 + bob],
+          [w * 0.22, -h * 0.52 + bob],
+          [w * 0.36, -h * 0.28 + bob * 0.4],
+          [-w * 0.36, -h * 0.28 + bob * 0.4],
+        ],
+        '#1b0f1e',
+        '#be123c',
+        1.2
+      );
+      // Cinched obsidian corset bodice
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.78 + bob],
+          [w * 0.24, -h * 0.78 + bob],
+          [w * 0.18, -h * 0.5 + bob],
+          [-w * 0.18, -h * 0.5 + bob],
+        ],
+        '#160c19',
+        gold,
+        1.3
+      );
+
+      // Porcelain Venetian Half-Mask Head + Burgundy Feather Plume
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.18, -h * 0.99 + bob],
+          [w * 0.22, -h * 0.99 + bob],
+          [w * 0.21, -h * 0.8 + bob],
+          [-w * 0.18, -h * 0.8 + bob],
+        ],
+        '#f8fafc',
+        gold,
+        1.5
+      );
+      // Sweeping scarlet masque plume
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.08, -h * 0.99 + bob],
+          [-w * 0.44, -h * 1.24 + bob + ribbonWave * 0.3],
+          [-w * 0.18, -h * 1.06 + bob],
+          [w * 0.06, -h * 1.0 + bob],
+        ],
+        '#e11d48',
+        gold,
+        1.1
+      );
+      drawEyeGlow(ctx, w * 0.11, -h * 0.9 + bob, 2.6 * scale, spinGlow || isCharging ? '#fde047' : '#ff244e');
+
+      // Twin Curved Gilded Opera Sabers (cross during telegraph, slash forward on lunge!)
+      const saberAng = spinGlow ? 0.85 : isCharging ? -0.75 : 0.15;
+      ctx.save();
+      ctx.translate(w * 0.26, -h * 0.64 + bob + windupLift * 0.5);
+      ctx.rotate(saberAng);
+      roundedPoly(
+        ctx,
+        [
+          [0, 2 * scale],
+          [w * 0.78, -8 * scale],
+          [w * 0.88, -3 * scale],
+          [w * 0.22, 5 * scale],
+        ],
+        '#f8fafc',
+        gold,
+        1.5
+      );
+      ctx.restore();
+      ctx.save();
+      ctx.translate(-w * 0.24, -h * 0.64 + bob);
+      ctx.rotate(-saberAng * 0.7 - 0.35);
+      roundedPoly(
+        ctx,
+        [
+          [0, 2 * scale],
+          [-w * 0.66, -7 * scale],
+          [-w * 0.74, -2 * scale],
+          [-w * 0.18, 5 * scale],
+        ],
+        '#e2e8f0',
+        '#fb7185',
+        1.3
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'portrait_specter': {
+      // HAUNTED PORTRAIT-WRAITH: Floating ornate antique gold baroque picture frame with pale ghostly noble bursting out of the crimson canvas!
+      const hover = Math.sin(t * 3.2 + enemy.id) * 6 * scale;
+      const tilt = Math.sin(t * 2.1 + enemy.id) * 0.07;
+      const gold = '#e5b343';
+
+      ctx.save();
+      ctx.translate(0, -h * 0.52 + hover);
+      ctx.rotate(tilt);
+
+      // Ornate Baroque Gold Picture Frame
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.52, -h * 0.5],
+          [w * 0.52, -h * 0.5],
+          [w * 0.52, h * 0.44],
+          [-w * 0.52, h * 0.44],
+        ],
+        '#7c5318',
+        gold,
+        2.6
+      );
+      // Carved corner gold medallions
+      ctx.fillStyle = '#fde68a';
+      for (const [cx, cy] of [
+        [-w * 0.48, -h * 0.46],
+        [w * 0.48, -h * 0.46],
+        [-w * 0.48, h * 0.4],
+        [w * 0.48, h * 0.4],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Dark Crimson Velvet Painted Canvas Interior
+      ctx.fillStyle = '#240712';
+      ctx.fillRect(-w * 0.38, -h * 0.36, w * 0.76, h * 0.66);
+      // Spectral violet-crimson mist swirling out of canvas
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.24)';
+      ctx.beginPath();
+      ctx.arc(w * 0.06, -h * 0.04, w * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ghostly Aristocrat Bust Bursting Forward Out of the Frame!
+      const surge = isCharging ? 7 * scale : Math.sin(t * 4.5 + enemy.id) * 3 * scale;
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.16 + surge, -h * 0.12],
+          [w * 0.32 + surge, -h * 0.1],
+          [w * 0.26 + surge, h * 0.28],
+          [-w * 0.2 + surge, h * 0.24],
+        ],
+        'rgba(226, 214, 245, 0.78)',
+        '#c084fc',
+        1.4
+      );
+      // Powdered-wig spectral head leaning past frame edge
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.1 + surge, -h * 0.32],
+          [w * 0.3 + surge, -h * 0.32],
+          [w * 0.34 + surge, -h * 0.1],
+          [-w * 0.08 + surge, -h * 0.1],
+        ],
+        'rgba(243, 232, 255, 0.9)',
+        '#a855f7',
+        1.4
+      );
+      // Reaching spectral claws bursting toward hero
+      limb(ctx, w * 0.22 + surge, h * 0.04, w * 0.68 + surge, -h * 0.06 + windupLift * 0.4, 3.6 * scale, 'rgba(233, 213, 255, 0.85)');
+      limb(ctx, w * 0.18 + surge, h * 0.14, w * 0.62 + surge, h * 0.16, 3.2 * scale, 'rgba(216, 180, 254, 0.78)');
+      drawEyeGlow(ctx, w * 0.2 + surge, -h * 0.22, 3.2 * scale, isCharging ? '#ffffff' : '#ff2e63');
+      ctx.restore();
+      break;
+    }
+
+    case 'crimson_knight': {
+      // GILDED SANGUINE HALBERDIER: Fluted obsidian-and-crimson royal plate armor, tall burgundy plume & colossal Gilded Rose-Halberd!
+      const plate = pick('#231320');
+      const crimson = pick('#881337');
+      const gold = '#f5c451';
+
+      // Crimson velvet half-mantle
+      drawFlowingCape(ctx, -w * 0.16, -h * 0.84 + bob, w * 0.92, h * 0.76, t * 1.15, crimson, gold);
+      drawBipedLegs(ctx, -h * 0.34, w * 0.95, stridePhase * 0.85, isMoving, isAirborne, '#1a0e19', '#3b1526', 6.5 * scale);
+
+      // Fluted Obsidian-Crimson Breastplate + Gold Rose Filigree Pauldrons
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.4, -h * 0.8 + bob],
+          [w * 0.4, -h * 0.8 + bob],
+          [w * 0.34, -h * 0.3],
+          [-w * 0.34, -h * 0.3],
+        ],
+        plate,
+        gold,
+        1.8
+      );
+      // Crimson chest surcoat panel + gold rose chevron
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.18, -h * 0.78 + bob],
+          [w * 0.18, -h * 0.78 + bob],
+          [w * 0.14, -h * 0.32],
+          [-w * 0.14, -h * 0.32],
+        ],
+        crimson,
+        gold,
+        1.2
+      );
+      // Heavy gilded shoulder pauldrons
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.48, -h * 0.82 + bob],
+          [-w * 0.2, -h * 0.84 + bob],
+          [-w * 0.24, -h * 0.66 + bob],
+          [-w * 0.46, -h * 0.68 + bob],
+        ],
+        '#3a1426',
+        gold,
+        1.5
+      );
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.2, -h * 0.84 + bob],
+          [w * 0.48, -h * 0.82 + bob],
+          [w * 0.46, -h * 0.68 + bob],
+          [w * 0.24, -h * 0.66 + bob],
+        ],
+        '#3a1426',
+        gold,
+        1.5
+      );
+
+      // Pointed Gothic Sallet Visor Helm + Flowing Tall Burgundy Plume
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.26, -h * 1.02 + bob],
+          [w * 0.22, -h * 1.0 + bob],
+          [w * 0.34, -h * 0.86 + bob],
+          [w * 0.2, -h * 0.79 + bob],
+          [-w * 0.28, -h * 0.8 + bob],
+        ],
+        '#2c1728',
+        gold,
+        1.6
+      );
+      // Tall flowing crimson helmet plume
+      const plumeSway = Math.sin(t * 5.2 + enemy.id) * 4 * scale;
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.04, -h * 1.02 + bob],
+          [-w * 0.36 + plumeSway, -h * 1.26 + bob],
+          [-w * 0.56 + plumeSway, -h * 1.06 + bob],
+          [-w * 0.22, -h * 0.98 + bob],
+        ],
+        '#be123c',
+        '#fda4af',
+        1.2
+      );
+      // Glowing crimson visor slit
+      drawEyeGlow(ctx, w * 0.16, -h * 0.9 + bob, 3.0 * scale, isCharging ? '#ffffff' : '#ff244e');
+
+      // Colossal Gilded Rose-Halberd
+      ctx.save();
+      ctx.translate(w * 0.34, -h * 0.54 + bob + windupLift * 0.6);
+      ctx.rotate(isCharging ? -0.62 : isSwinging ? 0.95 : 0.08);
+      // Long gold-bound ebony haft
+      ctx.fillStyle = '#3b1526';
+      ctx.fillRect(-2.5 * scale, -h * 0.62, 5 * scale, h * 0.94);
+      ctx.fillStyle = gold;
+      ctx.fillRect(-3.5 * scale, -h * 0.42, 7 * scale, 5 * scale);
+      // Crescent crimson-steel halberd axe blade + gilded spear point
+      roundedPoly(
+        ctx,
+        [
+          [2 * scale, -h * 0.58],
+          [w * 0.54, -h * 0.66],
+          [w * 0.62, -h * 0.42],
+          [w * 0.32, -h * 0.32],
+          [2 * scale, -h * 0.4],
+        ],
+        '#e2e8f0',
+        '#be123c',
+        1.7
+      );
+      roundedPoly(
+        ctx,
+        [
+          [-4 * scale, -h * 0.62],
+          [0, -h * 0.86],
+          [4 * scale, -h * 0.62],
+        ],
+        gold,
+        '#78350f',
+        1.2
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'abyssal_angler': {
+      // ABYSSAL ANGLER: Hulking deep-sea jaw-beast with glowing gold-cyan lantern lure
+      const bodyCol = '#0b2f3a';
+      const finCol = '#155e75';
+      const jawOpen = isCharging || isSwinging ? 8 * scale : 2 * scale;
+      // Round armored deep-sea body & dorsal fin
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.48, -h * 0.48 + bob],
+          [-w * 0.16, -h * 0.9 + bob],
+          [w * 0.4, -h * 0.78 + bob],
+          [w * 0.46, -h * 0.2 + bob],
+          [-w * 0.36, -h * 0.14 + bob],
+        ],
+        bodyCol,
+        '#2dd4bf',
+        1.6
+      );
+      // Spiny dorsal crest
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.32, -h * 0.84 + bob],
+          [-w * 0.08, -h * 1.05 + bob],
+          [w * 0.14, -h * 0.84 + bob],
+        ],
+        finCol,
+        '#061a21',
+        1.3
+      );
+      // Wide snapping fang jaw
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.14, -h * 0.38 + bob + jawOpen],
+          [w * 0.5, -h * 0.42 + bob + jawOpen],
+          [w * 0.42, -h * 0.16 + bob + jawOpen],
+          [w * 0.1, -h * 0.2 + bob + jawOpen],
+        ],
+        '#062028',
+        '#f8fafc',
+        1.4
+      );
+      // Curved bioluminescent angler lure stalk & bright gold-cyan bulb
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 2.2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.1, -h * 0.84 + bob);
+      ctx.quadraticCurveTo(w * 0.48, -h * 1.18 + bob, w * 0.56, -h * 0.76 + bob);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.56, -h * 0.76 + bob, isCharging ? 7.5 * scale : 5.2 * scale, '#f5c451');
+      drawEyeGlow(ctx, w * 0.26, -h * 0.62 + bob, 3.2 * scale, '#2dd4bf');
+      break;
+    }
+
+    case 'pelagian_trident_guard': {
+      // PELAGIAN TRIDENT GUARD: Mutated gilded sea-warrior with frontal shell-gold tower shield & trident
+      const teal = '#0e4857';
+      const gold = '#d9a441';
+      // Armored torso & sea-fin crest helm
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.32, -h * 0.8 + bob],
+          [w * 0.3, -h * 0.8 + bob],
+          [w * 0.26, -h * 0.08],
+          [-w * 0.28, -h * 0.08],
+        ],
+        teal,
+        gold,
+        1.8
+      );
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 0.98 + bob],
+          [0, -h * 1.16 + bob],
+          [w * 0.22, -h * 0.96 + bob],
+          [w * 0.18, -h * 0.78 + bob],
+          [-w * 0.2, -h * 0.78 + bob],
+        ],
+        '#155e75',
+        gold,
+        1.6
+      );
+      drawEyeGlow(ctx, w * 0.1, -h * 0.89 + bob, 3.0 * scale, isCharging ? '#ffffff' : '#2dd4bf');
+      // Frontal Gilded Shell Tower Shield (visually signals shieldActive poise!)
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.18, -h * 0.78 + bob],
+          [w * 0.44, -h * 0.72 + bob],
+          [w * 0.42, -h * 0.16 + bob],
+          [w * 0.2, -h * 0.14 + bob],
+        ],
+        enemy.shieldActive ? '#f5c451' : '#7c5d24',
+        '#08242c',
+        1.8
+      );
+      // Crystal-Tipped Pelagian Trident
+      ctx.save();
+      ctx.translate(w * 0.08, -h * 0.56 + bob);
+      ctx.rotate(isCharging ? -0.45 : isSwinging ? 0.88 : 0.12);
+      ctx.fillStyle = gold;
+      ctx.fillRect(-2 * scale, -h * 0.54, 4 * scale, h * 0.92);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillRect(-8 * scale, -h * 0.62, 16 * scale, 10 * scale);
+      ctx.restore();
+      break;
+    }
+
+    case 'pelagian_crystal_mage': {
+      // PELAGIAN CRYSTAL MAGE: Floating mutated sea-arcanist in gold-trimmed robes with orbiting crystal prism
+      const hover = Math.sin(t * 4.6 + enemy.id) * 6 * scale;
+      const gold = '#f5c451';
+      // Flowing floating robe
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.3, -h * 0.8 + hover],
+          [w * 0.3, -h * 0.8 + hover],
+          [w * 0.42, -h * 0.1 + hover],
+          [0, -h * 0.24 + hover],
+          [-w * 0.42, -h * 0.1 + hover],
+        ],
+        '#0c3b4a',
+        gold,
+        1.6
+      );
+      // Crowned crystalline hood
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 0.82 + hover],
+          [0, -h * 1.12 + hover],
+          [w * 0.24, -h * 0.82 + hover],
+        ],
+        '#155e75',
+        '#2dd4bf',
+        1.5
+      );
+      drawEyeGlow(ctx, w * 0.08, -h * 0.9 + hover, 3.2 * scale, isCharging ? '#ffffff' : gold);
+      // Floating Greed-Crystal Focus Prism in front of mage
+      const orbX = w * 0.46;
+      const orbY = -h * 0.62 + hover + Math.sin(t * 6.5) * 4 * scale;
+      roundedPoly(
+        ctx,
+        [
+          [orbX, orbY - 10 * scale],
+          [orbX + 7 * scale, orbY],
+          [orbX, orbY + 10 * scale],
+          [orbX - 7 * scale, orbY],
+        ],
+        isCharging ? '#ffffff' : '#2dd4bf',
+        gold,
+        1.5
+      );
+      break;
+    }
+
+    case 'pelagian_abyss_reaver': {
+      // PELAGIAN ABYSS REAVER: Sleek amphibious hunter with finned dorsal silhouette & twin crystal daggers
+      const crouch = isCharging ? 6 * scale : 0;
+      const gold = '#f5c451';
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.36, -h * 0.72 + bob + crouch],
+          [w * 0.28, -h * 0.82 + bob + crouch],
+          [w * 0.34, -h * 0.14],
+          [-w * 0.28, -h * 0.14],
+        ],
+        '#0a3442',
+        '#2dd4bf',
+        1.6
+      );
+      // Swept shark-fin head crest
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.28, -h * 0.92 + bob + crouch],
+          [-w * 0.46, -h * 1.08 + bob + crouch],
+          [w * 0.24, -h * 0.94 + bob + crouch],
+          [w * 0.22, -h * 0.76 + bob + crouch],
+        ],
+        '#134e5e',
+        gold,
+        1.4
+      );
+      drawEyeGlow(ctx, w * 0.16, -h * 0.86 + bob + crouch, 3.2 * scale, isCharging ? '#ffffff' : '#f5c451');
+      // Twin glowing tide-crystal daggers
+      ctx.save();
+      ctx.translate(w * 0.3, -h * 0.52 + bob + crouch);
+      ctx.rotate(isSwinging ? 0.95 : -0.25);
+      roundedPoly(
+        ctx,
+        [
+          [-2 * scale, 4 * scale],
+          [3 * scale, 4 * scale],
+          [20 * scale, -10 * scale],
+        ],
+        '#5eead4',
+        gold,
+        1.3
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'ironhorn_bone_shaman': {
+      // IRONHORN BONE-SHAMAN: Floating antler-masked bloodclan mystic with 3 orbiting fire-spirit skulls & bone totem staff!
+      const floatY = Math.sin(t * 4.1 + enemy.id) * 6 * scale;
+      // Tattered Crimson Ritual Robe + bone talismans
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.38, -h * 0.78 + floatY],
+          [w * 0.38, -h * 0.78 + floatY],
+          [w * 0.48, -h * 0.08 + floatY],
+          [0, -h * 0.2 + floatY],
+          [-w * 0.48, -h * 0.08 + floatY],
+        ],
+        '#7f1d1d',
+        '#f59e0b',
+        1.6
+      );
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-w * 0.1, -h * 0.62 + floatY, w * 0.2, 3.5 * scale);
+      ctx.fillRect(-w * 0.08, -h * 0.48 + floatY, w * 0.16, 3.5 * scale);
+      // Bleached Horned Skull-Mask
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.86 + floatY, w * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1c0a06';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // Branching Antler Horns
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 3 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.2, -h * 0.96 + floatY);
+      ctx.lineTo(-w * 0.52, -h * 1.2 + floatY);
+      ctx.moveTo(w * 0.2, -h * 0.96 + floatY);
+      ctx.lineTo(w * 0.52, -h * 1.2 + floatY);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.1, -h * 0.86 + floatY, 3.6 * scale, isCharging ? '#fde047' : '#f97316');
+
+      // Crooked Bone-Totem Fire Staff
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.38, -h * 0.15 + floatY);
+      ctx.lineTo(w * 0.46, -h * 0.96 + floatY);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.46, -h * 1.0 + floatY, (isCharging ? 8.5 : 5.5) * scale, '#f97316');
+
+      // 2 Orbiting Fire-Spirit Skull Sparks
+      for (let k = 0; k < 2; k++) {
+        const ang = t * 3.8 + k * Math.PI;
+        const ox = Math.cos(ang) * w * 0.68;
+        const oy = -h * 0.56 + floatY + Math.sin(ang) * 11 * scale;
+        drawEyeGlow(ctx, ox, oy, 4 * scale, k === 0 ? '#fde047' : '#f97316');
+      }
+      break;
+    }
+
+    case 'ironhorn_war_hulk': {
+      // IRONHORN WAR-HULK: Broad mammoth-bone armored juggernaut carrying a skull-plated tower shield & tusk-maul!
+      const crouch = isCharging ? 7 * scale : 0;
+      drawBipedLegs(ctx, -h * 0.26 + bob, w * 0.9, stridePhase, isMoving, isAirborne, '#291512', '#1c0f0c', 8.5 * scale);
+      // Heavy Broad Torso
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.48, -h * 0.82 + bob + crouch],
+          [w * 0.44, -h * 0.82 + bob + crouch],
+          [w * 0.38, -h * 0.18],
+          [-w * 0.4, -h * 0.18],
+        ],
+        '#3b180e',
+        '#f59e0b',
+        2.0
+      );
+      // Horned Bone Helm
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.24, -h * 1.0 + bob + crouch],
+          [w * 0.24, -h * 1.0 + bob + crouch],
+          [w * 0.26, -h * 0.8 + bob + crouch],
+          [-w * 0.26, -h * 0.8 + bob + crouch],
+        ],
+        '#fef3c7',
+        '#1f0c08',
+        1.6
+      );
+      drawEyeGlow(ctx, w * 0.14, -h * 0.9 + bob + crouch, 3.6 * scale, isCharging ? '#fde047' : '#ef4444');
+
+      // Mammoth-Skull Frontal Tower Shield (with amber guard shimmer when shieldActive!)
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.24, -h * 0.8 + bob + crouch],
+          [w * 0.58, -h * 0.72 + bob + crouch],
+          [w * 0.54, -h * 0.18 + bob + crouch],
+          [w * 0.22, -h * 0.24 + bob + crouch],
+        ],
+        enemy.shieldActive ? '#7f1d1d' : '#451a03',
+        enemy.shieldActive ? '#fde047' : '#fef3c7',
+        2.2
+      );
+      if (enemy.shieldActive) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.62, -h * 0.74 + bob);
+        ctx.lineTo(w * 0.58, -h * 0.18 + bob);
+        ctx.stroke();
+      }
+
+      // Spiked Tusk-Maul Hammer
+      ctx.save();
+      ctx.translate(-w * 0.12, -h * 0.62 + bob + crouch + windupLift * 0.6);
+      ctx.rotate(isCharging ? -0.92 : isSwinging ? 1.08 : -0.2);
+      ctx.fillStyle = '#5c2d16';
+      ctx.fillRect(-3 * scale, -h * 0.52, 6 * scale, h * 0.62);
+      roundedPoly(
+        ctx,
+        [
+          [-14 * scale, -h * 0.62],
+          [16 * scale, -h * 0.62],
+          [14 * scale, -h * 0.42],
+          [-14 * scale, -h * 0.42],
+        ],
+        '#291512',
+        '#f97316',
+        2.0
+      );
+      ctx.restore();
+      break;
+    }
+
+    case 'ironhorn_blood_hound': {
+      // IRONHORN DIRE-WARG: Fast quadruped steppe war-beast with bristling crimson mane, ivory tusk muzzle & broken iron chain!
+      const pounceLift = isAirborne || isLunging ? -6 * scale : 0;
+      const runLeg = Math.sin(stridePhase * 1.4) * 8 * scale;
+      // Articulated Quadruped Legs
+      limb(ctx, -w * 0.3, -h * 0.34 + pounceLift, -w * 0.36 - runLeg, 0, 4.8 * scale, '#291512');
+      limb(ctx, -w * 0.16, -h * 0.34 + pounceLift, -w * 0.18 + runLeg, 0, 4.4 * scale, '#3b180e');
+      limb(ctx, w * 0.16, -h * 0.36 + pounceLift, w * 0.22 + runLeg, 0, 4.8 * scale, '#291512');
+      limb(ctx, w * 0.28, -h * 0.36 + pounceLift, w * 0.34 - runLeg, 0, 4.4 * scale, '#3b180e');
+      // Trailing Whip Tail & Broken Collar Chain
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 4 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.38, -h * 0.52 + pounceLift);
+      ctx.quadraticCurveTo(-w * 0.62, -h * 0.68 + Math.sin(t * 9) * 5 * scale, -w * 0.54, -h * 0.36);
+      ctx.stroke();
+      // Muscular Low Hound Body + Bristling Crimson Dorsal Mane
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.42, -h * 0.64 + bob + pounceLift],
+          [w * 0.32, -h * 0.72 + bob + pounceLift],
+          [w * 0.38, -h * 0.32 + bob + pounceLift],
+          [-w * 0.38, -h * 0.34 + bob + pounceLift],
+        ],
+        '#451a03',
+        '#991b1b',
+        1.8
+      );
+      // Spiked crimson dorsal ridge
+      ctx.fillStyle = '#991b1b';
+      for (let i = -2; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 9 * scale, -h * 0.68 + bob + pounceLift);
+        ctx.lineTo(i * 9 * scale - 4 * scale, -h * 0.88 + bob + pounceLift);
+        ctx.lineTo(i * 9 * scale + 5 * scale, -h * 0.68 + bob + pounceLift);
+        ctx.fill();
+      }
+      // Snarling Tusk-Armored Head
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.16, -h * 0.84 + bob + pounceLift],
+          [w * 0.54, -h * 0.72 + bob + pounceLift],
+          [w * 0.5, -h * 0.46 + bob + pounceLift],
+          [w * 0.16, -h * 0.5 + bob + pounceLift],
+        ],
+        '#291512',
+        '#f59e0b',
+        1.6
+      );
+      // Curved ivory war-tusks on muzzle
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 2.8 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.36, -h * 0.52 + bob + pounceLift);
+      ctx.quadraticCurveTo(w * 0.62, -h * 0.54 + bob + pounceLift, w * 0.56, -h * 0.72 + bob + pounceLift);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.34, -h * 0.7 + bob + pounceLift, 3.2 * scale, isCharging || isLunging ? '#fde047' : '#ef4444');
+      break;
+    }
+
+    case 'ironhorn_chain_reaver': {
+      // BLOODCLAN CHAIN-REAVER: Tall pit-gladiator with tusk-ribbed pauldron, half-skull iron visor & swinging spiked flail!
+      drawBipedLegs(ctx, -h * 0.36 + bob, w * 0.92, stridePhase, isMoving, isAirborne, '#292524', '#450a0a', 6.2 * scale);
+      // Crimson Pit-Sash & Scarred Gladiator Torso
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.34, -h * 0.8 + bob],
+          [w * 0.34, -h * 0.8 + bob],
+          [w * 0.28, -h * 0.32 + bob],
+          [-w * 0.28, -h * 0.32 + bob],
+        ],
+        '#7c2d12',
+        '#1c0f0c',
+        1.8
+      );
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(-w * 0.26, -h * 0.38 + bob, w * 0.52, h * 0.14);
+      // Tusk-Ribbed Left Shoulder Pauldron
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.46, -h * 0.86 + bob],
+          [-w * 0.16, -h * 0.86 + bob],
+          [-w * 0.18, -h * 0.64 + bob],
+          [-w * 0.44, -h * 0.68 + bob],
+        ],
+        '#334155',
+        '#fef3c7',
+        1.8
+      );
+      // Half-Skull Iron Gladiator Visor
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.2, -h * 0.98 + bob],
+          [w * 0.22, -h * 0.98 + bob],
+          [w * 0.22, -h * 0.78 + bob],
+          [-w * 0.2, -h * 0.78 + bob],
+        ],
+        '#1e293b',
+        '#cbd5e1',
+        1.6
+      );
+      drawEyeGlow(ctx, w * 0.1, -h * 0.88 + bob, 3.0 * scale, isCharging ? '#fde047' : '#f97316');
+
+      // Animated Swinging Spiked Iron Chain-Flail!
+      const flailAngle = isCharging ? t * 18 : isSwinging ? 0.2 : Math.sin(t * 4.2) * 0.55 - 0.35;
+      const fx = w * 0.32 + Math.cos(flailAngle) * w * 0.72;
+      const fy = -h * 0.58 + bob + Math.sin(flailAngle) * w * 0.72;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.32, -h * 0.58 + bob);
+      ctx.lineTo(fx, fy);
+      ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 8.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 1.8 * scale;
+      ctx.stroke();
+      break;
+    }
+
+    case 'ironhorn_pyre_bomber': {
+      // CRUCIBLE SLAG-SAPPER: Forge-clan demolitionist with bubbling slag-keg backpack, orange welding goggles & raised pitch-bomb!
+      drawBipedLegs(ctx, -h * 0.32 + bob, w * 0.9, stridePhase, isMoving, isAirborne, '#1c1917', '#451a03', 6 * scale);
+      // Huge Bubbling Molten Slag-Keg strapped on Back!
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.58, -h * 0.88 + bob],
+          [-w * 0.14, -h * 0.88 + bob],
+          [-w * 0.16, -h * 0.36 + bob],
+          [-w * 0.54, -h * 0.36 + bob],
+        ],
+        '#291512',
+        '#f97316',
+        1.8
+      );
+      drawEyeGlow(ctx, -w * 0.36, -h * 0.88 + bob, (5 + Math.sin(t * 10) * 1.5) * scale, '#f97316');
+
+      // Heavy Leather Forge Apron & Soot-Dark Torso
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.28, -h * 0.76 + bob],
+          [w * 0.32, -h * 0.76 + bob],
+          [w * 0.28, -h * 0.26 + bob],
+          [-w * 0.24, -h * 0.26 + bob],
+        ],
+        '#3b180e',
+        '#d97706',
+        1.6
+      );
+      // Soot-stained Hood + Glowing Molten Welding Goggles
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 0.96 + bob],
+          [w * 0.24, -h * 0.96 + bob],
+          [w * 0.24, -h * 0.74 + bob],
+          [-w * 0.22, -h * 0.74 + bob],
+        ],
+        '#1c1917',
+        '#78350f',
+        1.5
+      );
+      drawEyeGlow(ctx, w * 0.12, -h * 0.85 + bob, 4.0 * scale, isCharging ? '#fde047' : '#fb923c');
+
+      // Ignited Molten Pitch-Bomb held aloft on windup!
+      const bx = w * 0.34;
+      const by = isCharging ? -h * 1.02 + bob : -h * 0.56 + bob;
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(bx, by, 7.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      drawEyeGlow(ctx, bx + 2 * scale, by - 7 * scale, (isCharging ? 6.5 : 4) * scale, '#fde047');
+      break;
+    }
+
+    case 'ironhorn_sky_roc': {
+      // STEPPE WAR-ROC: Broad-winged obsidian & crimson aerial predator with flapping wings, bone-talon claws & horned skull crest!
+      const flap = Math.sin(t * (isLunging ? 18 : 9.5) + enemy.id) * 18 * scale;
+      const hoverY = Math.sin(t * 4.5 + enemy.id) * 5 * scale;
+      // Broad Animated Flapping Wings
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.1, -h * 0.56 + hoverY],
+          [-w * 0.86, -h * 0.82 + hoverY - flap],
+          [-w * 0.64, -h * 0.36 + hoverY - flap * 0.5],
+          [-w * 0.14, -h * 0.34 + hoverY],
+        ],
+        '#291512',
+        '#dc2626',
+        1.8
+      );
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.1, -h * 0.56 + hoverY],
+          [w * 0.78, -h * 0.78 + hoverY + flap * 0.8],
+          [w * 0.54, -h * 0.34 + hoverY + flap * 0.4],
+          [w * 0.12, -h * 0.34 + hoverY],
+        ],
+        '#450a0a',
+        '#f97316',
+        1.8
+      );
+      // Streamlined Obsidian-Feathered Body & Crimson War-Streamers
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.32, -h * 0.62 + hoverY],
+          [w * 0.34, -h * 0.66 + hoverY],
+          [w * 0.24, -h * 0.28 + hoverY],
+          [-w * 0.36, -h * 0.34 + hoverY],
+        ],
+        '#1f1210',
+        '#f59e0b',
+        1.6
+      );
+      // Horned Bone-Crest Raptor Head & Hooked Beak
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.18, -h * 0.78 + hoverY],
+          [w * 0.58, -h * 0.64 + hoverY],
+          [w * 0.44, -h * 0.44 + hoverY],
+          [w * 0.16, -h * 0.48 + hoverY],
+        ],
+        '#fef3c7',
+        '#1c0f0c',
+        1.6
+      );
+      drawEyeGlow(ctx, w * 0.32, -h * 0.64 + hoverY, 3.2 * scale, isCharging || isLunging ? '#fde047' : '#ef4444');
+      // Bone-Talon Claws
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.04, -h * 0.3 + hoverY);
+      ctx.lineTo(-w * 0.12, -h * 0.06 + hoverY);
+      ctx.moveTo(w * 0.12, -h * 0.3 + hoverY);
+      ctx.lineTo(w * 0.2, -h * 0.06 + hoverY);
+      ctx.stroke();
+      break;
+    }
+
+    // =========================================================================
+    // ECLIPSE CITADEL — BESPOKE REGULAR GUARDIANS
+    // =========================================================================
+    case 'eclipse_prism_knight': {
+      // SOLAR PRISM-TEMPLAR: Obsidian-gold prism armor, mirror shield & gilded lance!
+      const gold = '#fbbf24';
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.28, -h * 0.72],
+          [w * 0.28, -h * 0.72],
+          [w * 0.34, -h * 0.02],
+          [-w * 0.32, -h * 0.02],
+        ],
+        pick('#1b102b'),
+        gold,
+        2.0
+      );
+      // Triangular Prism Helm Crest
+      roundedPoly(ctx, [[-w * 0.18, -h * 0.72], [0, -h * 1.06], [w * 0.18, -h * 0.72]], '#f8fafc', gold, 1.8);
+      drawEyeGlow(ctx, w * 0.06, -h * 0.84, 3.4 * scale, isCharging || isLunging ? '#ff334b' : '#fde047');
+      // Faceted Mirror-Prism Shield
+      roundedPoly(
+        ctx,
+        [
+          [w * 0.14, -h * 0.68],
+          [w * 0.44, -h * 0.52],
+          [w * 0.36, -h * 0.2],
+          [w * 0.12, -h * 0.34],
+        ],
+        '#fde047',
+        '#ffffff',
+        1.6
+      );
+      // Gilded Lance-Spear
+      ctx.strokeStyle = isLunging ? '#ff334b' : '#fde047';
+      ctx.lineWidth = 3.2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.24, -h * 0.42);
+      ctx.lineTo(w * 0.96, -h * 0.48 + windupLift * 0.4);
+      ctx.stroke();
+      break;
+    }
+
+    case 'eclipse_chrono_weaver': {
+      // ASTROLABE CHRONO-WEAVER: Floating hooded violet-gold mage inside counter-rotating brass astrolabe rings!
+      const hover = Math.sin(t * 3.8 + enemy.id) * 5 * scale;
+      ctx.save();
+      ctx.translate(0, hover);
+      // Outer & Inner Counter-Rotating Brass Astrolabe Rings
+      ctx.save();
+      ctx.translate(0, -h * 0.54);
+      ctx.rotate(t * 1.9);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.0 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w * 0.62, w * 0.34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.rotate(-t * 3.6);
+      ctx.strokeStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w * 0.48, w * 0.62, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      // Floating Hooded Robe
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.22, -h * 0.84],
+          [w * 0.22, -h * 0.84],
+          [w * 0.3, -h * 0.16],
+          [-w * 0.3, -h * 0.16],
+        ],
+        pick('#2e1065'),
+        '#fbbf24',
+        1.7
+      );
+      // Glowing Hourglass Core & Visor Eyes
+      drawEyeGlow(ctx, 0, -h * 0.5, 4.2 * scale, '#fde047');
+      drawEyeGlow(ctx, w * 0.06, -h * 0.74, 3.2 * scale, '#e879f9');
+      ctx.restore();
+      break;
+    }
+
+    case 'eclipse_rift_stalker': {
+      // VOID-RIFT ASSASSIN: Hunched void-shrouded prowler with crimson-violet rift-scarf & twin eclipse daggers!
+      drawFlowingCape(ctx, -w * 0.18, -h * 0.68, w * 0.68, h * 0.32, t * 2.2, '#881337', '#e879f9');
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.26, -h * 0.66],
+          [w * 0.28, -h * 0.72],
+          [w * 0.22, -h * 0.04],
+          [-w * 0.3, -h * 0.04],
+        ],
+        pick('#0f071a'),
+        '#a855f7',
+        1.8
+      );
+      // Pointed Shadow Hood & Crimson Visor Slit
+      roundedPoly(ctx, [[-w * 0.24, -h * 0.94], [w * 0.22, -h * 0.86], [w * 0.16, -h * 0.68], [-w * 0.22, -h * 0.68]], '#1e1b4b', '#f43f5e', 1.6);
+      drawEyeGlow(ctx, w * 0.1, -h * 0.8, 3.5 * scale, '#ff334b');
+      // Twin Curved Void-Eclipse Daggers
+      roundedPoly(ctx, [[w * 0.16, -h * 0.44], [w * 0.72, -h * 0.56], [w * 0.48, -h * 0.34]], '#f43f5e', '#fef08a', 1.4);
+      roundedPoly(ctx, [[-w * 0.14, -h * 0.38], [-w * 0.58, -h * 0.28], [-w * 0.32, -h * 0.48]], '#c084fc', '#ffffff', 1.4);
+      break;
+    }
+
+    case 'eclipse_sun_sentinel': {
+      // BLACK-SUN RELIC-CONSTRUCT: Levitating pitch-black eclipse orb encircled by rotating 8-ray golden solar relic ring!
+      const hover = Math.sin(t * 2.8 + enemy.id) * 5 * scale;
+      ctx.save();
+      ctx.translate(0, -h * 0.54 + hover);
+      // Rotating 8-Ray Golden Relic Halo & 4 Diamond Prism Plates
+      ctx.save();
+      ctx.rotate(t * (isCharging ? 3.2 : 1.25));
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.54, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rIn = w * 0.52;
+        const rOut = w * (i % 2 === 0 ? 0.86 : 0.7);
+        ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * rOut, Math.sin(a) * rOut);
+        ctx.lineTo(Math.cos(a + 0.18) * rIn, Math.sin(a + 0.18) * rIn);
+        ctx.lineTo(Math.cos(a - 0.18) * rIn, Math.sin(a - 0.18) * rIn);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      // Pitch-Black Eclipse Core Sphere & Blazing Crimson Eye
+      ctx.fillStyle = '#050208';
+      ctx.strokeStyle = '#ff334b';
+      ctx.lineWidth = 2.4 * scale;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawEyeGlow(ctx, 0, 0, (isCharging ? 7.5 : 5.2) * scale, isCharging ? '#fde047' : '#ff334b');
+      ctx.restore();
+      break;
+    }
+
+    // =========================================================================
+    // THE MUSHROOM KINGDOM — EXPANDED BESPOKE FUNGAL ECOSYSTEM (8 SPECIES!)
+    // =========================================================================
+    case 'mushroom_lantern_moth': {
+      // BIOLUME CANOPY-MOTH: Stained-glass double-lobe luna wings, feathery antennae & swinging glass lantern abdomen!
+      const flap = Math.sin(t * 15 + enemy.id) * 15 * scale;
+      const hover = Math.sin(t * 4.2 + enemy.id) * 5 * scale;
+      ctx.save();
+      ctx.translate(0, -h * 0.54 + hover);
+      // Upper & Lower Stained-Glass Luna Wings
+      for (const side of [-1, 1] as const) {
+        roundedPoly(
+          ctx,
+          [
+            [0, -5 * scale],
+            [side * w * 0.92, -h * 0.48 - flap],
+            [side * w * 0.74, h * 0.14 - flap * 0.45],
+            [0, 6 * scale],
+          ],
+          side > 0 ? '#10b981' : '#0f766e',
+          '#6ee7b7',
+          1.7
+        );
+        // Trailing swallowtail lower wing lobe
+        roundedPoly(
+          ctx,
+          [
+            [0, 4 * scale],
+            [side * w * 0.58, h * 0.18 - flap * 0.25],
+            [side * w * 0.36, h * 0.48 - flap * 0.15],
+            [0, 14 * scale],
+          ],
+          '#065f46',
+          '#34d399',
+          1.3
+        );
+        // Iridescent Magenta Wing Eyespots
+        drawEyeGlow(ctx, side * w * 0.46, -h * 0.12 - flap * 0.45, 5.2 * scale, '#e879f9');
+      }
+      // Feathery Glowing Antennae
+      ctx.strokeStyle = '#a7f3d0';
+      ctx.lineWidth = 1.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-2 * scale, -12 * scale);
+      ctx.quadraticCurveTo(-10 * scale, -22 * scale, -14 * scale, -18 * scale);
+      ctx.moveTo(2 * scale, -12 * scale);
+      ctx.quadraticCurveTo(10 * scale, -22 * scale, 14 * scale, -18 * scale);
+      ctx.stroke();
+      // Fuzzy Thorax & Swinging Bioluminescent Lantern Tail
+      ctx.fillStyle = '#064e3b';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 6.5 * scale, 12 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const swayTail = Math.sin(t * 7 + enemy.id) * 4 * scale;
+      drawEyeGlow(ctx, swayTail, 15 * scale, (isCharging ? 8.2 : 5.4) * scale, '#6ee7b7');
+      ctx.restore();
+      break;
+    }
+
+    case 'mushroom_puff_bomber': {
+      // PUFFBALL CHAIN-SAPPER: Striated pressurized puffball belly, 3 raised pulsing mortar chimneys & glowing pressure cracks!
+      const swell = isCharging ? 1 + chargeProg * 0.26 : 1 + Math.sin(t * 4.5) * 0.03;
+      ctx.save();
+      ctx.scale(swell, swell);
+      // Stubby root-toes
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(-w * 0.28, -h * 0.12, w * 0.18, h * 0.12);
+      ctx.fillRect(w * 0.1, -h * 0.12, w * 0.18, h * 0.12);
+      // Plump Pressurized Puffball Sac
+      ctx.fillStyle = pick('#115e59');
+      ctx.strokeStyle = isCharging ? '#fde047' : '#5eead4';
+      ctx.lineWidth = (isCharging ? 2.8 : 2.2) * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.48, w * 0.56, h * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing pressurized vein lines across sac
+      ctx.strokeStyle = isCharging ? '#fef08a' : 'rgba(94, 234, 212, 0.5)';
+      ctx.lineWidth = 1.6 * scale;
+      for (const ox of [-0.25, 0, 0.25]) {
+        ctx.beginPath();
+        ctx.moveTo(w * ox, -h * 0.84);
+        ctx.quadraticCurveTo(w * ox * 1.4, -h * 0.48, w * ox * 0.7, -h * 0.14);
+        ctx.stroke();
+      }
+      // 3 Raised Spore-Mortar Crater Chimneys along crown!
+      for (const ox of [-0.26, 0, 0.26]) {
+        ctx.fillStyle = '#042f2e';
+        ctx.beginPath();
+        ctx.ellipse(w * ox, -h * 0.86, 6 * scale, 4 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawEyeGlow(ctx, w * ox, -h * 0.88, (isCharging ? 5.8 : 3.6) * scale, isCharging ? '#fde047' : '#2dd4bf');
+      }
+      drawEyeGlow(ctx, w * 0.16, -h * 0.46, 3.8 * scale, '#fde047');
+      drawEyeGlow(ctx, -w * 0.08, -h * 0.46, 3.2 * scale, '#fde047');
+      ctx.restore();
+      break;
+    }
+
+    case 'mushroom_root_stalker': {
+      // HYPHAE BURROW-LURKER: Predatory hunched fungal-panther wrapped in glowing ivy-vines with twin mantis-vine blades!
+      if (isCharging && enemy.pendingAttackKind === 'burrow_ambush') {
+        ctx.globalAlpha = 0.52;
+      }
+      drawBipedLegs(ctx, -h * 0.24, w * 0.84, stridePhase * 1.35, isMoving, isAirborne, '#14532d', '#4ade80', 5.5 * scale);
+      roundedPoly(
+        ctx,
+        [
+          [-w * 0.28, -h * 0.7],
+          [w * 0.3, -h * 0.74],
+          [w * 0.24, -h * 0.18],
+          [-w * 0.32, -h * 0.18],
+        ],
+        pick('#1c2e1c'),
+        '#4ade80',
+        1.9
+      );
+      // Pointed Moss-Chartreuse Assassin Cap Cowl
+      ctx.fillStyle = '#4d7c0f';
+      ctx.strokeStyle = '#bef264';
+      ctx.lineWidth = 1.9 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.46, -h * 0.74);
+      ctx.quadraticCurveTo(0, -h * 1.06, w * 0.48, -h * 0.74);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.14, -h * 0.66, 3.6 * scale, '#bef264');
+      // Dual Articulated Thorny Vine-Blades
+      ctx.save();
+      ctx.translate(w * 0.18, -h * 0.46);
+      ctx.rotate(enemy.lungeTimer > 0 ? 0.55 : isCharging ? -0.45 : 0);
+      roundedPoly(ctx, [[0, -4 * scale], [w * 0.72, -h * 0.18], [w * 0.44, 8 * scale]], '#34d399', '#ecfccb', 1.5);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+      break;
+    }
+
+    case 'mushroom_jelly_drifter': {
+      // MEDUSA BELL-DRIFTER (NEW!): Floating Translucent Cyan-Orchid Canopy Jellyfish-Fungus!
+      const pulse = 1 + Math.sin(t * 4.5 + enemy.id) * 0.08;
+      const hover = Math.sin(t * 3.2 + enemy.id) * 6 * scale;
+      ctx.save();
+      ctx.translate(0, -h * 0.48 + hover);
+      // 5 Fluidly Waving Sine-Wave Electric Tentacles with Glowing Pearl Bulbs
+      for (let i = 0; i < 5; i++) {
+        const tx = (i - 2) * w * 0.18;
+        const sway = Math.sin(t * 5.2 + i * 1.1 + enemy.id) * 8 * scale;
+        const tipX = tx - sway * 0.55;
+        const tipY = h * (0.42 + (i % 2) * 0.12);
+        ctx.strokeStyle = i % 2 === 0 ? '#38bdf8' : '#e879f9';
+        ctx.lineWidth = 2.4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(tx, 2 * scale);
+        ctx.quadraticCurveTo(tx + sway, h * 0.24, tipX, tipY);
+        ctx.stroke();
+        drawEyeGlow(ctx, tipX, tipY, 2.8 * scale, i % 2 === 0 ? '#bae6fd' : '#f5d0fe');
+      }
+      // Translucent Pulsing Medusa Bell Dome
+      ctx.save();
+      ctx.scale(pulse, 2 - pulse);
+      const jg = ctx.createRadialGradient(0, -h * 0.2, 4 * scale, 0, 0, w * 0.62);
+      jg.addColorStop(0, '#e0f2fe');
+      jg.addColorStop(0.55, isCharging ? '#e879f9' : '#0284c7');
+      jg.addColorStop(1, 'rgba(30, 27, 75, 0.88)');
+      ctx.fillStyle = jg;
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 2.1 * scale;
+      ctx.beginPath();
+      ctx.ellipse(0, 2 * scale, w * 0.58, h * 0.44, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Glowing Neural Nucleus Core inside Bell
+      drawEyeGlow(ctx, 0, -h * 0.14, (isCharging ? 7.2 : 4.8) * scale, isCharging ? '#f0abfc' : '#38bdf8');
+      ctx.restore();
+      ctx.restore();
+      break;
+    }
+
+    case 'mushroom_amber_beetle': {
+      // AMBER-SAP NECTAR-BEETLE (NEW!): Glossy Honey-Gold Armored Scarab with Back-Mushrooms & Spinning Wheel Roll!
+      if (enemy.lungeTimer > 0) {
+        // Blazing Golden Amber-Wheel Roll!
+        ctx.save();
+        ctx.translate(0, -h * 0.46);
+        ctx.rotate(t * 20);
+        const wg = ctx.createRadialGradient(0, 0, 4 * scale, 0, 0, w * 0.52);
+        wg.addColorStop(0, '#fef08a');
+        wg.addColorStop(0.6, '#f59e0b');
+        wg.addColorStop(1, '#78350f');
+        ctx.fillStyle = wg;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6 * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, w * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2 * scale;
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * w * 0.48, Math.sin(a) * w * 0.48);
+          ctx.stroke();
+        }
+        ctx.restore();
+        break;
+      }
+      // Scuttling chitin beetle legs
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 3 * scale;
+      for (let i = 0; i < 3; i++) {
+        const lx = (-0.28 + i * 0.28) * w;
+        const step = Math.sin(stridePhase * 1.6 + i * 2) * 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(lx, -h * 0.18);
+        ctx.lineTo(lx + step, 0);
+        ctx.stroke();
+      }
+      // Glossy Faceted Golden-Amber Elytra Shell Dome
+      const ag = ctx.createLinearGradient(0, -h * 0.9, 0, -h * 0.12);
+      ag.addColorStop(0, '#fde047');
+      ag.addColorStop(0.55, '#d97706');
+      ag.addColorStop(1, '#451a03');
+      ctx.fillStyle = ag;
+      ctx.strokeStyle = enemy.shieldActive ? '#ffffff' : '#fef08a';
+      ctx.lineWidth = (enemy.shieldActive ? 2.8 : 2.1) * scale;
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.04, -h * 0.18, w * 0.56, h * 0.66, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Tiny Glowing Golden Shelf-Mushrooms sprouting on carapace back!
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.24, -h * 0.72, 9 * scale, 4.5 * scale, -0.35, Math.PI, 0);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.04, -h * 0.84, 11 * scale, 5 * scale, 0.1, Math.PI, 0);
+      ctx.fill();
+      // Curved Stag-Beetle Fungal Pincer Horns
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3.2 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.42, -h * 0.34);
+      ctx.quadraticCurveTo(w * 0.72, -h * 0.58, w * 0.58, -h * 0.78);
+      ctx.stroke();
+      drawEyeGlow(ctx, w * 0.34, -h * 0.36, 3.8 * scale, '#34d399');
+      break;
+    }
   }
 
   ctx.restore();
@@ -6587,16 +10206,16 @@ export function drawDetailedEnemySprite(
     const ringR = Math.max(10, w * 0.92 * (1.22 - chargeProg * 0.78));
     const kind = enemy.pendingAttackKind ?? '';
     const telegraphColor =
-      kind === 'hop' || kind === 'teleport' || kind === 'blink' || kind === 'vault'
+      kind === 'hop' || kind === 'teleport' || kind === 'blink' || kind === 'vault' || kind === 'sovereign_warp_bloom' || kind === 'tidal_double_helix' || kind === 'root_burrow_shift'
         ? '#60a5fa'
-        : kind === 'dive' || kind === 'charge' || kind === 'lunge' || kind === 'pounce' || kind === 'leap' || kind === 'eclipse' || kind === 'chain'
+        : kind === 'dive' || kind === 'charge' || kind === 'lunge' || kind === 'pounce' || kind === 'leap' || kind === 'eclipse' || kind === 'chain' || kind === 'juggernaut_boulder_roll' || kind === 'royal_joust_charge' || kind === 'triple_phantom_zigdash'
           ? '#ff334b'
-          : kind === 'slam' || kind === 'stomp' || kind === 'bomb' || kind === 'bomb_low' || kind === 'bomb_rain' || kind === 'lava' || kind === 'tombstone' || kind === 'pillars'
+          : kind === 'slam' || kind === 'stomp' || kind === 'bomb' || kind === 'bomb_low' || kind === 'bomb_rain' || kind === 'lava' || kind === 'tombstone' || kind === 'pillars' || kind === 'seismic_canopy_shake' || kind === 'cathedral_halberd_judgement' || kind === 'heartroot_leap_cataclysm' || kind === 'cap_slam'
             ? '#f59e0b'
-            : kind === 'hex' || kind === 'hex_fork' || kind === 'hex_fan' || kind === 'summon'
+            : kind === 'hex' || kind === 'hex_fork' || kind === 'hex_fan' || kind === 'summon' || kind === 'bramble_wall_eruption' || kind === 'world_root_curtain' || kind === 'cordyceps_burrow_hunt' || kind === 'burrow_ambush' || kind === 'dew_well_pillars'
               ? '#34d399'
-              : kind === 'wail' || kind === 'scythe' || kind === 'shards'
-                ? '#22d3ee'
+              : kind === 'wail' || kind === 'scythe' || kind === 'shards' || kind === 'mantis_x_cleave' || kind === 'amanita_shield_boomerang' || kind === 'prism_curtain_sweep' || kind === 'heartroot_apocalypse_nova'
+                ? '#e879f9'
                 : '#38bdf8';
 
     ctx.save();
@@ -6608,7 +10227,14 @@ export function drawDetailedEnemySprite(
     ctx.stroke();
 
     // Directional Threat Arrow for charges / dives / lunges so player reads trajectory immediately!
-    if (kind === 'charge' || kind === 'lunge' || kind === 'chain') {
+    if (
+      kind === 'charge' ||
+      kind === 'lunge' ||
+      kind === 'chain' ||
+      kind === 'juggernaut_boulder_roll' ||
+      kind === 'royal_joust_charge' ||
+      kind === 'triple_phantom_zigdash'
+    ) {
       const arrowLen = (48 + chargeProg * 36) * scale;
       ctx.beginPath();
       ctx.moveTo(cx + enemy.facing * w * 0.45, cy);
