@@ -1405,6 +1405,20 @@ export interface StageDef {
   corruptionStage?: 0 | 1 | 2 | 3 | 4 | 5;
   /** Outdoor mountain exterior approach (open sky, snow peaks, pine ridges, cliffside mine mouth). */
   khazExterior?: boolean;
+  /** New Corrupted Mines maps (bg v3 layered art + mockup layouts). Legacy rooms leave this unset. */
+  minesV3?: boolean;
+  /** Walk-in transitions (false wall into the Forgotten Deep, and the way back). */
+  minesPortals?: Array<{
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    toRoom: number;
+    spawnX: number;
+    spawnY: number;
+    label: string;
+  }>;
   /** Outdoor coastal dragon-cemetery cliff approach (open sea sky, sea-stacks, dragon-skull cove mouth). */
   dragonExterior?: boolean;
   /** Non-boss multi-layer traversal/exploration stage whose exit door leads deeper without a boss gate. */
