@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  CV_CAMERA_PRESETS,
   CV_TEST_STAGE_LABEL,
   CastlevaniaFeelState,
   getCastlevaniaFeel,
@@ -60,7 +61,7 @@ export function CastlevaniaFeelToggle(): React.ReactElement {
 
   return (
     <div
-      className="pointer-events-auto absolute bottom-2 left-2 z-30 max-w-[min(420px,92%)] bg-[#0b0d13]/92 border border-[#3a2a33] px-2 py-1.5 text-[#f3efe6] shadow-lg"
+      className="pointer-events-auto absolute bottom-2 left-2 z-30 max-w-[min(560px,94%)] bg-[#0b0d13]/92 border border-[#3a2a33] px-2 py-1.5 text-[#f3efe6] shadow-lg"
       data-snd-skip
     >
       <div className="flex flex-wrap items-center gap-1">
@@ -75,9 +76,32 @@ export function CastlevaniaFeelToggle(): React.ReactElement {
           {flagBtn('hurtBlink', 'Hurt blink')}
         </div>
       )}
+      {cv && (
+        <div className="mt-1 flex flex-wrap items-center gap-1">
+          <span className="text-[10px] uppercase tracking-[0.14em] text-[#e5a93c] mr-1">Camera</span>
+          {CV_CAMERA_PRESETS.map((preset) => {
+            const on = feel.camera === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => commit({ ...feel, camera: preset.id })}
+                className={`px-1.5 py-0.5 text-[10px] border ${
+                  on
+                    ? 'bg-[#3b1d2a] border-[#e11d48] text-[#fecdd3]'
+                    : 'bg-[#12141c] border-[#2c3348] text-[#9aa3b8] hover:text-white'
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="mt-1 text-[10px] leading-snug text-[#b7b1a6]">
         {cv
-          ? `Castlevania feel is live only on ${CV_TEST_STAGE_LABEL}. Other stages stay original.`
+          ? `Castlevania feel is live only on ${CV_TEST_STAGE_LABEL}. Camera Mid is halfway between Original and v1 close. Other stages stay original.`
           : 'Original: current movement, combat, and camera.'}
       </div>
     </div>
