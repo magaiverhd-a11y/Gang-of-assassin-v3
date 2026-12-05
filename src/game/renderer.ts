@@ -1,3 +1,4 @@
+import { drawFrostDeath, drawFrostSkin } from './frostV17/frostEnemies';
 import {
   drawFrostV12CuesScreen,
   drawFrostV12Props,
@@ -725,7 +726,10 @@ export function renderGame(
   }
 
   for (const enemy of engine.enemies) {
-    if (enemy.dead) continue;
+    if (enemy.dead) {
+      if (enemy.skin) drawFrostDeath(ctx, enemy, tuning.enemyScale); // v17: death animation of the new Frost Warden art
+      continue;
+    }
 
     // Subtle readable patrol vision cone for unalerted enemies (and unaware bosses in Assassination / Shadow Contract!)
     const assMode = engine.isAssassinationMode();
@@ -792,7 +796,7 @@ export function renderGame(
       ctx.restore();
     }
 
-    drawEnemySprite(ctx, enemy, tuning.enemyScale, tuning.assassinationEnabled);
+    if (!(enemy.skin && drawFrostSkin(ctx, enemy, tuning.enemyScale))) drawEnemySprite(ctx, enemy, tuning.enemyScale, tuning.assassinationEnabled);
 
     // Pulsing EXECUTE reticle when player can land a Backstab, Ambush, or Vertical Drop-Assassination!
     const allowBossExec = assMode && !enemy.alerted;

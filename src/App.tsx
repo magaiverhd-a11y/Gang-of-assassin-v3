@@ -44,6 +44,7 @@ import { MultiplayerClient, type MultiplayerSnapshot } from './game/multiplayerC
 import { cloneTuning, loadStoredTuning, saveStoredTuning } from './game/tuningStore';
 import { sound } from './game/audio';
 import { soundDirector } from './game/soundDirector';
+import { frostSound } from './game/frostV17/frostSound';
 import {
   BASE_ELEMENTS,
   BOSS_CHARMS,
@@ -141,6 +142,10 @@ function FrostFloorTestBar({
   onSetLayout,
   bossV13,
   onSetBossV13,
+  enemiesNew,
+  onSetEnemies,
+  soundNew,
+  onSetSound,
   boss,
 }: {
   currentIndex: number;
@@ -152,6 +157,10 @@ function FrostFloorTestBar({
   onSetLayout: (v12: boolean) => void;
   bossV13: boolean;
   onSetBossV13: (v13: boolean) => void;
+  enemiesNew: boolean;
+  onSetEnemies: (v: boolean) => void;
+  soundNew: boolean;
+  onSetSound: (v: boolean) => void;
   boss?: {
     active: boolean;
     god: boolean;
@@ -271,6 +280,46 @@ function FrostFloorTestBar({
           }`}
         >
           {v ? 'v13' : 'old'}
+        </button>
+      ))}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">Enemies:</span>
+      {[false, true].map((v) => (
+        <button
+          key={v ? 'enemies-new' : 'enemies-old'}
+          type="button"
+          data-testid={v ? 'frost-enemies-new' : 'frost-enemies-old'}
+          title={v ? 'New Frost Warden enemies (mockup v1): Warg, Harrier, Exile, Wraith, Sentinel, Oracle, Crawler, Brute, Eel, Thrall' : 'Old Frost Warden enemies'}
+          onClick={(e) => {
+            onSetEnemies(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            enemiesNew === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'new' : 'old'}
+        </button>
+      ))}
+      <span className="ml-3 font-mono text-[10px] uppercase tracking-wider text-[#94a3b8]">Sound:</span>
+      {[false, true].map((v) => (
+        <button
+          key={v ? 'sound-new' : 'sound-old'}
+          type="button"
+          data-testid={v ? 'frost-sound-new' : 'frost-sound-old'}
+          title={v ? 'New sound pack (audio v2): stage music, ambience, SFX' : 'Old sound'}
+          onClick={(e) => {
+            onSetSound(v);
+            (e.currentTarget as HTMLButtonElement).blur();
+          }}
+          className={`px-2 py-0.5 text-[11px] font-mono border transition-colors cursor-pointer ${
+            soundNew === v
+              ? 'border-[#38bdf8] bg-[#164e63] text-white'
+              : 'border-[#334155] bg-[#162036] text-[#e2e8f0] hover:bg-[#1e2d4d]'
+          }`}
+        >
+          {v ? 'new' : 'old'}
         </button>
       ))}
       {boss && (
@@ -1365,6 +1414,20 @@ export default function App() {
     setPaused(false);
   }, []);
 
+  const handleTestFrostEnemies = useCallback((v: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostEnemiesNew(v, tuningRef.current);
+    setHud(eng.getHudSnapshot());
+    setPaused(false);
+  }, []);
+  const handleTestFrostSound = useCallback((v: boolean) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    eng.setFrostSoundNew(v);
+    setHud(eng.getHudSnapshot());
+  }, []);
+
   const handleTestFrostLayout = useCallback((v12: boolean) => {
     const eng = engineRef.current;
     if (!eng) return;
@@ -1743,7 +1806,7 @@ export default function App() {
           params.has('bossRelic')
         ) {
           (window as unknown as { __nocturneEngine?: GameEngine }).__nocturneEngine = engineRef.current;
-          (window as unknown as { __nocturneSound?: unknown }).__nocturneSound = { sound, director: soundDirector };
+          (window as unknown as { __nocturneSound?: unknown }).__nocturneSound = { sound, director: soundDirector, frost: frostSound };
         }
         if (params.has('elementsPreview')) {
           window.setTimeout(() => engineRef.current?.showcaseElements(), 400);
@@ -2630,6 +2693,10 @@ export default function App() {
           onSetLayout={handleTestFrostLayout}
           bossV13={hud.frostBossV13 !== false}
           onSetBossV13={handleTestFrostBoss}
+          enemiesNew={hud.frostEnemiesNew !== false}
+          onSetEnemies={handleTestFrostEnemies}
+          soundNew={hud.frostSoundNew !== false}
+          onSetSound={handleTestFrostSound}
           boss={lakeBossTest}
         />
         {/* Frostwarden Backdrop switcher: TEST control, kept outside the game view so it never covers the boss name/HP bar */}
@@ -3100,6 +3167,10 @@ export default function App() {
         onSetLayout={handleTestFrostLayout}
         bossV13={hud.frostBossV13 !== false}
         onSetBossV13={handleTestFrostBoss}
+        enemiesNew={hud.frostEnemiesNew !== false}
+        onSetEnemies={handleTestFrostEnemies}
+        soundNew={hud.frostSoundNew !== false}
+        onSetSound={handleTestFrostSound}
         boss={lakeBossTest}
       />
       {/* Frostwarden Backdrop switcher: TEST control, kept outside the game view so it never covers the boss name/HP bar */}

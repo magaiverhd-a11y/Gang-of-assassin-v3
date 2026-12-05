@@ -1,5 +1,7 @@
 import { sound } from './audio';
 import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
+import { applyFrostSkins, frostEnemyFlag } from './frostV17/frostEnemies';
+import { frostSnd } from './frostV17/frostSoundState';
 import {
   createLakeBoss,
   lakeBossDebugInfo,
@@ -350,6 +352,25 @@ export class GameEngine {
     }
   }
 
+  /** v17 TEST: new Frost Warden enemies (mockup v1) on floors 1-4. Default ON (?enemies=old or the TEST bar switch brings back the old roster). */
+  public get frostEnemiesNew(): boolean {
+    return frostEnemyFlag.newOn;
+  }
+  public setFrostEnemiesNew(on: boolean, tuning: TuningConfig): void {
+    if (frostEnemyFlag.newOn === on) return;
+    frostEnemyFlag.newOn = on;
+    if (this.activeRaidId === 'frost_wardens' && !this.currentStage.isCamp && !this.lakeBoss && !this.currentStage.isBigBossRoom) {
+      this.debugJumpFrostRoom(this.stageIndex, tuning);
+    }
+  }
+  /** v17 TEST: Frost Warden sound pack (audio v2). Default ON (?sound=old or the TEST bar switch brings back the old sound). */
+  public get frostSoundNew(): boolean {
+    return frostSnd.newOn;
+  }
+  public setFrostSoundNew(on: boolean): void {
+    frostSnd.newOn = on;
+  }
+
   // ===== v13 TEST: the Frostwarden lake boss fight (The Drowned Queen) — only active in its own TEST arena =====
   /** v14: floor 5 of the Frost Warden raid plays the v13 lake boss fight (default ON; ?boss=old or the TEST bar toggle brings back the old boss room). */
   public frostBossV13 =
@@ -433,6 +454,7 @@ export class GameEngine {
       },
       sfx: (kind) => {
         try {
+          if (sound.frostBoss(kind)) return; // v17: boss sounds of the Frost Warden pack (while "Sound: new" is on)
           if (kind === 'slam') sound.playHammerBoom();
           else if (kind === 'hit') sound.playHit();
           else if (kind === 'weak') sound.playCrit();
@@ -2770,6 +2792,9 @@ export class GameEngine {
     const scaling = getRaidOrderScaling(this.getRaidOrderTier());
     this.platforms = this.currentStage.platforms;
     this.enemies = this.currentStage.createEnemies(scaling.hpMult, scaling.flatHpBonus);
+    if (frostEnemyFlag.newOn && this.activeRaidId === 'frost_wardens' && !this.isCursedChamber && !this.currentStage.isCamp && !this.currentStage.isBigBossRoom) {
+      applyFrostSkins(this.enemies, this.currentStage, this.currentStage.roomNumber, Boolean(frostV12Meta(this.currentStage)));
+    }
     this.tuning = tuning;
     const coopDiff = this.getCoopDifficulty();
     for (const e of this.enemies) {
@@ -13446,6 +13471,7 @@ export class GameEngine {
           }
           if (plat.style === 'frost_glacier_slide' && Math.abs(p.vx) > 25) {
             p.vx = Math.max(-440, Math.min(440, p.vx * 1.055));
+            if (frostSnd.active) sound.frostSfx('P05', 0.8, 1, 'slide', 650);
             if (Math.random() < dt * 16) {
               this.particles.push({
                 x: p.x + (Math.random() - 0.5) * 18,
@@ -31602,6 +31628,8 @@ export class GameEngine {
       frostBgV11: this.frostBgV11,
       frostLayoutV12: this.frostLayoutV12,
       frostBossV13: this.frostBossV13,
+      frostEnemiesNew: this.frostEnemiesNew,
+      frostSoundNew: this.frostSoundNew,
       raidOrderTier: this.getRaidOrderTier(),
       raidsClearedInRun: [...this.raidsClearedInRun],
       offeredRaids: [...this.offeredRaids],

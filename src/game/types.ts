@@ -1700,6 +1700,8 @@ export interface Enemy {
   corruptionTier?: 1 | 2 | 3 | 4 | 5;
   /** Progressive dwarven boss mutation stage (1..5) rendered in Khaz-Vaelor Corrupted Mines. */
   dwarfBossForm?: 1 | 2 | 3 | 4 | 5;
+  /** v17 TEST: new Frost Warden enemy art (mockup v1) this enemy is drawn with. */
+  skin?: string;
 }
 
 export interface FxTuning {
@@ -1871,6 +1873,8 @@ export interface HudSnapshot {
   frostBgV11?: boolean;
   frostLayoutV12?: boolean;
   frostBossV13?: boolean;
+  frostEnemiesNew?: boolean;
+  frostSoundNew?: boolean;
   raidOrderTier: number;
   raidsClearedInRun: RaidId[];
   offeredRaids: RaidId[];

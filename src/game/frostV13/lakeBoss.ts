@@ -58,7 +58,7 @@ export interface LakeHost {
   number(x: number, y: number, text: string, color: string, scale: number, sub?: string): void;
   shockwave(x: number, y: number, maxR: number, color: string, life: number): void;
   hitstop(t: number): void;
-  sfx(kind: 'slam' | 'hit' | 'weak' | 'block' | 'roar' | 'victory'): void;
+  sfx(kind: 'slam' | 'hit' | 'weak' | 'block' | 'roar' | 'victory' | 'rumble' | 'splash' | 'breath' | 'sink' | 'crack' | 'icicle'): void;
   platforms: Platform[];
   onVictory(): void;
 }
@@ -169,10 +169,12 @@ const RETREAT_SPD = [1.1, 1.25, 1.4];
 function setPhase(st: LakeBossState, ph: LakePhase, host: LakeHost | null): void {
   st.phase = ph;
   st.phaseTime = 0;
+  if (ph === 'submerged' && host) host.sfx('rumble');
   if (ph === 'submerged') { st.bt = 0; st.cycle++; st.slamNDone = false; st.slamFDone = false; st.hint = 'A red glow under the ice — she is coming up. Stay clear of the rim!'; st.hintTime = 2.6; }
-  if (ph === 'emerge') { st.bt = 4; if (host) { host.shake(7, 0.5); host.sfx('roar'); } }
+  if (ph === 'emerge') { st.bt = 4; if (host) { host.shake(7, 0.5); host.sfx('splash'); host.sfx('roar'); } }
   if (ph === 'grip') { st.bt = 6.6; st.hint = 'She grips the ice — strike her CLAWS!'; st.hintTime = 2.4; }
   if (ph === 'attack') { st.bt = 7; st.wavesSpawned = 0; st.hint = 'She rears back… climb the floes! Hit her HEAD / EYE when it drops.'; st.hintTime = 2.6; }
+  if (ph === 'retreat' && host) host.sfx('sink');
   if (ph === 'retreat') { st.bt = 12; st.crackSpawned = false; st.hint = 'She sinks — the ice cracks, keep moving!'; st.hintTime = 2.2; }
 }
 
@@ -282,6 +284,7 @@ export function updateLakeBoss(st: LakeBossState, host: LakeHost, dt: number): v
         const fx = cone.dy > 0.05 ? cone.mx + cone.dx * ((FLOOR - cone.my) / cone.dy) : cone.mx;
         st.waves.push({ x: fx, dir: -1, speed: tier >= 3 ? 600 : tier >= 2 ? 540 : 470, life: 4, hit: false });
         host.shockwave(fx, FLOOR - 10, 110, '#bae6fd', 0.35);
+        if (st.wavesSpawned === 0) host.sfx('breath');
         st.wavesSpawned++;
       }
       if (st.bt >= 12) setPhase(st, 'retreat', host);
@@ -292,6 +295,7 @@ export function updateLakeBoss(st: LakeBossState, host: LakeHost, dt: number): v
       if (!st.crackSpawned && st.bt >= 12.6) {
         st.crackSpawned = true;
         const px = pr.x + pr.w / 2;
+        host.sfx('crack');
         st.cracks.push({ x: clamp(px, 60, HOLE_X - 300), warn: 0.95, life: 0.5, hit: false });
         st.cracks.push({ x: clamp(px + (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 90), 60, HOLE_X - 300), warn: 1.2, life: 0.5, hit: false });
       }
@@ -348,7 +352,7 @@ export function updateLakeBoss(st: LakeBossState, host: LakeHost, dt: number): v
       const r: Rect = { x: s.x - 9, y: s.y - 34, w: 18, h: 34 };
       if (!s.hit && overlap(r, pr)) { s.hit = true; hurt(st, host, 1, s.x, null); }
       const ground = landingY(host.platforms, s.x, s.y - s.vy * dt, s.y);
-      if (ground !== null) { s.y = ground; s.state = 'shatter'; s.t = 0; host.sparkles(s.x, ground - 4, 8, '#e0f2fe', '#93c5fd', 0.8); }
+      if (ground !== null) { s.y = ground; s.state = 'shatter'; s.t = 0; host.sparkles(s.x, ground - 4, 8, '#e0f2fe', '#93c5fd', 0.8); host.sfx('icicle'); }
     }
   }
   st.shards = st.shards.filter((s) => !(s.state === 'shatter' && s.t > 0.35));
