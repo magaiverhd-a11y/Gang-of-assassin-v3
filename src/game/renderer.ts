@@ -56,6 +56,7 @@ import {
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
+import { drawBrimstoneV1Background, drawBrimstoneV1Front, isBrimstoneV1Active, setBrimstoneV1Active } from './brimstoneV1/brimstoneV1Bridge';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -583,6 +584,8 @@ export function renderGame(
 
   // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
+  // Brimstone Sanctum v1 (Stage 4, room 1): 12-layer code-built backdrop behind the existing tiles.
+  const brimV1 = setBrimstoneV1Active(true, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -590,6 +593,21 @@ export function renderGame(
     drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
   ) {
     // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
+    brimV1 &&
+    drawBrimstoneV1Background(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      tuning.zoom,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time
+    )
+  ) {
+    // Brimstone v1 backdrop drawn (layers 1-9)
   } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
@@ -1262,6 +1280,21 @@ export function renderGame(
       engine.camera.y,
       engine.camera.offsetY,
       engine.frostBgV11 === true,
+    );
+  }
+
+  if (brimV1) {
+    drawBrimstoneV1Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      effectiveZoom,
+      viewportW / 2 + engine.camera.offsetX,
+      viewportH / 2 + engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time
     );
   }
 
@@ -5121,6 +5154,11 @@ function drawRoomArchitecture(
     return;
   }
 
+  if (env === 'foundry' && isBrimstoneV1Active()) {
+    // Brimstone v1 room: the 12-layer backdrop replaces the old smelter columns.
+    ctx.restore();
+    return;
+  }
   if (env === 'foundry') {
     // =========================================================================
     // BRIMSTONE SANCTUM WORLD ARCHITECTURE — 5 Distinct Infernal Foundry Wings!
