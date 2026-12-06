@@ -58,6 +58,7 @@ import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
 import { drawAlienDockBackground, drawAlienDockFront, drawAlienDockStructure, isAlienDockActive, setAlienDockActive } from './alienShipV2/alienDockBridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
+import { drawMinesV1Background, drawMinesV1Front, drawMinesV1WorldBack, setMinesV1Active } from './minesV1/minesV1Bridge';
 import { drawBrimstoneV1Background, drawBrimstoneV1Front, isBrimstoneV1Active, setBrimstoneV1Active } from './brimstoneV1/brimstoneV1Bridge';
 import { drawNocturneV1Background, drawNocturneV1Front, nocturneV1Applies } from './nocturneV1/nocturneV1Bridge';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
@@ -591,6 +592,8 @@ export function renderGame(
   const brimV1 = setBrimstoneV1Active(true, stage);
   // Alien Ship room 1 (DOCK-01): 12-layer baked docking-hangar background (test branch).
   const alienDock = setAlienDockActive(true, stage);
+  // Khaz-Vaelor (Stage 9) background v1: 12 pre-baked layers, room 1 only (?minesBg=0 shows the legacy art).
+  const minesV1 = setMinesV1Active(true, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -646,6 +649,23 @@ export function renderGame(
   ) {
     // Nocturne Castle bg v1 (room 1): 9 baked backdrop layers; tiles and front layers follow.
   } else if (
+    minesV1 &&
+    drawMinesV1Background(
+      ctx,
+      stage,
+      engine.platforms,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time,
+      tuning.zoom
+    )
+  ) {
+    // Stage 9 room 1: layers 1-9 drawn by the mines v1 art
+  } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
         stage,
@@ -678,7 +698,8 @@ export function renderGame(
     drawCampScenery(ctx, stage.floorY);
   } else {
     if (stage.environment === 'alien') setAlienPodWatcher(engine.player.x, engine.player.y);
-    drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
+    if (minesV1) drawMinesV1WorldBack(ctx, engine.time);
+    else drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
     if (alienDock) drawAlienDockStructure(ctx, tuning.zoom);
     if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
       drawBossGateMarker(ctx, stage.bossZoneStartX, theme, stage.floorY);
@@ -1303,6 +1324,8 @@ export function renderGame(
     noteFrontActorWorld(foe.x - ew / 2, foe.y - eh, ew, eh);
   }
   drawFrostV12WorldFront(ctx, stage, engine.time);
+  // Stage 9 room 1: front layers 11-12, stuck to the world (parallax 1.0), fade via frontOcclusion.
+  if (minesV1) drawMinesV1Front(ctx, engine.camera.x, engine.camera.y, effectiveZoom, engine.time);
   ctx.restore();
 
   // Screen-space front props scroll with the floor (parallax 1). Each pass
