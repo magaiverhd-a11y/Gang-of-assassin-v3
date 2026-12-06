@@ -9,6 +9,7 @@
 // Per frame: one blit per layer plus small sprite blits for the moving bits. No paths or gradients.
 import { DOCK_FL, DOCK_LAYERS, DOCK_MOTES, DOCK_PAL, DOCK_SHIP_BOX, dockFrontItems, drawDockShipStructure, rng } from './alienDockArt.js';
 import type { StageDef } from '../types';
+import { getBgVersion } from '../bgVersionChoice';
 import { FRONT_SLOT, frontOcclusionAlphaWorld } from '../frontOcclusion';
 
 interface BakedLayer {
@@ -47,7 +48,7 @@ export function isAlienDockRoom(stage: StageDef): boolean {
   return stage.raidId === 'alien_ship' && stage.environment === 'alien' && !stage.isCamp && (stage.roomNumber ?? 1) === 1 && !stage.isBigBossRoom;
 }
 export function setAlienDockActive(on: boolean, stage: StageDef): boolean {
-  active = on && !failed && isAlienDockRoom(stage);
+  active = on && !failed && isAlienDockRoom(stage) && getBgVersion('alien_ship') === 'new';
   return active;
 }
 export function isAlienDockActive(): boolean {
