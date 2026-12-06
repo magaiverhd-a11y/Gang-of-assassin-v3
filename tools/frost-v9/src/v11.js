@@ -51,7 +51,7 @@ function v11Render(g,camUnits,t,dt,vw,vh,Fbg){cam=camUnits;time=t;
   const R=vp=>clamp(V11.GROUND-(V11.FREF+(F-V11.FREF)*vp),-80,460);
   ctx.setTransform(RQ,0,0,RQ,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.fillRect(0,0,LW,LH);
   let veil=LAYERS.findIndex(l=>/veil/i.test(l.name));if(veil<0)veil=LAYERS.length-1;
-  LAYERS.forEach((l,i)=>{if(i===veil)v11Bank(F);if(!l.on)return;const k=v11Kind(l,i);
+  LAYERS.forEach((l,i)=>{if(i===veil)v11Bank(F);if(!l.on||isFrontLayer(l))return;const k=v11Kind(l,i);
     ctx.save();ctx.imageSmoothingEnabled=!l.pixel;ctx.imageSmoothingQuality='low';
     if(k==='sky'||k==='veil'||k==='screen'||k==='fx'){if(l.draw)l.draw(dt);else if(l.par==null)ctx.drawImage(l.img,0,0,LW,LH);else drawTiled(l);}
     else if(k==='farmist'||k==='nearmist'){const dy=k==='farmist'?-R(.25)*.5:-(R(1)+V11.LIFT);ctx.drawImage(l.img,0,Math.round(dy),LW,LH);}
@@ -62,3 +62,72 @@ function v11Render(g,camUnits,t,dt,vw,vh,Fbg){cam=camUnits;time=t;
       if(l.draw){ctx.translate(0,Math.round(T-yg));l.draw(dt);}else v11Tiled(l,z,T-yg*z);}
     ctx.restore();});
   const s=Math.max(vw/LW,vh/LH),dw=LW*s,dh=LH*s;g.save();g.imageSmoothingEnabled=true;g.drawImage(cv,(vw-dw)/2,(vh-dh)/2,dw,dh);g.restore();return s;}
+
+// Front layers sit in front of the playfield (front:true, par>1, or a name starting with "Front").
+// They are omitted from the backdrop and drawn later by renderFront / renderFrontV11, one tiled
+// copy at a time, so the game can fade only the copy a player or enemy is behind.
+function isFrontLayer(l){return !!(l&&(l.front===true||(typeof l.par==='number'&&l.par>1)||(typeof l.name==='string'&&/^front\b/i.test(l.name))));}
+let _frontA=null,_frontSlot=null,_frontBase=16;
+function setFrontFade(alphaFn,slotFn,base){_frontA=alphaFn;_frontSlot=slotFn;if(base!=null)_frontBase=base|0;}
+function frontA(layerI,tileI,sx,sy,sw,sh){
+  if(!_frontA||!(sw>0)||!(sh>0))return 1;
+  const base=_frontBase+((layerI&3)*16);
+  const slot=_frontSlot?_frontSlot(base,tileI):(base+(tileI&15));
+  return _frontA(slot,sx,sy,sw,sh);
+}
+function measureBox(img){
+  if(!img||!img.width||!img.height)return null;
+  const c=img.getContext('2d');if(!c)return null;
+  const w=img.width,h=img.height,d=c.getImageData(0,0,w,h).data,st=w>800?4:2;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y+=st){let p=(y*w)<<2;for(let x=0;x<w;x+=st){if(d[p+3]>20){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y;}p+=st<<2;}}
+  if(x1<0)return null;
+  return {x:x0,y:y0,w:x1-x0+st,h:y1-y0+st};
+}
+function layerBox(l){if(l.box)return l.box;try{l.box=measureBox(l.img);}catch(e){l.box=null;}
+  if(!l.box)l.box=l.img?{x:0,y:0,w:l.img.width||1,h:l.img.height||1}:{x:0,y:0,w:1,h:1};return l.box;}
+function hasFront(){for(let i=0;i<LAYERS.length;i++)if(LAYERS[i].on&&isFrontLayer(LAYERS[i]))return true;return false;}
+let _fsx=0,_fsy=0,_fsw=0,_fsh=0;
+function screenOf(lx,ly,lw,lh,vw,vh){
+  const sc=Math.max(vw/LW,vh/LH),dw=LW*sc,dh=LH*sc,ox=(vw-dw)/2,oy=(vh-dh)/2;
+  _fsx=ox+(lx/LW)*dw;_fsy=oy+(ly/LH)*dh;_fsw=(lw/LW)*dw;_fsh=(lh/LH)*dh;
+}
+function tiledFade(l,z,ty,layerI,vw,vh){
+  const img=l.img;if(!img)return;
+  const s=l.scale*z,Pd=img.width*s;let x=-cam*(l.par||0)*1.5*z;
+  if(l.pixel)x=Math.round(x/s)*s;x=((x%Pd)+Pd)%Pd-Pd;
+  const box=layerBox(l),iw=img.width||1,ih=img.height||1,destH=Math.round(LH*z);
+  for(;x<LW;x+=Pd){
+    const tw=Math.ceil(Pd)+(l.pixel?0:1);
+    const bx=x+(box.x/iw)*Pd,by=ty+(box.y/ih)*destH,bw=(box.w/iw)*Pd,bh=(box.h/ih)*destH;
+    screenOf(bx,by,bw,bh,vw,vh);
+    const tileI=Math.floor((cam*(l.par||0)*1.5*z-x)/Pd);
+    ctx.save();ctx.globalAlpha=frontA(layerI,tileI,_fsx,_fsy,_fsw,_fsh);
+    ctx.drawImage(img,Math.round(x),Math.round(ty),tw,destH);ctx.restore();
+  }
+}
+function paintFrontLayers(vw,vh,F,dt){
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(RQ,0,0,RQ,0,0);ctx.globalCompositeOperation='source-over';
+  const useV11=F!=null&&isFinite(F);
+  for(let i=0;i<LAYERS.length;i++){const l=LAYERS[i];if(!l.on||!isFrontLayer(l))continue;
+    ctx.save();ctx.imageSmoothingEnabled=!l.pixel;ctx.imageSmoothingQuality='low';
+    if(useV11&&l.img&&!l.draw){tiledFade(l,1,Math.round((F-V11.LIFT)-V11.GROUND),i,vw,vh);}
+    else if(l.img&&!l.draw){tiledFade(l,1,0,i,vw,vh);}
+    else if(l.draw){
+      const ty=useV11?Math.round((F-V11.LIFT)-V11.GROUND):0;
+      screenOf(0,ty,LW,LH,vw,vh);
+      ctx.globalAlpha=frontA(i,0,_fsx,_fsy,_fsw,_fsh);
+      if(ty)ctx.translate(0,ty);
+      l.draw(dt||0);
+    }
+    ctx.restore();}
+}
+function blitFront(g,vw,vh){
+  const s=Math.max(vw/LW,vh/LH),dw=LW*s,dh=LH*s;
+  g.save();g.imageSmoothingEnabled=true;g.drawImage(cv,(vw-dw)/2,(vh-dh)/2,dw,dh);g.restore();return true;
+}
+function v9RenderFront(g,camUnits,t,dt,vw,vh){cam=camUnits;time=t;if(!hasFront())return false;paintFrontLayers(vw,vh,null,dt);return blitFront(g,vw,vh);}
+function v11RenderFront(g,camUnits,t,dt,vw,vh,Fbg){cam=camUnits;time=t;if(!hasFront())return false;
+  const F=clamp(isFinite(Fbg)?Fbg:V11.FREF,.45*LH,1.05*LH);
+  paintFrontLayers(vw,vh,F,dt);return blitFront(g,vw,vh);}

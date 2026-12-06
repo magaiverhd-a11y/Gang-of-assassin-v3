@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -978,6 +979,14 @@ export function drawAlienForeground(
   const pillarShift = -((camX * 1.38) % pillarSpan);
   ctx.fillStyle = 'rgba(3, 6, 16, 0.24)';
   for (let x = pillarShift - pillarSpan; x < viewportW + pillarSpan; x += pillarSpan) {
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.alien, Math.floor((camX * 1.38 - x) / pillarSpan)),
+      x - 16,
+      0,
+      64,
+      viewportH,
+    );
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x + 48, 0);
@@ -985,12 +994,22 @@ export function drawAlienForeground(
     ctx.lineTo(x - 16, viewportH);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
   }
 
   // Overhead silhouette dorsal framing brackets & swaying braided plasma cables (1.26x parallax)
   const fgSpan = 540;
   const fgShift = -((camX * 1.26) % fgSpan);
   for (let x = fgShift - fgSpan; x < viewportW + fgSpan; x += fgSpan) {
+    const occl = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.alien + 16, Math.floor((camX * 1.26 - x) / fgSpan)),
+      x,
+      0,
+      fgSpan,
+      96,
+    );
+    ctx.save();
+    ctx.globalAlpha *= occl;
     ctx.fillStyle = 'rgba(3, 7, 18, 0.84)';
     ctx.beginPath();
     ctx.moveTo(x, 0);
@@ -1003,9 +1022,9 @@ export function drawAlienForeground(
     // Blinking aviation clearance LED bar
     const blink = 0.42 + Math.sin(time * 4.2 + x * 0.03) * 0.36;
     ctx.fillStyle = pal.energyA;
-    ctx.globalAlpha = blink;
+    ctx.globalAlpha = blink * occl;
     ctx.fillRect(x + 32, 37, 22, 3.5);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = occl;
 
     // Double catenary braided plasma cables looping along upper border
     const sag = 76 + Math.sin(time * 1.35 + x * 0.01) * 5;
@@ -1017,13 +1036,13 @@ export function drawAlienForeground(
     ctx.stroke();
 
     ctx.strokeStyle = pal.energyA;
-    ctx.globalAlpha = 0.26;
+    ctx.globalAlpha = 0.26 * occl;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(x + 60, 45);
     ctx.quadraticCurveTo(x + fgSpan * 0.5, sag + 1, x + fgSpan + 22, 45);
     ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.restore();
   }
 
   // Lower-edge foreground riveted starship deck flange silhouettes (1.22x parallax, bottom 28px only!)
@@ -1031,6 +1050,15 @@ export function drawAlienForeground(
   const botShift = -((camX * 1.22) % botSpan);
   ctx.fillStyle = 'rgba(3, 6, 16, 0.75)';
   for (let x = botShift - botSpan; x < viewportW + botSpan; x += botSpan) {
+    const occl = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.alien + 32, Math.floor((camX * 1.22 - x) / botSpan)),
+      x,
+      viewportH - 22,
+      140,
+      22,
+    );
+    ctx.save();
+    ctx.globalAlpha *= occl;
     ctx.beginPath();
     ctx.moveTo(x, viewportH);
     ctx.lineTo(x + 22, viewportH - 22);
@@ -1039,9 +1067,9 @@ export function drawAlienForeground(
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = pal.energyB;
-    ctx.globalAlpha = 0.25;
+    ctx.globalAlpha = 0.25 * occl;
     ctx.fillRect(x + 42, viewportH - 16, 56, 2.5);
-    ctx.globalAlpha = 1;
+    ctx.restore();
     ctx.fillStyle = 'rgba(3, 6, 16, 0.75)';
   }
 

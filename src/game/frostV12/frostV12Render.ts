@@ -2,6 +2,7 @@
 // landmarks at the end of each floor, small story cues (claw marks, frozen bodies, red glow cracks) and a title card.
 // Drawn in the v9 look: pixel canvases (2-3 px per pixel, no smoothing), stage tile palettes, ink hatching, glow passes.
 import { getFrostV9Art } from '../frostV9/frostV9Art.js';
+import { FRONT_SLOT, frontOcclusionAlphaWorldCanvas } from '../frontOcclusion';
 import type { StageDef } from '../types';
 import { frostV12Meta, type FrostV12Meta } from './frostLayoutV12';
 
@@ -422,7 +423,11 @@ function drawLm(ctx: Ctx, l: Landmark, cxS: number, baseS: number, s: number, ti
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   if (front) {
-    if (l.front) ctx.drawImage(l.front, X, Y, w, h);
+    if (l.front) {
+      // Fangs are the opaque pixels of the front plate. Fade only while a body is behind them.
+      ctx.globalAlpha *= frontOcclusionAlphaWorldCanvas(FRONT_SLOT.frostMaw, l.front, X, Y, w, h);
+      ctx.drawImage(l.front, X, Y, w, h);
+    }
   } else {
     ctx.drawImage(l.img, X, Y, w, h);
     if (l.glow) {

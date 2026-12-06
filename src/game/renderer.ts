@@ -54,7 +54,8 @@ import {
   drawNecropolisParallax,
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
-import { drawFrostV9Background, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { beginFrontOcclusion, frontLayerShiftY, noteFrontActorWorld } from './frontOcclusion';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -1221,8 +1222,47 @@ export function renderGame(
     ctx.restore();
   }
 
+  // Front parallax (maw fangs, v9 front layers, screen-space props) fades where a body is behind it.
+  beginFrontOcclusion(
+    engine.time,
+    engine.camera.x,
+    engine.camera.y,
+    effectiveZoom,
+    viewportW / 2 + engine.camera.offsetX,
+    viewportH / 2 + engine.camera.offsetY,
+  );
+  if (!localRespawning) {
+    const bodyH = (engine.player.crouching ? engine.player.crouchBaseH : engine.player.baseH) * tuning.playerScale;
+    const bodyW = engine.player.baseW * tuning.playerScale;
+    noteFrontActorWorld(engine.player.x - bodyW / 2, engine.player.y - bodyH, bodyW, bodyH);
+  }
+  for (let ei = 0; ei < engine.enemies.length; ei++) {
+    const foe = engine.enemies[ei];
+    if (foe.dead) continue;
+    const eh = foe.baseH * tuning.enemyScale;
+    const ew = foe.baseW * tuning.enemyScale;
+    noteFrontActorWorld(foe.x - ew / 2, foe.y - eh, ew, eh);
+  }
   drawFrostV12WorldFront(ctx, stage, engine.time);
   ctx.restore();
+
+  // One vertical camera for every screen-space front pass: 25% of the jump, eased.
+  ctx.save();
+  ctx.translate(0, frontLayerShiftY());
+  if (frostV9) {
+    drawFrostV9Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      viewportW,
+      viewportH,
+      engine.time,
+      tuning.zoom,
+      engine.camera.y,
+      engine.camera.offsetY,
+      engine.frostBgV11 === true,
+    );
+  }
 
   if (stage.environment === 'eclipse' && !stage.isCamp) {
     drawEclipseForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
@@ -1275,6 +1315,7 @@ export function renderGame(
       engine.camera.y
     );
   }
+  ctx.restore();
 
   // 2A-00. Khaz-Vaelor Corrupted Mines: Progressive Subterranean Darkness & Humid Cavern Mist (Depths 1 -> 5; skipped outdoors)
   if (stage.environment === 'dwarven_mines' && !stage.isCamp && !stage.khazExterior) {

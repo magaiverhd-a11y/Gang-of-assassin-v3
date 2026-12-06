@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -640,13 +641,21 @@ export function drawMushroomForeground(
   const fgOffset = -((camX * 1.18) % fgSpan);
 
   for (let gx = fgOffset - fgSpan; gx < viewportW + fgSpan; gx += fgSpan) {
+    const tile = Math.floor((camX * 1.18 - gx) / fgSpan);
+    const capA = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.mushroom, tile),
+      gx + 95 - 122,
+      viewportH + 24 - 60,
+      244,
+      84,
+    );
     ctx.fillStyle = '#03080a';
-    ctx.globalAlpha = 0.66;
+    ctx.globalAlpha = 0.66 * capA;
     ctx.beginPath();
     ctx.ellipse(gx + 95, viewportH + 24, 122, 60, -0.14, Math.PI, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = pal.glowA;
-    ctx.globalAlpha = 0.3;
+    ctx.globalAlpha = 0.3 * capA;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.ellipse(gx + 95, viewportH + 24, 122, 60, -0.14, Math.PI * 1.1, Math.PI * 1.9);
@@ -654,7 +663,14 @@ export function drawMushroomForeground(
 
     // Overhanging canopy tendril lantern along top edge
     const sway = Math.sin(time * 1.8 + gx * 0.01) * 10;
-    ctx.globalAlpha = 0.54;
+    const vineA = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.mushroom + 16, tile),
+      gx + 400,
+      -10,
+      80,
+      110,
+    );
+    ctx.globalAlpha = 0.54 * vineA;
     ctx.strokeStyle = '#040a0d';
     ctx.lineWidth = 7;
     ctx.beginPath();
@@ -662,7 +678,7 @@ export function drawMushroomForeground(
     ctx.quadraticCurveTo(gx + 430 + sway, 46, gx + 412 + sway * 1.3, 88);
     ctx.stroke();
     ctx.fillStyle = pal.glowB;
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.65 * vineA;
     ctx.beginPath();
     ctx.arc(gx + 412 + sway * 1.3, 88, 4.5, 0, Math.PI * 2);
     ctx.fill();

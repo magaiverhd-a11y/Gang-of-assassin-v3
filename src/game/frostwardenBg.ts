@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
 import { FrostVisualStyle, StageDef } from './types';
 
 // ============================================================================
@@ -2619,7 +2620,14 @@ export function drawFrostwardenForeground(
   ctx.fillStyle = mood.inkColor;
   for (let x = -topScroll - topSpan; x < viewportW + topSpan; x += topSpan) {
     // Gothic overhead corbel silhouette at edge of viewport
-    ctx.globalAlpha = 0.52;
+    const occl = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.frostAbyss, Math.floor((camX * 1.22 - x) / topSpan)),
+      x - 42,
+      0,
+      84,
+      70,
+    );
+    ctx.globalAlpha = 0.52 * occl;
     ctx.beginPath();
     ctx.moveTo(x - 42, 0);
     ctx.lineTo(x + 42, 0);
@@ -2630,7 +2638,7 @@ export function drawFrostwardenForeground(
 
     // Hanging razor crystal icicle cluster
     ctx.fillStyle = isEclipse ? 'rgba(253, 164, 175, 0.34)' : isAstral ? 'rgba(153, 246, 228, 0.34)' : 'rgba(186, 230, 253, 0.34)';
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 0.85 * occl;
     for (let k = -2; k <= 2; k++) {
       const ix = x + k * 14;
       const ilen = 22 + (3 - Math.abs(k)) * 12;
@@ -2647,10 +2655,18 @@ export function drawFrostwardenForeground(
   // 2. 1.34x Parallax Outer Bottom-Edge Silhouetted Wrought-Iron Frost Finials (strictly outer 14% margins!)
   const botSpan = 740;
   const botScroll = ((camX * 1.34) % botSpan + botSpan) % botSpan;
-  ctx.globalAlpha = 0.44;
   ctx.fillStyle = mood.inkColor;
   for (let x = -botScroll - botSpan; x < viewportW + botSpan; x += botSpan) {
     if (x > viewportW * 0.16 && x < viewportW * 0.84) continue;
+    ctx.globalAlpha =
+      0.44 *
+      frontOcclusionAlpha(
+        frontTileSlot(FRONT_SLOT.frostAbyss + 16, Math.floor((camX * 1.34 - x) / botSpan)),
+        x - 12,
+        viewportH - 118,
+        24,
+        118,
+      );
     // Tall gothic iron spear-spike silhouette
     ctx.beginPath();
     ctx.moveTo(x - 12, viewportH);

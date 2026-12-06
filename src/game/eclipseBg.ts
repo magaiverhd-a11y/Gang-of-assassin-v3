@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -1207,6 +1208,14 @@ export function drawEclipseForeground(
   ctx.strokeStyle = rimCol;
   ctx.lineWidth = 1.6;
   for (let x = topOffset - topSpan; x < viewportW + topSpan; x += topSpan) {
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.eclipse, Math.floor((camX * 1.18 - x) / topSpan)),
+      x,
+      0,
+      topSpan,
+      58,
+    );
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x + topSpan, 0);
@@ -1218,6 +1227,7 @@ export function drawEclipseForeground(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
   }
 
   // 2. Bottom Foreground Silhouette Obsidian Finials (1.22x Foreground Parallax, bottom 0..38px only)
@@ -1225,6 +1235,14 @@ export function drawEclipseForeground(
   const botOffset = -(((camX * 1.22) % botSpan) + botSpan) % botSpan;
   ctx.fillStyle = 'rgba(6, 1, 9, 0.72)';
   for (let x = botOffset - botSpan; x < viewportW + botSpan; x += botSpan) {
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.eclipse + 16, Math.floor((camX * 1.22 - x) / botSpan)),
+      x,
+      viewportH - 34,
+      128,
+      34,
+    );
     ctx.beginPath();
     ctx.moveTo(x, viewportH);
     ctx.lineTo(x + 36, viewportH - 34);
@@ -1235,6 +1253,7 @@ export function drawEclipseForeground(
     ctx.strokeStyle = rimCol;
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    ctx.restore();
   }
 
   // 3. Drifting Near-Foreground Glowing Prism Shards (subtle speed-depth sensation)

@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 function drawGear(
@@ -610,7 +611,10 @@ export function drawParadoxForeground(
   const topShift = -(camX * 1.22) % 680;
   for (let x = topShift - 680; x < viewportW + 680; x += 680) {
     const sway = Math.sin(time * 1.7 + x * 0.008) * 14;
+    const tile = Math.floor((camX * 1.22 - x) / 680);
     // Overhead silhouetted mirror shard framing top edge (never touches center combat!)
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(frontTileSlot(FRONT_SLOT.paradox, tile), x + 90, 0, 90, 70);
     ctx.fillStyle = 'rgba(7, 5, 20, 0.68)';
     ctx.strokeStyle = room === 3 ? 'rgba(34, 211, 238, 0.42)' : 'rgba(167, 139, 250, 0.38)';
     ctx.lineWidth = 1.6;
@@ -622,8 +626,17 @@ export function drawParadoxForeground(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
     // Hanging silhouette brass chain & clock-weight near upper-right gap
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.paradox + 16, tile),
+      x + 466,
+      0,
+      40,
+      110,
+    );
     ctx.strokeStyle = 'rgba(15, 10, 32, 0.72)';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -634,11 +647,18 @@ export function drawParadoxForeground(
     ctx.beginPath();
     ctx.arc(x + 480 + sway, 92, 11, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
   // ── 2. OUTER-EDGE SILHOUETTED GIANT CLOCK-GEAR RIMS (1.34x PARALLAX, EXTREME EDGES ONLY) ──
+  ctx.save();
+  ctx.globalAlpha *= frontOcclusionAlpha(FRONT_SLOT.extra + 1, -38 - 100, viewportH * 0.86 - 100, 200, 200);
   drawGear(ctx, -38, viewportH * 0.86, 86, 12, time * 0.35, 'rgba(167, 139, 250, 0.28)', 'rgba(6, 4, 18, 0.78)', 2.4);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= frontOcclusionAlpha(FRONT_SLOT.extra + 2, viewportW + 38 - 100, viewportH * 0.86 - 100, 200, 200);
   drawGear(ctx, viewportW + 38, viewportH * 0.86, 86, 12, -time * 0.35, 'rgba(45, 212, 191, 0.28)', 'rgba(6, 4, 18, 0.78)', 2.4);
+  ctx.restore();
 
   // ── 3. RISING TEMPORAL PRISM MOTES ALONG BOTTOM & SIDE MARGINS (1.18x) ──
   for (let i = 0; i < 18; i++) {
