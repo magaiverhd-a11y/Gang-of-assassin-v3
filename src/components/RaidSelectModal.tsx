@@ -287,6 +287,7 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
   }
 }
 
+
 export function RaidSelectModal({
   hud,
   mp,
@@ -647,7 +648,6 @@ export function RaidSelectModal({
             )}
           </div>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#1e263b] text-[11px]">
           <div className="space-y-1">
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#93c5fd]">

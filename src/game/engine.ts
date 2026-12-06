@@ -1,4 +1,5 @@
 import { sound } from './audio';
+import { necroTestRoomRedirect } from './necroV1/necroTestRoom';
 import {
   createTrashRun,
   ensureTrashFloors,
@@ -2828,6 +2829,7 @@ export class GameEngine {
       this.trashTower.best = noteTrashFloorReached(index + 1);
     }
     const rooms = this.getCurrentRaidRooms();
+    index = necroTestRoomRedirect(this.activeRaidId, index, rooms[0]?.raidId); // test flag ?necroRoom=N only
     const clamped = Math.max(0, Math.min(rooms.length - 1, index));
     this.stageIndex = clamped;
     const baseStage = rooms[clamped];
