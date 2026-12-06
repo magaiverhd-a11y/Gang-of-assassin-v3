@@ -41,3 +41,17 @@ export function subscribeBgVersion(fn: () => void): () => void {
     listeners.delete(fn);
   };
 }
+
+/** Raids that have a reworked background and show the Old/New choice. Other branches add their raid id here. */
+export const BG_VERSION_RAIDS: ReadonlySet<string> = new Set(['alien_ship']);
+
+export function hasBgVersionChoice(raidId: string): boolean {
+  return BG_VERSION_RAIDS.has(raidId);
+}
+
+/** Flip NEW <-> OLD and persist. Returns the new value. */
+export function toggleBgVersion(raidId: string): BgVersion {
+  const next: BgVersion = getBgVersion(raidId) === 'new' ? 'old' : 'new';
+  setBgVersion(raidId, next);
+  return next;
+}

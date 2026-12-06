@@ -48,7 +48,7 @@ import {
 } from '../game/espionageContract';
 import type { MultiplayerSnapshot } from '../game/multiplayerClient';
 import { RAIDS_BY_ID } from '../game/raids';
-import { getBgVersion, setBgVersion, subscribeBgVersion, type BgVersion } from '../game/bgVersionChoice';
+import { getBgVersion, hasBgVersionChoice, setBgVersion, subscribeBgVersion, type BgVersion } from '../game/bgVersionChoice';
 import {
   BaseElementId,
   CharacterId,
@@ -138,7 +138,7 @@ function BgVersionToggle({ raidId }: { raidId: string }) {
       data-testid={`bg-version-${opt}`}
       aria-pressed={v === opt}
       onClick={() => setBgVersion(raidId, opt)}
-      className={`px-3 py-1.5 min-h-[32px] text-[11px] font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+      className={`px-4 py-2 min-h-[40px] min-w-[56px] text-[12px] font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors ${
         v === opt ? 'bg-[#155e75] text-white' : 'bg-[#0b0f1a] text-[#9aa2b8] hover:text-white'
       }`}
     >
@@ -146,7 +146,7 @@ function BgVersionToggle({ raidId }: { raidId: string }) {
     </button>
   );
   return (
-    <div className="inline-flex items-center gap-2 pt-1" data-testid="bg-version-toggle">
+    <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="bg-version-toggle">
       <span className="text-[10px] font-mono uppercase tracking-wider text-[#93c5fd]">Background:</span>
       <div className="inline-flex border border-[#2a334d] overflow-hidden">
         {btn('new', 'New')}
@@ -558,6 +558,12 @@ export function RaidSelectModal({
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [activeRaidId, category, coopSub, displayedRaids, onClose, soloSub, viewAll]);
+
+  useEffect(() => {
+    if (!hasBgVersionChoice(activeRaidId)) return;
+    const el = document.querySelector('[data-testid="bg-version-toggle-launch"]');
+    el?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }, [activeRaidId]);
 
   const showRaidPicker =
     (category === 'solo' && soloSub !== 'espionage') ||
@@ -1376,6 +1382,12 @@ export function RaidSelectModal({
                     </p>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {showRaidPicker && hasBgVersionChoice(activeRaidId) && (
+              <div data-testid="bg-version-toggle-launch" className="flex justify-center">
+                <BgVersionToggle raidId={activeRaidId} />
               </div>
             )}
 
