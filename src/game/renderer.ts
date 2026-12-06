@@ -56,6 +56,7 @@ import {
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
+import { drawMinesV1Background, drawMinesV1Front, drawMinesV1WorldBack, setMinesV1Active } from './minesV1/minesV1Bridge';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -583,6 +584,8 @@ export function renderGame(
 
   // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
+  // Khaz-Vaelor (Stage 9) background v1: 12 pre-baked layers, room 1 only (?minesBg=0 shows the legacy art).
+  const minesV1 = setMinesV1Active(true, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -590,6 +593,23 @@ export function renderGame(
     drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
   ) {
     // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
+    minesV1 &&
+    drawMinesV1Background(
+      ctx,
+      stage,
+      engine.platforms,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time,
+      tuning.zoom
+    )
+  ) {
+    // Stage 9 room 1: layers 1-9 drawn by the mines v1 art
   } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
@@ -622,7 +642,8 @@ export function renderGame(
   if (stage.isCamp) {
     drawCampScenery(ctx, stage.floorY);
   } else {
-    drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
+    if (minesV1) drawMinesV1WorldBack(ctx, engine.time);
+    else drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
     if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
       drawBossGateMarker(ctx, stage.bossZoneStartX, theme, stage.floorY);
     }
@@ -1245,6 +1266,8 @@ export function renderGame(
     noteFrontActorWorld(foe.x - ew / 2, foe.y - eh, ew, eh);
   }
   drawFrostV12WorldFront(ctx, stage, engine.time);
+  // Stage 9 room 1: front layers 11-12, stuck to the world (parallax 1.0), fade via frontOcclusion.
+  if (minesV1) drawMinesV1Front(ctx, engine.camera.x, engine.camera.y, effectiveZoom, engine.time);
   ctx.restore();
 
   // Screen-space front props scroll with the floor (parallax 1). Each pass
