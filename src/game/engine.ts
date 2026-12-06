@@ -1,4 +1,5 @@
 import { sound } from './audio';
+import { necroTestRoomRedirect } from './necroV1/necroTestRoom';
 import {
   CV_KATANA_ACTIVE_SEC,
   CV_KATANA_ATTACK_RANGE,
@@ -2767,6 +2768,7 @@ export class GameEngine {
     this.lakeBoss = null;
     this.lakeBossHost = null;
     const rooms = this.getCurrentRaidRooms();
+    index = necroTestRoomRedirect(this.activeRaidId, index, rooms[0]?.raidId); // test flag ?necroRoom=N only
     const clamped = Math.max(0, Math.min(rooms.length - 1, index));
     this.stageIndex = clamped;
     const baseStage = rooms[clamped];

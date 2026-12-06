@@ -333,6 +333,9 @@ export function drawNecropolisArchitecture(
   // =========================================================================
   // PART B: ABOVE-FLOOR PER-STAGE BESPOKE NECROPOLIS LANDMARKS
   // =========================================================================
+  // bg v3: when the new 12-layer background is on (any room), it replaces these above-floor landmarks.
+  // OLD background (or the new art off) draws them exactly as before.
+  if (skipSurface) return;
   if (roomNum === 1) {
     if (!skipSurface) {
     // Stage 1: Giant Weeping Willows, Wrought-Iron Cemetery Gates & Mossy Mausoleums

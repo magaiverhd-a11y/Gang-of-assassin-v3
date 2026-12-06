@@ -1,5 +1,6 @@
 // @ts-nocheck
-/* Weeping Necropolis bg v2 (room 1). Code-built art only: no images, no ctx.filter. Source: art-src in the bg-v1 workdir (ported from the 2026-12-05 mockup). v2: next-area cue (room 2's Wailing Belfry) in layer 7; layer 3 horizon landmark toned down to a ruined cathedral. */
+/* Weeping Necropolis bg v3 (rooms 1-5). Code-built art only: no images, no ctx.filter. Source: art-src in the bg-v1 workdir.
+   Room 1 = approved v2 (Wailing Belfry next-area cue). Rooms 2-5 = v3, same 12-layer template, no next-area cues (ask-first rule). */
 let _inst = null;
 export function getNecroV1Art() { if (!_inst) _inst = createNecroV1Art(); return _inst; }
 // ===== Weeping Necropolis BG mockup v1 — core utils =====
@@ -282,7 +283,299 @@ function frontPillarSprite(pal, w, h) {
     g.fillStyle = rgba(pal.rim, 0.3); g.fillRect(17, 0, 3, h); for (let y = 30; y < h; y += 48) { g.fillStyle = rgba('#000000', 0.25); g.fillRect(15, y, w, 2); } });
 }
 
-// ===== Weeping Necropolis room 1 · Moonlit Graveyard — 12-layer runtime (v1) =====
+// ===== Weeping Necropolis rooms 2-5 (bg v3) — same 12-layer template as room 1 =====
+// Each room: 8 baked layers + depth veil (layers 1-9), the game's tiles (10), world-anchored front props (11), weather (12).
+// Palette cadence: room 1 t=0 (moonlit slate-blue) ... room 5 t=1 (lich violet). Layers are baked once per room load.
+function frontChainSprite(pal, h, cage) {
+  return spr(cage ? 70 : 20, h + (cage ? 90 : 0), (g, w) => { chain(g, w / 2, 0, h, darken(pal.near, 0.2), rgba(pal.rim, 0.4), 6);
+    if (cage) { const c = darken(pal.near, 0.25); g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.ellipse(w / 2, h + 8, 30, 8, 0, 0, Math.PI * 2); g.stroke(); for (let i = -24; i <= 24; i += 8) { g.beginPath(); g.moveTo(w / 2 + i, h + 8); g.lineTo(w / 2 + i * 0.9, h + 84); g.stroke(); } g.fillStyle = c; g.fillRect(w / 2 - 30, h + 80, 60, 6); skull(g, w / 2, h + 64, 7, rgba(pal.rim, 0.4), c); } });
+}
+function fillR(g, L, y, col) { g.fillStyle = col; g.fillRect(0, y, L.W, L.bot - y); }
+function mistBlobs(g, L, n, y0, y1, col, a) { for (let i = 0; i < n; i++) softBlob(g, L.rng() * L.W, y0 + L.rng() * (y1 - y0), 120 + L.rng() * 220, 18 + L.rng() * 34, col, a * (0.5 + L.rng() * 0.5)); }
+function roomPal(t, over) { const p = palette(t); return Object.assign(p, over ? over(p) : {}); }
+const PAL2 = roomPal(0.25), PAL3 = roomPal(0.5, p => { const J = { skyTop: '#06141a', skyMid: '#0f2a33', skyHor: '#285a63', far: '#1d454d', mid: '#142f37', near: '#0a181d', stone: '#56787c', stoneDk: '#22383c', rim: '#9fe3d9', fog: '#3d7a7c', soul: '#5eead4' }; const o = {}; for (const k in J) o[k] = mix(p[k], J[k], 0.6); return o; }), PAL4 = roomPal(0.75), PAL5 = roomPal(1);
+
+// ---------- ROOM 2 · Slumbering Tombs & Wailing Belfry (rain) ----------
+const BELLS2 = [{ x: 1000, y: 52, s: 34 }, { x: 1000, y: 192, s: 30 }, { x: 1000, y: 322, s: 26 }];
+const ANGELS2 = [260, 820, 1380, 1940];
+let _banshee = null;
+const ROOM2 = { pal: PAL2, weather: 'rain', front: 'Bell ropes, chains & broken pillar', wname: 'Rain & bats', defs: [
+  { id: 1, name: 'Storm sky, veiled moon & rain clouds', group: 'back', par: 0.004, py: 0.03, padTop: 120, padBot: 60, seed: 211, topFill: PAL2.skyTop, botFill: PAL2.skyHor,
+    build(g, L) { const p = L.pal; skyGrad(g, L.W, L.top, L.bot, p, 560); stars(g, L.W, L.top, 300, 80, p.moon, L.rng);
+      for (const x of [300, 1500]) { const y = 230; softBlob(g, x, y, 240, 240, p.moon, 0.14); g.fillStyle = mix(p.moon, p.skyHor, 0.2); g.beginPath(); g.arc(x, y, 40, 0, Math.PI * 2); g.fill();
+        g.fillStyle = rgba(p.skyMid, 0.6); for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(x - 80 + i * 40, y - 30 + i * 13, 140, 5, 0, 0, Math.PI * 2); g.fill(); } } },
+    extra: { speed: 11, padTop: 120, padBot: 60, seed: 212, build(g, L) { const p = L.pal; for (let i = 0; i < 20; i++) { const w = 160 + L.rng() * 440, h = 40 + L.rng() * 50; cloudBank(g, L.rng() * L.W, 30 + L.rng() * 270, w, h, mix(p.skyMid, p.skyTop, 0.3 + L.rng() * 0.3), mix(p.moon, p.skyHor, 0.65), p.skyTop, L.rng, 0); } } } },
+  { id: 2, name: 'Drowned abbey & black lake', group: 'back', par: 0.03, py: 0.06, padTop: 60, padBot: 140, seed: 221,
+    build(g, L) { const p = L.pal; const fc = haze(p.far, p, 0.3), rim = haze(p.rim, p, 0.55);
+      hills(g, L.W, 470, 60, haze(p.far, p, 0.45), L.rng, L.bot, 0.8, rim);
+      const lake = g.createLinearGradient(0, 470, 0, 545); lake.addColorStop(0, mix(p.skyHor, p.mid, 0.4)); lake.addColorStop(1, mix(p.mid, p.near, 0.4)); g.fillStyle = lake; g.fillRect(0, 470, L.W, 80);
+      const ab = mk(360, 260), a = ab.g; const ax = 180, base = 250;
+      a.fillStyle = fc; a.fillRect(ax - 150, base - 90, 220, 90); a.beginPath(); a.moveTo(ax - 150, base - 90); for (let i = 0; i <= 11; i++) a.lineTo(ax - 150 + i * 20, base - 120 - (i % 3) * 14 + (i > 6 ? 20 : 0)); a.lineTo(ax + 70, base - 90); a.fill();
+      for (let i = 0; i < 6; i++) { a.fillStyle = darken(fc, 0.35); a.beginPath(); a.moveTo(ax - 136 + i * 34, base - 20); a.lineTo(ax - 136 + i * 34, base - 66); a.lineTo(ax - 128 + i * 34, base - 78); a.lineTo(ax - 120 + i * 34, base - 66); a.lineTo(ax - 120 + i * 34, base - 20); a.fill(); }
+      gothicTower(a, ax + 110, base, 44, 200, fc, rim, darken(fc, 0.25), p.soul, { rows: 2, spire: 40 });
+      for (const ox of [520, 1720]) { g.drawImage(ab.c, ox, 230); g.save(); g.globalAlpha = 0.22; g.translate(0, 480 * 2 + 10); g.scale(1, -1); g.drawImage(ab.c, ox, 230); g.restore(); }
+      g.strokeStyle = rgba(p.moon, 0.18); g.lineWidth = 1; for (let i = 0; i < 90; i++) { const x = L.rng() * L.W, y = 478 + L.rng() * 64; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 20 + L.rng() * 50, y); g.stroke(); }
+      hills(g, L.W, 548, 18, haze(p.far, p, 0.15), L.rng, L.bot, 0.5); shadeLayer(g, L, 400, 560, p.near, 0.3); } },
+  { id: 3, name: 'The Wailing Belfry (colossal, bells swing)', group: 'back', par: 0.06, py: 0.09, padTop: 280, padBot: 160, seed: 231, center: 1000,
+    build(g, L) { const p = L.pal; const col = haze(p.mid, p, 0.22), rim = mix(p.rim, col, 0.35), dk = darken(col, 0.35);
+      gothicTower(g, 640, 540, 70, 300, col, rim, dk, p.soul, { rows: 3, spire: 140, buttress: true });
+      gothicTower(g, 1380, 540, 64, 260, col, rim, dk, p.soul, { rows: 3, spire: 120, buttress: true });
+      g.fillStyle = col; g.fillRect(660, 420, 700, 120); g.beginPath(); g.moveTo(650, 420); g.lineTo(1000, 330); g.lineTo(1360, 420); g.fill();
+      rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(930, 0, 140, 540); g.beginPath(); g.moveTo(920, 0); g.lineTo(1000, -230); g.lineTo(1080, 0); g.fill(); for (const s of [-1, 1]) { g.fillRect(1000 + s * 78 - 6, -20, 12, 560); g.beginPath(); g.moveTo(1000 + s * 78 - 8, -20); g.lineTo(1000 + s * 78, -70); g.lineTo(1000 + s * 78 + 8, -20); g.fill(); } }, -3, -2);
+      for (const b of BELLS2) { g.fillStyle = darken(dk, 0.45); g.beginPath(); g.moveTo(b.x - 52, b.y + 100); g.lineTo(b.x - 52, b.y + 10); g.arc(b.x, b.y + 10, 52, Math.PI, 0); g.lineTo(b.x + 52, b.y + 100); g.fill(); softBlob(g, b.x, b.y + 60, 50, 50, p.soul, 0.3); g.fillStyle = rgba(rim, 0.6); g.fillRect(b.x - 58, b.y + 100, 116, 5); g.fillStyle = dk; g.fillRect(b.x - 50, b.y - 6, 100, 6); }
+      for (let i = 0; i < 9; i++) { const wx = 700 + i * 72; if (wx > 900 && wx < 1100) continue; g.fillStyle = dk; g.fillRect(wx, 450, 12, 40); g.fillStyle = rgba(p.soul, 0.45); g.fillRect(wx + 2, 456, 8, 30); }
+      for (let x = 0; x < L.W; x += 40 + L.rng() * 60) { if (x > 560 && x < 1460) continue; tombstone(g, x, 540, 12 + L.rng() * 8, 18 + L.rng() * 14, Math.floor(L.rng() * 4), col, rim); }
+      fillR(g, L, 538, col); shadeLayer(g, L, 200, 560, p.near, 0.4); },
+    anim(ctx, X, Y, s, t, p) { const col = haze(p.stone, p, 0.2);
+      for (let i = 0; i < BELLS2.length; i++) { const b = BELLS2[i]; const x = X(b.x), y = Y(b.y); if (x < -120 || x > ctx.canvas.width + 120) continue; const a = Math.sin(t * 1.7 + i * 1.1) * 0.38;
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(a); ctx.strokeStyle = darken(col, 0.3); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, 6); ctx.stroke(); bell(ctx, 0, 6, b.s, col, p.rim); ctx.restore();
+        const ph = ((t + i * 1.3) % 4) / 4; ctx.strokeStyle = rgba(p.soul, 0.5 * (1 - ph)); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + b.s * s, (30 + ph * 260) * s, (12 + ph * 90) * s, 0, 0, Math.PI * 2); ctx.stroke(); } } },
+  { id: 4, name: 'Far tomb skyline & rain haze', group: 'back', par: 0.1, py: 0.13, padTop: 80, padBot: 160, seed: 241,
+    build(g, L) { const p = L.pal; const col = haze(p.mid, p, 0.34), rim = haze(p.rim, p, 0.55), dk = darken(col, 0.25);
+      for (let x = 20; x < L.W; x += 46 + L.rng() * 60) { const k = L.rng();
+        if (k < 0.3) mausoleum(g, x, 524, 40 + L.rng() * 36, 60 + L.rng() * 40, col, rim, dk, L.rng() < 0.25 ? p.soul : null, L.rng, { dome: L.rng() < 0.5 });
+        else if (k < 0.62) { g.fillStyle = darken(col, 0.08); g.beginPath(); g.ellipse(x, 476, 9, 50, 0, 0, Math.PI * 2); g.fill(); g.fillRect(x - 2, 476, 4, 50); }
+        else tombstone(g, x, 524, 16 + L.rng() * 10, 26 + L.rng() * 20, Math.floor(L.rng() * 4), col, rim, (L.rng() - 0.5) * 0.3); }
+      fillR(g, L, 522, col); shadeLayer(g, L, 360, 560, p.near, 0.35); mistBlobs(g, L, 46, 470, 540, p.fog, 0.22); } },
+  { id: 5, name: 'Tomb terraces & mausoleums', group: 'middle', par: 0.2, py: 0.22, padTop: 140, padBot: 200, seed: 251,
+    build(g, L) { const p = L.pal; const col = darken(p.mid, 0.12), rim = mix(p.rim, col, 0.35), dk = darken(col, 0.3);
+      for (const [ty, k] of [[470, 0.0], [515, 0.3], [560, 0.6]]) { const c = mix(haze(col, p, 0.18), col, k); rimmed(g, rim, c, cc => { g.fillStyle = cc; g.beginPath(); g.moveTo(0, ty); for (let x = 0; x <= L.W; x += 160) g.lineTo(x, ty + Math.sin(x * 0.01 + k * 4) * 3); g.lineTo(L.W, L.bot); g.lineTo(0, L.bot); g.fill(); }, 0, -2);
+        g.strokeStyle = rgba(dk, 0.7); g.lineWidth = 1; for (let y = ty + 10; y < ty + 45; y += 11) { g.beginPath(); g.moveTo(0, y); g.lineTo(L.W, y); g.stroke(); }
+        for (let x = 40 + k * 300; x < L.W; x += 260 + L.rng() * 200) { if (L.rng() < 0.55) mausoleum(g, x, ty + 2, 70 + L.rng() * 40, 100 + L.rng() * 50, c, rim, dk, L.rng() < 0.5 ? p.soul : null, L.rng); else { g.fillStyle = darken(c, 0.15); g.beginPath(); g.ellipse(x, ty - 50, 9, 54, 0, 0, Math.PI * 2); g.fill(); g.fillRect(x - 2, ty - 6, 4, 8); } }
+        for (let x = 200 + k * 500; x < L.W; x += 700) { for (let i = 0; i < 8; i++) { g.fillStyle = mix(c, rim, 0.25); g.fillRect(x + i * 9, ty + 44 - i * 5.6, 12, 3); } } }
+      shadeLayer(g, L, 330, 600, p.near, 0.6); } },
+  { id: 6, name: 'Weeping angels, urns & the drifting banshee', group: 'middle', par: 0.32, py: 0.34, padTop: 120, padBot: 260, seed: 261,
+    build(g, L) { const p = L.pal; const col = haze(p.mid, p, 0.04), rim = mix(p.rim, col, 0.25);
+      fillR(g, L, 584, darken(col, 0.2));
+      for (let x = 10; x < L.W; x += 26 + L.rng() * 30) tombstone(g, x, 580, 16 + L.rng() * 10, 26 + L.rng() * 20, Math.floor(L.rng() * 4), haze(col, p, 0.12), mix(p.rim, col, 0.45), (L.rng() - 0.5) * 0.3);
+      for (const ax of ANGELS2) { g.fillStyle = darken(col, 0.1); g.fillRect(ax - 34, 520, 68, 70); g.fillStyle = rgba(rim, 0.5); g.fillRect(ax - 34, 520, 68, 2); angel(g, ax, 520, 110, col, rim, p.soul); }
+      for (let x = 120; x < L.W; x += 300 + L.rng() * 200) { g.fillStyle = col; g.fillRect(x - 10, 560, 20, 30); g.beginPath(); g.ellipse(x, 552, 16, 14, 0, 0, Math.PI * 2); g.fill(); g.fillRect(x - 12, 536, 24, 4); }
+      fillR(g, L, 590, darken(col, 0.25)); shadeLayer(g, L, 470, 610, p.near, 0.45); },
+    anim(ctx, X, Y, s, t, p) {
+      if (!_banshee) _banshee = spr(140, 190, (g) => { const c = p.moon; const gr = g.createLinearGradient(0, 0, 0, 190); gr.addColorStop(0, rgba(c, 0.85)); gr.addColorStop(1, rgba(p.soul, 0)); g.fillStyle = gr;
+        g.beginPath(); g.moveTo(70, 10); g.bezierCurveTo(110, 10, 116, 60, 112, 100); for (let i = 0; i <= 6; i++) g.lineTo(112 - i * 14, 150 + (i % 2) * 34 + (i * 7 % 13)); g.bezierCurveTo(24, 60, 30, 10, 70, 10); g.fill();
+        g.fillStyle = '#0b0614'; g.beginPath(); g.ellipse(60, 46, 6, 9, 0, 0, Math.PI * 2); g.ellipse(82, 46, 6, 9, 0, 0, Math.PI * 2); g.ellipse(71, 72, 7, 14, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = rgba(c, 0.6); g.lineWidth = 2; g.beginPath(); g.moveTo(34, 60); g.quadraticCurveTo(4, 110, 14, 150); g.moveTo(108, 60); g.quadraticCurveTo(138, 110, 126, 150); g.stroke(); });
+      const bx = X(((t * 45) % 2400)), by = Y(330 + Math.sin(t * 0.9) * 40);
+      if (bx > -160 * s && bx < ctx.canvas.width) { ctx.globalAlpha = 0.3 + 0.18 * Math.sin(t * 3); ctx.drawImage(_banshee, bx, by, 140 * s, 190 * s); ctx.globalAlpha = 1; }
+      ctx.fillStyle = rgba(p.soul, 0.85); for (const ax of ANGELS2) { const x = X(ax - 4); if (x < -20 || x > ctx.canvas.width + 20) continue; for (let k = 0; k < 2; k++) { const ph = ((t * 0.7 + k * 0.5 + ax) % 1); ctx.globalAlpha = 1 - ph; ctx.fillRect(x, Y(520 - 110 * 1.05 + ph * 110), 2 * s, 4 * s); } } ctx.globalAlpha = 1; } },
+  { id: 7, name: 'Rain-mist band (drifts)', group: 'middle', par: 0.42, py: 0.45, padTop: 40, padBot: 120, seed: 271, speed: 22,
+    build(g, L) { mistBlobs(g, L, 100, 500, 610, L.pal.fog, 0.24); } },
+  { id: 8, name: 'Back bank: broken arches, ivy & headstones', group: 'behind', par: 0.85, py: 0.88, padTop: 300, padBot: 220, seed: 281, botFill: '#070914',
+    build(g, L) { const p = L.pal; const col = p.near, rim = mix(p.rim, col, 0.55);
+      for (let x = 160; x < L.W - 100; x += 560 + L.rng() * 360) { rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(x - 70, 200, 34, 420); g.fillRect(x + 70, 280 + L.rng() * 60, 34, 340); g.beginPath(); g.moveTo(x - 70, 200); g.quadraticCurveTo(x + 10, 110, x + 60, 150); g.lineTo(x + 50, 176); g.quadraticCurveTo(x, 150, x - 36, 214); g.fill(); g.fillRect(x - 80, 590, 54, 30); });
+        g.strokeStyle = mix(p.leaf, col, 0.3); g.lineWidth = 1.5; for (let i = 0; i < 14; i++) { const sx = x - 70 + L.rng() * 34; g.beginPath(); g.moveTo(sx, 200); g.quadraticCurveTo(sx + 8, 260, sx - 4, 230 + L.rng() * 160); g.stroke(); } }
+      for (let x = 40; x < L.W; x += 180 + L.rng() * 200) tombstone(g, x, 618, 36, 64, Math.floor(L.rng() * 4), col, rim, (L.rng() - 0.5) * 0.3);
+      fillR(g, L, 610, col); const gr = g.createLinearGradient(0, 610, 0, L.bot); gr.addColorStop(0, col); gr.addColorStop(1, '#070914'); g.fillStyle = gr; g.fillRect(0, 610, L.W, L.bot - 610); } },
+  { id: 9, name: 'Depth veil', group: 'behind', veil: true },
+] };
+ROOM2.buildFront = (stage, p) => { const r = R(922), f = stage.floorY, W = stage.worldWidth, out = [];
+  const rope = spr(16, 620, (g, w, h) => { g.strokeStyle = darken(p.near, 0.3); g.lineWidth = 4; g.beginPath(); g.moveTo(8, 0); g.lineTo(8, h - 20); g.stroke(); g.fillStyle = darken(p.near, 0.3); g.beginPath(); g.ellipse(8, h - 14, 7, 12, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = rgba(p.rim, 0.3); g.lineWidth = 1; g.beginPath(); g.moveTo(6, 0); g.lineTo(6, h - 20); g.stroke(); });
+  const chainA = frontChainSprite(p, 420, false), cage = frontChainSprite(p, 380, true), pillar = frontPillarSprite(p, 64, 1000);
+  let i = 0; for (let x = 140; x < W - 120; x += 380 + r() * 300, i++) out.push({ c: i % 3 === 0 ? rope : i % 3 === 1 ? chainA : cage, x, y: f - 1180 });
+  for (let x = 900; x < W - 200; x += 1500 + r() * 600) out.push({ c: pillar, x, y: f - 960 });
+  return out; };
+
+// ---------- ROOM 3 · Sunken Catacombs & Cultist Offerings (underground, Styx) ----------
+const OFFER3 = [240, 680, 1120, 1560, 2000];
+const STYX = []; { const r = R(333); for (let i = 0; i < 40; i++) STYX.push({ x: r() * 2400, y: 526 + r() * 36, l: 10 + r() * 30, sp: 40 + r() * 50 }); for (let i = 0; i < 10; i++) STYX.push({ o: 1, x: r() * 2400, ph: r() * 6, sp: 20 + r() * 20 }); }
+const STREAM3 = []; { const r = R(334); for (let i = 0; i < 50; i++) STREAM3.push({ k: i % OFFER3.length, ph: r(), sw: r() * 6 }); }
+const ROOM3 = { pal: PAL3, weather: 'dust', front: 'Hanging chains, cages, stalactites & pillar', wname: 'Dust motes & drips', defs: [
+  { id: 1, name: 'Cavern vault, ceiling breach & moonlight shafts', group: 'back', par: 0.004, py: 0.03, padTop: 160, padBot: 60, seed: 311, topFill: darken(PAL3.near, 0.2), botFill: mix(PAL3.mid, PAL3.far, 0.6),
+    build(g, L) { const p = L.pal; skyGrad(g, L.W, L.top, L.bot, p, 600, [darken(p.near, 0.2), p.mid, mix(p.mid, p.far, 0.6)]);
+      for (const hx of [820, 2020]) { const hy = 30; const gr = g.createRadialGradient(hx, hy, 10, hx, hy, 150); gr.addColorStop(0, p.skyHor); gr.addColorStop(1, p.skyMid); g.fillStyle = gr; g.beginPath(); g.ellipse(hx, hy, 150, 70, 0, 0, Math.PI * 2); g.fill(); softBlob(g, hx + 60, hy - 20, 40, 40, p.moon, 0.8);
+        g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const x = hx - 60 + i * 40, w0 = 30 + i * 10, w1 = 150 + i * 60; const gs = g.createLinearGradient(0, 40, 0, 640); gs.addColorStop(0, rgba(p.moon, 0.12)); gs.addColorStop(1, rgba(p.moon, 0)); g.fillStyle = gs; g.beginPath(); g.moveTo(x - w0, 40); g.lineTo(x + w0, 40); g.lineTo(x + w1 - 60 + i * 30, 660); g.lineTo(x - w1 - 60 + i * 30, 660); g.fill(); } g.restore(); }
+      g.fillStyle = darken(p.near, 0.15); g.beginPath(); g.moveTo(0, L.top); g.lineTo(0, 80); for (let x = 0; x <= L.W; x += 18) { const k = L.rng(); const d = Math.min(Math.abs(x - 820), Math.abs(x - 2020)); const dd = d < 160 ? -40 - 30 * Math.cos(d / 160 * 1.5) : 0; g.lineTo(x, 60 + dd + k * 30 + (k > 0.8 ? 70 + L.rng() * 90 : 0)); } g.lineTo(L.W, L.top); g.fill(); } },
+  { id: 2, name: 'Far ossuary skull wall', group: 'back', par: 0.03, py: 0.06, padTop: 60, padBot: 140, seed: 321,
+    build(g, L) { const p = L.pal; const col = haze(p.far, p, 0.3), dk = darken(col, 0.45);
+      g.fillStyle = darken(col, 0.3); g.beginPath(); g.moveTo(0, L.bot); for (let x = 0; x <= L.W; x += 40) g.lineTo(x, 250 + Math.sin(x * 0.011) * 30 + L.rng() * 40); g.lineTo(L.W, L.bot); g.fill();
+      skullWall(g, 0, L.W, 300, 560, 7, col, dk, L.rng, 0);
+      arcade(g, 0, L.W, 300, 560, 230, darken(haze(p.far, p, 0.18), 0.25), haze(p.rim, p, 0.5), rgba(darken(p.near, 0.2), 0.88));
+      shadeLayer(g, L, 120, 600, p.near, 0.35); } },
+  { id: 3, name: 'Bone-bridge chasm & cultist pilgrims', group: 'back', par: 0.06, py: 0.09, padTop: 80, padBot: 160, seed: 331,
+    build(g, L) { const p = L.pal; const col = haze(p.mid, p, 0.25), rim = mix(p.rim, col, 0.45);
+      const ch = g.createLinearGradient(0, 380, 0, 640); ch.addColorStop(0, rgba(p.near, 0)); ch.addColorStop(1, darken(p.near, 0.4)); g.fillStyle = ch; g.fillRect(0, 380, L.W, L.bot - 380); g.fillStyle = darken(p.near, 0.4); g.fillRect(0, 640, L.W, L.bot - 640);
+      const bridge = (x0, x1, y, sag) => { g.strokeStyle = col; g.lineWidth = 9; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo((x0 + x1) / 2, y + sag, x1, y); g.stroke(); g.strokeStyle = rim; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, y - 4); g.quadraticCurveTo((x0 + x1) / 2, y + sag - 4, x1, y - 4); g.stroke();
+        for (let i = 0; i <= 24; i++) { const tt = i / 24, bx = x0 + (x1 - x0) * tt; const yy = (1 - tt) * (1 - tt) * y + 2 * (1 - tt) * tt * (y + sag) + tt * tt * y; g.fillStyle = col; g.fillRect(bx - 2, yy - 10, 4, 18); g.beginPath(); g.arc(bx, yy - 11, 3, 0, Math.PI * 2); g.fill(); }
+        chain(g, x0 + (x1 - x0) * 0.3, -60, y + sag * 0.4, col, rim, 4); chain(g, x0 + (x1 - x0) * 0.7, -60, y + sag * 0.4, col, rim, 4); };
+      bridge(-60, 700, 300, 60); bridge(520, 1260, 410, 80); bridge(1100, 1700, 260, 50); bridge(1640, 2460, 360, 70);
+      for (const [x, y] of [[200, 330], [880, 450], [1330, 290], [2000, 400]]) cultist(g, x, y, 20, darken(col, 0.3), rim, false);
+      for (let i = 0; i < 12; i++) { const x = L.rng() * L.W, y = 300 + L.rng() * 200; softBlob(g, x, y, 22, 22, p.candle, 0.4); g.fillStyle = rgba(p.candle, 0.9); g.fillRect(x - 1, y - 2, 2, 3); }
+      for (const x of [0, 420, 980, 1500, 1980]) { rimmed(g, rim, col, c => { g.fillStyle = c; g.beginPath(); g.moveTo(x - 40, L.bot); g.lineTo(x - 26, 420 + (x % 7) * 10); g.lineTo(x + 30, 400 + (x % 5) * 12); g.lineTo(x + 46, L.bot); g.fill(); }); }
+      shadeLayer(g, L, 250, 640, p.near, 0.3); } },
+  { id: 4, name: 'Chasm mist rising & far stalagmites', group: 'back', par: 0.1, py: 0.13, padTop: 60, padBot: 160, seed: 341,
+    build(g, L) { const p = L.pal; const col = haze(p.mid, p, 0.35);
+      for (let x = 0; x < L.W; x += 30 + L.rng() * 70) { const h = 40 + L.rng() * 120; g.fillStyle = col; g.beginPath(); g.moveTo(x - 14, 560); g.lineTo(x - 3, 560 - h); g.lineTo(x + 4, 560 - h + 8); g.lineTo(x + 16, 560); g.fill(); }
+      fillR(g, L, 556, col); shadeLayer(g, L, 380, 580, p.near, 0.3); mistBlobs(g, L, 80, 470, 600, mix(p.fog, p.soul, 0.2), 0.3); } },
+  { id: 5, name: 'Catacomb arches & skull niches', group: 'middle', par: 0.2, py: 0.22, padTop: 140, padBot: 200, seed: 351,
+    build(g, L) { const p = L.pal; const col = darken(p.mid, 0.3), rim = mix(p.rim, col, 0.55), inner = darken(p.near, 0.3);
+      arcade(g, 0, L.W, 190, 548, 230, col, rim, null);
+      for (let x = 115; x < L.W; x += 230) { const aw = 230 * 0.62 - 14; skullWall(g, x - aw / 2 + 8, x + aw / 2 - 4, 500, 546, 6, mix(p.stone, p.moon, 0.15), inner, L.rng, 0.3); g.fillStyle = darken(col, 0.2); g.fillRect(x - aw / 2 - 4, 494, aw + 8, 6); }
+      for (let x = 0; x < L.W; x += 230) { g.fillStyle = darken(col, 0.15); g.fillRect(x - 12, 548 - 230 * 0.62 * 0.5, 24, 8); skull(g, x, 214, 12, mix(p.stone, p.moon, 0.2), darken(col, 0.4)); }
+      fillR(g, L, 548, darken(col, 0.2)); shadeLayer(g, L, 150, 600, p.near, 0.5); } },
+  { id: 6, name: 'Cultist offerings & skull braziers (soul-fire)', group: 'middle', par: 0.32, py: 0.34, padTop: 160, padBot: 260, seed: 361,
+    build(g, L) { const p = L.pal; const col = darken(p.mid, 0.15), rim = mix(p.rim, col, 0.3);
+      fillR(g, L, 584, darken(col, 0.15)); g.fillStyle = rgba(rim, 0.4); g.fillRect(0, 584, L.W, 2);
+      for (const x of OFFER3) { g.fillStyle = darken(col, 0.05); g.fillRect(x - 60, 568, 120, 16); g.fillStyle = rgba(rim, 0.5); g.fillRect(x - 60, 568, 120, 2);
+        brazier(g, x, 568, 64, mix(p.stone, col, 0.5), rim); skull(g, x, 538, 10, mix(p.stone, p.moon, 0.25), darken(col, 0.3));
+        for (const d of [-1, 1]) { cultist(g, x + d * 92, 584, 60, col, rim, true); g.fillStyle = mix(p.candle, p.stone, 0.5); g.fillRect(x + d * 70 - 4, 560, 8, 3); g.fillRect(x + d * 70 - 1, 563, 2, 8); g.fillRect(x + d * 70 - 4, 571, 8, 2); }
+        cultist(g, x + 160, 584, 72, darken(col, 0.1), rim, false); }
+      for (let x = 460; x < L.W; x += 440) { rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(x - 16, 300, 32, 284); g.fillRect(x - 22, 300, 44, 14); }); }
+      fillR(g, L, 590, darken(col, 0.25)); shadeLayer(g, L, 420, 610, p.near, 0.4); },
+    anim(ctx, X, Y, s, t, p) { const W = ctx.canvas.width;
+      for (const x of OFFER3) { const sx = X(x); if (sx < -80 || sx > W + 80) continue; flame(ctx, sx - 6 * s, Y(500), 7 * s, p.soul, t, x); flame(ctx, sx + 6 * s, Y(500), 6 * s, p.candle, t, x + 2); }
+      for (const q of STREAM3) { const sx = X(OFFER3[q.k]); if (sx < -80 || sx > W + 80) continue; const ph = (t * 0.25 + q.ph) % 1; ctx.fillStyle = rgba(p.soul, 0.8 * (1 - ph)); ctx.fillRect(sx + Math.sin(ph * 9 + q.sw) * 18 * ph * s - 1.5, Y(490 - ph * 420), 3 * s, 3 * s); } } },
+  { id: 7, name: 'River Styx canal (soul current flows)', group: 'middle', par: 0.42, py: 0.45, padTop: 60, padBot: 140, seed: 371,
+    build(g, L) { const p = L.pal; const st = darken(p.stone, 0.35), rim = mix(p.rim, st, 0.4);
+      g.fillStyle = st; g.fillRect(0, 508, L.W, 14); g.fillStyle = rim; g.fillRect(0, 508, L.W, 2);
+      const w = g.createLinearGradient(0, 522, 0, 566); w.addColorStop(0, mix(p.soul, p.mid, 0.55)); w.addColorStop(1, mix(p.soul, p.near, 0.82)); g.fillStyle = w; g.fillRect(0, 522, L.W, 44);
+      g.fillStyle = darken(st, 0.25); g.fillRect(0, 566, L.W, L.bot - 566); g.strokeStyle = rgba(p.near, 0.7); g.lineWidth = 1; for (let y = 576; y < L.bot; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(L.W, y); g.stroke(); for (let x = (y % 32) ? 0 : 30; x < L.W; x += 60) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); } }
+      for (let x = 100; x < L.W; x += 420) { g.fillStyle = darken(st, 0.1); g.fillRect(x - 6, 470, 12, 52); g.beginPath(); g.moveTo(x - 10, 470); g.lineTo(x, 455); g.lineTo(x + 10, 470); g.fill(); } },
+    anim(ctx, X, Y, s, t, p, v, o, tws) { const W = ctx.canvas.width; ctx.strokeStyle = rgba(lighten(p.soul, 0.3), 0.45); ctx.lineWidth = 1.5 * s; ctx.beginPath();
+      const gs = glowSpr(p.soul, 32, 1);
+      for (const q of STYX) { if (q.o) continue; const x = (((q.x + t * q.sp) * s - o) % tws + tws) % tws - 40; if (x > W) continue; const y = Y(q.y); ctx.moveTo(x, y); ctx.lineTo(x + q.l * s, y); } ctx.stroke();
+      ctx.globalAlpha = 0.8; for (const q of STYX) { if (!q.o) continue; const x = (((q.x + t * q.sp) * s - o) % tws + tws) % tws - 40; if (x > W) continue; const y = Y(544 + Math.sin(t * 2 + q.ph) * 6); ctx.drawImage(gs, x - 12 * s, y - 12 * s, 24 * s, 24 * s); } ctx.globalAlpha = 1; } },
+  { id: 8, name: 'Back bank: bone piles & hanging chains', group: 'behind', par: 0.85, py: 0.88, padTop: 300, padBot: 220, seed: 381, botFill: '#05080c',
+    build(g, L) { const p = L.pal; const col = p.near, rim = mix(p.rim, col, 0.55), bone = mix(p.stone, p.near, 0.55);
+      for (let x = 100; x < L.W; x += 300 + L.rng() * 260) { g.fillStyle = col; g.beginPath(); g.ellipse(x, 616, 90 + L.rng() * 50, 40 + L.rng() * 20, 0, Math.PI, 0); g.fill(); for (let i = 0; i < 10; i++) skull(g, x + (L.rng() - 0.5) * 140, 600 - L.rng() * 26, 8, bone, col); g.strokeStyle = bone; g.lineWidth = 4; for (let i = 0; i < 6; i++) { const bx = x + (L.rng() - 0.5) * 150, by = 596 - L.rng() * 20; g.beginPath(); g.moveTo(bx - 14, by); g.lineTo(bx + 14, by - 6); g.stroke(); } }
+      for (let x = 60; x < L.W; x += 220 + L.rng() * 260) chain(g, x, L.top, 120 + L.rng() * 200, col, rim, 7);
+      fillR(g, L, 612, col); const gr = g.createLinearGradient(0, 612, 0, L.bot); gr.addColorStop(0, col); gr.addColorStop(1, '#05080c'); g.fillStyle = gr; g.fillRect(0, 612, L.W, L.bot - 612); } },
+  { id: 9, name: 'Depth veil', group: 'behind', veil: true },
+] };
+ROOM3.buildFront = (stage, p) => { const r = R(933), f = stage.floorY, W = stage.worldWidth, out = [];
+  const chainA = frontChainSprite(p, 460, false), cage = frontChainSprite(p, 400, true), pillar = frontPillarSprite(p, 70, 1000);
+  const stal = spr(160, 300, (g, w) => { g.fillStyle = darken(p.near, 0.4); g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= 8; i++) g.lineTo(i * 20, 120 + ((i * 37) % 9) * (i % 2 ? 20 : 2)); g.lineTo(w, 0); g.fill(); g.strokeStyle = rgba(p.rim, 0.25); g.lineWidth = 1.5; g.stroke(); });
+  let i = 0; for (let x = 100; x < W - 120; x += 320 + r() * 260, i++) out.push({ c: i % 3 === 2 ? cage : chainA, x, y: f - 1180 });
+  for (let x = 240; x < W - 160; x += 640 + r() * 400) out.push({ c: stal, x, y: f - 1120 });
+  for (let x = 1100; x < W - 200; x += 1600 + r() * 500) out.push({ c: pillar, x, y: f - 960 });
+  return out; };
+
+// ---------- ROOM 4 · Mausoleum of the Ancient Slumber (royal crypt interior) ----------
+const CANDLE4 = []; for (let x = 180; x < 2400; x += 360) CANDLE4.push(x);
+const WISP4 = []; { const r = R(444); for (let i = 0; i < 16; i++) WISP4.push({ x: r() * 2400, y: 250 + r() * 310, ph: r() * 6.28, sp: 6 + r() * 14, r: 6 + r() * 10 }); }
+let _ray4 = null;
+const ROOM4 = { pal: PAL4, weather: 'ash', front: 'Torn royal banners & marble pillars', wname: 'Grave-ash motes', defs: [
+  { id: 1, name: 'Ribbed vault & violet rose window (god rays pulse)', group: 'back', par: 0.004, py: 0.03, padTop: 160, padBot: 60, seed: 411, topFill: darken(PAL4.near, 0.25), botFill: mix(PAL4.mid, PAL4.far, 0.5), center: 700,
+    build(g, L) { const p = L.pal; skyGrad(g, L.W, L.top, L.bot, p, 620, [darken(p.near, 0.25), darken(p.mid, 0.1), mix(p.mid, p.far, 0.5)]);
+      g.strokeStyle = rgba(p.rim, 0.12); g.lineWidth = 3; for (let x = -200; x < L.W + 200; x += 180) { g.beginPath(); g.moveTo(x, 320); g.quadraticCurveTo(x + 90, -120, x + 180, 320); g.stroke(); }
+      g.strokeStyle = rgba(p.near, 0.6); g.lineWidth = 1; for (let y = -140; y < 600; y += 26) { g.beginPath(); g.moveTo(0, y); g.lineTo(L.W, y); g.stroke(); }
+      const x = 700, y = 150, r = 120; softBlob(g, x, y, 300, 260, p.accent, 0.22);
+      g.fillStyle = darken(p.stoneDk, 0.2); g.beginPath(); g.arc(x, y, r + 16, 0, Math.PI * 2); g.fill();
+      const cols = [p.accent, p.soul, p.blood, p.candle, mix(p.accent, p.moon, 0.4)];
+      for (let ring = 0; ring < 3; ring++) { const r0 = r * ring / 3, r1 = r * (ring + 1) / 3, n = 6 + ring * 6; for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; g.fillStyle = rgba(cols[(i + ring) % cols.length], 0.55 + 0.25 * ((i * 7) % 3) / 2); g.beginPath(); g.arc(x, y, r1 - 3, a0 + 0.03, a1 - 0.03); g.arc(x, y, r0 + 3, a1 - 0.03, a0 + 0.03, true); g.fill(); } }
+      g.strokeStyle = darken(p.stoneDk, 0.3); g.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke(); }
+      skull(g, x, y - 8, 14, rgba(p.moon, 0.8), darken(p.stoneDk, 0.3)); g.fillStyle = darken(p.stoneDk, 0.2); g.fillRect(x - r - 60, y + r + 16, (r + 60) * 2, 30); },
+    anim(ctx, X, Y, s, t, p) { if (!_ray4) _ray4 = spr(260, 640, (g) => { const gr = g.createLinearGradient(0, 0, 0, 640); gr.addColorStop(0, rgba(p.accent, 0.3)); gr.addColorStop(1, rgba(p.accent, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(100, 0); g.lineTo(160, 0); g.lineTo(260, 640); g.lineTo(0, 640); g.fill(); });
+      const x0 = X(700); if (x0 < -500 || x0 > ctx.canvas.width + 500) return; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 0.7 + i * 1.7); ctx.drawImage(_ray4, x0 + (-130 + (i - 1.5) * 70 + i * 20) * s, Y(170), (260 + i * 30) * s, 560 * s); } ctx.restore(); } },
+  { id: 2, name: 'Far colonnade', group: 'back', par: 0.03, py: 0.06, padTop: 60, padBot: 140, seed: 421,
+    build(g, L) { const p = L.pal; const col = haze(p.far, p, 0.25), rim = haze(p.rim, p, 0.45);
+      for (let x = 0; x < L.W; x += 120) { rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(x - 12, 300, 24, 260); g.fillRect(x - 18, 294, 36, 10); g.fillRect(x - 18, 540, 36, 20); }); g.strokeStyle = col; g.lineWidth = 8; g.beginPath(); g.arc(x + 60, 300, 60, Math.PI, 0); g.stroke(); }
+      fillR(g, L, 556, haze(p.far, p, 0.1)); shadeLayer(g, L, 250, 600, p.near, 0.35); } },
+  { id: 3, name: 'Royal coffin galleries', group: 'back', par: 0.06, py: 0.09, padTop: 80, padBot: 160, seed: 431,
+    build(g, L) { const p = L.pal; const col = haze(p.mid, p, 0.18), rim = mix(p.rim, col, 0.4), dk = darken(p.near, 0.2);
+      for (let x = 0; x < L.W; x += 520) { g.fillStyle = col; g.fillRect(x, 200, 460, 360); for (let tier = 0; tier < 3; tier++) { const ty = 210 + tier * 115; g.fillStyle = rgba(rim, 0.5); g.fillRect(x, ty + 108, 460, 3);
+          for (let k = 0; k < 5; k++) { const nx = x + 46 + k * 92; g.fillStyle = dk; g.beginPath(); g.moveTo(nx - 30, ty + 106); g.lineTo(nx - 30, ty + 28); g.arc(nx, ty + 28, 30, Math.PI, 0); g.lineTo(nx + 30, ty + 106); g.fill(); coffin(g, nx, ty + 104, 32, 72, mix(p.stone, col, 0.5), rim, true); } } }
+      fillR(g, L, 556, col); shadeLayer(g, L, 200, 600, p.near, 0.45); } },
+  { id: 4, name: 'Grave-dust haze', group: 'back', par: 0.1, py: 0.13, padTop: 60, padBot: 160, seed: 441,
+    build(g, L) { const p = L.pal; mistBlobs(g, L, 70, 400, 580, mix(p.fog, p.accent, 0.2), 0.24); fillR(g, L, 566, rgba(darken(p.mid, 0.2), 0.6)); } },
+  { id: 5, name: 'Weeping sovereign statues & banner pillars', group: 'middle', par: 0.2, py: 0.22, padTop: 160, padBot: 200, seed: 451,
+    build(g, L) { const p = L.pal; const col = mix(p.mid, p.stone, 0.3), rim = mix(p.rim, col, 0.1);
+      for (let x = 260; x < L.W; x += 520) { kingStatue(g, x, 562, 330, col, rim, p.soul); g.fillStyle = rgba(p.soul, 0.5); g.fillRect(x - 330 * 0.05, 562 - 330 * 1.05, 1.5, 120); }
+      for (let x = 0; x < L.W; x += 520) { rimmed(g, rim, darken(col, 0.1), c => { g.fillStyle = c; g.fillRect(x - 28, 60, 56, 510); g.fillRect(x - 36, 60, 72, 22); g.fillRect(x - 36, 540, 72, 30); }); banner(g, x, 100, 50, 160, mix(p.blood, col, 0.3), mix(p.candle, p.stone, 0.4), L.rng); }
+      fillR(g, L, 566, darken(col, 0.15)); shadeLayer(g, L, 200, 600, p.near, 0.45); } },
+  { id: 6, name: 'Coffin biers & candelabras (flames, slumber wisps)', group: 'middle', par: 0.32, py: 0.34, padTop: 120, padBot: 260, seed: 461,
+    build(g, L) { const p = L.pal; const col = darken(p.mid, 0.2), rim = mix(p.rim, col, 0.3);
+      fillR(g, L, 586, darken(col, 0.1)); g.fillStyle = rgba(rim, 0.35); g.fillRect(0, 586, L.W, 2);
+      for (const x of CANDLE4) { g.fillStyle = darken(col, 0.15); g.fillRect(x - 3, 470, 6, 116); g.fillRect(x - 18, 582, 36, 5); g.strokeStyle = darken(col, 0.15); g.lineWidth = 4; g.beginPath(); g.moveTo(x - 30, 474); g.quadraticCurveTo(x - 30, 492, x, 492); g.quadraticCurveTo(x + 30, 492, x + 30, 474); g.stroke(); for (const d of [-30, 0, 30]) { g.fillStyle = '#e9e1d6'; g.fillRect(x + d - 2, 460 - (d === 0 ? 12 : 0), 4, 12); } }
+      for (let x = 360; x < L.W; x += 360) { g.fillStyle = darken(col, 0.05); g.fillRect(x - 60, 556, 120, 30); g.fillStyle = rgba(rim, 0.4); g.fillRect(x - 60, 556, 120, 2); coffin(g, x, 556, 110, 30, mix(p.stone, col, 0.4), rim, false); if ((x / 360) % 2) coffin(g, x + 90, 586, 40, 96, mix(p.stone, col, 0.3), rim, true); }
+      shadeLayer(g, L, 440, 610, p.near, 0.35); },
+    anim(ctx, X, Y, s, t, p, v, o, tws) { const W = ctx.canvas.width;
+      for (const x of CANDLE4) { const sx = X(x); if (sx < -60 || sx > W + 60) continue; for (const d of [-30, 0, 30]) flame(ctx, sx + d * s, Y(460 - (d === 0 ? 12 : 0)), 4 * s, p.candle, t, x + d); }
+      const gs = glowSpr(p.soul, 32, 1); for (const w of WISP4) { const x = (((w.x + t * w.sp) * s - o) % tws + tws) % tws - 40; if (x > W) continue; const y = Y(w.y + Math.sin(t * 1.3 + w.ph) * 14); ctx.globalAlpha = 0.45 + 0.35 * Math.sin(t * 2 + w.ph); ctx.drawImage(gs, x - w.r * s, y - w.r * s, w.r * 2 * s, w.r * 2 * s); } ctx.globalAlpha = 1; } },
+  { id: 7, name: 'Drifting grave-dust band', group: 'middle', par: 0.42, py: 0.45, padTop: 40, padBot: 120, seed: 471, speed: 12,
+    build(g, L) { mistBlobs(g, L, 90, 500, 610, mix(L.pal.fog, L.pal.accent, 0.15), 0.22); } },
+  { id: 8, name: 'Back bank: torn banners & bone heaps', group: 'behind', par: 0.85, py: 0.88, padTop: 300, padBot: 220, seed: 481, botFill: '#07040c',
+    build(g, L) { const p = L.pal; const col = p.near, rim = mix(p.rim, col, 0.55);
+      for (let x = 200; x < L.W - 100; x += 520 + L.rng() * 300) { g.fillStyle = col; g.fillRect(x - 60, L.top, 120, 40 - L.top); banner(g, x, 30, 80, 260, darken(p.blood, 0.35), rim, L.rng); }
+      for (let x = 60; x < L.W; x += 260 + L.rng() * 240) { g.fillStyle = col; g.beginPath(); g.ellipse(x, 616, 80, 30, 0, Math.PI, 0); g.fill(); for (let i = 0; i < 6; i++) skull(g, x + (L.rng() - 0.5) * 110, 604 - L.rng() * 18, 7, mix(p.stone, col, 0.5), col); }
+      fillR(g, L, 612, col); const gr = g.createLinearGradient(0, 612, 0, L.bot); gr.addColorStop(0, col); gr.addColorStop(1, '#07040c'); g.fillStyle = gr; g.fillRect(0, 612, L.W, L.bot - 612); } },
+  { id: 9, name: 'Depth veil', group: 'behind', veil: true },
+] };
+ROOM4.buildFront = (stage, p) => { const r = R(944), f = stage.floorY, W = stage.worldWidth, out = [];
+  const ban = [0, 1].map(k => spr(120, 520, (g) => { g.fillStyle = darken(p.near, 0.3); g.fillRect(0, 0, 120, 14); banner(g, 60, 14, 96, 460 - k * 60, darken(p.blood, 0.45), rgba(p.rim, 0.35), r); }));
+  const pillar = frontPillarSprite(p, 80, 1000);
+  let i = 0; for (let x = 150; x < W - 140; x += 520 + r() * 360, i++) out.push({ c: ban[i % 2], x, y: f - 1180 });
+  for (let x = 800; x < W - 200; x += 1400 + r() * 600) out.push({ c: pillar, x, y: f - 960 });
+  return out; };
+
+// ---------- ROOM 5 · Final Boss · Altar of the Arch-Lich Vespera ----------
+const BRAZ5 = [300, 760, 1220, 1680, 2140];
+const ALTAR5 = { x: 1200, y: 230 };
+const SOUL5 = []; { const r = R(555); for (let i = 0; i < 80; i++) SOUL5.push({ side: i % 2 ? 1 : -1, ph: r(), r: 300 + r() * 500, y0: 300 + r() * 260 }); }
+let _vortex = null, _debris = null;
+const ROOM5 = { pal: PAL5, weather: 'embers', front: 'Bone rib arches', wname: 'Rising soul embers', defs: [
+  { id: 1, name: 'Void sky, eclipsed moon & soul vortex (rotates)', group: 'back', par: 0.004, py: 0.03, padTop: 160, padBot: 60, seed: 511, topFill: PAL5.skyTop, botFill: PAL5.skyHor, center: 640,
+    build(g, L) { const p = L.pal; skyGrad(g, L.W, L.top, L.bot, p, 600); for (let i = 0; i < 18; i++) softBlob(g, L.rng() * L.W, L.top + L.rng() * 500, 120 + L.rng() * 200, 40 + L.rng() * 80, L.rng() < 0.5 ? p.accent : p.soul, 0.12); stars(g, L.W, L.top, 420, 160, p.moon, L.rng);
+      const x = 640, y = 160; softBlob(g, x, y, 260, 260, p.accent, 0.35); softBlob(g, x, y, 120, 120, p.moon, 0.5);
+      g.fillStyle = darken(p.skyTop, 0.5); g.beginPath(); g.arc(x, y, 64, 0, Math.PI * 2); g.fill(); g.strokeStyle = rgba(p.moon, 0.9); g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 65, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = rgba(p.moon, 0.35); g.lineWidth = 1; for (let i = 0; i < 40; i++) { const a = L.rng() * Math.PI * 2, r0 = 68, r1 = 90 + L.rng() * 70; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); g.stroke(); } },
+    anim(ctx, X, Y, s, t, p) { if (!_vortex) _vortex = spr(600, 600, (g) => { g.translate(300, 300); for (let arm = 0; arm < 5; arm++) { for (let i = 0; i < 160; i++) { const k = i / 160, a = arm * Math.PI * 2 / 5 + k * 5.5, r = 48 + k * 250; g.fillStyle = rgba(k < 0.5 ? p.soul : p.accent, 0.35 * (1 - k)); g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, 2 + k * 6, 0, Math.PI * 2); g.fill(); } } });
+      const x = X(640), y = Y(160); if (x < -700 * s || x > ctx.canvas.width + 700 * s) return; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.55); ctx.rotate(t * 0.08); ctx.globalAlpha = 0.55; const R0 = 500 * s; ctx.drawImage(_vortex, -R0, -R0, R0 * 2, R0 * 2); ctx.restore(); } },
+  { id: 2, name: 'Shattered dome ribs', group: 'back', par: 0.03, py: 0.06, padTop: 160, padBot: 140, seed: 521, center: 1200,
+    build(g, L) { const p = L.pal; const col = haze(p.far, p, 0.2), rim = haze(p.rim, p, 0.4); const cx = 1200;
+      for (let i = 0; i < 9; i++) { const brk = 0.55 + ((i * 37) % 10) / 25; g.strokeStyle = col; g.lineWidth = 22; g.beginPath(); g.ellipse(cx, 560, 760, 640, 0, Math.PI, Math.PI + Math.PI * brk * (i % 2 ? 0.5 : 0.36) + i * 0.05, false); g.stroke(); g.beginPath(); g.ellipse(cx, 560, 760, 640, 0, -Math.PI * brk * (i % 2 ? 0.36 : 0.5) * 0.8 - i * 0.04, 0, false); g.stroke(); }
+      for (const s of [-1, 1]) { rimmed(g, rim, col, c => { g.fillStyle = c; g.beginPath(); g.moveTo(cx + s * 780, L.bot); g.lineTo(cx + s * 750, 120); g.lineTo(cx + s * 680, 40); g.lineTo(cx + s * 660, 300); g.lineTo(cx + s * 620, L.bot); g.fill(); }); }
+      fillR(g, L, 560, haze(p.far, p, 0.1)); shadeLayer(g, L, 100, 600, p.near, 0.4); } },
+  { id: 3, name: 'Bone throne-altar & phylactery locket (soul streams)', group: 'back', par: 0.06, py: 0.09, padTop: 120, padBot: 160, seed: 531, center: 1200,
+    build(g, L) { const p = L.pal; const col = darken(p.mid, 0.02), rim = mix(p.rim, col, 0.3), bone = mix(p.stone, p.moon, 0.25); const x = ALTAR5.x;
+      for (let i = 0; i < 4; i++) { g.fillStyle = mix(col, p.near, i * 0.12); g.fillRect(x - 320 + i * 50, 470 + i * 24, 640 - i * 100, 30); g.fillStyle = rgba(rim, 0.5); g.fillRect(x - 320 + i * 50, 470 + i * 24, 640 - i * 100, 2); }
+      g.strokeStyle = bone; g.lineCap = 'round'; for (let i = 0; i < 7; i++) { const s = i - 3; g.lineWidth = 14 - Math.abs(s) * 2; g.beginPath(); g.moveTo(x + s * 50, 470); g.quadraticCurveTo(x + s * 120, 300, x + s * 40, 70 + Math.abs(s) * 40); g.stroke(); } g.lineCap = 'butt';
+      g.strokeStyle = darken(bone, 0.3); g.lineWidth = 6; for (let r = 0; r < 5; r++) { g.beginPath(); g.ellipse(x, 320, 170 - r * 10, 140 - r * 20, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }
+      skull(g, x, 90, 34, bone, darken(p.near, 0.2)); g.fillStyle = rgba(p.soul, 0.9); g.fillRect(x - 17, 92, 6, 4); g.fillRect(x + 11, 92, 6, 4);
+      g.fillStyle = col; g.fillRect(x - 60, 400, 120, 70); g.fillStyle = rgba(p.accent, 0.6); g.fillRect(x - 60, 400, 120, 3);
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const px = x + s * (420 + k * 240); rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(px - 20, 200 + k * 30, 40, 400); g.fillRect(px - 28, 194 + k * 30, 56, 14); }); skullWall(g, px - 16, px + 18, 230 + k * 30, 540, 5, bone, darken(p.near, 0.3), L.rng, 0.3); }
+      fillR(g, L, 566, darken(col, 0.2)); shadeLayer(g, L, 300, 600, p.near, 0.4); },
+    anim(ctx, X, Y, s, t, p) { const lx = X(ALTAR5.x), ly = Y(ALTAR5.y + Math.sin(t * 1.2) * 10); if (lx < -700 * s || lx > ctx.canvas.width + 700 * s) return;
+      for (const q of SOUL5) { const k = (t * 0.18 + q.ph) % 1; const x = lx + (q.side * q.r * (1 - k) + Math.sin(k * 12 + q.ph * 6) * 20 * (1 - k)) * s, y = ly + (q.y0 - ALTAR5.y) * (1 - k) * (1 - k) * s; ctx.fillStyle = rgba(k > 0.7 ? p.accent : p.soul, 0.85 * Math.min(1, k * 3)); ctx.fillRect(x - 1.5 * s, y - 1.5 * s, 3 * s, 3 * s); }
+      const pu = 0.75 + 0.25 * Math.sin(t * 3); ctx.globalAlpha = pu; ctx.drawImage(glowSpr(p.accent, 64, 1), lx - 70 * pu * s, ly - 70 * pu * s, 140 * pu * s, 140 * pu * s); ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(lx, ly); ctx.scale(s, s); ctx.fillStyle = mix(p.accent, p.moon, 0.3); ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(15, 0); ctx.lineTo(0, 24); ctx.lineTo(-15, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = p.candle; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(-2, -6, 4, 8);
+      ctx.strokeStyle = rgba(p.candle, 0.6); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, -60); ctx.stroke(); ctx.restore(); } },
+  { id: 4, name: 'Floating tomb debris & void haze', group: 'back', par: 0.1, py: 0.13, padTop: 80, padBot: 160, seed: 541,
+    build(g, L) { const p = L.pal; mistBlobs(g, L, 50, 440, 580, mix(p.fog, p.accent, 0.3), 0.22); },
+    anim(ctx, X, Y, s, t, p) { if (!_debris) { const r = R(546), col = haze(p.mid, p, 0.15); _debris = []; for (let i = 0; i < 9; i++) { const w = 40 + r() * 90, h = 24 + r() * 50; _debris.push({ x: r() * 2400, y: 120 + r() * 280, ph: r() * 6, c: spr(w + 8, h + 30, (g) => { if (r() < 0.4) tombstone(g, w / 2 + 4, h + 26, w * 0.5, h + 20, 0, col, p.rim); else { g.fillStyle = col; g.beginPath(); g.moveTo(4, 10); g.lineTo(w, 4); g.lineTo(w + 4, h * 0.6); g.lineTo(w * 0.6, h + 20); g.lineTo(w * 0.2, h + 10); g.fill(); g.fillStyle = rgba(p.rim, 0.5); g.fillRect(6, 8, w - 6, 2); } }) }); } }
+      for (const d of _debris) { const x = X(d.x), y = Y(d.y + Math.sin(t * 0.6 + d.ph) * 14); if (x < -150 * s || x > ctx.canvas.width + 20) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 0.3 + d.ph) * 0.06); ctx.drawImage(d.c, 0, 0, d.c.width * s, d.c.height * s); ctx.restore(); } } },
+  { id: 5, name: 'Kneeling lich chorus & skull braziers (soul-fire)', group: 'middle', par: 0.2, py: 0.22, padTop: 140, padBot: 200, seed: 551,
+    build(g, L) { const p = L.pal; const col = darken(p.mid, 0.12), rim = mix(p.rim, col, 0.3);
+      fillR(g, L, 574, darken(col, 0.1)); g.fillStyle = rgba(p.accent, 0.4); g.fillRect(0, 574, L.W, 2);
+      for (const x of BRAZ5) { brazier(g, x, 574, 80, mix(p.stone, col, 0.5), rim); skull(g, x, 494, 11, mix(p.stone, p.moon, 0.2), darken(col, 0.3)); }
+      for (let x = 60; x < L.W; x += 70) { if (BRAZ5.some(b => Math.abs(b - x) < 50)) continue; cultist(g, x, 574, 54 + (x % 3) * 6, col, rim, true); }
+      shadeLayer(g, L, 440, 610, p.near, 0.35); },
+    anim(ctx, X, Y, s, t, p) { const W = ctx.canvas.width; for (const x of BRAZ5) { const sx = X(x); if (sx < -80 || sx > W + 80) continue; flame(ctx, sx, Y(484), 9 * s, p.soul, t, x); flame(ctx, sx + 8 * s, Y(484), 6 * s, p.accent, t, x + 1); } } },
+  { id: 6, name: 'Obsidian rune obelisks & soul pools', group: 'middle', par: 0.32, py: 0.34, padTop: 160, padBot: 260, seed: 561,
+    build(g, L) { const p = L.pal; const col = darken(p.near, 0.05), rim = mix(p.rim, col, 0.35);
+      fillR(g, L, 588, darken(col, 0.1)); g.fillStyle = rgba(rim, 0.35); g.fillRect(0, 588, L.W, 2);
+      for (let x = 140; x < L.W; x += 300 + L.rng() * 160) { const h = 150 + L.rng() * 140; rimmed(g, rim, col, c => { g.fillStyle = c; g.beginPath(); g.moveTo(x - 22, 590); g.lineTo(x - 15, 590 - h); g.lineTo(x, 590 - h - 26); g.lineTo(x + 15, 590 - h); g.lineTo(x + 22, 590); g.fill(); }, -2, -2);
+        g.strokeStyle = rgba(p.accent, 0.7); g.lineWidth = 2; for (let k = 0; k < 4; k++) { const yy = 590 - h * 0.85 + k * h * 0.2; g.beginPath(); g.moveTo(x - 6, yy); g.lineTo(x + 2, yy - 8); g.lineTo(x + 6, yy + 2); g.stroke(); }
+        const gr = g.createRadialGradient(x + 80, 592, 2, x + 80, 592, 60); gr.addColorStop(0, rgba(p.soul, 0.55)); gr.addColorStop(1, rgba(p.soul, 0)); g.fillStyle = gr; g.beginPath(); g.ellipse(x + 80, 592, 60, 10, 0, 0, Math.PI * 2); g.fill(); }
+      shadeLayer(g, L, 420, 610, p.near, 0.35); } },
+  { id: 7, name: 'Soul fog band (drifts)', group: 'middle', par: 0.42, py: 0.45, padTop: 40, padBot: 120, seed: 571, speed: 14,
+    build(g, L) { mistBlobs(g, L, 90, 500, 610, mix(L.pal.fog, L.pal.soul, 0.25), 0.24); } },
+  { id: 8, name: 'Back bank: bone spikes & ribs', group: 'behind', par: 0.85, py: 0.88, padTop: 300, padBot: 220, seed: 581, botFill: '#08030e',
+    build(g, L) { const p = L.pal; const col = p.near, rim = mix(p.rim, col, 0.5);
+      for (let x = 100; x < L.W; x += 120 + L.rng() * 200) { const h = 80 + L.rng() * 220, lean = (L.rng() - 0.5) * 60; rimmed(g, rim, col, c => { g.fillStyle = c; g.beginPath(); g.moveTo(x - 16, 620); g.quadraticCurveTo(x - 10 + lean * 0.3, 620 - h * 0.6, x + lean, 620 - h); g.quadraticCurveTo(x + 10 + lean * 0.3, 620 - h * 0.6, x + 16, 620); g.fill(); }); }
+      fillR(g, L, 612, col); const gr = g.createLinearGradient(0, 612, 0, L.bot); gr.addColorStop(0, col); gr.addColorStop(1, '#08030e'); g.fillStyle = gr; g.fillRect(0, 612, L.W, L.bot - 612); } },
+  { id: 9, name: 'Depth veil', group: 'behind', veil: true },
+] };
+ROOM5.buildFront = (stage, p) => { const r = R(955), f = stage.floorY, W = stage.worldWidth, out = [];
+  const rib = (top, w, h) => spr(w, h, (g) => { const col = darken(p.near, 0.35); g.fillStyle = col; g.beginPath(); if (top) { g.moveTo(0, 0); g.quadraticCurveTo(w * 0.9, h * 0.3, w * 0.4, h); g.quadraticCurveTo(w * 0.6, h * 0.35, w * 0.25, 0); } else { g.moveTo(w * 0.3, h); g.quadraticCurveTo(w * 0.35, h * 0.3, w * 0.8, 0); g.quadraticCurveTo(w * 0.5, h * 0.4, w * 0.6, h); } g.fill(); g.strokeStyle = rgba(p.rim, 0.3); g.lineWidth = 1.5; g.stroke(); });
+  const top = [rib(true, 160, 520), rib(true, 130, 440)], low = rib(false, 140, 200);
+  let i = 0; for (let x = 100; x < W - 120; x += 420 + r() * 300, i++) out.push(i % 3 === 2 ? { c: low, x, y: f - 190 } : { c: top[i % 2], x, y: f - 1160 });
+  return out; };
+
+const NECRO_ROOMS = { 2: ROOM2, 3: ROOM3, 4: ROOM4, 5: ROOM5 };
+
+// ===== Weeping Necropolis rooms 1-5 — 12-layer runtime (v3; room 1 = v2 art, rooms 2-5 in necroRooms.js) =====
 // Layer plan (v5 template): back 4 · middle 3 · behind playfield 2 (incl. depth veil) · tiles 1 (game) · front 2.
 const LH = 720, TW = 2400, DESIGN_FLOOR = 600;
 const PAL = palette(0);   // palette step 1/5 (baseline) for room 1
@@ -407,37 +700,52 @@ function buildFrontProps(stage) {
 const WX = []; { const r = R(1212); for (let i = 0; i < 46; i++) WX.push({ x: r() * 2400, y: r() * 900, s: 0.5 + r(), ph: r() * 6.28, k: i < 28 ? 0 : i < 40 ? 1 : 2 }); }
 const LEAF_A = lighten(PAL.leaf, 0.25), LEAF_B = PAL.leaf, BAT = darken(PAL.near, 0.45);
 
+
+// room 1 = the approved v2 art (with the Wailing Belfry next-area cue); rooms 2-5 come from necroRooms.js
+const ROOM1 = { pal: PAL, weather: 'leaves', front: 'Willow fronds, iron fence & broken pillar', wname: 'Falling leaves, soul wisps & bats', defs: DEFS, buildFront: (stage) => buildFrontProps(stage), cue: true };
+function necroRoom(n) { return n === 1 ? ROOM1 : (NECRO_ROOMS[n] || null); }
+// layer-12 particle pools (preallocated once)
+const WX2 = []; { const r = R(1213); for (let i = 0; i < 150; i++) WX2.push({ x: r() * 2400, y: r() * 900, s: 0.5 + r(), ph: r() * 6.28 }); }
+
 function createNecroV1Art() {
-  let S = 0, VW = 0, VH = 0, baked = [], veil = null, cueC = null;
-  function bake(d, s) {
+  let S = 0, VW = 0, VH = 0, baked = [], veil = null, cueC = null, room = 0, RM = null;
+  function bake(d, s, pal) {
     const H = LH + d.padTop + d.padBot; const { c, g } = mk(TW * s, H * s);
-    for (const off of [-TW, 0, TW]) { g.save(); g.scale(s, s); g.translate(off, d.padTop); d.build(g, { W: TW, top: -d.padTop, bot: LH + d.padBot, pal: PAL, rng: R(d.seed) }); g.restore(); }
+    for (const off of [-TW, 0, TW]) { g.save(); g.scale(s, s); g.translate(off, d.padTop); d.build(g, { W: TW, top: -d.padTop, bot: LH + d.padBot, pal, rng: R(d.seed) }); g.restore(); }
     return c;
   }
-  function load(vw, vh) {
+  function free() { for (const b of baked) { if (b.c) b.c.width = 0; if (b.x) b.x.width = 0; } baked = []; if (cueC) { cueC.width = 0; cueC = null; } }
+  /** Bake the room's layers (once per room load, or when the viewport height changes by more than 2%). */
+  function load(vw, vh, n = room || 1) {
     const s = vh / LH; VW = vw; VH = vh;
-    if (!(Math.abs(s - S) > S * 0.02) && baked.length) { if (!veil || veil.width !== Math.ceil(vw) || veil.height !== Math.ceil(vh)) bakeVeil(); return; }
-    S = s; for (const b of baked) { if (b.c) b.c.width = 0; if (b.x) b.x.width = 0; }
-    baked = DEFS.map(d => d.veil ? { d } : { d, c: bake(d, s), x: d.extra ? bake(d.extra, s) : null });
-    if (cueC) cueC.width = 0; { const m = mk(CUE.W * s * CUE.K, CUE.H * s * CUE.K); m.g.scale(s * CUE.K, s * CUE.K); m.g.translate(CUE.OX, -CUE.TOP); buildCue(m.g); cueC = m.c; }
+    if (n === room && !(Math.abs(s - S) > S * 0.02) && baked.length) { if (!veil || veil.width !== Math.ceil(vw) || veil.height !== Math.ceil(vh)) bakeVeil(); return; }
+    const rm = necroRoom(n); if (!rm) return;
+    free(); S = s; room = n; RM = rm;
+    baked = rm.defs.map(d => d.veil ? { d } : { d, c: bake(d, s, rm.pal), x: d.extra ? bake(d.extra, s, rm.pal) : null });
+    if (rm.cue) { const m = mk(CUE.W * s * CUE.K, CUE.H * s * CUE.K); m.g.scale(s * CUE.K, s * CUE.K); m.g.translate(CUE.OX, -CUE.TOP); buildCue(m.g); cueC = m.c; }
     bakeVeil();
   }
-  function bakeVeil() { const { c, g } = mk(VW, VH); const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, 'rgba(4,8,16,0.10)'); gr.addColorStop(0.6, 'rgba(4,8,16,0.22)'); gr.addColorStop(1, 'rgba(3,5,10,0.55)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+  /** Drop every baked bitmap (used when the player flips to the OLD background). */
+  function unload() { free(); room = 0; RM = null; S = 0; if (veil) { veil.width = 0; veil = null; } props = null; propsFor = ''; }
+  function bakeVeil() { if (veil) veil.width = 0; const { c, g } = mk(VW, VH); const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, 'rgba(4,8,16,0.10)'); gr.addColorStop(0.6, 'rgba(4,8,16,0.22)'); gr.addColorStop(1, 'rgba(3,5,10,0.55)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
     const rg = g.createRadialGradient(VW / 2, VH * 0.45, VH * 0.35, VW / 2, VH / 2, VH * 1.1); rg.addColorStop(0, 'rgba(0,0,6,0)'); rg.addColorStop(1, 'rgba(0,0,6,0.45)'); g.fillStyle = rg; g.fillRect(0, 0, VW, VH); veil = c; }
   function tile(ctx, c, ox, y, vw) { const tw = c.width, h = c.height; let o = ((ox % tw) + tw) % tw; let dx = 0; while (dx < vw) { const w = Math.min(tw - o, vw - dx); ctx.drawImage(c, o | 0, 0, w | 0 || 1, h, dx | 0, y | 0, w | 0 || 1, h); dx += w; o = 0; } }
   let enabled = null; // per-layer toggles for the test panel
-  /** v: {camX, zoom, floorScreenY, vw, vh, time} */
+  /** v: {room, camX, zoom, floorScreenY, vw, vh, time, worldW} */
   function render(ctx, v) {
-    load(v.vw, v.vh); const s = S, dyF = v.floorScreenY - DESIGN_FLOOR * s;
+    load(v.vw, v.vh, v.room || 1); if (!RM) return; const s = S, dyF = v.floorScreenY - DESIGN_FLOOR * s, pal = RM.pal;
     for (let i = 0; i < baked.length; i++) { const b = baked[i], d = b.d; if (enabled && !enabled[i]) continue;
       if (d.veil) { ctx.drawImage(veil, 0, 0); continue; }
-      const y = dyF * d.py - d.padTop * s; const ox = v.camX * v.zoom * d.par + v.time * (d.speed || 0) * s;
+      const y = dyF * d.py - d.padTop * s;
+      // d.center: that design x sits at the screen centre when the camera is at the room's middle (one-off landmarks)
+      let ox = v.camX * v.zoom * d.par + v.time * (d.speed || 0) * s;
+      if (d.center != null && v.worldW) ox = (v.camX - v.worldW / 2) * v.zoom * d.par + d.center * s - v.vw / 2;
       if (d.topFill && y > 0) { ctx.fillStyle = d.topFill; ctx.fillRect(0, 0, v.vw, Math.ceil(y) + 1); }
       if (d.cue && cueC && v.worldW) drawCue(ctx, v, d, y, s);
       tile(ctx, b.c, ox, y, v.vw);
       const yb = y + b.c.height; if (d.botFill && yb < v.vh) { ctx.fillStyle = d.botFill; ctx.fillRect(0, Math.floor(yb) - 1, v.vw, v.vh - yb + 2); }
       if (b.x) tile(ctx, b.x, v.camX * v.zoom * d.par + v.time * d.extra.speed * s, dyF * d.py - d.extra.padTop * s, v.vw);
-      if (d.anim) { const tws = b.c.width, o = ((ox % tws) + tws) % tws, y0 = y + d.padTop * s; d.anim(ctx, X => { let sx = X * s - o; if (sx < -40) sx += tws; return sx; }, Y => y0 + Y * s, s, v.time); }
+      if (d.anim) { const tws = b.c.width, o = ((ox % tws) + tws) % tws, y0 = y + d.padTop * s; d.anim(ctx, X => { let sx = X * s - o; if (sx < -tws / 2) sx += tws; else if (sx > tws / 2 + v.vw / 2) sx -= tws; return sx; }, Y => y0 + Y * s, s, v.time, pal, v, o, tws); }
     }
   }
   // cue anchor: at the room's end camera the belfry stands ~68% across the screen; it slides in during the last third
@@ -454,12 +762,13 @@ function createNecroV1Art() {
   let props = null, propsFor = '';
   /** Front pass: layer 11 (props over the player, fade via frontOcclusion) + layer 12 weather. v adds originX/originY/camY/stage/fadeFn/slotFn/slotBase */
   function renderFront(ctx, v) {
-    const key = v.stage.raidId + ':' + v.stage.index; if (propsFor !== key) { props = buildFrontProps(v.stage); propsFor = key; }
+    if (!RM) return false; const key = v.stage.raidId + ':' + (v.stage.roomNumber || 1) + ':' + room; if (propsFor !== key) { props = RM.buildFront(v.stage, RM.pal); propsFor = key; }
     const z = v.zoom;
     if (!enabled || enabled[10]) for (let i = 0; i < props.length; i++) { const p = props[i], c = p.c; const sx = v.originX + (p.x - v.camX) * z, sy = v.originY + (p.y - v.camY) * z, w = c.width * z, h = c.height * z;
       if (sx > v.vw || sx + w < 0 || sy > v.vh || sy + h < 0) continue;
       ctx.globalAlpha = v.fadeFn ? v.fadeFn(v.slotFn(v.slotBase, i), c, p.x, p.y, c.width, c.height) : 1; ctx.drawImage(c, sx, sy, w, h); }
     ctx.globalAlpha = 1;
+    if ((!enabled || enabled[11]) && RM.weather !== 'leaves') { weather(ctx, v, z); return true; }
     if (!enabled || enabled[11]) { const t = v.time, s = S, W = v.vw + 240, H = v.vh + 200, cx = v.camX * z, cy = (v.camY - v.stage.floorY) * z;
       const gs = glowSpr(PAL.soul, 32, 1);
       for (let i = 0; i < WX.length; i++) { const q = WX[i];
@@ -468,9 +777,20 @@ function createNecroV1Art() {
         else { const x = (((q.x * s - t * (40 + q.s * 30) * s - cx * 0.5) % W) + W) % W - 120, y = (60 + (i % 4) * 40) * s + Math.sin(t * 2 + i) * 12 - cy * 0.5, f = Math.sin(t * 16 + i * 2) * 5 * s; ctx.fillStyle = BAT; ctx.beginPath(); ctx.moveTo(x - 9 * s, y - f); ctx.quadraticCurveTo(x - 4 * s, y - s, x, y + s); ctx.quadraticCurveTo(x + 4 * s, y - s, x + 9 * s, y - f); ctx.lineTo(x, y + 3 * s); ctx.fill(); } } }
     return true;
   }
-  const LAYERS = DEFS.map(d => ({ id: d.id, name: d.name, group: d.group, par: d.par ?? null })).concat([
+  // layer 12 for rooms 2-5: rain + bats, dust & drips, grave ash, rising embers (one pool, cheap rects/lines)
+  function weather(ctx, v, z) { const t = v.time, s = S, W = v.vw + 240, H = v.vh + 200, cx = v.camX * z, cy = (v.camY - v.stage.floorY) * z, p = RM.pal, k = RM.weather;
+    const wx = (x) => ((x % W) + W) % W - 120, wy = (y) => ((y % H) + H) % H - 100;
+    if (k === 'rain') { ctx.strokeStyle = rgba(p.rim, 0.28); ctx.lineWidth = 1.2 * s; ctx.beginPath(); for (let i = 0; i < 140; i++) { const q = WX2[i]; const y = wy(q.y * s + t * 900 * q.s - cy), x = wx(q.x * s - cx - y * 0.25); ctx.moveTo(x, y); ctx.lineTo(x - 5 * s, y + 20 * s * q.s); } ctx.stroke();
+      ctx.fillStyle = darken(p.near, 0.45); for (let i = 0; i < 6; i++) { const q = WX2[i]; const x = wx(q.x * s - t * (40 + q.s * 30) * s - cx * 0.5), y = (60 + (i % 4) * 40) * s + Math.sin(t * 2 + i) * 12 - cy * 0.5, f = Math.sin(t * 16 + i * 2) * 5 * s; ctx.beginPath(); ctx.moveTo(x - 9 * s, y - f); ctx.quadraticCurveTo(x - 4 * s, y - s, x, y + s); ctx.quadraticCurveTo(x + 4 * s, y - s, x + 9 * s, y - f); ctx.lineTo(x, y + 3 * s); ctx.fill(); } return; }
+    if (k === 'embers') { for (let i = 0; i < 70; i++) { const q = WX2[i]; const y = wy(q.y * s - t * 50 * q.s - cy), x = wx(q.x * s - cx + Math.sin(t * 1.5 + q.ph) * 18 * s); ctx.fillStyle = rgba(q.s > 1 ? p.soul : p.accent, 0.5 + 0.4 * Math.sin(t * 4 + q.ph)); ctx.fillRect(x, y, 2.5 * s, 2.5 * s); } return; }
+    // dust (room 3) and ash (room 4): slow motes; room 3 adds falling drips
+    const col = k === 'ash' ? mix(p.moon, p.accent, 0.3) : p.moon;
+    for (let i = 0; i < 60; i++) { const q = WX2[i]; const y = wy(q.y * s + t * 12 * q.s - cy), x = wx(q.x * s - cx + Math.sin(t * 0.6 + q.ph) * 20 * s); ctx.fillStyle = rgba(col, 0.22 + 0.2 * Math.sin(t + q.ph)); ctx.fillRect(x, y, 2 * q.s * s, 2 * q.s * s); }
+    if (k === 'dust') { ctx.fillStyle = rgba(p.soul, 0.5); for (let i = 60; i < 80; i++) { const q = WX2[i]; const y = wy(q.y * s + t * 380 * q.s - cy), x = wx(q.x * s - cx); ctx.fillRect(x, y, 1.5 * s, 6 * s); } } }
+  function layersFor(n) { const rm = necroRoom(n) || ROOM1; return rm.defs.map(d => ({ id: d.id, name: d.name, group: d.group, par: d.par ?? null })).concat([
     { id: 10, name: 'Playfield tiles (existing game tiles)', group: 'tiles', par: 1 },
-    { id: 11, name: 'Foreground: willow fronds, iron fence, broken pillar (front)', group: 'front', par: 1 },
-    { id: 12, name: 'Weather: falling leaves, soul wisps, bats (front)', group: 'front', par: 1 }]);
-  return { LAYERS, load, render, renderFront, setEnabled(arr) { enabled = arr; }, bakedCount: () => baked.length };
+    { id: 11, name: 'Foreground: ' + rm.front + ' (front, parallax 1.0, fades to 50%)', group: 'front', par: 1 },
+    { id: 12, name: 'Weather: ' + rm.wname + ' (front)', group: 'front', par: 1 }]); }
+  const LAYERS = layersFor(1);
+  return { LAYERS, layersFor, load, unload, render, renderFront, setEnabled(arr) { enabled = arr; }, bakedCount: () => baked.length, room: () => room };
 }
