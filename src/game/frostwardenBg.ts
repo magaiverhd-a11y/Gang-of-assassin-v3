@@ -1,4 +1,4 @@
-import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { FrostVisualStyle, StageDef } from './types';
 
 // ============================================================================
@@ -2613,15 +2613,16 @@ export function drawFrostwardenForeground(
   const isAstral = frostStyle === 'astral_cathedral';
 
   ctx.save();
+  ctx.translate(0, frontLayerShiftY());
 
-  // 1. 1.22x Parallax Overhead Silhouetted Frosted Gothic Spandrels & Hanging Icicle Clusters (top edge only!)
+  // Icicles and iron finials are stuck to the world (parallax 1).
   const topSpan = 620;
-  const topScroll = ((camX * 1.22) % topSpan + topSpan) % topSpan;
+  const topScroll = ((frontScroll(1.22) % topSpan) + topSpan) % topSpan;
   ctx.fillStyle = mood.inkColor;
   for (let x = -topScroll - topSpan; x < viewportW + topSpan; x += topSpan) {
     // Gothic overhead corbel silhouette at edge of viewport
     const occl = frontOcclusionAlpha(
-      frontTileSlot(FRONT_SLOT.frostAbyss, Math.floor((camX * 1.22 - x) / topSpan)),
+      frontTileSlot(FRONT_SLOT.frostAbyss, Math.floor((frontScroll(1.22) - x) / topSpan)),
       x - 42,
       0,
       84,
@@ -2654,14 +2655,14 @@ export function drawFrostwardenForeground(
 
   // 2. 1.34x Parallax Outer Bottom-Edge Silhouetted Wrought-Iron Frost Finials (strictly outer 14% margins!)
   const botSpan = 740;
-  const botScroll = ((camX * 1.34) % botSpan + botSpan) % botSpan;
+  const botScroll = ((frontScroll(1.34) % botSpan) + botSpan) % botSpan;
   ctx.fillStyle = mood.inkColor;
   for (let x = -botScroll - botSpan; x < viewportW + botSpan; x += botSpan) {
     if (x > viewportW * 0.16 && x < viewportW * 0.84) continue;
     ctx.globalAlpha =
       0.44 *
       frontOcclusionAlpha(
-        frontTileSlot(FRONT_SLOT.frostAbyss + 16, Math.floor((camX * 1.34 - x) / botSpan)),
+        frontTileSlot(FRONT_SLOT.frostAbyss + 16, Math.floor((frontScroll(1.34) - x) / botSpan)),
         x - 12,
         viewportH - 118,
         24,
@@ -2678,14 +2679,14 @@ export function drawFrostwardenForeground(
     ctx.fill();
   }
 
-  // 3. 1.18x Parallax Drifting Diamond-Dust Frost Crystals & Luminous Aurora Motes
+  ctx.translate(0, -frontLayerShiftY());
   const moteColorA = isEclipse ? 'rgba(253, 164, 175, 0.62)' : isAstral ? 'rgba(153, 246, 228, 0.62)' : 'rgba(224, 242, 254, 0.68)';
   const moteColorB = isEclipse ? 'rgba(251, 191, 36, 0.56)' : isAstral ? 'rgba(253, 224, 71, 0.56)' : 'rgba(52, 211, 153, 0.54)';
   ctx.globalAlpha = 1;
   for (let i = 0; i < 20; i++) {
     const cw = viewportW + 120;
     const ch = viewportH + 80;
-    const mx = (((i * 193 - camX * 1.18 - time * (52 + (i % 4) * 14)) % cw) + cw) % cw - 60;
+    const mx = (((i * 193 - frontScroll(1.18) - time * (52 + (i % 4) * 14)) % cw) + cw) % cw - 60;
     const my = (((i * 107 + time * (24 + (i % 3) * 10) + Math.sin(time * 2.1 + i) * 18) % ch) + ch) % ch - 40;
     const sz = 2.2 + (i % 3) * 1.3;
     ctx.fillStyle = i % 4 === 0 ? moteColorB : moteColorA;

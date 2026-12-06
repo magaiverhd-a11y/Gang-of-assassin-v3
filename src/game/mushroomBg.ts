@@ -1,4 +1,4 @@
-import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -636,12 +636,13 @@ export function drawMushroomForeground(
   const pal = getPal(roomNum);
 
   ctx.save();
-  // 1.18x Near-Foreground Framing Silhouettes: Giant curved corner mushroom caps & overhanging spore-lantern vines!
+  ctx.translate(0, frontLayerShiftY());
+  // Caps and vines are stuck to the world (parallax 1).
   const fgSpan = 740;
-  const fgOffset = -((camX * 1.18) % fgSpan);
+  const fgOffset = -((frontScroll(1.18) % fgSpan));
 
   for (let gx = fgOffset - fgSpan; gx < viewportW + fgSpan; gx += fgSpan) {
-    const tile = Math.floor((camX * 1.18 - gx) / fgSpan);
+    const tile = Math.floor((frontScroll(1.18) - gx) / fgSpan);
     const capA = frontOcclusionAlpha(
       frontTileSlot(FRONT_SLOT.mushroom, tile),
       gx + 95 - 122,
@@ -684,9 +685,9 @@ export function drawMushroomForeground(
     ctx.fill();
   }
 
-  // Floating near-foreground bioluminescent pollen motes (1.22x parallax)
+  ctx.translate(0, -frontLayerShiftY());
   for (let i = 0; i < 16; i++) {
-    const px = (((i * 223 + time * 26 - camX * 1.22) % (viewportW + 80)) + (viewportW + 80)) % (viewportW + 80) - 40;
+    const px = (((i * 223 + time * 26 - frontScroll(1.22)) % (viewportW + 80)) + (viewportW + 80)) % (viewportW + 80) - 40;
     const py = (((i * 131 + Math.sin(time * 1.4 + i) * 35) % viewportH) + viewportH) % viewportH;
     ctx.globalAlpha = 0.32 + 0.25 * Math.sin(time * 3.1 + i);
     ctx.fillStyle = i % 2 === 0 ? pal.glowA : pal.glowB;

@@ -5,7 +5,7 @@ import { getFrostV9Art } from './frostV9Art.js';
 import type { Platform, StageDef } from '../types';
 import { drawFrostV12Backdrop } from '../frostV12/frostV12Render';
 import { frostV12Meta } from '../frostV12/frostLayoutV12';
-import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from '../frontOcclusion';
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontTileSlot } from '../frontOcclusion';
 
 let active = false;
 let loadedStage = -1;
@@ -118,8 +118,9 @@ export function drawFrostV9Background(
 
 /**
  * Front pass for layers marked `front: true`, `par > 1`, or named "Front …".
- * Drawn after sprites. The renderer has already translated by `frontLayerShiftY()`
- * (25% of vertical travel, 0.16s ease). Returns false when the stage has no front layers.
+ * Drawn after sprites, stuck to the floor (parallax 1). The v11 path already
+ * places layers from the floor. Older v9 art is shifted onto the floor here.
+ * Returns false when the stage has no front layers.
  */
 export function drawFrostV9Front(
   ctx: CanvasRenderingContext2D,
@@ -134,9 +135,11 @@ export function drawFrostV9Front(
   _bgV11: boolean = false
 ): boolean {
   if (!active || !frontReady || frostV9StageIndex(stage) !== loadedStage) return false;
+  ctx.save();
   try {
     const art = getFrostV9Art();
     hookFrontFade(art);
+    if (!savedV11) ctx.translate(0, frontLayerShiftY());
     if (savedV11 && typeof art.renderFrontV11 === 'function') {
       return art.renderFrontV11(ctx, savedCamUnits, savedTime, savedDt, viewportW, viewportH, savedFbg) === true;
     }
@@ -147,6 +150,8 @@ export function drawFrostV9Front(
   } catch (err) {
     console.error('[frostV9] front pass failed', err);
     return false;
+  } finally {
+    ctx.restore();
   }
 }
 

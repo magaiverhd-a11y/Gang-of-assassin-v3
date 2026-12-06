@@ -55,7 +55,7 @@ import {
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
-import { beginFrontOcclusion, frontLayerShiftY, noteFrontActorWorld } from './frontOcclusion';
+import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -1247,12 +1247,9 @@ export function renderGame(
   drawFrostV12WorldFront(ctx, stage, engine.time);
   ctx.restore();
 
-  // Screen-space front passes share one vertical camera: 25% of the travel, eased
-  // over 0.16s. Khaz-Vaelor mines v3 (the other open PR) draws its own front
-  // layers with that same rule inside its art, and must stay outside this
-  // translate so the cut is not applied twice.
-  ctx.save();
-  ctx.translate(0, frontLayerShiftY());
+  // Screen-space front props scroll with the floor (parallax 1). Each pass
+  // anchors itself; do not translate the whole block or the vignettes slide.
+  // Khaz-Vaelor mines v3 draws its own front layers and must stay outside here.
   if (frostV9) {
     drawFrostV9Front(
       ctx,
@@ -1319,7 +1316,6 @@ export function renderGame(
       engine.camera.y
     );
   }
-  ctx.restore();
 
   // 2A-00. Khaz-Vaelor Corrupted Mines: Progressive Subterranean Darkness & Humid Cavern Mist (Depths 1 -> 5; skipped outdoors)
   if (stage.environment === 'dwarven_mines' && !stage.isCamp && !stage.khazExterior) {

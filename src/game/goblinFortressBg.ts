@@ -1,3 +1,4 @@
+import { frontLayerShiftY, frontScroll } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -527,13 +528,14 @@ export function drawGoblinForeground(
   ctx.fillStyle = cinderColor;
   for (let i = 0; i < 24; i++) {
     const px =
-      (((i * 163 - camX * 1.18 + time * (16 + (i % 5) * 7)) % (viewportW + 40)) + viewportW + 40) %
+      (((i * 163 - frontScroll(1.18) + time * (16 + (i % 5) * 7)) % (viewportW + 40)) + viewportW + 40) %
         (viewportW + 40) -
       20;
     const py =
       (((i * 89 - time * (22 + (i % 4) * 9)) % (viewportH + 40)) + viewportH + 40) %
         (viewportH + 40) -
-      20;
+      20 +
+      frontLayerShiftY();
     ctx.fillRect(px, py, i % 3 === 0 ? 3.2 : 2.1, i % 3 === 0 ? 3.2 : 2.1);
   }
 

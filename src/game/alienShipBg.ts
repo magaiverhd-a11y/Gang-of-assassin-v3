@@ -1,4 +1,4 @@
-import { FRONT_SLOT, frontOcclusionAlpha, frontTileSlot } from './frontOcclusion';
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -973,15 +973,16 @@ export function drawAlienForeground(
 ) {
   const pal = getPalette(stage);
   ctx.save();
+  ctx.translate(0, frontLayerShiftY());
 
-  // Extreme-foreground distant-focus silhouette hull struts gliding past at 1.38x parallax (ultra-low alpha for depth!)
+  // Hull struts, brackets, and the deck flange are stuck to the world (parallax 1).
   const pillarSpan = 1260;
-  const pillarShift = -((camX * 1.38) % pillarSpan);
+  const pillarShift = -((frontScroll(1.38) % pillarSpan));
   ctx.fillStyle = 'rgba(3, 6, 16, 0.24)';
   for (let x = pillarShift - pillarSpan; x < viewportW + pillarSpan; x += pillarSpan) {
     ctx.save();
     ctx.globalAlpha *= frontOcclusionAlpha(
-      frontTileSlot(FRONT_SLOT.alien, Math.floor((camX * 1.38 - x) / pillarSpan)),
+      frontTileSlot(FRONT_SLOT.alien, Math.floor((frontScroll(1.38) - x) / pillarSpan)),
       x - 16,
       0,
       64,
@@ -999,10 +1000,10 @@ export function drawAlienForeground(
 
   // Overhead silhouette dorsal framing brackets & swaying braided plasma cables (1.26x parallax)
   const fgSpan = 540;
-  const fgShift = -((camX * 1.26) % fgSpan);
+  const fgShift = -((frontScroll(1.26) % fgSpan));
   for (let x = fgShift - fgSpan; x < viewportW + fgSpan; x += fgSpan) {
     const occl = frontOcclusionAlpha(
-      frontTileSlot(FRONT_SLOT.alien + 16, Math.floor((camX * 1.26 - x) / fgSpan)),
+      frontTileSlot(FRONT_SLOT.alien + 16, Math.floor((frontScroll(1.26) - x) / fgSpan)),
       x,
       0,
       fgSpan,
@@ -1047,11 +1048,11 @@ export function drawAlienForeground(
 
   // Lower-edge foreground riveted starship deck flange silhouettes (1.22x parallax, bottom 28px only!)
   const botSpan = 420;
-  const botShift = -((camX * 1.22) % botSpan);
+  const botShift = -((frontScroll(1.22) % botSpan));
   ctx.fillStyle = 'rgba(3, 6, 16, 0.75)';
   for (let x = botShift - botSpan; x < viewportW + botSpan; x += botSpan) {
     const occl = frontOcclusionAlpha(
-      frontTileSlot(FRONT_SLOT.alien + 32, Math.floor((camX * 1.22 - x) / botSpan)),
+      frontTileSlot(FRONT_SLOT.alien + 32, Math.floor((frontScroll(1.22) - x) / botSpan)),
       x,
       viewportH - 22,
       140,
@@ -1073,9 +1074,10 @@ export function drawAlienForeground(
     ctx.fillStyle = 'rgba(3, 6, 16, 0.75)';
   }
 
-  // Zero-G ionized plasma motes & holographic micro-sparks drifting across the lens
+  ctx.translate(0, -frontLayerShiftY());
+  // Motes stay a screen-space shimmer. The struts above scroll with the floor.
   for (let i = 0; i < 26; i++) {
-    const mx = (((i * 113 - camX * 1.16 + time * (18 + (i % 4) * 7)) % viewportW) + viewportW) % viewportW;
+    const mx = (((i * 113 - frontScroll(1.16) + time * (18 + (i % 4) * 7)) % viewportW) + viewportW) % viewportW;
     const my = (((i * 79 - time * (12 + (i % 3) * 5)) % viewportH) + viewportH) % viewportH;
     const alpha = 0.16 + Math.sin(time * 3.5 + i * 1.7) * 0.15;
     ctx.fillStyle = i % 3 === 0 ? pal.energyB : pal.energyA;

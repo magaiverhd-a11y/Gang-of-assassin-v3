@@ -92,16 +92,22 @@ function screenOf(lx,ly,lw,lh,vw,vh){
   const sc=Math.max(vw/LW,vh/LH),dw=LW*sc,dh=LH*sc,ox=(vw-dw)/2,oy=(vh-dh)/2;
   _fsx=ox+(lx/LW)*dw;_fsy=oy+(ly/LH)*dh;_fsw=(lw/LW)*dw;_fsh=(lh/LH)*dh;
 }
+let _frontCamRef=null;
+function frontParUnits(par){
+  const p=(typeof par==='number')?par:1;
+  if(_frontCamRef==null)_frontCamRef=cam;
+  return _frontCamRef*p+(cam-_frontCamRef);
+}
 function tiledFade(l,z,ty,layerI,vw,vh){
   const img=l.img;if(!img)return;
-  const s=l.scale*z,Pd=img.width*s;let x=-cam*(l.par||0)*1.5*z;
+  const s=l.scale*z,Pd=img.width*s,u=frontParUnits(l.par||0);let x=-u*1.5*z;
   if(l.pixel)x=Math.round(x/s)*s;x=((x%Pd)+Pd)%Pd-Pd;
   const box=layerBox(l),iw=img.width||1,ih=img.height||1,destH=Math.round(LH*z);
   for(;x<LW;x+=Pd){
     const tw=Math.ceil(Pd)+(l.pixel?0:1);
     const bx=x+(box.x/iw)*Pd,by=ty+(box.y/ih)*destH,bw=(box.w/iw)*Pd,bh=(box.h/ih)*destH;
     screenOf(bx,by,bw,bh,vw,vh);
-    const tileI=Math.floor((cam*(l.par||0)*1.5*z-x)/Pd);
+    const tileI=Math.floor((u*1.5*z-x)/Pd);
     ctx.save();ctx.globalAlpha=frontA(layerI,tileI,_fsx,_fsy,_fsw,_fsh);
     ctx.drawImage(img,Math.round(x),Math.round(ty),tw,destH);ctx.restore();
   }

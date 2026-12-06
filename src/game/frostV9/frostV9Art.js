@@ -2400,16 +2400,23 @@ function screenOf(lx,ly,lw,lh,vw,vh){
   const sc=Math.max(vw/LW,vh/LH),dw=LW*sc,dh=LH*sc,ox=(vw-dw)/2,oy=(vh-dh)/2;
   _fsx=ox+(lx/LW)*dw;_fsy=oy+(ly/LH)*dh;_fsw=(lw/LW)*dw;_fsh=(lh/LH)*dh;
 }
+let _frontCamRef=null;
+function frontParUnits(par){
+  const p=(typeof par==='number')?par:1;
+  if(_frontCamRef==null)_frontCamRef=cam;
+  // Parallax 1 after the pose at the reference camera. Same rate as the floor.
+  return _frontCamRef*p+(cam-_frontCamRef);
+}
 function tiledFade(l,z,ty,layerI,vw,vh){
   const img=l.img;if(!img)return;
-  const s=l.scale*z,Pd=img.width*s;let x=-cam*(l.par||0)*1.5*z;
+  const s=l.scale*z,Pd=img.width*s,u=frontParUnits(l.par||0);let x=-u*1.5*z;
   if(l.pixel)x=Math.round(x/s)*s;x=((x%Pd)+Pd)%Pd-Pd;
   const box=layerBox(l),iw=img.width||1,ih=img.height||1,destH=Math.round(LH*z);
   for(;x<LW;x+=Pd){
     const tw=Math.ceil(Pd)+(l.pixel?0:1);
     const bx=x+(box.x/iw)*Pd,by=ty+(box.y/ih)*destH,bw=(box.w/iw)*Pd,bh=(box.h/ih)*destH;
     screenOf(bx,by,bw,bh,vw,vh);
-    const tileI=Math.floor((cam*(l.par||0)*1.5*z-x)/Pd);
+    const tileI=Math.floor((u*1.5*z-x)/Pd);
     ctx.save();ctx.globalAlpha=frontA(layerI,tileI,_fsx,_fsy,_fsw,_fsh);
     ctx.drawImage(img,Math.round(x),Math.round(ty),tw,destH);ctx.restore();
   }
@@ -2442,7 +2449,7 @@ function v11RenderFront(g,camUnits,t,dt,vw,vh,Fbg){cam=camUnits;time=t;if(!hasFr
 
 
 speed=0;
-function v9Load(i){const s=STAGES[i];if(!s||!s.layers)return false;STAGE=i;LAYERS.length=0;WIND=s.wind||0;SNOWN=s.snow||150;s.layers();
+function v9Load(i){const s=STAGES[i];if(!s||!s.layers)return false;STAGE=i;_frontCamRef=null;LAYERS.length=0;WIND=s.wind||0;SNOWN=s.snow||150;s.layers();
   for(let k=LAYERS.length-1;k>=0;k--)if(/^PLAYFIELD TILES/.test(LAYERS[k].name))LAYERS.splice(k,1);bakeLayers();return true;}
 function v9Render(g,camUnits,t,dt,vw,vh){cam=camUnits;time=t;
   ctx.setTransform(RQ,0,0,RQ,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.fillRect(0,0,LW,LH);
