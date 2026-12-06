@@ -20,6 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CastlevaniaFeelToggle } from './components/CastlevaniaFeelToggle';
+import { BgVersionHudButton } from './components/BgVersionHudButton';
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
@@ -31,7 +32,6 @@ import { MobaHud } from './components/MobaHud';
 import { EnfoHud } from './components/EnfoHud';
 import { ExpeditionHud } from './components/ExpeditionHud';
 import { EspionageHud } from './components/EspionageHud';
-import { BgVersionHudButton } from './components/BgVersionHudButton';
 import { RaidSelectModal } from './components/RaidSelectModal';
 import { VentureOfferModal } from './components/VentureOfferModal';
 import { LeftHud, RightHud } from './components/SideHuds';
@@ -2365,7 +2365,7 @@ export default function App() {
           >
             <canvas ref={canvasRef} className="block w-full h-full touch-none" />
             <CastlevaniaFeelToggle />
-            <BgVersionHudButton raidId={hud.activeRaidId} inCamp={hud.inCamp} />
+            <BgVersionHudButton raidId={hud.activeRaidId} />
 
             {/* Small status chips over the top edge of the view */}
             <div className="pointer-events-none absolute top-1.5 left-1.5 right-1.5 flex justify-between items-start gap-2 text-[9px] font-mono">
@@ -2751,7 +2751,7 @@ export default function App() {
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
           <CastlevaniaFeelToggle />
-            <BgVersionHudButton raidId={hud.activeRaidId} inCamp={hud.inCamp} />
+          <BgVersionHudButton raidId={hud.activeRaidId} />
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
           {hud.bossActive && hud.activeBosses.length > 0 && (

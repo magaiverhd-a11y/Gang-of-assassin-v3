@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getBgVersion, hasBgVersionChoice, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
+import { BgVersionToggle, BG_TOGGLE_RAIDS } from './BgVersionToggle';
 import {
   Bot,
   Check,
@@ -284,6 +284,7 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
   }
 }
 
+
 export function RaidSelectModal({
   hud,
   mp,
@@ -399,9 +400,6 @@ export function RaidSelectModal({
     ? selectedRaidId
     : displayedRaids[0];
   const selectedRaid = RAIDS[activeRaidId];
-  const [bgPick, setBgPick] = useState(0); // bumps a re-render after a Background NEW/OLD tap
-  void bgPick;
-  const bgChoice: BgVersion | null = hasBgVersionChoice(activeRaidId) ? getBgVersion(activeRaidId) : null;
   const selectedIsLocked = Boolean(selectedRaid.isEndRaid) && !hud.endRaidUnlocked;
   const canLaunchSelected = !selectedIsLocked && (!inParty || isHost);
   const selectedCharmId = RAID_BOSS_CHARM[activeRaidId];
@@ -531,6 +529,12 @@ export function RaidSelectModal({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [activeRaidId, category, coopSub, displayedRaids, onClose, soloSub, viewAll]);
 
+  useEffect(() => {
+    if (!BG_TOGGLE_RAIDS.includes(activeRaidId)) return;
+    const el = document.querySelector('[data-testid="bg-version-toggle-launch"]');
+    el?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }, [activeRaidId]);
+
   const showRaidPicker =
     (category === 'solo' && soloSub !== 'espionage') ||
     (category === 'coop' && (coopSub === 'coop_raid' || coopSub === 'coop_assassination'));
@@ -631,40 +635,15 @@ export function RaidSelectModal({
               <span className="font-mono text-[10px] text-[#9aa2b8] tabular-nums">
                 {selectedRooms.length} Rooms · Final Boss: {selectedRaid.finalBossName}
               </span>
-              {bgChoice && (
-                <span
-                  className="inline-flex items-center gap-1 font-mono text-[10px] text-[#9aa2b8]"
-                  role="group"
-                  aria-label="Background version"
-                  data-testid="bg-version-toggle"
-                >
-                  Background:
-                  <span className="inline-flex border border-[#272f46] bg-[#0c0f18] p-0.5">
-                    {(['new', 'old'] as const).map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        aria-pressed={bgChoice === v}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setBgVersion(activeRaidId, v);
-                          setBgPick((n) => n + 1);
-                        }}
-                        className={`min-w-[40px] px-2 py-1 text-[10px] font-bold uppercase cursor-pointer touch-manipulation ${
-                          bgChoice === v ? 'bg-[#38bdf8] text-[#06121f]' : 'text-[#9aa2b8] hover:text-[#f3efe6]'
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    ))}
-                  </span>
-                </span>
-              )}
             </div>
             <p className="text-[11px] text-[#b4bfd6] leading-snug">{selectedRaid.description}</p>
+            {BG_TOGGLE_RAIDS.includes(activeRaidId) && (
+              <div className="pt-1">
+                <BgVersionToggle key={activeRaidId} raidId={activeRaidId} />
+              </div>
+            )}
           </div>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#1e263b] text-[11px]">
           <div className="space-y-1">
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#93c5fd]">
@@ -1376,6 +1355,12 @@ export function RaidSelectModal({
                     </p>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {showRaidPicker && BG_TOGGLE_RAIDS.includes(activeRaidId) && (
+              <div data-testid="bg-version-toggle-launch" className="flex justify-center">
+                <BgVersionToggle raidId={activeRaidId} />
               </div>
             )}
 

@@ -1,53 +1,77 @@
-// Shared "Background: NEW / OLD" choice (Magaiver, Dec 6 2026): lets the player pick, per stage, between the
-// new in-game background and the game's old art, from the raid selection screen.
-// Storage: localStorage key `goa.bgVersion.<raidId>`, default 'new'.
-// URL flags override the stored choice for the session (nothing is written):
-//   ?bg=old | ?bg=new                    every stage
-//   ?bg_<raidId>=old | new               one stage, e.g. ?bg_weeping_necropolis=old
+// Shared "Background: NEW / OLD" choice per raid (Magaiver, Dec 6 2026).
+// Stored in localStorage under goa.bgVersion.<raidId>; default 'new'.
+// Stage bridges read getEffectiveBgVersion(raidId). URL flags (?ncbgOld / ?ncbgNew, or ?bg=old|new)
+// override the stored choice for every raid, for the session, until the player picks
+// a version (selection-screen toggle or in-game button). ?minesBg=0|1 does the same
+// for Corrupted Mines (dwarven_mines) only.
 export type BgVersion = 'new' | 'old';
 
-const KEY_PREFIX = 'goa.bgVersion.';
+const KEY = (raidId: string) => `goa.bgVersion.${raidId}`;
 
-/** Stages that have a new background to choose against. Each stage branch adds its raid id here. */
-export const BG_VERSION_RAIDS: readonly string[] = ['weeping_necropolis'];
+/** Raids that have a new background to compare against the old one. Add a raid here when its NEW art ships. */
+export const BG_VERSION_RAIDS: readonly string[] = ['nocturne_castle', 'alien_ship', 'brimstone_sanctum', 'dwarven_mines', 'weeping_necropolis'];
 
-export function hasBgVersionChoice(raidId: string): boolean {
-  return BG_VERSION_RAIDS.includes(raidId);
-}
+type Listener = (raidId: string, v: BgVersion) => void;
+const listeners = new Set<Listener>();
 
-function urlOverride(raidId: string): BgVersion | null {
-  if (typeof window === 'undefined') return null;
+let urlForce: BgVersion | null = null;
+let urlForceActive = false;
+let minesBgForce: BgVersion | null = null;
+let minesBgActive = false;
+
+if (typeof window !== 'undefined') {
   try {
-    const qs = new URLSearchParams(window.location.search);
-    const v = qs.get('bg_' + raidId) ?? qs.get('bg');
-    return v === 'old' || v === 'new' ? v : null;
+    const q = new URLSearchParams(window.location.search);
+    // ?ncbgOld / ?ncbgNew (shared) and ?bg=old|new (same session override, all listed raids)
+    const bg = q.get('bg');
+    urlForce = q.has('ncbgOld') ? 'old' : q.has('ncbgNew') ? 'new' : bg === 'old' || bg === 'new' ? bg : null;
+    urlForceActive = urlForce !== null;
+    const mb = q.get('minesBg');
+    if (mb === '0') {
+      minesBgForce = 'old';
+      minesBgActive = true;
+    } else if (mb === '1') {
+      minesBgForce = 'new';
+      minesBgActive = true;
+    }
   } catch {
-    return null;
+    urlForce = null;
+    urlForceActive = false;
+    minesBgForce = null;
+    minesBgActive = false;
   }
 }
-
-const cache = new Map<string, BgVersion>();
 
 export function getBgVersion(raidId: string): BgVersion {
-  const forced = urlOverride(raidId);
-  if (forced) return forced;
-  const hit = cache.get(raidId);
-  if (hit) return hit;
-  let v: BgVersion = 'new';
   try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem(KEY_PREFIX + raidId) === 'old') v = 'old';
+    return window.localStorage.getItem(KEY(raidId)) === 'old' ? 'old' : 'new';
   } catch {
-    /* storage blocked: keep the default */
+    return 'new';
   }
-  cache.set(raidId, v);
-  return v;
+}
+
+/** Stored choice, or the session URL override if the player has not picked a version yet. */
+export function getEffectiveBgVersion(raidId: string): BgVersion {
+  if (urlForceActive && urlForce) return urlForce;
+  if (minesBgActive && minesBgForce && raidId === 'dwarven_mines') return minesBgForce;
+  return getBgVersion(raidId);
 }
 
 export function setBgVersion(raidId: string, v: BgVersion): void {
-  cache.set(raidId, v);
   try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(KEY_PREFIX + raidId, v);
+    window.localStorage.setItem(KEY(raidId), v);
   } catch {
-    /* storage blocked: the choice still holds for this session */
+    /* storage unavailable: keep going so the live swap still happens */
   }
+  // A deliberate pick (toggle or in-game button) wins over the URL flag for the rest of the session.
+  urlForceActive = false;
+  if (raidId === 'dwarven_mines') minesBgActive = false;
+  for (const fn of listeners) fn(raidId, v);
+}
+
+export function subscribeBgVersion(fn: Listener): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
 }
