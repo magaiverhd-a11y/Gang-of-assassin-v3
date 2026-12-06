@@ -55,6 +55,7 @@ import {
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawNecroV1Background, drawNecroV1Front, isNecroV1Active, setNecroV1Active } from './necroV1/necroV1Bridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
@@ -583,6 +584,8 @@ export function renderGame(
 
   // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
+  // Weeping Necropolis bg v1 (room 1 only, look review): 12-layer SotN backdrop behind the existing tiles
+  const necroV1 = setNecroV1Active(stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -604,7 +607,21 @@ export function renderGame(
         engine.frostBgV11 === true
       ))
   ) {
-    drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
+    if (
+      !(necroV1 && drawNecroV1Background(
+          ctx,
+          stage,
+          engine.camera.x,
+          engine.camera.y,
+          engine.camera.offsetY,
+          viewportW,
+          viewportH,
+          engine.time,
+          tuning.zoom
+        ))
+    ) {
+      drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
+    }
   }
   // Frost Warden layout v12 (TEST): distant foreshadowing landmark (only on v12 rooms)
   drawFrostV12CuesScreen(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, tuning.zoom, engine.time);
@@ -1305,7 +1322,21 @@ export function renderGame(
       engine.camera.y
     );
   }
-  if (stage.environment === 'cemetery' && !stage.isCamp) {
+  if (necroV1) {
+    drawNecroV1Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time,
+      effectiveZoom
+    );
+  }
+  if (stage.environment === 'cemetery' && !stage.isCamp && !necroV1) {
     drawNecropolisForeground(
       ctx,
       stage,
@@ -4622,7 +4653,8 @@ function drawRoomArchitecture(
 
   if (env === 'cemetery' && !stage.isCamp) {
     // Weeping Necropolis: 5 Per-Stage Spectral Landmarks + Cutaway Ossuary Catacombs & River Styx
-    drawNecropolisArchitecture(ctx, stage, time);
+    // bg v1 replaces room 1's above-floor landmarks (the underground catacomb cutaway stays)
+    drawNecropolisArchitecture(ctx, stage, time, isNecroV1Active());
     ctx.restore();
     return;
   }
