@@ -55,6 +55,7 @@ import {
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawAlienDockBackground, drawAlienDockFront, drawAlienDockStructure, isAlienDockActive, setAlienDockActive } from './alienShipV2/alienDockBridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
@@ -583,6 +584,8 @@ export function renderGame(
 
   // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
+  // Alien Ship room 1 (DOCK-01): 12-layer baked docking-hangar background (test branch).
+  const alienDock = setAlienDockActive(true, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -590,6 +593,22 @@ export function renderGame(
     drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
   ) {
     // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
+    alienDock &&
+    drawAlienDockBackground(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      viewportW,
+      viewportH,
+      engine.time,
+      tuning.zoom,
+      engine.camera.offsetX,
+      engine.camera.offsetY
+    )
+  ) {
+    // DOCK-01 layers 1-9 drawn; tiles, front and weather follow in the play plane / front pass
   } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
@@ -623,6 +642,7 @@ export function renderGame(
     drawCampScenery(ctx, stage.floorY);
   } else {
     drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
+    if (alienDock) drawAlienDockStructure(ctx, tuning.zoom);
     if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
       drawBossGateMarker(ctx, stage.bossZoneStartX, theme, stage.floorY);
     }
@@ -1272,7 +1292,21 @@ export function renderGame(
     drawMushroomForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
   }
   if (stage.environment === 'alien' && !stage.isCamp) {
-    drawAlienForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
+    const dockFront =
+      isAlienDockActive() &&
+      drawAlienDockFront(
+        ctx,
+        stage,
+        engine.camera.x,
+        engine.camera.y,
+        viewportW,
+        viewportH,
+        engine.time,
+        tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1)),
+        engine.camera.offsetX,
+        engine.camera.offsetY
+      );
+    if (!dockFront) drawAlienForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
   }
   if (stage.environment === 'pirate' && !stage.isCamp) {
     drawPirateForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
@@ -3718,7 +3752,8 @@ function drawRoomArchitecture(
   ctx.save();
 
   // Subterranean Secret Cavern Backdrop whenever room has an Underground Secret Passage!
-  if (worldH > floorY + 110) {
+  // (DOCK-01 v2 paints its own sub-bay hull in the baked back-wall layer.)
+  if (worldH > floorY + 110 && !isAlienDockActive()) {
     const ugGrad = ctx.createLinearGradient(0, floorY, 0, worldH);
     ugGrad.addColorStop(0, '#090b12');
     ugGrad.addColorStop(0.5, '#111626');
@@ -4053,7 +4088,8 @@ function drawRoomArchitecture(
   }
 
   if (env === 'alien') {
-    drawAlienArchitecture(ctx, stage, time);
+    // DOCK-01 v2 replaces the old world-space hangar backdrop (keeps the 12-layer count exact)
+    if (!isAlienDockActive()) drawAlienArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
