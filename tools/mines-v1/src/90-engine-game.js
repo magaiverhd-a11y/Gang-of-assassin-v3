@@ -30,18 +30,27 @@ function bakeTile(L,k,y0,y1,bs){const w=Math.ceil(TW*bs),h=Math.ceil((y1-y0)*bs)
   let fill=null;try{const d=g.getImageData(0,h-1,w,1).data;let ok=true,r=0,gg=0,b=0,n=0;for(let x=2;x<w;x+=Math.max(1,(w/9)|0)){const p=x*4;if(d[p+3]<250){ok=false;break}r+=d[p];gg+=d[p+1];b+=d[p+2];n++}
     if(ok&&n)fill='rgb('+Math.round(r/n)+','+Math.round(gg/n)+','+Math.round(b/n)+')'}catch(e){}
   STATS.tiles++;STATS.px+=w*h;return {cv:cv2,y0,y1,fill,oneToOne:false}}
-function bakeAll(cam){const t0=performance.now();STATS.tiles=0;STATS.px=0;
-  for(const L of MAP.layers){L._t={};if(!L.stat||L.screen||L.front||L.play)continue;const r=needRange(L,cam);
-    for(let k=r.k0;k<=r.k1;k++){const e=bakeTile(L,k,r.y0,r.y1,cam.bs);e.oneToOne=Math.abs(cam.bs-cam.zoom*cam.base)<0.002&&Math.abs(TW*cam.bs-Math.round(TW*cam.bs))<0.001;L._t[k]=e}}
+/* bake queue: every (layer, tile) job for the current view. bakeAll runs it at once (room load);
+   bakeStep runs it a few ms per frame (live NEW/OLD flip) while the old art keeps drawing. */
+let QUEUE=null;
+function queueBake(cam){STATS.tiles=0;STATS.px=0;STATS.bakeMs=0;const jobs=[];
+  for(const L of MAP.layers){L._t={};if(!L.stat||L.screen||L.front||L.play)continue;const r=needRange(L,cam);for(let k=r.k0;k<=r.k1;k++)jobs.push([L,k,r.y0,r.y1])}
   for(const L of MAP.layers)if(L.screen&&L.stat)L._scr=null;
-  STATS.bakeMs=performance.now()-t0;BUILT=viewKey(cam)}
+  QUEUE={key:viewKey(cam),jobs,i:0,bs:cam.bs,one:Math.abs(cam.bs-cam.zoom*cam.base)<0.002&&Math.abs(TW*cam.bs-Math.round(TW*cam.bs))<0.001};BUILT=false}
+function bakeStep(ms){if(!QUEUE)return true;const t0=performance.now(),Q=QUEUE;
+  while(Q.i<Q.jobs.length){const [L,k,y0,y1]=Q.jobs[Q.i++];const e=bakeTile(L,k,y0,y1,Q.bs);e.oneToOne=Q.one;L._t[k]=e;if(performance.now()-t0>ms)break}
+  STATS.bakeMs+=performance.now()-t0;if(Q.i>=Q.jobs.length){BUILT=Q.key;QUEUE=null;return true}return false}
+function bakeAll(cam){queueBake(cam);bakeStep(1e9)}
+function ready(cam){return !!ROOM&&BUILT===viewKey(cam)}
+/* incremental view rebuild for the live flip (or a resize while the flip is still baking) */
+function prepare(cam,ms){if(ready(cam))return true;if(!QUEUE||QUEUE.key!==viewKey(cam))queueBake(cam);return bakeStep(ms)}
 function screenStatic(L,S){if(L._scr&&L._scr.S===S)return L._scr;const cv2=document.createElement('canvas');cv2.width=Math.ceil(VW*S);cv2.height=Math.ceil(VH*S);const g=cv2.getContext('2d');
   g.setTransform(S,0,0,S,0,0);HZ.col=MAP.haze;HZ.k=MAP.tone||1;HZ.d=L.hz||0;L.stat(g,MAP);HZ.d=0;return L._scr={cv:cv2,S}}
 /* --- room setup: stage geometry -> front elements, portal --- */
-function load(stage,platforms,cam){ROOM={W:stage.worldWidth,H:stage.worldHeight,floorY:stage.floorY,exitX:stage.exitDoorX||stage.worldWidth-180,spawnX:stage.spawnX||130,
+function load(stage,platforms,cam,incremental){ROOM={W:stage.worldWidth,H:stage.worldHeight,floorY:stage.floorY,exitX:stage.exitDoorX||stage.worldWidth-180,spawnX:stage.spawnX||130,
    plats:platforms.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,oneWay:!!p.oneWay,style:p.style||'',id:p.id||''})),inter:(stage.interactables||[]).map(i=>({x:i.x,y:i.y}))};
   if(!MAP)MAP=buildMap1();MAP.layers.forEach((L,i)=>{if(LAYER_ON[i]==null)LAYER_ON[i]=true});
-  ROOM.front=buildFront();ROOM.portal=findGround(ROOM.exitX);ROOM.sign=findGround(ROOM.spawnX+40);bakeAll(cam)}
+  ROOM.front=buildFront();ROOM.portal=findGround(ROOM.exitX);ROOM.sign=findGround(ROOM.spawnX+40);if(incremental)queueBake(cam);else bakeAll(cam)}
 function findGround(x){let best=null;for(const p of ROOM.plats){if(p.oneWay||p.x<0||p.x>=ROOM.W)continue;if(x>=p.x&&x<=p.x+p.w&&(best==null||p.y<best))best=p.y}return best==null?ROOM.floorY:best}
 function nearThing(x,pad){if(Math.abs(x-ROOM.exitX)<pad+220||Math.abs(x-ROOM.spawnX)<pad+120)return true;for(const i of ROOM.inter)if(Math.abs(i.x-x)<pad)return true;return false}
 function buildFront(){const out=[],C=MAP.C,fg=C.fg;let n=0;
@@ -99,7 +108,7 @@ function drawBack(c,cam){if(!MAP||!ROOM)return false;if(BUILT!==viewKey(cam))bak
     if(LO.width!==w||LO.height!==h){LO.width=w;LO.height=h}g=LOG;g.setTransform(1,0,0,1,0,0)}
   g.save();g.fillStyle=MAP.base;g.fillRect(0,0,cam.vw,cam.vh);
   for(let i=0;i<MAP.layers.length;i++){const L=MAP.layers[i];if(L.front||L.play||LAYER_ON[i]===false)continue;drawLayer(g,L,cam,T)}
-  g.restore();if(cam.lo)c.drawImage(LO,0,0,cam.vw,cam.vh);return true}
+  g.restore();if(cam.lo){const sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;c.drawImage(LO,0,0,cam.vw,cam.vh);c.imageSmoothingEnabled=sm}return true}
 /* layer 10 extras: inside the world transform, before the game's platforms */
 function drawWorldBack(c,t){if(!MAP||!ROOM||LAYER_ON[MAP.playIndex]===false)return;HZ.k=MAP.tone||1;HZ.d=0;
   const px=ROOM.exitX,py=ROOM.portal;drawSpr(c,portalSprite(),px,py,1);
@@ -118,4 +127,4 @@ function drawFront(c,cam,alphaFn,slotBase){if(!MAP||!ROOM)return;const t=cam.t,Z
     for(let i=0;i<10;i++){const wx=hh2(i,21)*4000+t*(12+hh2(i,22)*16),wy=hh2(i,23)*4000+t*(34+hh2(i,24)*30),x=L0+posmod(wx-L0,SW),y=T0+posmod(wy-T0,SH),r=(5+hh2(i,25)*7)/Zg;glow(c,x,y,r*2.2,0.22,'#ffffff');c.fillStyle=rgba('#ffffff',0.4);c.beginPath();c.arc(x,y,r*0.32,0,7);c.fill()}
     for(let i=0;i<5;i++){const x=L0+posmod(i*610+t*(26+i*3)*1.0,SW),y=A_WORLD-520+(i%3)*40+Math.sin(t*0.7+i)*9,fl=Math.sin(t*8+i*1.7)*4;c.strokeStyle='#2c2c44';c.lineWidth=1.6;c.beginPath();c.moveTo(x-7,y-fl);c.lineTo(x,y);c.lineTo(x+7,y-fl);c.stroke()}}}
 function setLayerOn(i,on){LAYER_ON[i]=!!on}
-return {load,drawBack,drawWorldBack,drawFront,layerList,setLayerOn,stats:()=>Object.assign({},STATS,{front:ROOM?ROOM.front.length:0,frontList:ROOM?ROOM.front.map(e=>({x:Math.round(e.x),y:Math.round(e.y),kind:e.kind})):[]}),loaded:()=>!!ROOM};
+return {load,prepare,ready,drawBack,drawWorldBack,drawFront,layerList,setLayerOn,stats:()=>Object.assign({},STATS,{front:ROOM?ROOM.front.length:0,frontList:ROOM?ROOM.front.map(e=>({x:Math.round(e.x),y:Math.round(e.y),kind:e.kind})):[]}),loaded:()=>!!ROOM};

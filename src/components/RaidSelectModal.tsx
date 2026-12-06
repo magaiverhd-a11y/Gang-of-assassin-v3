@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BG_VERSION_RAIDS, getBgVersion, onBgVersionChange, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
 import {
   Bot,
   Check,
@@ -631,6 +632,7 @@ export function RaidSelectModal({
             <p className="text-[11px] text-[#b4bfd6] leading-snug">{selectedRaid.description}</p>
           </div>
         </div>
+        {BG_VERSION_RAIDS.includes(activeRaidId) && <BgVersionToggle raidId={activeRaidId} />}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#1e263b] text-[11px]">
           <div className="space-y-1">
@@ -1737,6 +1739,45 @@ export function RaidSelectModal({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** "Background: NEW / OLD" choice for stages that have a new background on test (see bgVersionChoice.ts). */
+function BgVersionToggle({ raidId }: { raidId: string }) {
+  const [v, setV] = useState<BgVersion>(() => getBgVersion(raidId));
+  useEffect(() => {
+    setV(getBgVersion(raidId));
+    return onBgVersionChange((id, next) => {
+      if (id === raidId) setV(next);
+    });
+  }, [raidId]);
+  const pick = (next: BgVersion) => setBgVersion(raidId, next);
+  const btn = (id: BgVersion, label: string) => (
+    <button
+      type="button"
+      data-bg-version={id}
+      aria-pressed={v === id}
+      onClick={() => pick(id)}
+      className={`min-h-[32px] px-3 text-[11px] font-mono font-bold uppercase tracking-wider border transition-colors ${
+        v === id
+          ? 'bg-[#2a3a5c] border-[#93c5fd] text-[#f3efe6]'
+          : 'bg-[#0c0f18] border-[#272f46] text-[#7c859e] hover:text-[#cbd5e1]'
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#1e263b]">
+      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#93c5fd]">Background</span>
+      <div className="flex" role="group" aria-label="Background version">
+        {btn('new', 'New')}
+        {btn('old', 'Old')}
+      </div>
+      <span className="text-[10px] text-[#7c859e]">
+        {v === 'new' ? 'New layered background (room 1 on test)' : 'Original background'}
+      </span>
     </div>
   );
 }

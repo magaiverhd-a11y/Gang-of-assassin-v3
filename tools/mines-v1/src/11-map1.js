@@ -48,6 +48,49 @@ function bough(c,x,y,len,dir,t,k,R){const sw=Math.sin(t*0.9+k)*3,x0=x-dir*len*0.
   c.fillStyle=C.fg;for(let i=3;i<=16;i++){const u=i/16,[px,py]=Pq(u),Lq=(18+R(10+i)*16)*(1.1-u*0.4);
     c.beginPath();for(let n=-4;n<=4;n++){const a=Math.PI/2+n*0.22+dir*0.35,ex=px+Math.cos(a)*Lq*0.7,ey=py+Math.sin(a)*Lq;c.moveTo(px,py);c.lineTo(ex-1.6,ey);c.lineTo(ex+1.6,ey);c.closePath()}c.fill()}
   c.strokeStyle=rgba('#d6dcee',0.85);c.lineWidth=2.4;c.beginPath();for(let i=4;i<=15;i++){const [px,py]=Pq(i/16);if(i===4)c.moveTo(px,py-3);else c.lineTo(px,py-3)}c.stroke()}
+
+/* NEXT-AREA CUE (v2, approved by Magaiver Dec 6): drawn in layer 5 (mid ridge, x0.20), so the room keeps 12 layers.
+   Room 1's exit leads DOWN to "Stage 2/8 · Depth -120m · Great Smeltery & Liftworks". The furnaces are inside the
+   mountain, so from outside you see what breaks out of its flank: brick smelter stacks with ember tips and smoke,
+   the furnace-hall front with glowing arched mouths, and the lift headframe with a moving cage.
+   Placement: CUE_X puts the whole works to the RIGHT of the far dwarf-king face (layer 3) in the end view
+   (camera at the exit), so the face stays visible; the cue starts rising on the right in the second half of the room. */
+const CUE_X=1256;
+const nearCue=x=>x>CUE_X-250&&x<CUE_X+480;
+const CUE_CH=[[14,250,20],[64,300,26],[148,322,28],[202,262,22]];
+function smelteryCue(c,V){if(V.x1<CUE_X-260||V.x0>CUE_X+480)return;const X=CUE_X,B=fMid(X)+6;
+  /* mountain shoulder the works are cut into (kept low on the left so it does not climb over the face) */
+  poly(c,[[X-200,B+4],[X-120,B-60],[X-30,B-110],[X+80,B-150],[X+190,B-160],[X+290,B-130],[X+380,B-80],[X+460,B+4]],qq('#4a4a66'));
+  poly(c,[[X+190,B-160],[X+290,B-130],[X+380,B-80],[X+460,B+4],[X+200,B+4]],qq('#3e3d58'));
+  c.fillStyle=qq('#dfe4f2');c.beginPath();c.moveTo(X-30,B-110);c.lineTo(X+80,B-150);c.lineTo(X+190,B-160);c.lineTo(X+290,B-130);for(let x=X+290;x>=X-30;x-=20)c.lineTo(x,B-118-24*Math.max(0,1-Math.abs(x-X-150)/170)+hh2(x|0,9)*8);c.closePath();c.fill();
+  /* smelter stacks (behind the hall) */
+  for(const [dx,h,w] of CUE_CH){const x=X+dx,top=B-h;c.fillStyle=qq('#5b4f5c');c.fillRect(x-w/2,top,w,h);c.fillStyle=qq('#463c4a');c.fillRect(x,top,w/2,h);
+    c.fillStyle=qq('#2c2630');for(let y=top+18;y<B-60;y+=26)c.fillRect(x-w/2-2,y,w+4,3);
+    c.fillStyle=qq('#3a3240');c.fillRect(x-w/2-5,top-8,w+10,10);c.fillStyle=qq('#eef1f8');c.fillRect(x-w/2-5,top-10,w+10,3)}
+  /* furnace hall front: stone block, snowy pitched roof, buttresses, arched furnace mouths, rune band, dwarf-face keystone */
+  const hx0=X-40,hx1=X+250,hm=(hx0+hx1)/2,ht=B-112;poly(c,[[hx0-16,ht+4],[hm,ht-38],[hx1+16,ht+4]],qq('#5d6280'));
+  c.fillStyle=qq('#eef1f8');c.beginPath();c.moveTo(hx0-16,ht+4);c.lineTo(hm,ht-38);c.lineTo(hx1+16,ht+4);c.lineTo(hx1,ht);c.lineTo(hm,ht-30);c.lineTo(hx0,ht);c.closePath();c.fill();
+  c.fillStyle=qq('#6a6d8c');c.fillRect(hx0,ht,hx1-hx0,B-ht);c.fillStyle=qq('#565975');c.fillRect(hm,ht,hx1-hm,B-ht);
+  c.strokeStyle=rgba(qq('#3a3d5e'),0.7);c.lineWidth=1.5;for(let y=ht+14;y<B;y+=14){c.beginPath();c.moveTo(hx0,y);c.lineTo(hx1,y);c.stroke()}
+  const bays=4,bw=(hx1-hx0)/bays;for(let i=0;i<=bays;i++){const x=hx0+i*bw;c.fillStyle=qq('#4a4d6a');c.fillRect(x-6,ht-4,12,B-ht+4)}
+  for(let i=0;i<bays;i++){const x=hx0+(i+0.5)*bw;c.fillStyle=qq('#1d1622');c.beginPath();c.moveTo(x-15,B);c.lineTo(x-15,B-38);c.arc(x,B-38,15,Math.PI,0);c.lineTo(x+15,B);c.closePath();c.fill()}
+  c.fillStyle=qq('#3a3d5e');c.fillRect(hx0,ht+6,hx1-hx0,6);c.fillStyle=qq('#7a7f99');c.beginPath();c.arc(hm,ht-6,15,0,7);c.fill();c.fillStyle=qq('#2a2840');c.fillRect(hm-7,ht-11,5,4);c.fillRect(hm+2,ht-11,5,4);c.fillRect(hm-6,ht-2,12,3);
+  /* liftworks headframe at the right */
+  const lx=X+330,lt=B-250;c.strokeStyle=qq('#2d2a36');c.lineWidth=5;c.beginPath();c.moveTo(lx-34,B);c.lineTo(lx-6,lt);c.moveTo(lx+34,B);c.lineTo(lx+6,lt);for(let y=B-40;y>lt+20;y-=40){const f=(B-y)/(B-lt),hw=34-28*f;c.moveTo(lx-hw,y);c.lineTo(lx+hw,y-40)}c.stroke();
+  c.fillStyle=qq('#3a3440');c.fillRect(lx-20,lt-14,40,16);c.strokeStyle=qq('#22202c');c.lineWidth=1.2;c.beginPath();c.moveTo(lx,lt);c.lineTo(lx,B);c.stroke();
+  /* ore rail climbing from the works floor into the hall */
+  c.strokeStyle=qq('#2d2a36');c.lineWidth=3;c.beginPath();c.moveTo(X-250,B+2);c.lineTo(hx0+10,B-6);c.stroke();for(let x=X-240;x<hx0;x+=14){c.fillStyle=qq('#3a3440');c.fillRect(x,B-4-((x-(X-250))/(hx0-X+250))*6,3,6)}}
+function smelteryCueAnim(c,V,t){if(V.x1<CUE_X-300||V.x0>CUE_X+520)return;const X=CUE_X,B=fMid(X)+6,hx0=X-40,hx1=X+250,ht=B-112,bw=(hx1-hx0)/4;
+  const f=0.75+0.15*Math.sin(t*2.1)+0.1*Math.sin(t*6.3);
+  for(let i=0;i<4;i++){const x=hx0+(i+0.5)*bw,ff=f*(0.85+0.15*Math.sin(t*3+i));c.globalAlpha=ff;c.fillStyle=qq(i%2?'#e88a3a':'#ffa24a');c.beginPath();c.moveTo(x-11,B);c.lineTo(x-11,B-38);c.arc(x,B-38,11,Math.PI,0);c.lineTo(x+11,B);c.closePath();c.fill();
+    c.fillStyle=qq('#ffe0a0');c.fillRect(x-11,B-10,22,10);c.globalAlpha=1;glow(c,x,B-22,30,0.55*ff,qq('#ff9a40'))}
+  for(let j=0;j<CUE_CH.length;j++){const [dx,h,w]=CUE_CH[j],x=X+dx,top=B-h-10;glow(c,x,top,w*1.6,0.55*f,qq('#ffb060'));smoke(c,x,top-4,t,j+11,qq('#cfc6d8'),0.42,w*0.7,150,34);
+    for(let i=0;i<2;i++){const u=posmod(t*0.6+i/2+j*0.21,1);c.fillStyle=rgba(qq('#ffd08a'),0.9*(1-u));c.fillRect(x+Math.sin(u*9+i+j)*8,top-u*70,1.6,1.6)}}
+  const lx=X+330,lt=B-250,u=0.5+0.5*Math.sin(t*0.5),cy=lt+30+u*(B-lt-70);c.fillStyle=qq('#3c3644');c.fillRect(lx-9,cy,18,22);c.fillStyle=rgba(qq('#ffcf7a'),0.8);c.fillRect(lx-4,cy+6,8,7);
+  c.save();c.translate(lx,lt-6);c.rotate(t*1.2);c.strokeStyle=qq('#2d2a36');c.lineWidth=2.5;c.beginPath();c.arc(0,0,16,0,7);for(let i=0;i<6;i++){c.moveTo(0,0);c.lineTo(Math.cos(i*1.047)*16,Math.sin(i*1.047)*16)}c.stroke();c.restore();
+  for(let i=0;i<6;i++){const x=hx0+20+i*46;c.fillStyle=rgba(qq('#ffcf7a'),0.75+0.25*Math.sin(t*3+i));c.fillRect(x,ht+22,6,9)}
+  /* two ore carts riding the rail up into the hall */
+  for(let i=0;i<2;i++){const u2=posmod(t*0.05+i*0.5,1),x=X-250+u2*(hx0+10-X+250),y=B-u2*8;cartBox(c,x,y,9,qq('#4e4552'),qq('#7a6f80'),null)}}
 M.layers=[
  mk('sky','Sky: gradient, moon, twinkling stars, drifting clouds',0,0.01,{screen:1,
   stat:c=>{const g=c.createLinearGradient(0,0,0,VH);g.addColorStop(0,C.skyTop);g.addColorStop(0.42,C.skyMid);g.addColorStop(0.72,C.skyLow);g.addColorStop(0.92,C.skyHor);c.fillStyle=g;c.fillRect(0,0,VW,VH)},
@@ -72,11 +115,12 @@ M.layers=[
      for(let r=0;r<2;r++)for(let cx=xx-w/2+11;cx<xx+w/2-4;cx+=14){if(hh2(cx|0,r+k)<=0.25)continue;c.fillStyle=rgba(qq(C.win),0.85*(0.75+0.25*Math.sin(t*3+cx+r)));c.fillRect(cx,y+10+r*18,3.5,7)}
      glow(c,xx,y+h*0.5,w*0.6,0.18,qq(C.lamp));smoke(c,xx+w*0.3,y-18,t,k,qq('#d8d0e2'),0.3,6,70,20)},0);
    const S=M.L*0.13+1800;for(let i=0;i<8;i++){const dir=i%2?1:-1,x=-600+posmod(i*S/8+t*22*dir,S);if(x<V.x0-30||x>V.x1+30)continue;cartBox(c,x,58,15,qq('#4e4552'),qq('#7a6f80'),null);glow(c,x,50,8,0.25,qq(C.lamp))}}}),
- mk('mid','Mid ridge: pines, timber headframes with turning wheels, moving cable buckets',0.2,0.2,{hz:0.2,
+ mk('mid','Mid ridge: pines, headframes with turning wheels, moving cable buckets + NEXT-AREA CUE: Great Smeltery stacks, furnace hall and liftworks on the mountain flank ahead',0.2,0.2,{hz:0.2,
   stat:(c,V)=>{ridgeFill(c,V,fMid,qq(C.ridge),6);each(V,21,40,61,(x,k,R)=>{pine(c,x,fMid(x)+5,22+R(1)*34,qq(C.ridgeD),rgba(qq('#c8cee4'),0.55))},0.6);
-   const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;c.strokeStyle=qq('#2d2a36');c.lineWidth=4;c.beginPath();c.moveTo(x-38,base);c.lineTo(x,y);c.lineTo(x+38,base);c.moveTo(x-26,base-50);c.lineTo(x+26,base-50);c.moveTo(x-14,base-100);c.lineTo(x+14,base-100);c.stroke();
+   smelteryCue(c,V);
+   const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;if(nearCue(x)||nearCue((k+1)*per+200))continue;c.strokeStyle=qq('#2d2a36');c.lineWidth=4;c.beginPath();c.moveTo(x-38,base);c.lineTo(x,y);c.lineTo(x+38,base);c.moveTo(x-26,base-50);c.lineTo(x+26,base-50);c.moveTo(x-14,base-100);c.lineTo(x+14,base-100);c.stroke();
     c.fillStyle=qq(C.woodD);c.fillRect(x+30,base-26,40,26);poly(c,[[x+26,base-26],[x+50,base-40],[x+74,base-26]],qq('#d8dcea'));const x2=(k+1)*per+200,y2=fMid(x2)-122;c.strokeStyle=rgba(qq('#22202c'),0.8);c.lineWidth=1.3;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+x2)/2,y+46,x2,y2);c.stroke()}},
-  anim:(c,V,t)=>{const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;c.save();c.translate(x,y);c.rotate(t*0.8);c.strokeStyle=qq('#2d2a36');c.lineWidth=2.5;c.beginPath();c.arc(0,0,13,0,7);for(let i=0;i<4;i++){c.moveTo(0,0);c.lineTo(Math.cos(i*1.57)*13,Math.sin(i*1.57)*13)}c.stroke();c.restore();
+  anim:(c,V,t)=>{smelteryCueAnim(c,V,t);const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;if(nearCue(x)||nearCue((k+1)*per+200))continue;c.save();c.translate(x,y);c.rotate(t*0.8);c.strokeStyle=qq('#2d2a36');c.lineWidth=2.5;c.beginPath();c.arc(0,0,13,0,7);for(let i=0;i<4;i++){c.moveTo(0,0);c.lineTo(Math.cos(i*1.57)*13,Math.sin(i*1.57)*13)}c.stroke();c.restore();
     c.fillStyle=rgba(qq(C.win),0.8+0.2*Math.sin(t*4+k));c.fillRect(x+44,base-18,7,8);const x2=(k+1)*per+200,y2=fMid(x2)-122;
     for(let j=0;j<3;j++){const u=posmod(t*0.045+j/3+k*0.13,1),bx=(1-u)*(1-u)*x+2*(1-u)*u*(x+x2)/2+u*u*x2,by=(1-u)*(1-u)*y+2*(1-u)*u*(y+46)+u*u*y2;c.strokeStyle=qq('#22202c');c.lineWidth=1;c.beginPath();c.moveTo(bx,by);c.lineTo(bx,by+8);c.stroke();c.fillStyle=qq('#3c3644');c.fillRect(bx-5,by+8,10,7)}}}}),
  mk('works','Working floor: rails, caravan cabins with chimney smoke, rolling carts, dwarf miners at work',0.32,0.32,{hz:0.1,

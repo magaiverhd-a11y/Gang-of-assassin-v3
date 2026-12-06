@@ -215,6 +215,49 @@ function bough(c,x,y,len,dir,t,k,R){const sw=Math.sin(t*0.9+k)*3,x0=x-dir*len*0.
   c.fillStyle=C.fg;for(let i=3;i<=16;i++){const u=i/16,[px,py]=Pq(u),Lq=(18+R(10+i)*16)*(1.1-u*0.4);
     c.beginPath();for(let n=-4;n<=4;n++){const a=Math.PI/2+n*0.22+dir*0.35,ex=px+Math.cos(a)*Lq*0.7,ey=py+Math.sin(a)*Lq;c.moveTo(px,py);c.lineTo(ex-1.6,ey);c.lineTo(ex+1.6,ey);c.closePath()}c.fill()}
   c.strokeStyle=rgba('#d6dcee',0.85);c.lineWidth=2.4;c.beginPath();for(let i=4;i<=15;i++){const [px,py]=Pq(i/16);if(i===4)c.moveTo(px,py-3);else c.lineTo(px,py-3)}c.stroke()}
+
+/* NEXT-AREA CUE (v2, approved by Magaiver Dec 6): drawn in layer 5 (mid ridge, x0.20), so the room keeps 12 layers.
+   Room 1's exit leads DOWN to "Stage 2/8 · Depth -120m · Great Smeltery & Liftworks". The furnaces are inside the
+   mountain, so from outside you see what breaks out of its flank: brick smelter stacks with ember tips and smoke,
+   the furnace-hall front with glowing arched mouths, and the lift headframe with a moving cage.
+   Placement: CUE_X puts the whole works to the RIGHT of the far dwarf-king face (layer 3) in the end view
+   (camera at the exit), so the face stays visible; the cue starts rising on the right in the second half of the room. */
+const CUE_X=1256;
+const nearCue=x=>x>CUE_X-250&&x<CUE_X+480;
+const CUE_CH=[[14,250,20],[64,300,26],[148,322,28],[202,262,22]];
+function smelteryCue(c,V){if(V.x1<CUE_X-260||V.x0>CUE_X+480)return;const X=CUE_X,B=fMid(X)+6;
+  /* mountain shoulder the works are cut into (kept low on the left so it does not climb over the face) */
+  poly(c,[[X-200,B+4],[X-120,B-60],[X-30,B-110],[X+80,B-150],[X+190,B-160],[X+290,B-130],[X+380,B-80],[X+460,B+4]],qq('#4a4a66'));
+  poly(c,[[X+190,B-160],[X+290,B-130],[X+380,B-80],[X+460,B+4],[X+200,B+4]],qq('#3e3d58'));
+  c.fillStyle=qq('#dfe4f2');c.beginPath();c.moveTo(X-30,B-110);c.lineTo(X+80,B-150);c.lineTo(X+190,B-160);c.lineTo(X+290,B-130);for(let x=X+290;x>=X-30;x-=20)c.lineTo(x,B-118-24*Math.max(0,1-Math.abs(x-X-150)/170)+hh2(x|0,9)*8);c.closePath();c.fill();
+  /* smelter stacks (behind the hall) */
+  for(const [dx,h,w] of CUE_CH){const x=X+dx,top=B-h;c.fillStyle=qq('#5b4f5c');c.fillRect(x-w/2,top,w,h);c.fillStyle=qq('#463c4a');c.fillRect(x,top,w/2,h);
+    c.fillStyle=qq('#2c2630');for(let y=top+18;y<B-60;y+=26)c.fillRect(x-w/2-2,y,w+4,3);
+    c.fillStyle=qq('#3a3240');c.fillRect(x-w/2-5,top-8,w+10,10);c.fillStyle=qq('#eef1f8');c.fillRect(x-w/2-5,top-10,w+10,3)}
+  /* furnace hall front: stone block, snowy pitched roof, buttresses, arched furnace mouths, rune band, dwarf-face keystone */
+  const hx0=X-40,hx1=X+250,hm=(hx0+hx1)/2,ht=B-112;poly(c,[[hx0-16,ht+4],[hm,ht-38],[hx1+16,ht+4]],qq('#5d6280'));
+  c.fillStyle=qq('#eef1f8');c.beginPath();c.moveTo(hx0-16,ht+4);c.lineTo(hm,ht-38);c.lineTo(hx1+16,ht+4);c.lineTo(hx1,ht);c.lineTo(hm,ht-30);c.lineTo(hx0,ht);c.closePath();c.fill();
+  c.fillStyle=qq('#6a6d8c');c.fillRect(hx0,ht,hx1-hx0,B-ht);c.fillStyle=qq('#565975');c.fillRect(hm,ht,hx1-hm,B-ht);
+  c.strokeStyle=rgba(qq('#3a3d5e'),0.7);c.lineWidth=1.5;for(let y=ht+14;y<B;y+=14){c.beginPath();c.moveTo(hx0,y);c.lineTo(hx1,y);c.stroke()}
+  const bays=4,bw=(hx1-hx0)/bays;for(let i=0;i<=bays;i++){const x=hx0+i*bw;c.fillStyle=qq('#4a4d6a');c.fillRect(x-6,ht-4,12,B-ht+4)}
+  for(let i=0;i<bays;i++){const x=hx0+(i+0.5)*bw;c.fillStyle=qq('#1d1622');c.beginPath();c.moveTo(x-15,B);c.lineTo(x-15,B-38);c.arc(x,B-38,15,Math.PI,0);c.lineTo(x+15,B);c.closePath();c.fill()}
+  c.fillStyle=qq('#3a3d5e');c.fillRect(hx0,ht+6,hx1-hx0,6);c.fillStyle=qq('#7a7f99');c.beginPath();c.arc(hm,ht-6,15,0,7);c.fill();c.fillStyle=qq('#2a2840');c.fillRect(hm-7,ht-11,5,4);c.fillRect(hm+2,ht-11,5,4);c.fillRect(hm-6,ht-2,12,3);
+  /* liftworks headframe at the right */
+  const lx=X+330,lt=B-250;c.strokeStyle=qq('#2d2a36');c.lineWidth=5;c.beginPath();c.moveTo(lx-34,B);c.lineTo(lx-6,lt);c.moveTo(lx+34,B);c.lineTo(lx+6,lt);for(let y=B-40;y>lt+20;y-=40){const f=(B-y)/(B-lt),hw=34-28*f;c.moveTo(lx-hw,y);c.lineTo(lx+hw,y-40)}c.stroke();
+  c.fillStyle=qq('#3a3440');c.fillRect(lx-20,lt-14,40,16);c.strokeStyle=qq('#22202c');c.lineWidth=1.2;c.beginPath();c.moveTo(lx,lt);c.lineTo(lx,B);c.stroke();
+  /* ore rail climbing from the works floor into the hall */
+  c.strokeStyle=qq('#2d2a36');c.lineWidth=3;c.beginPath();c.moveTo(X-250,B+2);c.lineTo(hx0+10,B-6);c.stroke();for(let x=X-240;x<hx0;x+=14){c.fillStyle=qq('#3a3440');c.fillRect(x,B-4-((x-(X-250))/(hx0-X+250))*6,3,6)}}
+function smelteryCueAnim(c,V,t){if(V.x1<CUE_X-300||V.x0>CUE_X+520)return;const X=CUE_X,B=fMid(X)+6,hx0=X-40,hx1=X+250,ht=B-112,bw=(hx1-hx0)/4;
+  const f=0.75+0.15*Math.sin(t*2.1)+0.1*Math.sin(t*6.3);
+  for(let i=0;i<4;i++){const x=hx0+(i+0.5)*bw,ff=f*(0.85+0.15*Math.sin(t*3+i));c.globalAlpha=ff;c.fillStyle=qq(i%2?'#e88a3a':'#ffa24a');c.beginPath();c.moveTo(x-11,B);c.lineTo(x-11,B-38);c.arc(x,B-38,11,Math.PI,0);c.lineTo(x+11,B);c.closePath();c.fill();
+    c.fillStyle=qq('#ffe0a0');c.fillRect(x-11,B-10,22,10);c.globalAlpha=1;glow(c,x,B-22,30,0.55*ff,qq('#ff9a40'))}
+  for(let j=0;j<CUE_CH.length;j++){const [dx,h,w]=CUE_CH[j],x=X+dx,top=B-h-10;glow(c,x,top,w*1.6,0.55*f,qq('#ffb060'));smoke(c,x,top-4,t,j+11,qq('#cfc6d8'),0.42,w*0.7,150,34);
+    for(let i=0;i<2;i++){const u=posmod(t*0.6+i/2+j*0.21,1);c.fillStyle=rgba(qq('#ffd08a'),0.9*(1-u));c.fillRect(x+Math.sin(u*9+i+j)*8,top-u*70,1.6,1.6)}}
+  const lx=X+330,lt=B-250,u=0.5+0.5*Math.sin(t*0.5),cy=lt+30+u*(B-lt-70);c.fillStyle=qq('#3c3644');c.fillRect(lx-9,cy,18,22);c.fillStyle=rgba(qq('#ffcf7a'),0.8);c.fillRect(lx-4,cy+6,8,7);
+  c.save();c.translate(lx,lt-6);c.rotate(t*1.2);c.strokeStyle=qq('#2d2a36');c.lineWidth=2.5;c.beginPath();c.arc(0,0,16,0,7);for(let i=0;i<6;i++){c.moveTo(0,0);c.lineTo(Math.cos(i*1.047)*16,Math.sin(i*1.047)*16)}c.stroke();c.restore();
+  for(let i=0;i<6;i++){const x=hx0+20+i*46;c.fillStyle=rgba(qq('#ffcf7a'),0.75+0.25*Math.sin(t*3+i));c.fillRect(x,ht+22,6,9)}
+  /* two ore carts riding the rail up into the hall */
+  for(let i=0;i<2;i++){const u2=posmod(t*0.05+i*0.5,1),x=X-250+u2*(hx0+10-X+250),y=B-u2*8;cartBox(c,x,y,9,qq('#4e4552'),qq('#7a6f80'),null)}}
 M.layers=[
  mk('sky','Sky: gradient, moon, twinkling stars, drifting clouds',0,0.01,{screen:1,
   stat:c=>{const g=c.createLinearGradient(0,0,0,VH);g.addColorStop(0,C.skyTop);g.addColorStop(0.42,C.skyMid);g.addColorStop(0.72,C.skyLow);g.addColorStop(0.92,C.skyHor);c.fillStyle=g;c.fillRect(0,0,VW,VH)},
@@ -230,13 +273,14 @@ M.layers=[
    const ey=0.5+0.5*Math.sin(t*0.9);glow(c,X-46*K,B-262*K,14,0.25+0.25*ey,qq('#ffcf7a'));glow(c,X+46*K,B-262*K,14,0.25+0.25*ey,qq('#ffcf7a'));
    for(const [vx,vy,sd] of [[-300,-250,1],[262,-282,2],[424,-160,3],[-430,-150,4]])smoke(c,X+vx*K,B+vy*K,t,sd,qq('#d9d2e2'),0.3,8,100,22)}}),{ctop:-330,cbot:300}),
  Object.assign(mk('haze','Horizon haze (drifting)',0.09,0.09,{stat:(c,V)=>bandGrad(c,V,10,170,qq(C.haze),0,0.42,0.1),anim:(c,V,t)=>{fogBand(c,V,100,130,'#e2d4dc',0.5,7,t,1);fogBand(c,V,60,90,'#cbbfd6',0.3,-4,t,2)}}),{ctop:0,cbot:175}),
- Object.assign(mk('mid','Mid ridge: pines, timber headframes with turning wheels, moving cable buckets',0.2,0.2,{hz:0.2,
+ Object.assign(mk('mid','Mid ridge: pines, headframes with turning wheels, moving cable buckets + NEXT-AREA CUE: Great Smeltery stacks, furnace hall and liftworks on the mountain flank ahead',0.2,0.2,{hz:0.2,
   stat:(c,V)=>{ridgeFill(c,V,fMid,qq(C.ridge),6);each(V,21,40,61,(x,k,R)=>{pine(c,x,fMid(x)+5,22+R(1)*34,qq(C.ridgeD),rgba(qq('#c8cee4'),0.55))},0.6);
-   const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;c.strokeStyle=qq('#2d2a36');c.lineWidth=4;c.beginPath();c.moveTo(x-38,base);c.lineTo(x,y);c.lineTo(x+38,base);c.moveTo(x-26,base-50);c.lineTo(x+26,base-50);c.moveTo(x-14,base-100);c.lineTo(x+14,base-100);c.stroke();
+   smelteryCue(c,V);
+   const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;if(nearCue(x)||nearCue((k+1)*per+200))continue;c.strokeStyle=qq('#2d2a36');c.lineWidth=4;c.beginPath();c.moveTo(x-38,base);c.lineTo(x,y);c.lineTo(x+38,base);c.moveTo(x-26,base-50);c.lineTo(x+26,base-50);c.moveTo(x-14,base-100);c.lineTo(x+14,base-100);c.stroke();
     c.fillStyle=qq(C.woodD);c.fillRect(x+30,base-26,40,26);poly(c,[[x+26,base-26],[x+50,base-40],[x+74,base-26]],qq('#d8dcea'));const x2=(k+1)*per+200,y2=fMid(x2)-122;c.strokeStyle=rgba(qq('#22202c'),0.8);c.lineWidth=1.3;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+x2)/2,y+46,x2,y2);c.stroke()}},
-  anim:(c,V,t)=>{const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;c.save();c.translate(x,y);c.rotate(t*0.8);c.strokeStyle=qq('#2d2a36');c.lineWidth=2.5;c.beginPath();c.arc(0,0,13,0,7);for(let i=0;i<4;i++){c.moveTo(0,0);c.lineTo(Math.cos(i*1.57)*13,Math.sin(i*1.57)*13)}c.stroke();c.restore();
+  anim:(c,V,t)=>{smelteryCueAnim(c,V,t);const per=760;for(let k=Math.floor((V.x0-500)/per);k<=Math.ceil((V.x1+500)/per);k++){const x=k*per+200,y=fMid(x)-122,base=fMid(x)+4;if(nearCue(x)||nearCue((k+1)*per+200))continue;c.save();c.translate(x,y);c.rotate(t*0.8);c.strokeStyle=qq('#2d2a36');c.lineWidth=2.5;c.beginPath();c.arc(0,0,13,0,7);for(let i=0;i<4;i++){c.moveTo(0,0);c.lineTo(Math.cos(i*1.57)*13,Math.sin(i*1.57)*13)}c.stroke();c.restore();
     c.fillStyle=rgba(qq(C.win),0.8+0.2*Math.sin(t*4+k));c.fillRect(x+44,base-18,7,8);const x2=(k+1)*per+200,y2=fMid(x2)-122;
-    for(let j=0;j<3;j++){const u=posmod(t*0.045+j/3+k*0.13,1),bx=(1-u)*(1-u)*x+2*(1-u)*u*(x+x2)/2+u*u*x2,by=(1-u)*(1-u)*y+2*(1-u)*u*(y+46)+u*u*y2;c.strokeStyle=qq('#22202c');c.lineWidth=1;c.beginPath();c.moveTo(bx,by);c.lineTo(bx,by+8);c.stroke();c.fillStyle=qq('#3c3644');c.fillRect(bx-5,by+8,10,7)}}}}),{ctop:-90,cbot:300}),
+    for(let j=0;j<3;j++){const u=posmod(t*0.045+j/3+k*0.13,1),bx=(1-u)*(1-u)*x+2*(1-u)*u*(x+x2)/2+u*u*x2,by=(1-u)*(1-u)*y+2*(1-u)*u*(y+46)+u*u*y2;c.strokeStyle=qq('#22202c');c.lineWidth=1;c.beginPath();c.moveTo(bx,by);c.lineTo(bx,by+8);c.stroke();c.fillStyle=qq('#3c3644');c.fillRect(bx-5,by+8,10,7)}}}}),{ctop:-300,cbot:300}),
  Object.assign(mk('works','Working floor: rails, caravan cabins with chimney smoke, rolling carts, dwarf miners at work',0.32,0.32,{hz:0.1,
   stat:(c,V)=>{const g=c.createLinearGradient(0,96,0,280);g.addColorStop(0,qq(C.field));g.addColorStop(1,qq(C.fieldD));ridgeFill(c,V,fWork,null,8);c.fillStyle=g;c.fill();
    c.fillStyle=rgba(qq('#6d6880'),0.6);for(let x=Math.floor(V.x0/9)*9;x<V.x1+9;x+=9)c.fillRect(x,111,5,7);c.fillStyle=qq(C.rail);c.fillRect(V.x0-12,112,V.x1-V.x0+24,1.6);c.fillRect(V.x0-12,117,V.x1-V.x0+24,1.6);
@@ -306,18 +350,27 @@ function bakeTile(L,k,y0,y1,bs){const w=Math.ceil(TW*bs),h=Math.ceil((y1-y0)*bs)
   let fill=null;try{const d=g.getImageData(0,h-1,w,1).data;let ok=true,r=0,gg=0,b=0,n=0;for(let x=2;x<w;x+=Math.max(1,(w/9)|0)){const p=x*4;if(d[p+3]<250){ok=false;break}r+=d[p];gg+=d[p+1];b+=d[p+2];n++}
     if(ok&&n)fill='rgb('+Math.round(r/n)+','+Math.round(gg/n)+','+Math.round(b/n)+')'}catch(e){}
   STATS.tiles++;STATS.px+=w*h;return {cv:cv2,y0,y1,fill,oneToOne:false}}
-function bakeAll(cam){const t0=performance.now();STATS.tiles=0;STATS.px=0;
-  for(const L of MAP.layers){L._t={};if(!L.stat||L.screen||L.front||L.play)continue;const r=needRange(L,cam);
-    for(let k=r.k0;k<=r.k1;k++){const e=bakeTile(L,k,r.y0,r.y1,cam.bs);e.oneToOne=Math.abs(cam.bs-cam.zoom*cam.base)<0.002&&Math.abs(TW*cam.bs-Math.round(TW*cam.bs))<0.001;L._t[k]=e}}
+/* bake queue: every (layer, tile) job for the current view. bakeAll runs it at once (room load);
+   bakeStep runs it a few ms per frame (live NEW/OLD flip) while the old art keeps drawing. */
+let QUEUE=null;
+function queueBake(cam){STATS.tiles=0;STATS.px=0;STATS.bakeMs=0;const jobs=[];
+  for(const L of MAP.layers){L._t={};if(!L.stat||L.screen||L.front||L.play)continue;const r=needRange(L,cam);for(let k=r.k0;k<=r.k1;k++)jobs.push([L,k,r.y0,r.y1])}
   for(const L of MAP.layers)if(L.screen&&L.stat)L._scr=null;
-  STATS.bakeMs=performance.now()-t0;BUILT=viewKey(cam)}
+  QUEUE={key:viewKey(cam),jobs,i:0,bs:cam.bs,one:Math.abs(cam.bs-cam.zoom*cam.base)<0.002&&Math.abs(TW*cam.bs-Math.round(TW*cam.bs))<0.001};BUILT=false}
+function bakeStep(ms){if(!QUEUE)return true;const t0=performance.now(),Q=QUEUE;
+  while(Q.i<Q.jobs.length){const [L,k,y0,y1]=Q.jobs[Q.i++];const e=bakeTile(L,k,y0,y1,Q.bs);e.oneToOne=Q.one;L._t[k]=e;if(performance.now()-t0>ms)break}
+  STATS.bakeMs+=performance.now()-t0;if(Q.i>=Q.jobs.length){BUILT=Q.key;QUEUE=null;return true}return false}
+function bakeAll(cam){queueBake(cam);bakeStep(1e9)}
+function ready(cam){return !!ROOM&&BUILT===viewKey(cam)}
+/* incremental view rebuild for the live flip (or a resize while the flip is still baking) */
+function prepare(cam,ms){if(ready(cam))return true;if(!QUEUE||QUEUE.key!==viewKey(cam))queueBake(cam);return bakeStep(ms)}
 function screenStatic(L,S){if(L._scr&&L._scr.S===S)return L._scr;const cv2=document.createElement('canvas');cv2.width=Math.ceil(VW*S);cv2.height=Math.ceil(VH*S);const g=cv2.getContext('2d');
   g.setTransform(S,0,0,S,0,0);HZ.col=MAP.haze;HZ.k=MAP.tone||1;HZ.d=L.hz||0;L.stat(g,MAP);HZ.d=0;return L._scr={cv:cv2,S}}
 /* --- room setup: stage geometry -> front elements, portal --- */
-function load(stage,platforms,cam){ROOM={W:stage.worldWidth,H:stage.worldHeight,floorY:stage.floorY,exitX:stage.exitDoorX||stage.worldWidth-180,spawnX:stage.spawnX||130,
+function load(stage,platforms,cam,incremental){ROOM={W:stage.worldWidth,H:stage.worldHeight,floorY:stage.floorY,exitX:stage.exitDoorX||stage.worldWidth-180,spawnX:stage.spawnX||130,
    plats:platforms.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,oneWay:!!p.oneWay,style:p.style||'',id:p.id||''})),inter:(stage.interactables||[]).map(i=>({x:i.x,y:i.y}))};
   if(!MAP)MAP=buildMap1();MAP.layers.forEach((L,i)=>{if(LAYER_ON[i]==null)LAYER_ON[i]=true});
-  ROOM.front=buildFront();ROOM.portal=findGround(ROOM.exitX);ROOM.sign=findGround(ROOM.spawnX+40);bakeAll(cam)}
+  ROOM.front=buildFront();ROOM.portal=findGround(ROOM.exitX);ROOM.sign=findGround(ROOM.spawnX+40);if(incremental)queueBake(cam);else bakeAll(cam)}
 function findGround(x){let best=null;for(const p of ROOM.plats){if(p.oneWay||p.x<0||p.x>=ROOM.W)continue;if(x>=p.x&&x<=p.x+p.w&&(best==null||p.y<best))best=p.y}return best==null?ROOM.floorY:best}
 function nearThing(x,pad){if(Math.abs(x-ROOM.exitX)<pad+220||Math.abs(x-ROOM.spawnX)<pad+120)return true;for(const i of ROOM.inter)if(Math.abs(i.x-x)<pad)return true;return false}
 function buildFront(){const out=[],C=MAP.C,fg=C.fg;let n=0;
@@ -375,7 +428,7 @@ function drawBack(c,cam){if(!MAP||!ROOM)return false;if(BUILT!==viewKey(cam))bak
     if(LO.width!==w||LO.height!==h){LO.width=w;LO.height=h}g=LOG;g.setTransform(1,0,0,1,0,0)}
   g.save();g.fillStyle=MAP.base;g.fillRect(0,0,cam.vw,cam.vh);
   for(let i=0;i<MAP.layers.length;i++){const L=MAP.layers[i];if(L.front||L.play||LAYER_ON[i]===false)continue;drawLayer(g,L,cam,T)}
-  g.restore();if(cam.lo)c.drawImage(LO,0,0,cam.vw,cam.vh);return true}
+  g.restore();if(cam.lo){const sm=c.imageSmoothingEnabled;c.imageSmoothingEnabled=false;c.drawImage(LO,0,0,cam.vw,cam.vh);c.imageSmoothingEnabled=sm}return true}
 /* layer 10 extras: inside the world transform, before the game's platforms */
 function drawWorldBack(c,t){if(!MAP||!ROOM||LAYER_ON[MAP.playIndex]===false)return;HZ.k=MAP.tone||1;HZ.d=0;
   const px=ROOM.exitX,py=ROOM.portal;drawSpr(c,portalSprite(),px,py,1);
@@ -394,6 +447,6 @@ function drawFront(c,cam,alphaFn,slotBase){if(!MAP||!ROOM)return;const t=cam.t,Z
     for(let i=0;i<10;i++){const wx=hh2(i,21)*4000+t*(12+hh2(i,22)*16),wy=hh2(i,23)*4000+t*(34+hh2(i,24)*30),x=L0+posmod(wx-L0,SW),y=T0+posmod(wy-T0,SH),r=(5+hh2(i,25)*7)/Zg;glow(c,x,y,r*2.2,0.22,'#ffffff');c.fillStyle=rgba('#ffffff',0.4);c.beginPath();c.arc(x,y,r*0.32,0,7);c.fill()}
     for(let i=0;i<5;i++){const x=L0+posmod(i*610+t*(26+i*3)*1.0,SW),y=A_WORLD-520+(i%3)*40+Math.sin(t*0.7+i)*9,fl=Math.sin(t*8+i*1.7)*4;c.strokeStyle='#2c2c44';c.lineWidth=1.6;c.beginPath();c.moveTo(x-7,y-fl);c.lineTo(x,y);c.lineTo(x+7,y-fl);c.stroke()}}}
 function setLayerOn(i,on){LAYER_ON[i]=!!on}
-return {load,drawBack,drawWorldBack,drawFront,layerList,setLayerOn,stats:()=>Object.assign({},STATS,{front:ROOM?ROOM.front.length:0,frontList:ROOM?ROOM.front.map(e=>({x:Math.round(e.x),y:Math.round(e.y),kind:e.kind})):[]}),loaded:()=>!!ROOM};
+return {load,prepare,ready,drawBack,drawWorldBack,drawFront,layerList,setLayerOn,stats:()=>Object.assign({},STATS,{front:ROOM?ROOM.front.length:0,frontList:ROOM?ROOM.front.map(e=>({x:Math.round(e.x),y:Math.round(e.y),kind:e.kind})):[]}),loaded:()=>!!ROOM};
 
 }

@@ -5,6 +5,7 @@
 import { getMinesV1Art } from './minesV1Art.js';
 import type { Platform, StageDef } from '../types';
 import { FRONT_SLOT, frontOcclusionAlphaWorld } from '../frontOcclusion';
+import { getBgVersion } from '../bgVersionChoice';
 
 interface MinesCam {
   x: number;
@@ -32,9 +33,23 @@ export function minesV1Applies(stage: StageDef): boolean {
 }
 
 /** Set once per frame by the renderer. */
-const urlOff = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('minesBg') === '0';
+// ?minesBg=0 forces the old art, ?minesBg=1 the new art, for this session (overrides the stored choice).
+const urlFlag = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('minesBg') : null;
+function wantsNew(): boolean {
+  if (urlFlag === '0') return false;
+  if (urlFlag === '1') return true;
+  return getBgVersion('dwarven_mines') === 'new';
+}
+// The room the renderer drew last frame (with either art). When NEW is switched on in a room that is
+// already running, the layers are baked a few ms per frame while the old art keeps drawing: no hitch.
+let lastRoomKey = '';
+let roomKeyNow = '';
+let flipBaking = false;
 export function setMinesV1Active(on: boolean, stage: StageDef): boolean {
-  active = on && !urlOff && !failed && minesV1Applies(stage);
+  lastRoomKey = roomKeyNow;
+  roomKeyNow = stage.isCamp ? 'camp' : `${stage.raidId}:${stage.index}:${stage.roomNumber ?? 0}`;
+  active = on && !failed && minesV1Applies(stage) && wantsNew();
+  if (!active) flipBaking = false;
   return active;
 }
 export function isMinesV1Active(): boolean {
@@ -82,8 +97,17 @@ export function drawMinesV1Background(
     cam.bs = cam.zoom * cam.base;
     const key = `${stage.raidId}:${stage.index}:${stage.roomNumber ?? 0}`;
     if (key !== loadedKey || !art.loaded()) {
-      art.load(stage, platforms, cam);
+      // Entering the room: bake everything now (room load). Flipping to NEW mid-room: bake over a few frames.
+      flipBaking = key === lastRoomKey;
+      art.load(stage, platforms, cam, flipBaking);
       loadedKey = key;
+    }
+    if (flipBaking || !art.ready(cam)) {
+      const t0 = performance.now();
+      const done = art.prepare(cam, 6) === true;
+      perf.back += performance.now() - t0;
+      if (!done) return false; // the old art draws this frame
+      flipBaking = false;
     }
     const t0 = performance.now();
     const ok = art.drawBack(ctx, cam) === true;

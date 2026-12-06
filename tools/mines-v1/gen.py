@@ -21,7 +21,7 @@ def strip_end(p):
     if p.endswith('];\n})();') or p.endswith('})();'): pass
     return p
 order=['sky','peaks','landmark','haze','mid','works','relics','bank','veil']
-ext={'peaks':(-260,300),'landmark':(-330,300),'haze':(0,175),'mid':(-90,300),'works':(10,300),'relics':(-150,330),'bank':(0,300)}
+ext={'peaks':(-260,300),'landmark':(-330,300),'haze':(0,175),'mid':(-300,300),'works':(10,300),'relics':(-150,330),'bank':(0,300)}
 L=[]
 for k in order:
     p=keep[k]
