@@ -1,5 +1,6 @@
 import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
+import { CRACKED_POD_INDEX, drawCreepyPod, drawCreepyPodFloor, podBayCenters } from './alienShipV2/alienPodArt';
 
 // ============================================================================
 // THE ALIEN SHIP ("OBLIVION ARK" XENO-DREADNOUGHT) — CINEMA-GRADE 5-STAGE
@@ -731,34 +732,9 @@ export function drawAlienArchitecture(
         ctx.globalAlpha = 1;
       }
     } else if (rn === 3 && !isSpacewalkZone) {
-      // Stage 3 Pressurized Bio-Lab: Giant Glowing Cryo-Specimen Stasis Cylinders!
-      const tankW = 84;
-      const tankH = 210;
-      const ty = floorY - 250;
-      const tankGrad = ctx.createLinearGradient(midX - tankW / 2, ty, midX + tankW / 2, ty);
-      tankGrad.addColorStop(0, 'rgba(17, 94, 89, 0.34)');
-      tankGrad.addColorStop(0.5, 'rgba(45, 212, 191, 0.32)');
-      tankGrad.addColorStop(1, 'rgba(88, 28, 135, 0.36)');
-      ctx.fillStyle = tankGrad;
-      ctx.fillRect(midX - tankW / 2, ty, tankW, tankH);
-      ctx.strokeStyle = 'rgba(94, 234, 212, 0.5)';
-      ctx.lineWidth = 2.2;
-      ctx.strokeRect(midX - tankW / 2, ty, tankW, tankH);
-      ctx.fillStyle = '#1e1b4b';
-      ctx.fillRect(midX - tankW / 2 - 7, ty - 16, tankW + 14, 18);
-      ctx.fillRect(midX - tankW / 2 - 7, ty + tankH - 2, tankW + 14, 24);
-      const bob = Math.sin(time * 1.9 + x * 0.03) * 9;
-      ctx.fillStyle = 'rgba(15, 10, 34, 0.72)';
-      ctx.beginPath();
-      ctx.ellipse(midX, ty + tankH * 0.48 + bob, 18, 28, 0.14, 0, Math.PI * 2);
-      ctx.fill();
-      for (let b = 0; b < 4; b++) {
-        const by = ty + tankH - (((time * 38 + b * 54 + x) % (tankH - 18)) + 8);
-        ctx.fillStyle = 'rgba(167, 243, 208, 0.65)';
-        ctx.beginPath();
-        ctx.arc(midX - 21 + b * 14, by, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Stage 3 Pressurized Bio-Lab: creepy liquid stasis pods v2 (pre-baked sprites, alienShipV2/alienPodArt.ts)
+      const podIdx = Math.round((x - 1980) / bayW);
+      drawCreepyPod(ctx, midX, floorY, podIdx, podIdx === CRACKED_POD_INDEX, time);
     } else if (rn === 4) {
       // Stage 4: Glowing 3D Holographic War-Table Projectors & Imperial Alien Glyph Obelisks!
       const py = floorY - 185;
@@ -1096,4 +1072,11 @@ export function drawAlienForeground(
   ctx.fillRect(0, viewportH - 46, viewportW, 46);
 
   ctx.restore();
+}
+
+/** Room 3 (Zero-G Bio-Airlock): the breached pod's puddle, drawn after the tiles so it sits on the deck. */
+export function drawAlienPodFloorDecals(ctx: CanvasRenderingContext2D, stage: StageDef, time: number): void {
+  if (stage.raidId !== 'alien_ship' || (stage.roomNumber ?? 1) !== 3 || stage.isCamp) return;
+  const c = podBayCenters(stage.worldWidth)[CRACKED_POD_INDEX];
+  if (c !== undefined) drawCreepyPodFloor(ctx, c, stage.floorY, time);
 }

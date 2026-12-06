@@ -30,7 +30,8 @@ import { drawEclipseArchitecture, drawEclipseForeground, drawEclipseParallax } f
 import { drawEclipsePlatformSupport } from './eclipseTiles';
 import { drawMushroomArchitecture, drawMushroomForeground, drawMushroomParallax } from './mushroomBg';
 import { drawMushroomPlatformSupport } from './mushroomTiles';
-import { drawAlienArchitecture, drawAlienForeground, drawAlienParallax } from './alienShipBg';
+import { drawAlienArchitecture, drawAlienForeground, drawAlienParallax, drawAlienPodFloorDecals } from './alienShipBg';
+import { setAlienPodWatcher } from './alienShipV2/alienPodArt';
 import { drawAlienPlatformSupport } from './alienShipTiles';
 import { drawPirateArchitecture, drawPirateForeground, drawPirateParallax } from './pirateArmadaBg';
 import { drawPiratePlatformSupport } from './pirateArmadaTiles';
@@ -641,6 +642,7 @@ export function renderGame(
   if (stage.isCamp) {
     drawCampScenery(ctx, stage.floorY);
   } else {
+    if (stage.environment === 'alien') setAlienPodWatcher(engine.player.x, engine.player.y);
     drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
     if (alienDock) drawAlienDockStructure(ctx, tuning.zoom);
     if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
@@ -682,6 +684,7 @@ export function renderGame(
     for (const plat of engine.platforms) if (plat.oneWay) drawPlat(plat);
   }
   drawFrostV12Props(ctx, stage, engine.time);
+  if (stage.environment === 'alien') drawAlienPodFloorDecals(ctx, stage, engine.time);
 
   // Breakable Secret Walls (cracked masonry with subtle golden/violet fracture glint)
   for (const sw of engine.secretWalls) {
