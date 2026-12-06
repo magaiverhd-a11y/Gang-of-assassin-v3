@@ -4,6 +4,16 @@
 // URL flags override the stored choice for this session: ?bg=old|new (all raids) or ?bg_<raidId>=old|new.
 export type BgVersion = 'new' | 'old';
 
+/** Raids that offer the NEW / OLD background choice (selection-screen toggle + in-game HUD button). */
+export const BG_VERSION_RAIDS: string[] = ['brimstone_sanctum'];
+
+let stamp = 0;
+/** Bumps on every setBgVersion, so renderers can swap the background live without polling storage. */
+export function getBgVersionStamp(): number {
+  return stamp;
+}
+const sessionChoice: Record<string, BgVersion> = {};
+
 const KEY = (raidId: string) => `goa.bgVersion.${raidId}`;
 
 function urlOverride(raidId: string): BgVersion | null {
@@ -18,6 +28,7 @@ function urlOverride(raidId: string): BgVersion | null {
 }
 
 export function getBgVersion(raidId: string): BgVersion {
+  if (sessionChoice[raidId]) return sessionChoice[raidId]; // a click this session beats the URL flag
   const o = urlOverride(raidId);
   if (o) return o;
   try {
@@ -28,9 +39,12 @@ export function getBgVersion(raidId: string): BgVersion {
 }
 
 export function setBgVersion(raidId: string, v: BgVersion): void {
+  sessionChoice[raidId] = v;
+  stamp++;
   try {
     localStorage.setItem(KEY(raidId), v);
   } catch {
     /* storage blocked: choice lasts only for this page */
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('goa-bg-version', { detail: { raidId, v } }));
 }

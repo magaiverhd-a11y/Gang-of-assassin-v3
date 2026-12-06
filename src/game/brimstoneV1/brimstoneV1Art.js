@@ -207,7 +207,7 @@ function frontProps(room, stage) {
 }
 
 export function createBrimstoneV1Art() {
-  let veilG = null, room = null, roomKey = '', baked = [], props = [], bakeW = 0, bakeH = 0, isoLayer = -1, hidden = new Set(), lastBakeMs = 0;
+  let lowBuf = null, lowCtx = null, veilG = null, room = null, roomKey = '', baked = [], props = [], bakeW = 0, bakeH = 0, isoLayer = -1, hidden = new Set(), lastBakeMs = 0;
   const LW = 960, LH = 540;
   function bakeLayer(Ly, stage, Zs, vw, zoom) {
     if (Ly.screen || Ly.game || Ly.world || Ly.particles || !Ly.stat) return null;
@@ -247,6 +247,21 @@ export function createBrimstoneV1Art() {
     show(i) { return isoLayer >= 0 ? i === isoLayer : !hidden.has(i); },
     /** Back + middle + behind-playfield layers, screen space. */
     render(ctx, stage, camX, camY, zoom, offsetY, vw, vh, time) {
+      // High-DPR screens (phones): the baked layers are already at CSS resolution, so compose layers 1-9 into one
+      // CSS-size buffer and draw it once, instead of blending every layer at 2x device pixels (fill-rate bound).
+      const dpr = ctx.canvas && vw > 0 ? ctx.canvas.width / vw : 1;
+      if (dpr > 1.2) {
+        const w = Math.ceil(vw), h = Math.ceil(vh);
+        if (!lowBuf || lowBuf.width !== w || lowBuf.height !== h) { lowBuf = document.createElement('canvas'); lowBuf.width = w; lowBuf.height = h; lowCtx = lowBuf.getContext('2d'); veilG = null; }
+        lowCtx.setTransform(1, 0, 0, 1, 0, 0); lowCtx.clearRect(0, 0, w, h);
+        this.renderLayers(lowCtx, stage, camX, camY, zoom, offsetY, vw, vh, time);
+        ctx.drawImage(lowBuf, 0, 0, w, h);
+        return true;
+      }
+      if (lowBuf) { lowBuf = null; lowCtx = null; veilG = null; }
+      return this.renderLayers(ctx, stage, camX, camY, zoom, offsetY, vw, vh, time);
+    },
+    renderLayers(ctx, stage, camX, camY, zoom, offsetY, vw, vh, time) {
       ensure(stage, vw, vh, zoom);
       const Zs = Math.min(1.6, (vh / LH) * Z);
       const floorScreenY = vh / 2 + offsetY + (stage.floorY - camY) * zoom;

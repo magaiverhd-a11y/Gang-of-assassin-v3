@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getBgVersion, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
+import { BG_VERSION_RAIDS, getBgVersion, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
 import {
   Bot,
   Check,
@@ -285,8 +285,6 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
 }
 
 
-/** Raids whose new background can be compared against the old art (Background: NEW / OLD toggle). */
-const BG_TOGGLE_RAIDS: string[] = ['brimstone_sanctum'];
 
 function BgVersionToggle({ raidId }: { raidId: string }) {
   const [v, setV] = useState<BgVersion>(() => getBgVersion(raidId));
@@ -663,7 +661,7 @@ export function RaidSelectModal({
               <span className="font-mono text-[10px] text-[#9aa2b8] tabular-nums">
                 {selectedRooms.length} Rooms · Final Boss: {selectedRaid.finalBossName}
               </span>
-              {BG_TOGGLE_RAIDS.includes(activeRaidId) && <BgVersionToggle raidId={activeRaidId} />}
+              {BG_VERSION_RAIDS.includes(activeRaidId) && <BgVersionToggle raidId={activeRaidId} />}
             </div>
             <p className="text-[11px] text-[#b4bfd6] leading-snug">{selectedRaid.description}</p>
           </div>
