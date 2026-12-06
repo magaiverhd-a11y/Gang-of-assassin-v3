@@ -1,0 +1,328 @@
+{
+  "id": "D",
+  "name": "Forest Approach",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/D-forest-approach.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_D inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/D-forest-approach.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 1,
+    "row": 2,
+    "rowName": "ground"
+  },
+  "area": "A",
+  "areaName": "Forest Road",
+  "theme": "fforest",
+  "style": "forest",
+  "ambient": 0.55,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "S",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "A",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "A",
+      "y": 704,
+      "opening": {
+        "x": 2496,
+        "y": 448,
+        "w": 64,
+        "h": 256,
+        "floorY": 704
+      },
+      "kind": "high_side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 448,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 704,
+        "w": 64,
+        "h": 448,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "S",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "A",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "A",
+        "x": 2496,
+        "y": 448,
+        "w": 64,
+        "h": 256,
+        "floorY": 704,
+        "kind": "high_side_door"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 150,
+      "y": 1248,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 330,
+      "y": 1088,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 150,
+      "y": 928,
+      "w": 220,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 380,
+      "y": 800,
+      "w": 220,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 625,
+      "y": 704,
+      "w": 1025,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1650,
+      "y": 704,
+      "w": 910,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1550,
+      "y": 1012,
+      "w": 490,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [],
+  "stairs": [
+    {
+      "xBottom": 2440,
+      "yBottom": 1408,
+      "xTop": 2040,
+      "yTop": 1012,
+      "material": "wood"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 1450,
+      "y": 474,
+      "why": "from the archer deck (top of the right stairs) up into the tree house, skipping the totem steps",
+      "tutorial": false
+    },
+    {
+      "x": 1150,
+      "y": 980,
+      "why": "swing over the scout and the bear trap (x 1250) on the ground route",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 64,
+        "y": 1100,
+        "w": 420,
+        "h": 308,
+        "kind": "shadow"
+      },
+      {
+        "x": 1550,
+        "y": 1030,
+        "w": 490,
+        "h": 378,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 2380,
+        "y": 1408,
+        "w": 170,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": [
+      {
+        "x": 560,
+        "y": 1408,
+        "w": 170,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 1520,
+        "y": 1408,
+        "w": 170,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 2150,
+        "y": 1408,
+        "w": 160,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 1000,
+        "y": 704,
+        "w": 150,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "bear_trap",
+      "x": 1250,
+      "y": 1408
+    }
+  ],
+  "chests": [
+    {
+      "x": 1180,
+      "y": 704,
+      "appears": "always"
+    }
+  ],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 1900,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "forest cabin (start): porch for the father, campfire checkpoint, roof + branches to explore, a chest on the high branch",
+    "---------------------------------------------------------------- 2 \u00b7 more hiding spots (v6.4 bushes = tall grass, darks = alcoves, shadows), both routes in every fortress room"
+  ]
+}

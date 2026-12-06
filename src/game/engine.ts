@@ -253,6 +253,10 @@ export class GameEngine {
   public stageIndex = -1;
   public currentStage: StageDef = CAMP_STAGE;
   public player: Player;
+  /** Set by an exit door that names its own destination room. */
+  private doorArrival: { x: number; y: number; facing?: 1 | -1 } | null = null;
+  private secretClimbing = false;
+  private climbDetachTimer = 0;
   public enemies: Enemy[] = [];
   public interactables: Interactable[] = [];
   public platforms: Platform[] = [];
@@ -2438,7 +2442,7 @@ export class GameEngine {
 
   /** Scatter 5-7 shimmering Map Relics across high-road platforms, ledges & Underground Secret Passages! */
   private spawnMapRelicsForStage(): void {
-    if (this.currentStage.isCamp || this.currentStage.isBigBossRoom) {
+    if (this.currentStage.isCamp || this.currentStage.isBigBossRoom || this.currentStage.environment === 'secret_goblin') {
       return;
     }
 
@@ -2758,6 +2762,7 @@ export class GameEngine {
     const rooms = this.getCurrentRaidRooms();
     const clamped = Math.max(0, Math.min(rooms.length - 1, index));
     this.stageIndex = clamped;
+    this.secretClimbing = false;
     const baseStage = rooms[clamped];
     if (this.challengeOn('no_healing')) applyRoomRegen = false;
     if (this.challengeOn('cursed_forced') && !baseStage.isCamp) enterCursed = true;
@@ -3029,7 +3034,7 @@ export class GameEngine {
             blocking: sw.blocking,
           });
         }
-      } else {
+      } else if (this.currentStage.environment !== 'secret_goblin') {
         // Breakable Secret Wall #1: Far-left hidden wall niche near entry (classic Castlevania secret!)
         this.secretWalls.push({
           id: `secret-left-${clamped}`,
@@ -3127,6 +3132,7 @@ export class GameEngine {
     if (!preservePlayer) {
       this.player = this.createFreshPlayer(startY, this.selectedCharacter);
       this.player.x = startX;
+      this.applyDoorArrival();
       this.assassinations = 0;
       this.crits = 0;
       this.parries = 0;
@@ -3137,6 +3143,7 @@ export class GameEngine {
       const p = this.player;
       p.x = startX;
       p.y = startY;
+      this.applyDoorArrival();
       p.vx = 0;
       p.vy = 0;
       p.facing = 1;
@@ -7108,11 +7115,13 @@ export class GameEngine {
       p.jumpCutApplied = true;
     }
 
-    this.applyPlayerPhysics(dt, tuning, dropThrough || p.dropThroughTimer > 0);
+    const climbing = this.stepSecretGoblinClimb(dt, input, tuning, moveDir, effectiveMoveSpeed, effectiveJumpForce);
+    this.applyPlayerPhysics(dt, tuning, climbing || dropThrough || p.dropThroughTimer > 0, climbing ? { noGravity: true } : undefined);
 
     // Universal Ledge Grab & Pull-Up check (ALL 3 Heroes!)
     if (
       !p.onGround &&
+      !this.secretClimbing &&
       !input.down &&
       p.ledgeCooldown <= 0 &&
       p.dropThroughTimer <= 0 &&
@@ -12068,6 +12077,23 @@ export class GameEngine {
             this.status = 'VICTORY';
           }
         }
+      } else if (typeof target.targetStageIndex === 'number') {
+        const nextIdx = target.targetStageIndex;
+        const nextRoom = rooms[nextIdx];
+        if (nextRoom) {
+          this.doorArrival = {
+            x: target.arriveX ?? nextRoom.spawnX ?? 180,
+            y: target.arriveY ?? nextRoom.spawnY ?? nextRoom.floorY,
+            facing: target.arriveFacing,
+          };
+          const regenSummary =
+            p.hpRegenLevel > 0 || p.mpRegenLevel > 0
+              ? `Room Regen: ${p.hpRegenLevel > 0 ? `+${p.hpRegenLevel} HP ` : ''}${p.mpRegenLevel > 0 ? `+${p.mpRegenLevel} MP` : ''}`.trim()
+              : '';
+          this.startRoomTransition(nextRoom.name, regenSummary, () => {
+            this.loadStage(nextIdx, tuning, true, true, false);
+          });
+        }
       } else if (this.stageIndex + 1 < rooms.length) {
         if (this.currentStage.isTraversalRoom && !this.roomsCleared.includes(this.currentStage.roomNumber)) {
           this.roomsCleared.push(this.currentStage.roomNumber);
@@ -12201,6 +12227,8 @@ export class GameEngine {
       this.completeExpedition();
       return;
     }
+
+    if (target.inert) return;
 
     target.used = true;
     sound.playInteract();
@@ -13076,6 +13104,75 @@ export class GameEngine {
         p.weaponChargeTimer = 0;
       }
     }
+  }
+
+  private applyDoorArrival(): void {
+    const arrival = this.doorArrival;
+    if (!arrival) return;
+    this.doorArrival = null;
+    this.secretClimbing = false;
+    this.climbDetachTimer = 0.15;
+    const p = this.player;
+    p.x = arrival.x;
+    p.y = arrival.y;
+    p.vx = 0;
+    p.vy = 0;
+    p.onGround = true;
+    if (arrival.facing) p.facing = arrival.facing;
+  }
+
+  /** Hold up or down inside a climb volume. Volumes are never platforms. */
+  private stepSecretGoblinClimb(
+    dt: number,
+    input: InputState,
+    _tuning: TuningConfig,
+    moveDir: number,
+    moveSpeed: number,
+    jumpForce: number
+  ): boolean {
+    if (this.climbDetachTimer > 0) this.climbDetachTimer = Math.max(0, this.climbDetachTimer - dt);
+    const volumes = this.currentStage.climbVolumes;
+    if (!volumes || volumes.length === 0 || this.currentStage.environment !== 'secret_goblin') {
+      this.secretClimbing = false;
+      return false;
+    }
+    const p = this.player;
+    const scale = (_tuning.playerScale || 1);
+    const bodyH = (p.crouching ? p.crouchBaseH : p.baseH) * scale;
+    const vol = volumes.find(
+      (v) => p.x >= v.x && p.x <= v.x + v.w && p.y >= v.y - 4 && p.y - bodyH <= v.y + v.h
+    );
+    if (!vol || this.climbDetachTimer > 0) {
+      this.secretClimbing = false;
+      return false;
+    }
+    const continuesBelow = p.y < vol.y + vol.h - 18;
+    const grab =
+      this.secretClimbing || input.up || (input.down && continuesBelow);
+    if (!grab) return false;
+    if (input.jumpJustPressed || p.jumpBufferTimer > 0) {
+      this.secretClimbing = false;
+      this.climbDetachTimer = 0.22;
+      p.vy = -jumpForce;
+      p.jumpBufferTimer = 0;
+      p.onGround = false;
+      p.crouching = false;
+      return false;
+    }
+    this.secretClimbing = true;
+    p.crouching = false;
+    p.onGround = false;
+    const speed = moveSpeed * 0.72;
+    if (input.up && p.y > vol.y + 10) p.vy = -speed;
+    else if (input.down && continuesBelow) p.vy = speed;
+    else p.vy = 0;
+    if (moveDir !== 0) {
+      p.vx = moveDir * speed * 0.85;
+      p.facing = moveDir > 0 ? 1 : -1;
+    } else {
+      p.vx = 0;
+    }
+    return true;
   }
 
   private applyPlayerPhysics(
@@ -43654,7 +43751,7 @@ export class GameEngine {
       ventureForthCount: this.ventureForthCount,
       failNote: this.failNote || undefined,
       roomNumber: this.currentStage.roomNumber,
-      raidRoomsTotal: 4,
+      raidRoomsTotal: this.activeRaidId === 'secret_goblin_fortress' ? this.getCurrentRaidRooms().length : 4,
       raidsCompleted: this.raidsCompleted,
       roomsCleared: [...this.roomsCleared],
       shards: this.shards,

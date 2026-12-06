@@ -1,0 +1,796 @@
+{
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "worldMapImage": "world-map-v3-v7-test3.jpg",
+  "worldMapSource": "/workspace/blobplatformer/world-map/world-map-v3-v7-test3-2026-11-20-03-30.png",
+  "startRoom": "S",
+  "grid": {
+    "cellW": 2560,
+    "cellH": 1600,
+    "rows": {
+      "0": "rooftops",
+      "1": "upper fortress",
+      "2": "ground",
+      "3": "underground",
+      "4": "deep"
+    },
+    "rooms": {
+      "S": {
+        "col": 0,
+        "row": 2,
+        "name": "Forest Cabin"
+      },
+      "D": {
+        "col": 1,
+        "row": 2,
+        "name": "Forest Approach"
+      },
+      "A": {
+        "col": 2,
+        "row": 2,
+        "name": "Outer Camp"
+      },
+      "B": {
+        "col": 3,
+        "row": 2,
+        "name": "Inner Yard"
+      },
+      "F": {
+        "col": 4,
+        "row": 2,
+        "name": "Market"
+      },
+      "G": {
+        "col": 5,
+        "row": 2,
+        "name": "Slave Pens"
+      },
+      "H": {
+        "col": 6,
+        "row": 2,
+        "name": "Forge"
+      },
+      "I": {
+        "col": 7,
+        "row": 2,
+        "name": "Kennels"
+      },
+      "K": {
+        "col": 8,
+        "row": 2,
+        "name": "Barracks"
+      },
+      "U": {
+        "col": 9,
+        "row": 2,
+        "name": "Armory"
+      },
+      "J": {
+        "col": 10,
+        "row": 2,
+        "name": "Ritual Grove"
+      },
+      "W": {
+        "col": 3,
+        "row": 1,
+        "name": "Gate Tower"
+      },
+      "E": {
+        "col": 4,
+        "row": 1,
+        "name": "Wall Walk"
+      },
+      "X": {
+        "col": 5,
+        "row": 1,
+        "name": "Mess Hall"
+      },
+      "Y": {
+        "col": 7,
+        "row": 1,
+        "name": "Watchtower"
+      },
+      "M": {
+        "col": 8,
+        "row": 1,
+        "name": "Cage Hall"
+      },
+      "N": {
+        "col": 9,
+        "row": 1,
+        "name": "Cage Upper"
+      },
+      "CQ": {
+        "col": 10,
+        "row": 1,
+        "name": "Chieftain Quarters"
+      },
+      "RT": {
+        "col": 4,
+        "row": 0,
+        "name": "Rooftops"
+      },
+      "R": {
+        "col": 5,
+        "row": 3,
+        "name": "Mine Tunnels"
+      },
+      "Q": {
+        "col": 6,
+        "row": 3,
+        "name": "Bone Shrine"
+      },
+      "C": {
+        "col": 7,
+        "row": 3,
+        "name": "Warrens"
+      },
+      "O": {
+        "col": 8,
+        "row": 3,
+        "name": "Root Tunnel"
+      },
+      "P": {
+        "col": 9,
+        "row": 3,
+        "name": "Cistern"
+      },
+      "Z": {
+        "col": 10,
+        "row": 3,
+        "name": "Flooded Sewer"
+      },
+      "T": {
+        "col": 5,
+        "row": 4,
+        "name": "Spider Lair"
+      },
+      "L": {
+        "col": 6,
+        "row": 4,
+        "name": "Great Hall"
+      },
+      "V": {
+        "col": 7,
+        "row": 4,
+        "name": "Treasury Vault"
+      }
+    }
+  },
+  "exits": [
+    {
+      "from": "S",
+      "to": "D",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "D",
+      "to": "S",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "D",
+      "to": "A",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "D",
+      "to": "A",
+      "side": "R",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 704
+    },
+    {
+      "from": "A",
+      "to": "D",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "A",
+      "to": "D",
+      "side": "L",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 704
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "side": "R",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 704
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "side": "L",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 704
+    },
+    {
+      "from": "B",
+      "to": "F",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "B",
+      "to": "F",
+      "side": "R",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 704
+    },
+    {
+      "from": "B",
+      "to": "W",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 300,
+      "y": null
+    },
+    {
+      "from": "F",
+      "to": "B",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "F",
+      "to": "B",
+      "side": "L",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 704
+    },
+    {
+      "from": "F",
+      "to": "G",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "F",
+      "to": "E",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 2200,
+      "y": null
+    },
+    {
+      "from": "G",
+      "to": "F",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "G",
+      "to": "H",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "G",
+      "to": "X",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 2300,
+      "y": null
+    },
+    {
+      "from": "G",
+      "to": "R",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 2000,
+      "y": null
+    },
+    {
+      "from": "H",
+      "to": "G",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "H",
+      "to": "I",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "I",
+      "to": "H",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "I",
+      "to": "K",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "I",
+      "to": "C",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 1900,
+      "y": null
+    },
+    {
+      "from": "I",
+      "to": "Y",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 2300,
+      "y": null
+    },
+    {
+      "from": "K",
+      "to": "I",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "K",
+      "to": "U",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "U",
+      "to": "K",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "U",
+      "to": "J",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "J",
+      "to": "U",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "J",
+      "to": "CQ",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 1150,
+      "y": null
+    },
+    {
+      "from": "W",
+      "to": "B",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 300,
+      "y": null
+    },
+    {
+      "from": "W",
+      "to": "E",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "E",
+      "to": "W",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "E",
+      "to": "F",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 2200,
+      "y": null
+    },
+    {
+      "from": "E",
+      "to": "X",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "E",
+      "to": "RT",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 1280,
+      "y": null
+    },
+    {
+      "from": "X",
+      "to": "E",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "X",
+      "to": "G",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 2300,
+      "y": null
+    },
+    {
+      "from": "Y",
+      "to": "I",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 2300,
+      "y": null
+    },
+    {
+      "from": "Y",
+      "to": "M",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "M",
+      "to": "Y",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "M",
+      "to": "N",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "M",
+      "to": "N",
+      "side": "R",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 1030
+    },
+    {
+      "from": "N",
+      "to": "M",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "N",
+      "to": "M",
+      "side": "L",
+      "kind": "high_side_door",
+      "x": null,
+      "y": 1030
+    },
+    {
+      "from": "N",
+      "to": "CQ",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "CQ",
+      "to": "N",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "CQ",
+      "to": "J",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 1150,
+      "y": null
+    },
+    {
+      "from": "RT",
+      "to": "E",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 1280,
+      "y": null
+    },
+    {
+      "from": "R",
+      "to": "G",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 2000,
+      "y": null
+    },
+    {
+      "from": "R",
+      "to": "Q",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "R",
+      "to": "T",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 400,
+      "y": null
+    },
+    {
+      "from": "Q",
+      "to": "R",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "Q",
+      "to": "C",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "Q",
+      "to": "L",
+      "side": "B",
+      "kind": "floor_hatch",
+      "x": 600,
+      "y": null
+    },
+    {
+      "from": "C",
+      "to": "Q",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "C",
+      "to": "I",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 1900,
+      "y": null
+    },
+    {
+      "from": "C",
+      "to": "O",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "O",
+      "to": "C",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "O",
+      "to": "P",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "P",
+      "to": "O",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "P",
+      "to": "Z",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "Z",
+      "to": "P",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "T",
+      "to": "R",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 400,
+      "y": null
+    },
+    {
+      "from": "L",
+      "to": "Q",
+      "side": "T",
+      "kind": "ceiling_hatch",
+      "x": 600,
+      "y": null
+    },
+    {
+      "from": "L",
+      "to": "V",
+      "side": "R",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    },
+    {
+      "from": "V",
+      "to": "L",
+      "side": "L",
+      "kind": "side_door",
+      "x": null,
+      "y": null
+    }
+  ],
+  "passages": [
+    {
+      "room": "RT",
+      "x": 1300,
+      "y": 440,
+      "to": "M",
+      "toX": 200,
+      "toY": 372,
+      "label": "W / 0  climb down into the Cage Hall (roof door)",
+      "kind": "passage_door"
+    },
+    {
+      "room": "M",
+      "x": 200,
+      "y": 372,
+      "to": "RT",
+      "toX": 1300,
+      "toY": 440,
+      "label": "W / 0  climb up to the Rooftops",
+      "kind": "passage_door"
+    },
+    {
+      "room": "O",
+      "x": 2000,
+      "y": 420,
+      "to": "M",
+      "toX": 2000,
+      "toY": 1408,
+      "label": "W / 0  up the shaft to the Cage Hall",
+      "kind": "passage_door"
+    },
+    {
+      "room": "M",
+      "x": 2000,
+      "y": 1408,
+      "to": "O",
+      "toX": 2000,
+      "toY": 420,
+      "label": "W / 0  trapdoor down to the Root Tunnel",
+      "kind": "passage_door"
+    }
+  ],
+  "locks": [
+    {
+      "from": "S",
+      "to": "D",
+      "side": "R",
+      "until": "Talk to the father; GATE7 at local x=2400 lifts."
+    },
+    {
+      "from": "Q",
+      "to": "L",
+      "side": "B",
+      "until": "Armory key KEY9 opens grate GATE9 over the Bone Shrine hatch."
+    },
+    {
+      "from": "L",
+      "to": "Q",
+      "side": "T",
+      "until": "Same grate as Q\u2192L; ladder in L at x=600 climbs to it."
+    },
+    {
+      "from": "W",
+      "to": "B",
+      "side": "B",
+      "until": "Winch in W (600, 684) raises portcullis PORT9."
+    },
+    {
+      "from": "B",
+      "to": "W",
+      "side": "T",
+      "until": "Same portcullis as W\u2192B."
+    }
+  ]
+}

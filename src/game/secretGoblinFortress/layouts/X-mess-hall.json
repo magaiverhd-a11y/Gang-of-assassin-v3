@@ -1,0 +1,414 @@
+{
+  "id": "X",
+  "name": "Mess Hall",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/X-mess-hall.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_X inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/fortress-bg-v4-X-mess-hall/fortress-bg-v4-X-mess-hall-3840x2160.png",
+    "kind": "fortress-bg-v4 (Art2 test art, not approved)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 5,
+    "row": 1,
+    "rowName": "upper fortress"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fwood",
+  "style": "wood",
+  "ambient": 0.65,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "E",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "B",
+      "to": "G",
+      "x": 2300,
+      "opening": {
+        "x": 2172,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 2300
+      },
+      "kind": "floor_hatch"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2172,
+        "h": 192,
+        "kind": "floor"
+      },
+      {
+        "x": 2428,
+        "y": 1408,
+        "w": 132,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "E",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "B",
+        "to": "G",
+        "x": 2172,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 2300,
+        "kind": "floor_hatch"
+      }
+    ],
+    "hatchPlatforms": [
+      {
+        "x": 2172,
+        "y": 1408,
+        "w": 256,
+        "kind": "floor_hatch_platform",
+        "oneWay": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "x": 2172,
+      "y": 1536,
+      "w": 256,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1746,
+      "y": 553,
+      "w": 750,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 553,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 300,
+      "y": 650,
+      "w": 370,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 400,
+      "y": 417,
+      "w": 270,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 946,
+      "y": 1168,
+      "w": 667,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1000,
+      "y": 1290,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 913,
+      "y": 984,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1060,
+      "y": 1080,
+      "w": 150,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [
+    {
+      "x": 679,
+      "y": 627,
+      "w": 234,
+      "h": 40,
+      "kind": "block"
+    },
+    {
+      "x": 679,
+      "y": 667,
+      "w": 40,
+      "h": 317,
+      "kind": "block"
+    },
+    {
+      "x": 679,
+      "y": 984,
+      "w": 234,
+      "h": 40,
+      "kind": "block"
+    },
+    {
+      "x": 873,
+      "y": 667,
+      "w": 40,
+      "h": 317,
+      "kind": "cracked_panel",
+      "hitsToBreak": 3
+    }
+  ],
+  "ladders": [
+    {
+      "xCenter": 1800,
+      "yTop": 553,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1720,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 1720,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 1720,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 1720,
+          "y": 896,
+          "w": 160
+        },
+        {
+          "x": 1720,
+          "y": 768,
+          "w": 160
+        },
+        {
+          "x": 1720,
+          "y": 640,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 250,
+      "yTop": 553,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 170,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 170,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 170,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 170,
+          "y": 896,
+          "w": 160
+        },
+        {
+          "x": 170,
+          "y": 768,
+          "w": 160
+        },
+        {
+          "x": 170,
+          "y": 640,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 1300,
+      "y": 420,
+      "why": "Mess Hall: from the table up toward the pantry loft",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 946,
+        "y": 1180,
+        "w": 667,
+        "h": 228,
+        "kind": "shadow"
+      },
+      {
+        "x": 1746,
+        "y": 460,
+        "w": 750,
+        "h": 93,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 2350,
+        "y": 1408,
+        "w": 140,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": []
+  },
+  "traps": [],
+  "chests": [
+    {
+      "x": 790,
+      "y": 984,
+      "appears": "always",
+      "loot": [
+        0,
+        0,
+        "STONE_I"
+      ]
+    }
+  ],
+  "campfires": [],
+  "secrets": [
+    {
+      "name": "Mess Hall: cracked skull panel",
+      "how": "table -> step -> break the cracked panel left of the banner (3 hits)",
+      "x": 790,
+      "y": 984
+    }
+  ],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 330,
+      "y": 1338,
+      "baseY": 1408,
+      "kind": "brazier",
+      "radius": 520
+    },
+    {
+      "x": 1650,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [
+    {
+      "x": 1700,
+      "y": 1408
+    },
+    {
+      "x": 2120,
+      "y": 1408
+    }
+  ],
+  "decor": [],
+  "notes": [
+    "X \u00b7 MESS HALL (Art2 v4 test art). LOUD: past the eating grunts and the ogre cook. SNEAK: under the feast table (shadow), the wall shelves, the pantry loft. SECRET: cracked panel left of the banner (skull relief)"
+  ]
+}

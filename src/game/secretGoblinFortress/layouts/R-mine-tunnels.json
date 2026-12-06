@@ -1,0 +1,426 @@
+{
+  "id": "R",
+  "name": "Mine Tunnels",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/R-mine-tunnels.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_R inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/R-mine-tunnels.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 5,
+    "row": 3,
+    "rowName": "underground"
+  },
+  "area": "B",
+  "areaName": "Under the Fortress",
+  "theme": "fcave",
+  "style": "cave",
+  "ambient": 0.3,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "T",
+      "to": "G",
+      "x": 2000,
+      "opening": {
+        "x": 1872,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 2000
+      },
+      "kind": "ceiling_hatch"
+    },
+    {
+      "side": "R",
+      "to": "Q",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "B",
+      "to": "T",
+      "x": 400,
+      "opening": {
+        "x": 272,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 400
+      },
+      "kind": "floor_hatch"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 272,
+        "h": 192,
+        "kind": "floor"
+      },
+      {
+        "x": 528,
+        "y": 1408,
+        "w": 2032,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1872,
+        "h": 64,
+        "kind": "ceiling"
+      },
+      {
+        "x": 2128,
+        "y": 0,
+        "w": 432,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "R",
+        "to": "Q",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "T",
+        "to": "G",
+        "x": 1872,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 2000,
+        "kind": "ceiling_hatch"
+      },
+      {
+        "side": "B",
+        "to": "T",
+        "x": 272,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 400,
+        "kind": "floor_hatch"
+      }
+    ],
+    "hatchPlatforms": [
+      {
+        "x": 272,
+        "y": 1408,
+        "w": 256,
+        "kind": "floor_hatch_platform",
+        "oneWay": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "x": 272,
+      "y": 1536,
+      "w": 256,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 1160,
+      "w": 2236,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 640,
+      "y": 845,
+      "w": 1860,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 600,
+      "w": 560,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1130,
+      "y": 420,
+      "w": 240,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 560,
+      "y": 1000,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [
+    {
+      "x": 2300,
+      "y": 1220,
+      "w": 128,
+      "h": 188,
+      "kind": "cracked_panel",
+      "hitsToBreak": 3
+    }
+  ],
+  "ladders": [
+    {
+      "xCenter": 2000,
+      "yTop": 0,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1920,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 896,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 768,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 640,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 512,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 384,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 256,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 128,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 0,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 600,
+      "yTop": 600,
+      "yBottom": 717,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 520,
+          "y": 717,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 1250,
+      "yTop": 420,
+      "yBottom": 717,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1170,
+          "y": 717,
+          "w": 160
+        },
+        {
+          "x": 1170,
+          "y": 589,
+          "w": 160
+        },
+        {
+          "x": 1170,
+          "y": 461,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [
+    {
+      "xBottom": 120,
+      "yBottom": 1408,
+      "xTop": 380,
+      "yTop": 1160,
+      "material": "stone"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 800,
+      "y": 480,
+      "why": "Mine Tunnels: up to the high shelf",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 64,
+        "y": 510,
+        "w": 560,
+        "h": 90,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 300,
+        "y": 1160,
+        "w": 160,
+        "h": 230,
+        "kind": "dark_alcove"
+      },
+      {
+        "x": 1900,
+        "y": 845,
+        "w": 160,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": []
+  },
+  "traps": [
+    {
+      "kind": "bear_trap",
+      "x": 1400,
+      "y": 1160
+    }
+  ],
+  "chests": [
+    {
+      "x": 2440,
+      "y": 1408,
+      "appears": "always"
+    }
+  ],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [
+    {
+      "kind": "skill_book",
+      "id": "quake",
+      "x": 1250,
+      "y": 1408,
+      "note": "Hidden skill book moved into the fortress in v7."
+    }
+  ],
+  "lights": [
+    {
+      "x": 1100,
+      "y": 1036,
+      "baseY": 1160,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 1700,
+      "y": 721,
+      "baseY": 845,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": []
+}

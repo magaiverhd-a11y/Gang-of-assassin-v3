@@ -1,0 +1,527 @@
+{
+  "id": "B",
+  "name": "Inner Yard",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/B-inner-yard.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_B inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/B-inner-yard.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 3,
+    "row": 2,
+    "rowName": "ground"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fwood",
+  "style": "wood",
+  "ambient": 0.6,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "A",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "L",
+      "to": "A",
+      "y": 704,
+      "opening": {
+        "x": 0,
+        "y": 448,
+        "w": 64,
+        "h": 256,
+        "floorY": 704
+      },
+      "kind": "high_side_door"
+    },
+    {
+      "side": "R",
+      "to": "F",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "F",
+      "y": 704,
+      "opening": {
+        "x": 2496,
+        "y": 448,
+        "w": 64,
+        "h": 256,
+        "floorY": 704
+      },
+      "kind": "high_side_door"
+    },
+    {
+      "side": "T",
+      "to": "W",
+      "x": 300,
+      "opening": {
+        "x": 172,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 300
+      },
+      "kind": "ceiling_hatch"
+    }
+  ],
+  "passages": [],
+  "locks": [
+    {
+      "exit": {
+        "side": "T",
+        "to": "W"
+      },
+      "until": "Same portcullis as W; winch is in the Gate Tower."
+    }
+  ],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 448,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 704,
+        "w": 64,
+        "h": 448,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 448,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 704,
+        "w": 64,
+        "h": 448,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 172,
+        "h": 64,
+        "kind": "ceiling"
+      },
+      {
+        "x": 428,
+        "y": 0,
+        "w": 2132,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "A",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "L",
+        "to": "A",
+        "x": 0,
+        "y": 448,
+        "w": 64,
+        "h": 256,
+        "floorY": 704,
+        "kind": "high_side_door"
+      },
+      {
+        "side": "R",
+        "to": "F",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "F",
+        "x": 2496,
+        "y": 448,
+        "w": 64,
+        "h": 256,
+        "floorY": 704,
+        "kind": "high_side_door"
+      },
+      {
+        "side": "T",
+        "to": "W",
+        "x": 172,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 300,
+        "kind": "ceiling_hatch"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 0,
+      "y": 704,
+      "w": 620,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 700,
+      "y": 600,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 870,
+      "y": 500,
+      "w": 110,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 975,
+      "y": 440,
+      "w": 530,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1505,
+      "y": 520,
+      "w": 250,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1760,
+      "y": 620,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1900,
+      "y": 704,
+      "w": 660,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1040,
+      "y": 780,
+      "w": 400,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1040,
+      "y": 1080,
+      "w": 400,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 130,
+      "y": 1150,
+      "w": 700,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 300,
+      "y": 960,
+      "w": 380,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1460,
+      "y": 1010,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1920,
+      "y": 1010,
+      "w": 190,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2250,
+      "y": 1010,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 1240,
+      "yTop": 440,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1160,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 1160,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 1160,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 1160,
+          "y": 896,
+          "w": 160
+        },
+        {
+          "x": 1160,
+          "y": 768,
+          "w": 160
+        },
+        {
+          "x": 1160,
+          "y": 640,
+          "w": 160
+        },
+        {
+          "x": 1160,
+          "y": 512,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 300,
+      "yTop": 0,
+      "yBottom": 576,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 220,
+          "y": 576,
+          "w": 160
+        },
+        {
+          "x": 220,
+          "y": 448,
+          "w": 160
+        },
+        {
+          "x": 220,
+          "y": 320,
+          "w": 160
+        },
+        {
+          "x": 220,
+          "y": 192,
+          "w": 160
+        },
+        {
+          "x": 220,
+          "y": 64,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [
+    {
+      "xBottom": 1100,
+      "yBottom": 1408,
+      "xTop": 840,
+      "yTop": 1150,
+      "material": "wood"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 1240,
+      "y": 210,
+      "why": "from the hut roof onto the watchtower roof (bypass the archer ladder)",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 1440,
+        "y": 1020,
+        "w": 1060,
+        "h": 388,
+        "kind": "shadow"
+      },
+      {
+        "x": 1900,
+        "y": 620,
+        "w": 660,
+        "h": 84,
+        "kind": "shadow"
+      },
+      {
+        "x": 1040,
+        "y": 790,
+        "w": 400,
+        "h": 290,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 480,
+        "y": 1408,
+        "w": 170,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": [
+      {
+        "x": 1560,
+        "y": 1408,
+        "w": 150,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 380,
+        "y": 1150,
+        "w": 140,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [],
+  "chests": [
+    {
+      "x": 1100,
+      "y": 440,
+      "appears": "always"
+    }
+  ],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [
+    {
+      "kind": "sign",
+      "x": 470,
+      "y": 704,
+      "text": "The hatch above leads up into the Gate Tower. A portcullis closes it \u2014 the winch is up there."
+    }
+  ],
+  "lights": [
+    {
+      "x": 900,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 1700,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [
+    {
+      "x": 1600,
+      "y": 1408
+    }
+  ],
+  "decor": [],
+  "notes": [
+    "---------------------------------------------------------------- 2 \u00b7 more hiding spots (v6.4 bushes = tall grass, darks = alcoves, shadows), both routes in every fortress room"
+  ]
+}

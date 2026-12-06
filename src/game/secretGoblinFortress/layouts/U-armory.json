@@ -1,0 +1,354 @@
+{
+  "id": "U",
+  "name": "Armory",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/U-armory.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_U inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/fortress-bg-v4-U-armory/fortress-bg-v4-U-armory-3840x2160.png",
+    "kind": "fortress-bg-v4 (Art2 test art, not approved)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 9,
+    "row": 2,
+    "rowName": "ground"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fstone",
+  "style": "stone",
+  "ambient": 0.6,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "K",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "J",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "K",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "J",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 64,
+      "y": 554,
+      "w": 215,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 661,
+      "w": 916,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1480,
+      "y": 661,
+      "w": 851,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2347,
+      "y": 554,
+      "w": 149,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 300,
+      "y": 1150,
+      "w": 400,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1350,
+      "y": 1150,
+      "w": 260,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [
+    {
+      "x": 2150,
+      "y": 1312,
+      "w": 96,
+      "h": 96,
+      "kind": "crate"
+    },
+    {
+      "x": 2246,
+      "y": 1216,
+      "w": 96,
+      "h": 192,
+      "kind": "crate"
+    }
+  ],
+  "ladders": [
+    {
+      "xCenter": 950,
+      "yTop": 661,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 870,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 870,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 870,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 870,
+          "y": 896,
+          "w": 160
+        },
+        {
+          "x": 870,
+          "y": 768,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 2420,
+      "yTop": 554,
+      "yBottom": 1088,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 2340,
+          "y": 1088,
+          "w": 160
+        },
+        {
+          "x": 2340,
+          "y": 960,
+          "w": 160
+        },
+        {
+          "x": 2340,
+          "y": 832,
+          "w": 160
+        },
+        {
+          "x": 2340,
+          "y": 704,
+          "w": 160
+        },
+        {
+          "x": 2340,
+          "y": 576,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 1230,
+      "y": 480,
+      "why": "Armory: from the left walkway across to the KEY shelf",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 300,
+        "y": 1160,
+        "w": 400,
+        "h": 248,
+        "kind": "shadow"
+      },
+      {
+        "x": 64,
+        "y": 560,
+        "w": 916,
+        "h": 96,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 70,
+        "y": 1408,
+        "w": 160,
+        "h": 230,
+        "kind": "dark_alcove"
+      },
+      {
+        "x": 1500,
+        "y": 1408,
+        "w": 150,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": []
+  },
+  "traps": [],
+  "chests": [],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [
+    {
+      "kind": "sign",
+      "x": 300,
+      "y": 1408,
+      "text": "ARMORY \u2014 the Bone Shrine grate key hangs on the high shelf (right). Grapple across from the left walkway, or climb the crates and the wall ladder."
+    },
+    {
+      "kind": "key",
+      "id": "KEY9",
+      "x": 2040,
+      "y": 661,
+      "name": "Bone Shrine grate key",
+      "how": "On the high shelf at the right. Grapple from the left walkway, or climb crates and the wall ladder to the right gallery and drop onto the shelf."
+    }
+  ],
+  "lights": [
+    {
+      "x": 700,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 1950,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "U \u00b7 ARMORY (Art2 v4 test art). Puzzle 1: the grate KEY on the right mid shelf \u2014 grapple across from the left walkway, or climb the crates + wall ladder to the right gallery and drop onto the shelf"
+  ]
+}

@@ -1,0 +1,352 @@
+{
+  "id": "P",
+  "name": "Cistern",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/P-cistern.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_P inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/P-cistern.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 9,
+    "row": 3,
+    "rowName": "underground"
+  },
+  "area": "B",
+  "areaName": "Under the Fortress",
+  "theme": "fcave",
+  "style": "cave",
+  "ambient": 0.35,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "O",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "Z",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "O",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "Z",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 64,
+      "y": 770,
+      "w": 880,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 700,
+      "y": 1150,
+      "w": 260,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 960,
+      "y": 1000,
+      "w": 180,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1100,
+      "y": 1150,
+      "w": 300,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1560,
+      "y": 1150,
+      "w": 300,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2000,
+      "y": 1300,
+      "w": 420,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 980,
+      "y": 640,
+      "w": 250,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1250,
+      "y": 510,
+      "w": 360,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1560,
+      "y": 760,
+      "w": 300,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1840,
+      "y": 840,
+      "w": 660,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 520,
+      "yTop": 770,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 440,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 440,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 440,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 440,
+          "y": 896,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 2380,
+      "yTop": 840,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 2300,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 2300,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 2300,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 2300,
+          "y": 896,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 1480,
+      "y": 950,
+      "why": "Cistern: swing across the acid gap between the stepping posts (1400 -> 1560)",
+      "tutorial": false
+    },
+    {
+      "x": 1100,
+      "y": 410,
+      "why": "Cistern: from the high walkway up onto the scaffold (sneak route)",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 1250,
+        "y": 420,
+        "w": 360,
+        "h": 100,
+        "kind": "shadow"
+      },
+      {
+        "x": 1840,
+        "y": 750,
+        "w": 660,
+        "h": 90,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 150,
+        "y": 770,
+        "w": 160,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": [
+      {
+        "x": 1300,
+        "y": 510,
+        "w": 140,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "acid",
+      "x": 640,
+      "w": 1700,
+      "y": 1408
+    }
+  ],
+  "chests": [],
+  "campfires": [
+    {
+      "x": 250,
+      "y": 1408,
+      "kind": "checkpoint"
+    }
+  ],
+  "secrets": [],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 1100,
+      "y": 1026,
+      "baseY": 1150,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": []
+}

@@ -1,24 +1,20 @@
-# WIP: Secret Goblin Fortress
+# Secret Goblin Fortress
 
-Work was stopped before any game code or assets were added. This note is the only commit so the draft PR can exist.
+Playable raid on the All stage list. Not in the offer pool.
 
 ## Done
-- Read how raids, stages, rooms, platforms, and exit doors work (linear `exit_door` advances `stageIndex + 1`).
-- Read the Blob bundle README, world-map connections, and room layouts (28 rooms, 2560×1600, Y-down).
-- Confirmed there is no ladder type today. Climbables must not be turned into platforms.
-- Confirmed stage select lists raids from `RAID_ORDER` / `STANDARD_RAID_ORDER`, and `RaidId` is a closed union (`RAIDS`, `RAIDS_BY_ID`, `RAID_BOSS_CHARM`, `RAID_BTN_BG`, `BIOME_ROSTERS`, raid emblem switch).
+- Raid id `secret_goblin_fortress` and environment `secret_goblin`.
+- Shown on the All list through `RAID_ORDER`. `STANDARD_RAID_ORDER` is unchanged.
+- 28 WebP backgrounds in `public/secret-goblin-fortress/`. Layout JSON in `src/game/secretGoblinFortress/`.
+- Each room is a `StageDef`. Shell solids and decks are platforms. Stairs are stepped one-way platforms. Ladders are climb volumes. No enemies.
+- Exit doors name a target room and an arrival point. Older raids still advance `stageIndex + 1`.
+- Each room's WebP is drawn in world space. Doors use the existing door sprite.
+- Blob loot indexes are inert chest / secret-cache placeholders. See `SECRET_GOBLIN_LOOT_PLACEHOLDERS`.
+- Standalone build: `builds/test-pr13-secret-goblin-fortress.html`.
+- Headless walk of all 28 rooms. The player stands on the floor in every room. Climbing a cabin ladder moves the hero up the climb volume.
 
-## Unfinished
-- No branch implementation, no new raid id, no stage select entry.
-- Layouts and WebP backgrounds were not copied into the repo.
-- No collision conversion, exits, ladders, chests, or markers.
-- No build, headless walk, or in-game screenshots.
-
-## Next steps
-1. Add raid id `secret_goblin_fortress` and environment `secret_goblin` without changing other raids' offer pool (`STANDARD_RAID_ORDER` stays as-is; show the stage on the All list via `RAID_ORDER`).
-2. Copy the 28 WebP backgrounds into `public/secret-goblin-fortress/` and the layout JSON into `src/game/secretGoblinFortress/`. Do not overwrite existing assets.
-3. Convert each room to a `StageDef`: shell solids and decks as platforms, stairs as stepped one-way platforms, ladders as climb volumes (never platforms). No enemies. Puzzle locks, the father, and the daughter's cage stay non-functional markers. Exits stay unlocked so every room is reachable.
-4. Extend `exit_door` with an optional target room and arrival point so the world-map graph works. Existing doors keep linear behavior.
-5. Draw each room's WebP in world space and keep exit doors on the existing interactable sprite.
-6. Map Blob loot indexes onto existing chests / secret caches, or leave them as labeled placeholders, and record which.
-7. Build, run a headless walk through all 28 rooms, screenshot several rooms, then mark the PR ready. Do not merge.
+## Still unfinished
+- Puzzle locks, the father, the daughter's cage, levers, keys, braziers, and books are markers only. They do not run.
+- Traps do not damage or block. Hook rings are not wired. Signs are not drawn.
+- The Market counter solid has `x` set to the string `"x"` in the Blob JSON, so it was not placed. One Market shadow with `x` `"x-40"` was skipped.
+- Ceiling doors sit on the nearest ladder or deck the player can reach.

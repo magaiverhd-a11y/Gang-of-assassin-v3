@@ -4756,6 +4756,7 @@ export function drawInteractable(
 
   // Interactive prompt label
   const hidePrompt =
+    item.inert ||
     item.used ||
     (item.kind === 'camp_hero_hunter' && activeCharacterId === 'hunter') ||
     (item.kind === 'camp_hero_brute' && activeCharacterId === 'brute') ||

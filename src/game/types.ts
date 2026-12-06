@@ -32,6 +32,7 @@ export type RaidId =
   | 'frost_wardens'
   | 'frostwarden_abyss'
   | 'barbaric_nation'
+  | 'secret_goblin_fortress'
   | 'eclipse_gauntlet';
 
 export type EnemyType =
@@ -1341,6 +1342,13 @@ export interface Interactable {
   label: string;
   used: boolean;
   locked?: boolean;
+  /** Visual placeholder. Interaction does nothing and draws no prompt. */
+  inert?: boolean;
+  /** When set, this exit loads that room instead of stageIndex + 1. */
+  targetStageIndex?: number;
+  arriveX?: number;
+  arriveY?: number;
+  arriveFacing?: 1 | -1;
   relicColor?: string;
   isBigBossRelic?: boolean;
 }
@@ -1389,6 +1397,7 @@ export interface StageDef {
     | 'frost'
     | 'frost_abyss'
     | 'barbaric'
+    | 'secret_goblin'
     | 'mirror_cathedral';
   isCamp?: boolean;
   isBigBossRoom?: boolean;
@@ -1416,6 +1425,16 @@ export interface StageDef {
   torches: TorchProp[];
   interactables: Interactable[];
   hidingSpots: HidingSpot[];
+  /** Ladder columns. These are not platforms. */
+  climbVolumes?: Array<{ id: string; x: number; y: number; w: number; h: number }>;
+  /** Non-interactive props (locks, the father, levers). No on-screen text. */
+  sceneMarkers?: Array<{
+    kind: 'father' | 'lock' | 'lever' | 'key' | 'book' | 'brazier' | 'panel';
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }>;
   /** Optional hand-placed breakable secret walls (passages, hidden attic/crypt vaults). */
   customSecretWalls?: Array<{
     id: string;

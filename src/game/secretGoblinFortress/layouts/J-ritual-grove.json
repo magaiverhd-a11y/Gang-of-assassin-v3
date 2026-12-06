@@ -1,0 +1,427 @@
+{
+  "id": "J",
+  "name": "Ritual Grove",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/J-ritual-grove.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_J inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/J-ritual-grove.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 10,
+    "row": 2,
+    "rowName": "ground"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fforest",
+  "style": "forest",
+  "ambient": 0.45,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "U",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "T",
+      "to": "CQ",
+      "x": 1150,
+      "opening": {
+        "x": 1022,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 1150
+      },
+      "kind": "ceiling_hatch"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1022,
+        "h": 64,
+        "kind": "ceiling"
+      },
+      {
+        "x": 1278,
+        "y": 0,
+        "w": 1282,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "U",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "T",
+        "to": "CQ",
+        "x": 1022,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 1150,
+        "kind": "ceiling_hatch"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 80,
+      "y": 1260,
+      "w": 160,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2300,
+      "y": 1290,
+      "w": 160,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2230,
+      "y": 1180,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1900,
+      "y": 850,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 560,
+      "y": 830,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1300,
+      "y": 740,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 200,
+      "y": 1100,
+      "w": 230,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 380,
+      "y": 940,
+      "w": 160,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 500,
+      "y": 710,
+      "w": 290,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 790,
+      "y": 800,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1060,
+      "y": 860,
+      "w": 340,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1150,
+      "y": 620,
+      "w": 160,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1400,
+      "y": 800,
+      "w": 260,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1770,
+      "y": 750,
+      "w": 270,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2030,
+      "y": 1070,
+      "w": 170,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2040,
+      "y": 940,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 1150,
+      "yTop": 0,
+      "yBottom": 512,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1070,
+          "y": 512,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 384,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 256,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 128,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 0,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [
+    {
+      "xBottom": 760,
+      "yBottom": 1408,
+      "xTop": 430,
+      "yTop": 1100,
+      "material": "stone"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 1280,
+      "y": 450,
+      "why": "Ritual Grove: up to the high altar brazier",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 1400,
+        "y": 700,
+        "w": 260,
+        "h": 100,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 2380,
+        "y": 1408,
+        "w": 150,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": [
+      {
+        "x": 700,
+        "y": 1408,
+        "w": 170,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 1600,
+        "y": 1408,
+        "w": 170,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 250,
+        "y": 1100,
+        "w": 150,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 1790,
+        "y": 750,
+        "w": 140,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [],
+  "chests": [
+    {
+      "x": 1280,
+      "y": 1408,
+      "loot": [
+        0,
+        0,
+        "STONE_I",
+        "STONE_I"
+      ],
+      "appears": "after braziers lit in order"
+    }
+  ],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [
+    {
+      "kind": "sign",
+      "x": 520,
+      "y": 1408,
+      "text": "Three cold fires. Light them as the moon walks: the WEST stone, then the EAST stone, last the HIGH altar. (W / 0 or strike them)"
+    },
+    {
+      "kind": "ritual_brazier",
+      "x": 300,
+      "y": 1100,
+      "name": "west",
+      "order": 0,
+      "note": "Light west, then east, then high altar. Wrong order resets."
+    },
+    {
+      "kind": "ritual_brazier",
+      "x": 2110,
+      "y": 1070,
+      "name": "east",
+      "order": 1,
+      "note": "Light west, then east, then high altar. Wrong order resets."
+    },
+    {
+      "kind": "ritual_brazier",
+      "x": 1230,
+      "y": 860,
+      "name": "altar",
+      "order": 2,
+      "note": "Light west, then east, then high altar. Wrong order resets."
+    },
+    {
+      "kind": "skill_book",
+      "id": "nova",
+      "x": 1230,
+      "y": 1408,
+      "note": "Hidden skill book moved into the fortress in v7."
+    }
+  ],
+  "lights": [
+    {
+      "x": 1000,
+      "y": 1338,
+      "baseY": 1408,
+      "kind": "brazier",
+      "radius": 520
+    },
+    {
+      "x": 1500,
+      "y": 1338,
+      "baseY": 1408,
+      "kind": "brazier",
+      "radius": 520
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": []
+}

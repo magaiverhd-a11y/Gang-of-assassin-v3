@@ -159,6 +159,14 @@ const BIOME_ROSTERS: Record<RaidId, RaidBiomeRoster> = {
     highPlatformStyle: 'rafter',
     midPlatformStyle: 'timber',
   },
+  secret_goblin_fortress: {
+    ground: ['goblin_grunt'],
+    ranged: ['goblin_archer'],
+    heavy: ['goblin_brute'],
+    aerial: ['goblin_shaman'],
+    highPlatformStyle: 'rafter',
+    midPlatformStyle: 'timber',
+  },
   eclipse_gauntlet: {
     ground: ['ghoul', 'knight'],
     ranged: ['skeleton'],

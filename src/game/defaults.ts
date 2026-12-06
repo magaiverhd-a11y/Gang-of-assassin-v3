@@ -92,6 +92,7 @@ export const RAID_ORDER: RaidId[] = [
   'frost_wardens',
   'frostwarden_abyss',
   'barbaric_nation',
+  'secret_goblin_fortress',
   'eclipse_gauntlet',
 ];
 
@@ -272,6 +273,17 @@ export const RAIDS: Record<RaidId, RaidDef> = {
     finalBossName: 'High Warden Borealis · Sovereign of the Abyss',
     accent: '#0ea5e9',
   },
+  secret_goblin_fortress: {
+    id: 'secret_goblin_fortress',
+    name: 'Secret Goblin Fortress',
+    subtitle: '28 Blob rooms · Forest Cabin to the Treasury Vault',
+    description:
+      'The goblin fortress mapped in the Blob platformer: twenty-eight linked rooms, from the forest cabin through the yards, cages, and vaults. No enemies. Puzzle locks stay closed as markers, and every door is open.',
+    gimmick: 'Painted rooms · Climbable ladders · World-map doors',
+    enemySummary: 'None',
+    finalBossName: 'None',
+    accent: '#65a30d',
+  },
   barbaric_nation: {
     id: 'barbaric_nation',
     name: 'Ironhorn Bloodlands',
@@ -336,6 +348,7 @@ export const RAID_BOSS_CHARM: Record<RaidId, BossCharmId> = {
   frost_wardens: 'glacial_aegis_shard',
   frostwarden_abyss: 'abyssal_frost_crown',
   barbaric_nation: 'ironhorn_war_tusk',
+  secret_goblin_fortress: 'blackpowder_idol',
   eclipse_gauntlet: 'astral_eclipse_prism',
 };
 
