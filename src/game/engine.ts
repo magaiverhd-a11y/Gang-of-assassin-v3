@@ -11,6 +11,7 @@ import {
   syncCastlevaniaEnemySizes,
 } from './castlevaniaFeel';
 import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
+import { tickNeoTokyoMovers } from './neoTokyo/neoTokyoBridge';
 import { applyFrostSkins, frostEnemyFlag } from './frostV17/frostEnemies';
 import { frostSnd } from './frostV17/frostSoundState';
 import {
@@ -1125,6 +1126,26 @@ export class GameEngine {
       this.debugBalanceRun('frost_wardens', 0, 0, tuning);
       if (this.transitionPhase !== 'none') {
         // launchRaid queued loadStage(0) at fade midpoint — land in the chosen floor instead
+        this.transitionMidCallback = () => {
+          this.loadStage(idx, tuning, true, false, false);
+        };
+        return;
+      }
+    } else if (this.transitionPhase !== 'none') {
+      this.transitionMidCallback = null;
+      this.transitionPhase = 'none';
+      this.transitionAlpha = 0;
+    }
+    this.loadStage(idx, tuning, true, false, false);
+  }
+
+  /** Debug: jump straight into a Neo-Tokyo room (0-4). */
+  public debugJumpNeoRoom(roomIndex: number, tuning: TuningConfig): void {
+    const idx = Math.max(0, Math.min(4, Math.floor(roomIndex)));
+    const already = this.activeRaidId === 'cyberpunk_city' && !this.currentStage.isCamp;
+    if (!already) {
+      this.debugBalanceRun('cyberpunk_city', 0, 0, tuning);
+      if (this.transitionPhase !== 'none') {
         this.transitionMidCallback = () => {
           this.loadStage(idx, tuning, true, false, false);
         };
@@ -5549,6 +5570,9 @@ export class GameEngine {
         (this.espionage?.active && (this.espionage.completed || this.espionage.failed))
     );
     if (!mobaPausedControl) {
+      if (this.activeRaidId === 'cyberpunk_city' && this.currentStage.environment === 'cyberpunk' && !this.currentStage.isCamp) {
+        tickNeoTokyoMovers(this.platforms, this.player, this.enemies, this.time);
+      }
       this.updatePlayer(safeDt, input, tuning);
     }
     this.updateTrashTraps(safeDt, tuning);
@@ -13234,7 +13258,7 @@ export class GameEngine {
           if (plat.style === 'cyber_jump_pad') {
             // Neo-Tokyo Anti-Grav Mag-Lift Pad — launches hero skyward up towering skyscraper walls!
             p.y = plat.y - 2;
-            p.vy = -825;
+            p.vy = plat.launchVy ?? -825;
             p.onGround = false;
             p.airJumpsRemaining = Math.max(1, p.airJumpsRemaining);
             sound.playBackdash();

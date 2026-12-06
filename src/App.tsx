@@ -20,6 +20,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CastlevaniaFeelToggle } from './components/CastlevaniaFeelToggle';
+import { mountNeoMapBar } from './game/neoTokyo/neoTokyoStageMap';
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
@@ -1486,10 +1487,17 @@ export default function App() {
           window.setTimeout(() => engineRef.current?.previewVentureOffer(), 400);
         }
         const raid = params.get('raid');
-        if (raid && raid in RAIDS && !params.has('challengePick') && !params.has('ventureOffer')) {
+        const neoRoom = params.get('room');
+        if (raid === 'cyberpunk_city' && neoRoom && !params.has('challengePick') && !params.has('ventureOffer')) {
+          const roomIdx = Math.max(0, Math.min(4, Number(neoRoom) - 1));
+          window.setTimeout(() => engineRef.current?.debugJumpNeoRoom(roomIdx, tuningRef.current), 500);
+        } else if (raid && raid in RAIDS && !params.has('challengePick') && !params.has('ventureOffer')) {
           const cleared = Number(params.get('cleared') ?? '0');
           const venture = Number(params.get('venture') ?? '0');
           window.setTimeout(() => engineRef.current?.debugBalanceRun(raid as RaidId, cleared, venture, tuningRef.current), 400);
+        }
+        if (params.has('neoMap')) {
+          mountNeoMapBar((roomIndex) => engineRef.current?.debugJumpNeoRoom(roomIndex, tuningRef.current));
         }
         if (params.has('levelUp')) {
           window.setTimeout(() => engineRef.current?.previewLevelUp(), 500);

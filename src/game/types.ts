@@ -1232,6 +1232,14 @@ export interface Platform extends Rect {
     | 'necro_coffin_deck'
     | 'necro_iron_fence'
     | 'necro_lich_altar';
+  /** Neo-Tokyo Mag-Lift launch speed (px/s, negative is up). Other raids keep the default pad. */
+  launchVy?: number;
+  /** Neo-Tokyo moving gondola, elevator, maglev car, or cargo lift. Position is driven from these endpoints. */
+  neoMove?: { axis: 'x' | 'y'; a: number; b: number; speed: number; pause: number };
+  /** Which approved Neo-Tokyo tile this platform is. Drawing uses this; other raids leave it empty. */
+  neoKind?: string;
+  neoSeed?: number;
+  neoCh?: string;
 }
 
 export interface HangingBrazier {
