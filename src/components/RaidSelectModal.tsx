@@ -48,7 +48,7 @@ import {
 } from '../game/espionageContract';
 import type { MultiplayerSnapshot } from '../game/multiplayerClient';
 import { RAIDS_BY_ID } from '../game/raids';
-import { getBgVersion, hasBgVersionChoice, setBgVersion, subscribeBgVersion, type BgVersion } from '../game/bgVersionChoice';
+import { BgVersionToggle, BG_TOGGLE_RAIDS } from './BgVersionToggle';
 import {
   BaseElementId,
   CharacterId,
@@ -124,37 +124,6 @@ const RAID_BTN_BG: Record<RaidId, string> = {
   barbaric_nation: '#991b1b',
   eclipse_gauntlet: '#9f1239',
 };
-
-/** Old/New background choice for a reworked raid (shared design: src/game/bgVersionChoice.ts). */
-function BgVersionToggle({ raidId }: { raidId: string }) {
-  const [v, setV] = useState<BgVersion>(() => getBgVersion(raidId));
-  useEffect(() => {
-    setV(getBgVersion(raidId));
-    return subscribeBgVersion(() => setV(getBgVersion(raidId)));
-  }, [raidId]);
-  const btn = (opt: BgVersion, label: string) => (
-    <button
-      type="button"
-      data-testid={`bg-version-${opt}`}
-      aria-pressed={v === opt}
-      onClick={() => setBgVersion(raidId, opt)}
-      className={`px-4 py-2 min-h-[40px] min-w-[56px] text-[12px] font-mono font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-        v === opt ? 'bg-[#155e75] text-white' : 'bg-[#0b0f1a] text-[#9aa2b8] hover:text-white'
-      }`}
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="bg-version-toggle">
-      <span className="text-[10px] font-mono uppercase tracking-wider text-[#93c5fd]">Background:</span>
-      <div className="inline-flex border border-[#2a334d] overflow-hidden">
-        {btn('new', 'New')}
-        {btn('old', 'Old')}
-      </div>
-    </div>
-  );
-}
 
 function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: string }) {
   switch (id) {
@@ -560,7 +529,7 @@ export function RaidSelectModal({
   }, [activeRaidId, category, coopSub, displayedRaids, onClose, soloSub, viewAll]);
 
   useEffect(() => {
-    if (!hasBgVersionChoice(activeRaidId)) return;
+    if (!BG_TOGGLE_RAIDS.includes(activeRaidId)) return;
     const el = document.querySelector('[data-testid="bg-version-toggle-launch"]');
     el?.scrollIntoView({ block: 'center', inline: 'nearest' });
   }, [activeRaidId]);
@@ -667,7 +636,11 @@ export function RaidSelectModal({
               </span>
             </div>
             <p className="text-[11px] text-[#b4bfd6] leading-snug">{selectedRaid.description}</p>
-            {activeRaidId === 'alien_ship' && <BgVersionToggle raidId="alien_ship" />}
+            {BG_TOGGLE_RAIDS.includes(activeRaidId) && (
+              <div className="pt-1">
+                <BgVersionToggle key={activeRaidId} raidId={activeRaidId} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -1385,7 +1358,7 @@ export function RaidSelectModal({
               </div>
             )}
 
-            {showRaidPicker && hasBgVersionChoice(activeRaidId) && (
+            {showRaidPicker && BG_TOGGLE_RAIDS.includes(activeRaidId) && (
               <div data-testid="bg-version-toggle-launch" className="flex justify-center">
                 <BgVersionToggle raidId={activeRaidId} />
               </div>

@@ -1,6 +1,6 @@
 import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
-import { getBgVersion } from './bgVersionChoice';
+import { getEffectiveBgVersion } from './bgVersionChoice';
 import { CRACKED_POD_INDEX, drawCreepyPod, drawCreepyPodFloor, podBayCenters } from './alienShipV2/alienPodArt';
 
 // ============================================================================
@@ -733,7 +733,7 @@ export function drawAlienArchitecture(
         ctx.globalAlpha = 1;
       }
     } else if (rn === 3 && !isSpacewalkZone) {
-      if (stage.raidId === 'alien_ship' && getBgVersion('alien_ship') === 'old') {
+      if (stage.raidId === 'alien_ship' && getEffectiveBgVersion('alien_ship') === 'old') {
         // Stage 3 Pressurized Bio-Lab: Giant Glowing Cryo-Specimen Stasis Cylinders!
         const tankW = 84;
         const tankH = 210;
@@ -1108,7 +1108,7 @@ export function drawAlienForeground(
 
 /** Room 3 (Zero-G Bio-Airlock): the breached pod's puddle, drawn after the tiles so it sits on the deck. */
 export function drawAlienPodFloorDecals(ctx: CanvasRenderingContext2D, stage: StageDef, time: number): void {
-  if (stage.raidId !== 'alien_ship' || (stage.roomNumber ?? 1) !== 3 || stage.isCamp || getBgVersion('alien_ship') === 'old') return;
+  if (stage.raidId !== 'alien_ship' || (stage.roomNumber ?? 1) !== 3 || stage.isCamp || getEffectiveBgVersion('alien_ship') === 'old') return;
   const c = podBayCenters(stage.worldWidth)[CRACKED_POD_INDEX];
   if (c !== undefined) drawCreepyPodFloor(ctx, c, stage.floorY, time);
 }

@@ -1,57 +1,60 @@
-// Old/New background choice per raid (shared design for every stage branch).
-// Stored in localStorage as goa.bgVersion.<raidId>; default 'new'. The map-select screen shows the toggle.
-// A raid's bridge asks getBgVersion(raidId): 'old' means the game's old art, exactly as main draws it.
+// Shared "Background: NEW / OLD" choice per raid (Magaiver, Dec 6 2026).
+// Stored in localStorage under goa.bgVersion.<raidId>; default 'new'.
+// Stage bridges read getEffectiveBgVersion(raidId). URL flags (?ncbgOld / ?ncbgNew)
+// override the stored choice for the session until the player picks a version
+// (selection-screen toggle or in-game button).
 export type BgVersion = 'new' | 'old';
 
-const KEY_PREFIX = 'goa.bgVersion.';
-const cache = new Map<string, BgVersion>();
-const listeners = new Set<() => void>();
+const KEY = (raidId: string) => `goa.bgVersion.${raidId}`;
 
-function readStored(raidId: string): BgVersion {
+/** Raids that have a new background to compare against the old one. Add a raid here when its NEW art ships. */
+export const BG_VERSION_RAIDS: readonly string[] = ['nocturne_castle', 'alien_ship'];
+
+type Listener = (raidId: string, v: BgVersion) => void;
+const listeners = new Set<Listener>();
+
+let urlForce: BgVersion | null = null;
+let urlForceActive = false;
+
+if (typeof window !== 'undefined') {
   try {
-    return globalThis.localStorage?.getItem(KEY_PREFIX + raidId) === 'old' ? 'old' : 'new';
+    const q = new URLSearchParams(window.location.search);
+    urlForce = q.has('ncbgOld') ? 'old' : q.has('ncbgNew') ? 'new' : null;
+    urlForceActive = urlForce !== null;
+  } catch {
+    urlForce = null;
+    urlForceActive = false;
+  }
+}
+
+export function getBgVersion(raidId: string): BgVersion {
+  try {
+    return window.localStorage.getItem(KEY(raidId)) === 'old' ? 'old' : 'new';
   } catch {
     return 'new';
   }
 }
 
-export function getBgVersion(raidId: string): BgVersion {
-  let v = cache.get(raidId);
-  if (!v) {
-    v = readStored(raidId);
-    cache.set(raidId, v);
-  }
-  return v;
+/** Stored choice, or the session URL override if the player has not picked a version yet. */
+export function getEffectiveBgVersion(raidId: string): BgVersion {
+  if (urlForceActive && urlForce) return urlForce;
+  return getBgVersion(raidId);
 }
 
 export function setBgVersion(raidId: string, v: BgVersion): void {
-  cache.set(raidId, v);
   try {
-    globalThis.localStorage?.setItem(KEY_PREFIX + raidId, v);
+    window.localStorage.setItem(KEY(raidId), v);
   } catch {
-    /* private mode: keep the in-memory choice for this session */
+    /* storage unavailable: keep going so the live swap still happens */
   }
-  listeners.forEach((fn) => fn());
+  // A deliberate pick (toggle or in-game button) wins over the URL flag for the rest of the session.
+  urlForceActive = false;
+  for (const fn of listeners) fn(raidId, v);
 }
 
-/** For React: re-render when a choice changes. Returns an unsubscribe function. */
-export function subscribeBgVersion(fn: () => void): () => void {
+export function subscribeBgVersion(fn: Listener): () => void {
   listeners.add(fn);
   return () => {
     listeners.delete(fn);
   };
-}
-
-/** Raids that have a reworked background and show the Old/New choice. Other branches add their raid id here. */
-export const BG_VERSION_RAIDS: ReadonlySet<string> = new Set(['alien_ship']);
-
-export function hasBgVersionChoice(raidId: string): boolean {
-  return BG_VERSION_RAIDS.has(raidId);
-}
-
-/** Flip NEW <-> OLD and persist. Returns the new value. */
-export function toggleBgVersion(raidId: string): BgVersion {
-  const next: BgVersion = getBgVersion(raidId) === 'new' ? 'old' : 'new';
-  setBgVersion(raidId, next);
-  return next;
 }

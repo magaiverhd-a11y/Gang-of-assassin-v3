@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { CastlevaniaFeelToggle } from './components/CastlevaniaFeelToggle';
 import { BgVersionHudButton } from './components/BgVersionHudButton';
-import { hasBgVersionChoice, toggleBgVersion } from './game/bgVersionChoice';
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
@@ -1222,12 +1221,6 @@ export default function App() {
         if (engineRef.current?.enfo?.active) {
           e.preventDefault();
           handleToggleEnfoShop();
-          return;
-        }
-        const raidId = engineRef.current?.activeRaidId;
-        if (raidId && hasBgVersionChoice(raidId)) {
-          e.preventDefault();
-          toggleBgVersion(raidId);
           return;
         }
       }
