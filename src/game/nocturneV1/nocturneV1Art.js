@@ -166,6 +166,32 @@ function mkCloud(W,H,col,seed,n,soft){const c=mkCanvas(W,H),g=c.getContext('2d')
 function moonArt(g,x,y,R){rglow(g,x,y,R*4.2,P.moon,0.16);rglow(g,x,y,R*1.9,P.moon,0.32);g.fillStyle=P.moon;g.beginPath();g.arc(x,y,R,0,TAU);g.fill();
   g.fillStyle=rgba(sh(P.moon,-0.3),0.3);for(const[a,b,c,d]of[[-0.3,-0.2,0.28,0.2],[0.25,0.1,0.22,0.16],[-0.05,0.35,0.18,0.12],[0.35,-0.35,0.12,0.1]]){g.beginPath();g.ellipse(x+a*R,y+b*R,c*R,d*R,0.4,0,TAU);g.fill()}}
 const GLOWS={};function glowSpr(col){if(GLOWS[col])return GLOWS[col];const c=mkCanvas(64,64),g=c.getContext('2d');rglow(g,32,32,32,col,0.55);return GLOWS[col]=c}
+/* ---------- next-area cue: Stage 2/5 Great Clockwork Belfry (brass & amber clock tower with an open gear shaft) ---------- */
+function gearArt(g,x,y,R,n,col,ang){g.fillStyle=col;g.beginPath();for(let i=0;i<n*2;i++){const a=ang+i*Math.PI/n,rr=i%2?R*0.8:R;const a2=a+Math.PI/n;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);g.lineTo(x+Math.cos(a2-0.04)*rr,y+Math.sin(a2-0.04)*rr)}g.closePath();g.fill();
+  g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,R*0.28,0,TAU);g.fill();for(let i=0;i<5;i++){const a=ang+i*TAU/5;g.beginPath();g.arc(x+Math.cos(a)*R*0.55,y+Math.sin(a)*R*0.55,R*0.13,0,TAU);g.fill()}g.globalCompositeOperation='source-over'}
+function clockworkBelfry(g,cx,base){const AMB='#ffb54a',HOT='#ffd98a',body=mixRGB(P.mid,'#3b2c18',0.38),dk=sh(body,-0.06),rim=mixRGB(P.rim,AMB,0.35),brass=mixRGB(P.brass,AMB,0.3);
+  /* warm halo so it reads from far away */g.globalAlpha=0.55;g.drawImage(glowSpr(AMB),cx-330,40,660,560);g.globalAlpha=1;
+  /* buttressed base and shaft */g.fillStyle=body;g.fillRect(cx-150,base-230,300,230);g.beginPath();g.moveTo(cx-190,base);g.lineTo(cx-150,base-230);g.lineTo(cx-150,base);g.fill();g.beginPath();g.moveTo(cx+190,base);g.lineTo(cx+150,base-230);g.lineTo(cx+150,base);g.fill();
+  g.fillRect(cx-105,base-560,210,340);
+  /* open gear shaft: amber-lit interior with gears in silhouette */const gy0=base-520,gh=230;g.fillStyle=mixRGB('#2a1606',AMB,0.55);g.fillRect(cx-78,gy0,156,gh);
+  const lg=g.createLinearGradient(0,gy0,0,gy0+gh);lg.addColorStop(0,rgba(HOT,0.55));lg.addColorStop(1,rgba(AMB,0.1));g.fillStyle=lg;g.fillRect(cx-78,gy0,156,gh);
+  g.save();g.beginPath();g.rect(cx-78,gy0,156,gh);g.clip();gearArt(g,cx-30,gy0+70,62,12,dk,0.2);gearArt(g,cx+46,gy0+150,48,10,dk,0.5);gearArt(g,cx-24,gy0+205,40,9,dk,0.1);
+  g.fillStyle=dk;g.fillRect(cx+40,gy0,6,gh);g.fillRect(cx-78,gy0+112,156,5);g.restore();
+  g.fillStyle=body;for(const dx of[-78,-3,72])g.fillRect(cx+dx,gy0,6,gh);g.strokeStyle=rim;g.lineWidth=2;g.strokeRect(cx-78,gy0,156,gh);
+  /* lit slit windows down the base */g.fillStyle=rgba(AMB,0.9);for(let y=base-200;y<base-40;y+=52)for(const dx of[-110,-20,70]){g.fillRect(cx+dx,y,12,26)}
+  /* clock stage (wider, brass ring, amber face) */const cy=base-660;g.fillStyle=body;g.fillRect(cx-128,cy-100,256,200);g.fillStyle=dk;g.fillRect(cx-136,cy+96,272,12);g.fillRect(cx-136,cy-108,272,12);
+  g.globalAlpha=0.6;g.drawImage(glowSpr(HOT),cx-170,cy-170,340,340);g.globalAlpha=1;
+  g.fillStyle=brass;g.beginPath();g.arc(cx,cy,92,0,TAU);g.fill();g.fillStyle=mixRGB(AMB,HOT,0.6);g.beginPath();g.arc(cx,cy,80,0,TAU);g.fill();
+  g.fillStyle=mixRGB('#3a2410',AMB,0.15);for(let i=0;i<12;i++){const a=i*TAU/12;g.save();g.translate(cx+Math.cos(a)*68,cy+Math.sin(a)*68);g.rotate(a+Math.PI/2);g.fillRect(-2.5,-8,5,i%3?10:16);g.restore()}
+  g.strokeStyle='#2a1808';g.lineCap='round';g.lineWidth=7;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(-2.1)*48,cy+Math.sin(-2.1)*48);g.stroke();g.lineWidth=4.5;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(-0.35)*66,cy+Math.sin(-0.35)*66);g.stroke();
+  g.fillStyle='#2a1808';g.beginPath();g.arc(cx,cy,8,0,TAU);g.fill();g.lineCap='butt';
+  /* open bell stage: three arches, bell against amber light */const by=cy-110;g.fillStyle=body;g.fillRect(cx-112,by-150,224,150);
+  for(const dx of[-90,-28,34]){g.fillStyle=rgba(AMB,0.75);g.beginPath();archPath(g,cx+dx,by-136,56,124);g.fill()}
+  g.fillStyle=dk;g.beginPath();g.moveTo(cx-20,by-30);g.quadraticCurveTo(cx-22,by-100,cx,by-104);g.quadraticCurveTo(cx+22,by-100,cx+20,by-30);g.lineTo(cx+28,by-18);g.lineTo(cx-28,by-18);g.closePath();g.fill();g.fillRect(cx-60,by-112,120,6);
+  /* corner pinnacles and spire */g.fillStyle=body;for(const dx of[-122,108]){g.fillRect(cx+dx,by-190,14,190);g.beginPath();g.moveTo(cx+dx-4,by-190);g.lineTo(cx+dx+7,by-250);g.lineTo(cx+dx+18,by-190);g.fill()}
+  g.fillStyle=dk;g.fillRect(cx-122,by-162,244,14);g.fillStyle=body;g.beginPath();g.moveTo(cx-104,by-150);g.lineTo(cx,by-330);g.lineTo(cx+104,by-150);g.fill();
+  g.fillStyle=rgba(AMB,0.85);g.beginPath();archPath(g,cx-11,by-236,22,44);g.fill();g.fillStyle=brass;g.fillRect(cx-2,by-372,4,46);g.fillRect(cx-14,by-356,28,4);
+  /* moon rim light on the left edges */g.fillStyle=rgba(P.rim,0.45);g.fillRect(cx-150,base-230,3,230);g.fillRect(cx-105,base-560,3,330);g.fillRect(cx-128,cy-100,3,200);g.fillRect(cx-112,by-150,3,150)}
 /* ---------- layer bakers (world units; anchor = the row that lines up with the floor at the usual camera) ---------- */
 /* p = X parallax, q = Y parallax, tile = repeats horizontally; res = bake detail relative to the screen */
 const LAYERS=[
@@ -175,11 +201,11 @@ const LAYERS=[
  {id:'peaks',name:'Far Carpathian peaks',group:'back',p:0.04,q:0.06,tw:2048,th:800,anchor:760,tile:true,res:1,fillBelow:mixRGB(P.far,P.skyBot,0.3),
   draw(g,L){ridge(g,L.tw,500,300,mixRGB(P.far,P.skyBot,0.55),3,0.0045,900);ridge(g,L.tw,640,170,mixRGB(P.far,P.skyBot,0.3),5,0.006,900);
     const n=noise1(3),n2=noise1(10);g.fillStyle=rgba(P.moon,0.13);for(let x=0;x<L.tw;x+=6){const y=500-300*(0.62*n(x*0.0045)+0.38*n2(x*0.0045*3.1));if(y<330)g.fillRect(x,y,6,4)}}},
- {id:'castle',name:'Colossal castle & clock belfry on the crag',group:'back',p:0.08,q:0.1,tw:3300,th:1300,anchor:1150,tile:false,res:1,fillBelow:mixRGB(P.far2,P.skyBot,0.2),
+ {id:'castle',name:'Colossal castle keep on the crag',group:'back',p:0.08,q:0.1,tw:3300,th:1300,anchor:1150,tile:false,res:1,fillBelow:mixRGB(P.far2,P.skyBot,0.2),
   draw(g,L){const f=mixRGB(P.far2,P.skyBot,0.2),r=rng(81),cx=1900,base=1010;ridge(g,L.tw,1080,90,f,8,0.004,1400);
     g.fillStyle=f;g.beginPath();g.moveTo(cx-700,1100);g.lineTo(cx-460,base-40);g.lineTo(cx+430,base-60);g.lineTo(cx+720,1100);g.fill();
     skyline(g,cx-560,cx+560,base,1.6,{fill:f,rim:P.rim,win:rgba(P.glow,0.8),litP:0.4,hmul:1.1},r);
-    tower(g,cx+40,base,96,470,{fill:f,rim:P.rim,roof:'clock',roofH:150,clockCol:rgba(P.moon,0.55),win:rgba(P.glow,0.85),rows:6,litP:0.6},r);
+    tower(g,cx+40,base,96,470,{fill:f,rim:P.rim,roof:'spire',roofH:190,win:rgba(P.glow,0.85),rows:6,litP:0.6},r);
     tower(g,cx-250,base,64,330,{fill:f,rim:P.rim,roof:'spire',win:rgba(P.glow,0.8)},r);tower(g,cx+300,base,70,370,{fill:f,rim:P.rim,roof:'spire',win:rgba(P.glow,0.8)},r);
     tower(g,cx-450,base,50,250,{fill:f,rim:P.rim,roof:'cone',win:rgba(P.glow,0.8)},r)}},
  {id:'mist',name:'Valley mist (rolling)',group:'back',p:0.12,q:0.12,tw:2048,th:340,anchor:220,tile:true,res:1,
@@ -191,11 +217,15 @@ const LAYERS=[
     for(let x=60;x<L.tw;x+=34+r()*60){const h=26+r()*30;g.fillStyle=c;g.beginPath();g.moveTo(x,542);g.lineTo(x,542-h+8);g.arc(x+9,542-h+8,9,Math.PI,0);g.lineTo(x+18,542);g.fill();if(r()<0.4){g.fillRect(x+7,542-h-16,4,22);g.fillRect(x+2,542-h-10,14,4)}}
     for(let x=200;x<L.tw;x+=640){statue(g,x,545,230,c,P.rim);g.fillStyle=c;g.fillRect(x+260,250,9,292);g.fillRect(x+238,246,53,6);g.globalAlpha=0.9;g.drawImage(glowSpr(P.glow),x+232,214,64,64);g.globalAlpha=1;g.fillStyle=rgba(P.glow,0.95);g.fillRect(x+283,252,6,10)}
     g.strokeStyle=c;g.lineWidth=2;for(let x=0;x<L.tw;x+=10){g.beginPath();g.moveTo(x,540);g.lineTo(x,500);g.stroke()}g.fillRect(0,506,L.tw,3)}},
- {id:'battlement',name:'Battlement wall, gargoyles & great towers',group:'middle',p:0.55,q:0.5,tw:2400,th:1100,anchor:1000,tile:true,res:1,fillBelow:P.near,
-  draw(g,L){const r=rng(55);wall(g,0,L.tw,700,1100,{fill:P.near,mw:20,rim:P.rim});g.fillStyle=rgba('#000000',0.3);for(let x=50;x<L.tw;x+=120)g.fillRect(x,760,7,40);
-    for(const x of[380,1250,2000]){tower(g,x,1100,150,720,{fill:P.near,rim:P.rim,roof:'cone',roofH:200,win:rgba(P.glow,0.9),rows:4,litP:0.5,buttress:true},r)}
-    for(let x=150;x<L.tw;x+=330+r()*200)gargoyle(g,x,680,1.6,sh(P.near,0.04),r()<0.5?1:-1);
-    for(const x of[800,1650]){g.fillStyle=P.accent;g.beginPath();g.moveTo(x,720);g.lineTo(x+56,720);g.lineTo(x+56,900);g.lineTo(x+28,872);g.lineTo(x,900);g.fill();g.fillStyle=rgba(P.rim,0.5);g.beginPath();batPath(g,x+28,780,14,0.2);g.fill()}}},
+ {id:'battlement',name:'Battlement wall, gargoyles & great towers, with the Great Clockwork Belfry rising ahead (next-area cue)',group:'middle',p:0.55,q:0.5,tw:4300,th:1100,anchor:1000,tile:false,res:1,fillBelow:P.near,
+  /* one strip (not tiled) so the belfry exists once. Unique layers are centred on the room middle, so the screen-centre
+     layer-x is tw/2+(camX-worldW/2)*p -> ~3290 at the exit camera. The belfry sits at 3420 (just right of centre, towards
+     the exit) and scrolls into view from camX ~3900; towers, gargoyles and banners leave a gap around it. */
+  draw(g,L){const r=rng(55),BX=3420,gap=x=>Math.abs(x-BX)<330;wall(g,0,L.tw,700,1100,{fill:P.near,mw:20,rim:P.rim});g.fillStyle=rgba('#000000',0.3);for(let x=50;x<L.tw;x+=120)g.fillRect(x,760,7,40);
+    g.save();g.translate(BX,1100);g.scale(0.74,0.74);g.translate(-BX,-1100);clockworkBelfry(g,BX,1100);g.restore();
+    for(const x of[380,1250,2000,2780,3900]){if(!gap(x))tower(g,x,1100,150,720,{fill:P.near,rim:P.rim,roof:'cone',roofH:200,win:rgba(P.glow,0.9),rows:4,litP:0.5,buttress:true},r)}
+    for(let x=150;x<L.tw;x+=330+r()*200){const d=r()<0.5?1:-1;if(!gap(x))gargoyle(g,x,680,1.6,sh(P.near,0.04),d)}
+    for(const x of[800,1650,2450,4150]){g.fillStyle=P.accent;g.beginPath();g.moveTo(x,720);g.lineTo(x+56,720);g.lineTo(x+56,900);g.lineTo(x+28,872);g.lineTo(x,900);g.fill();g.fillStyle=rgba(P.rim,0.5);g.beginPath();batPath(g,x+28,780,14,0.2);g.fill()}}},
  {id:'cloister',name:'Inner bailey cloister & crypt foundations',group:'behind',p:0.85,q:0.85,tw:2160,th:1600,anchor:900,tile:true,res:1,fillBelow:'#06080e',
   draw(g,L){const A=900,wallC=mixRGB(P.stone,P.near,0.45);/* above the floor: cloister arcade with open arches */
     arcadeWall(g,0,L.tw,A-640,A+60,{fill:wallC,line:P.ink,courses:36,off:70,span:360,at:A-560,w:230,h:600,rim:P.rim,lw:3});

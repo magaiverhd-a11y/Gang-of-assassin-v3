@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BgVersionToggle, BG_TOGGLE_RAIDS } from './BgVersionToggle';
 import {
   Bot,
   Check,
@@ -629,6 +630,11 @@ export function RaidSelectModal({
               </span>
             </div>
             <p className="text-[11px] text-[#b4bfd6] leading-snug">{selectedRaid.description}</p>
+            {BG_TOGGLE_RAIDS.includes(activeRaidId) && (
+              <div className="pt-1">
+                <BgVersionToggle key={activeRaidId} raidId={activeRaidId} />
+              </div>
+            )}
           </div>
         </div>
 
