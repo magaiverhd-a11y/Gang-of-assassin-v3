@@ -1,12 +1,27 @@
-import { useState } from 'react';
-import { getBgVersion, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
+import { useEffect, useState } from 'react';
+import {
+  BG_VERSION_RAIDS,
+  getEffectiveBgVersion,
+  setBgVersion,
+  subscribeBgVersion,
+  type BgVersion,
+} from '../game/bgVersionChoice';
+
+/** @deprecated Use BG_VERSION_RAIDS; kept so existing imports keep working. */
+export const BG_TOGGLE_RAIDS = BG_VERSION_RAIDS;
+export { BG_VERSION_RAIDS };
 
 /** Small "Background: NEW / OLD" switch for the raid selection screen (tappable on phone, clickable on PC). */
 export function BgVersionToggle({ raidId }: { raidId: string }) {
-  const [v, setV] = useState<BgVersion>(() => getBgVersion(raidId));
+  const [v, setV] = useState<BgVersion>(() => getEffectiveBgVersion(raidId));
+  useEffect(() => {
+    setV(getEffectiveBgVersion(raidId));
+    return subscribeBgVersion((id, next) => {
+      if (id === raidId) setV(next);
+    });
+  }, [raidId]);
   const pick = (next: BgVersion) => {
     setBgVersion(raidId, next);
-    setV(next);
   };
   const btn = (id: BgVersion, label: string) => (
     <button
@@ -32,6 +47,3 @@ export function BgVersionToggle({ raidId }: { raidId: string }) {
     </div>
   );
 }
-
-/** Raids whose stage has a NEW background to compare against the old one. */
-export const BG_TOGGLE_RAIDS: readonly string[] = ['nocturne_castle'];

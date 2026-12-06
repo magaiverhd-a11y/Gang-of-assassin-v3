@@ -2,7 +2,7 @@
 // into the Nocturne Castle raid, the same way Frost Warden v9 is wired. Gameplay data (platforms,
 // collision, enemies, bosses) is untouched; only the backdrop, the room architecture behind the
 // tiles, and the front layers change. Room 1 only for now (the rest waits for Magaiver's OK).
-import { getBgVersion } from '../bgVersionChoice';
+import { getEffectiveBgVersion, subscribeBgVersion } from '../bgVersionChoice';
 import { getNocturneV1Art } from './nocturneV1Art.js';
 import type { StageDef } from '../types';
 import { FRONT_SLOT, frontOcclusionAlphaWorldCanvas } from '../frontOcclusion';
@@ -58,29 +58,29 @@ let baked: Baked | null = null;
 let bakedKey = '';
 let failed = false;
 let disabled = false;
-// URL flags override the stored NEW/OLD choice for this session: ?ncbgOld forces the old art, ?ncbgNew the new one.
-let urlForce: 'new' | 'old' | null = null;
-let choiceAt = -1e9;
 let choiceOld = false;
 function choseOld(): boolean {
-  if (urlForce) return urlForce === 'old';
-  const now = typeof performance !== 'undefined' ? performance.now() : 0;
-  if (now - choiceAt > 500) {
-    choiceAt = now;
-    choiceOld = getBgVersion('nocturne_castle') === 'old';
-  }
   return choiceOld;
 }
+function pullChoice(): void {
+  choiceOld = getEffectiveBgVersion('nocturne_castle') === 'old';
+}
 let frontReady = false;
-const stats = { bakeMs: 0, bakes: 0, bgMs: 0, frontMs: 0, frames: 0, res: 0 };
+const stats = { bakeMs: 0, bakes: 0, bgMs: 0, frontMs: 0, frames: 0, res: 0, flipMs: 0, flips: 0 };
 
 if (typeof window !== 'undefined') {
-  try {
-    const q = new URLSearchParams(window.location.search);
-    urlForce = q.has('ncbgOld') ? 'old' : q.has('ncbgNew') ? 'new' : null;
-  } catch {
-    urlForce = null;
-  }
+  pullChoice();
+  subscribeBgVersion((raidId) => {
+    if (raidId !== 'nocturne_castle') return;
+    const t0 = performance.now();
+    pullChoice();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        stats.flipMs = Math.round((performance.now() - t0) * 10) / 10;
+        stats.flips += 1;
+      });
+    });
+  });
   (window as unknown as { __ncBgV1?: unknown }).__ncBgV1 = {
     stats,
     layers: NOCTURNE_V1_LAYER_NAMES,
