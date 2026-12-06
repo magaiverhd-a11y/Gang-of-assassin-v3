@@ -5,7 +5,7 @@
 import { getMinesV1Art } from './minesV1Art.js';
 import type { Platform, StageDef } from '../types';
 import { FRONT_SLOT, frontOcclusionAlphaWorld } from '../frontOcclusion';
-import { getBgVersion } from '../bgVersionChoice';
+import { getEffectiveBgVersion } from '../bgVersionChoice';
 
 interface MinesCam {
   x: number;
@@ -33,12 +33,9 @@ export function minesV1Applies(stage: StageDef): boolean {
 }
 
 /** Set once per frame by the renderer. */
-// ?minesBg=0 forces the old art, ?minesBg=1 the new art, for this session (overrides the stored choice).
-const urlFlag = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('minesBg') : null;
+// ?minesBg=0 forces the old art, ?minesBg=1 the new art, for this session (see getEffectiveBgVersion).
 function wantsNew(): boolean {
-  if (urlFlag === '0') return false;
-  if (urlFlag === '1') return true;
-  return getBgVersion('dwarven_mines') === 'new';
+  return getEffectiveBgVersion('dwarven_mines') === 'new';
 }
 // The room the renderer drew last frame (with either art). When NEW is switched on in a room that is
 // already running, the layers are baked a few ms per frame while the old art keeps drawing: no hitch.

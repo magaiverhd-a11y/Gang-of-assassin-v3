@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BG_VERSION_RAIDS, getBgVersion, onBgVersionChange, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
+import { BgVersionToggle, BG_TOGGLE_RAIDS } from './BgVersionToggle';
 import {
   Bot,
   Check,
@@ -284,6 +284,7 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
   }
 }
 
+
 export function RaidSelectModal({
   hud,
   mp,
@@ -528,6 +529,12 @@ export function RaidSelectModal({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [activeRaidId, category, coopSub, displayedRaids, onClose, soloSub, viewAll]);
 
+  useEffect(() => {
+    if (!BG_TOGGLE_RAIDS.includes(activeRaidId)) return;
+    const el = document.querySelector('[data-testid="bg-version-toggle-launch"]');
+    el?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }, [activeRaidId]);
+
   const showRaidPicker =
     (category === 'solo' && soloSub !== 'espionage') ||
     (category === 'coop' && (coopSub === 'coop_raid' || coopSub === 'coop_assassination'));
@@ -630,10 +637,13 @@ export function RaidSelectModal({
               </span>
             </div>
             <p className="text-[11px] text-[#b4bfd6] leading-snug">{selectedRaid.description}</p>
+            {BG_TOGGLE_RAIDS.includes(activeRaidId) && (
+              <div className="pt-1">
+                <BgVersionToggle key={activeRaidId} raidId={activeRaidId} />
+              </div>
+            )}
           </div>
         </div>
-        {BG_VERSION_RAIDS.includes(activeRaidId) && <BgVersionToggle raidId={activeRaidId} />}
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#1e263b] text-[11px]">
           <div className="space-y-1">
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#93c5fd]">
@@ -1348,6 +1358,12 @@ export function RaidSelectModal({
               </div>
             )}
 
+            {showRaidPicker && BG_TOGGLE_RAIDS.includes(activeRaidId) && (
+              <div data-testid="bg-version-toggle-launch" className="flex justify-center">
+                <BgVersionToggle raidId={activeRaidId} />
+              </div>
+            )}
+
             {/* SOLO START BUTTON */}
             <button
               type="button"
@@ -1739,45 +1755,6 @@ export function RaidSelectModal({
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-/** "Background: NEW / OLD" choice for stages that have a new background on test (see bgVersionChoice.ts). */
-function BgVersionToggle({ raidId }: { raidId: string }) {
-  const [v, setV] = useState<BgVersion>(() => getBgVersion(raidId));
-  useEffect(() => {
-    setV(getBgVersion(raidId));
-    return onBgVersionChange((id, next) => {
-      if (id === raidId) setV(next);
-    });
-  }, [raidId]);
-  const pick = (next: BgVersion) => setBgVersion(raidId, next);
-  const btn = (id: BgVersion, label: string) => (
-    <button
-      type="button"
-      data-bg-version={id}
-      aria-pressed={v === id}
-      onClick={() => pick(id)}
-      className={`min-h-[32px] px-3 text-[11px] font-mono font-bold uppercase tracking-wider border transition-colors ${
-        v === id
-          ? 'bg-[#2a3a5c] border-[#93c5fd] text-[#f3efe6]'
-          : 'bg-[#0c0f18] border-[#272f46] text-[#7c859e] hover:text-[#cbd5e1]'
-      }`}
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#1e263b]">
-      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#93c5fd]">Background</span>
-      <div className="flex" role="group" aria-label="Background version">
-        {btn('new', 'New')}
-        {btn('old', 'Old')}
-      </div>
-      <span className="text-[10px] text-[#7c859e]">
-        {v === 'new' ? 'New layered background (room 1 on test)' : 'Original background'}
-      </span>
     </div>
   );
 }
