@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Backpack,
   BookOpen,
   Coins,
   Crown,
@@ -25,7 +24,7 @@ import { subscribeBgVersion } from './game/bgVersionChoice';
 import { isVersionedRaid } from './game/raidVersions';
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
-import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
+import { ElementPickerModal } from './components/ElementPickerModal';
 import { AbilityIcon, ItemIcon, SpecialItemIcon, WeaponIcon, WeaponSkillIcon } from './components/GameIcons';
 import { InventoryModal } from './components/InventoryModal';
 import { LoreModal } from './components/LoreModal';
@@ -57,7 +56,6 @@ import {
   CHARM_SYNERGIES,
   COMBINED_ELEMENTS,
   DEFAULT_TUNING,
-  getActiveElementDef,
   getRaidOrderScaling,
   RAIDS,
 } from './game/defaults';
@@ -82,27 +80,41 @@ import {
   WeaponId,
 } from './game/types';
 
-/** Portrait phone layout: touch device held upright, or forced with ?mobile (?mobile=0 forces it off). */
-function detectMobileLayout(): boolean {
-  if (typeof window === 'undefined') return false;
+type MobileLayoutMode = 'none' | 'portrait' | 'landscape';
+
+/** Detect touch-device orientation mode, with ?mobile / ?mobile=landscape / ?mobile=portrait / ?mobile=0 overrides. */
+function detectMobileLayoutMode(): MobileLayoutMode {
+  if (typeof window === 'undefined') return 'none';
   const params = new URLSearchParams(window.location.search);
-  if (params.has('mobile')) return params.get('mobile') !== '0';
+  if (params.has('mobile')) {
+    const val = (params.get('mobile') ?? '').toLowerCase();
+    if (val === '0' || val === 'false' || val === 'off') return 'none';
+    if (val === 'landscape') return 'landscape';
+    if (val === 'portrait') return 'portrait';
+    return window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+  }
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   const touch = coarse || (navigator.maxTouchPoints ?? 0) > 0;
-  return touch && window.innerHeight > window.innerWidth;
+  const shortEdge = Math.min(window.innerWidth, window.innerHeight);
+  const isHandheld = coarse || (touch && shortEdge <= 640);
+  if (!isHandheld) return 'none';
+  return window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
 }
 
-function useMobileLayout(): boolean {
-  const [mobile, setMobile] = useState<boolean>(() => detectMobileLayout());
+function useMobileLayoutMode(): MobileLayoutMode {
+  const [mode, setMode] = useState<MobileLayoutMode>(() => detectMobileLayoutMode());
   useEffect(() => {
-    const update = () => setMobile(detectMobileLayout());
+    const update = () => setMode(detectMobileLayoutMode());
     window.addEventListener('resize', update);
     window.addEventListener('orientationchange', update);
+    window.visualViewport?.addEventListener('resize', update);
     return () => {
       window.removeEventListener('resize', update);
       window.removeEventListener('orientationchange', update);
+      window.visualViewport?.removeEventListener('resize', update);
     };
   }, []);
+  const mobile = mode !== 'none';
   useEffect(() => {
     document.documentElement.classList.toggle('nc-mobile', mobile);
     if (!mobile) return;
@@ -128,11 +140,28 @@ function useMobileLayout(): boolean {
       document.removeEventListener('touchmove', onTouchMove);
     };
   }, [mobile]);
-  return mobile;
+  return mode;
 }
 
-/** Camera overrides for the portrait mobile view (zoom fitted to screen width + look-ahead). */
-function buildMobileFrameTuning(t: TuningConfig, viewportW: number): TuningConfig {
+/** Camera overrides for portrait and landscape mobile views. */
+function buildMobileFrameTuning(
+  t: TuningConfig,
+  viewportW: number,
+  viewportH: number,
+  mode: MobileLayoutMode
+): TuningConfig {
+  if (mode === 'landscape') {
+    const heightFactor = Math.max(0.76, Math.min(1.18, viewportH / 410));
+    const zoom = Math.max(0.45, Math.min(1.08, (t.mobileZoom || 0.8) * heightFactor));
+    const halfViewW = viewportW / (2 * zoom);
+    return {
+      ...t,
+      zoom,
+      cameraOffsetY: Math.min(t.cameraOffsetY, 18),
+      cameraDeadzoneX: Math.min(t.cameraDeadzoneX, halfViewW * 0.24),
+      cameraLookAhead: Math.min(t.mobileLookAhead, 56),
+    };
+  }
   const widthFactor = Math.max(0.85, Math.min(1.7, viewportW / 390));
   const zoom = Math.max(0.3, (t.mobileZoom || 0.8) * widthFactor);
   const halfViewW = viewportW / (2 * zoom);
@@ -146,7 +175,10 @@ function buildMobileFrameTuning(t: TuningConfig, viewportW: number): TuningConfi
 }
 
 export default function App() {
-  const isMobileLayout = useMobileLayout();
+  const mobileMode = useMobileLayoutMode();
+  const isMobileLayout = mobileMode !== 'none';
+  const mobileModeRef = useRef<MobileLayoutMode>(mobileMode);
+  mobileModeRef.current = mobileMode;
   const isMobileRef = useRef<boolean>(isMobileLayout);
   isMobileRef.current = isMobileLayout;
   const [paused, setPaused] = useState<boolean>(false);
@@ -379,6 +411,9 @@ export default function App() {
   const dropQueuedRef = useRef<boolean>(false);
   const touchDirsRef = useRef<TouchDirectionalState>({ left: false, right: false, up: false, down: false });
   const touchJumpHeldRef = useRef<boolean>(false);
+  const touchAttackHeldRef = useRef<boolean>(false);
+  const canvasAttackHeldRef = useRef<boolean>(false);
+  const canvasPointerIdRef = useRef<number | null>(null);
 
   const [canExportHtml, setCanExportHtml] = useState(false);
   const [exportingHtml, setExportingHtml] = useState(false);
@@ -1127,17 +1162,55 @@ export default function App() {
       if (pressed) jumpQueuedRef.current = true;
       return;
     }
+    if (action === 'attack') {
+      touchAttackHeldRef.current = pressed;
+      if (pressed) attackQueuedRef.current = true;
+      return;
+    }
     if (!pressed) return;
     if (action === 'skill') weaponSkillQueuedRef.current = true;
     else if (action === 'spell') spellQueuedRef.current = true;
     else if (action === 'interact') interactQueuedRef.current = true;
     else if (action === 'item') itemQueuedRef.current = true;
     else if (action === 'special') specialItemQueuedRef.current = true;
-    else if (action === 'attack') attackQueuedRef.current = true;
   }, []);
 
   const handleReleaseFreeze = useCallback(() => {
     engineRef.current?.releaseKillFreeze();
+  }, []);
+
+  const handleCanvasPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
+      engineRef.current?.releaseKillFreeze();
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (pausedRef.current || showLoreRef.current) return;
+      const eng = engineRef.current;
+      if (!eng) return;
+      const status = eng.status;
+      if (status !== 'PLAYING' && status !== 'CAMP') return;
+
+      const near = eng.getNearbyInteractable();
+      const canExec =
+        status === 'PLAYING' && Boolean(eng.findAssassinationTarget(eng.effectiveTuning ?? tuningRef.current));
+      if (canExec || (eng.currentStage.isCamp && near)) {
+        interactQueuedRef.current = true;
+        if (isMobileRef.current) vibrate(tuningRef.current.mobileHaptics !== false, canExec ? 20 : 10);
+        return;
+      }
+
+      canvasPointerIdRef.current = e.pointerId;
+      canvasAttackHeldRef.current = true;
+      attackQueuedRef.current = true;
+      if (isMobileRef.current) vibrate(tuningRef.current.mobileHaptics !== false, 8);
+    },
+    []
+  );
+
+  const handleCanvasPointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (canvasPointerIdRef.current === e.pointerId) {
+      canvasPointerIdRef.current = null;
+      canvasAttackHeldRef.current = false;
+    }
   }, []);
 
   const handleChooseElement = useCallback((id: BaseElementId) => {
@@ -1541,22 +1614,37 @@ export default function App() {
 
     let viewportW = stage.clientWidth || 960;
     let viewportH = stage.clientHeight || 540;
+    let currentDpr = Math.min(window.devicePixelRatio || 1, 2);
     let frameTuningSrc: TuningConfig | null = null;
     let frameTuningW = 0;
+    let frameTuningH = 0;
+    let frameTuningMode: MobileLayoutMode = 'none';
     let frameTuning: TuningConfig = tuningRef.current;
 
     const syncCanvasSize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      currentDpr = Math.min(window.devicePixelRatio || 1, 2);
       viewportW = Math.max(isMobileRef.current ? 240 : 320, stage.clientWidth);
-      viewportH = Math.max(isMobileRef.current ? 200 : 240, stage.clientHeight);
-      canvas.width = Math.round(viewportW * dpr);
-      canvas.height = Math.round(viewportH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      viewportH = Math.max(isMobileRef.current ? 180 : 240, stage.clientHeight);
+      const targetW = Math.round(viewportW * currentDpr);
+      const targetH = Math.round(viewportH * currentDpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
     };
 
     syncCanvasSize();
     const resizeObserver = new ResizeObserver(syncCanvasSize);
     resizeObserver.observe(stage);
+
+    const clearHeldCanvasTap = () => {
+      canvasPointerIdRef.current = null;
+      canvasAttackHeldRef.current = false;
+      touchAttackHeldRef.current = false;
+      touchJumpHeldRef.current = false;
+    };
+    window.addEventListener('blur', clearHeldCanvasTap);
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -1567,17 +1655,29 @@ export default function App() {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
+      // Self-heal viewport dimensions & DPR on mobile orientation flips / Safari toolbar slides
+      const cw = Math.max(isMobileRef.current ? 240 : 320, stage.clientWidth);
+      const ch = Math.max(isMobileRef.current ? 180 : 240, stage.clientHeight);
+      if (cw !== viewportW || ch !== viewportH) {
+        syncCanvasSize();
+      }
+
       const held = keysHeldRef.current;
       const touch = touchDirsRef.current;
-      const mobile = isMobileRef.current;
+      const mode = mobileModeRef.current;
+      const mobile = mode !== 'none';
       const input: InputState = {
         left: held.has('KeyA') || held.has('ArrowLeft') || touch.left,
         right: held.has('KeyD') || held.has('ArrowRight') || touch.right,
         up: held.has('KeyW') || held.has('ArrowUp') || touch.up,
         down: held.has('KeyS') || held.has('ArrowDown') || touch.down,
         jumpHeld: held.has('Digit2') || held.has('Numpad2') || held.has('Space') || touchJumpHeldRef.current,
-        attackHeld: held.has('Digit1') || held.has('Numpad1'),
-        autoAttack: mobile,
+        attackHeld:
+          held.has('Digit1') ||
+          held.has('Numpad1') ||
+          touchAttackHeldRef.current ||
+          canvasAttackHeldRef.current,
+        autoAttack: mode === 'portrait' && tuningRef.current.mobileAutoAttack !== false,
         jumpJustPressed: jumpQueuedRef.current,
         attackJustPressed: attackQueuedRef.current,
         backdashJustPressed: weaponSkillQueuedRef.current,
@@ -1599,10 +1699,17 @@ export default function App() {
       const engine = engineRef.current!;
       engine.fx.mobile = mobile;
       if (mobile) {
-        if (frameTuningSrc !== tuningRef.current || frameTuningW !== viewportW) {
+        if (
+          frameTuningSrc !== tuningRef.current ||
+          frameTuningW !== viewportW ||
+          frameTuningH !== viewportH ||
+          frameTuningMode !== mode
+        ) {
           frameTuningSrc = tuningRef.current;
           frameTuningW = viewportW;
-          frameTuning = buildMobileFrameTuning(tuningRef.current, viewportW);
+          frameTuningH = viewportH;
+          frameTuningMode = mode;
+          frameTuning = buildMobileFrameTuning(tuningRef.current, viewportW, viewportH, mode);
         }
       } else {
         frameTuning = tuningRef.current;
@@ -1629,6 +1736,8 @@ export default function App() {
       }
       cvOverlayLive = castlevaniaHere;
       soundDirector.update(engine, dt, liveTuning);
+      // Always re-anchor DPR transform before rendering so mobile browsers can never drift transform state
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
       renderGame(ctx, engine, liveTuning, viewportW, viewportH);
 
       hudSyncAccum += dt;
@@ -1662,8 +1771,10 @@ export default function App() {
     return () => {
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
+      window.removeEventListener('blur', clearHeldCanvasTap);
+      clearHeldCanvasTap();
     };
-  }, [isMobileLayout]);
+  }, [mobileMode]);
 
   const activeChar = CHARACTERS[hud.characterId];
 
@@ -2291,12 +2402,13 @@ export default function App() {
   );
 
   if (isMobileLayout) {
+    const isLandscape = mobileMode === 'landscape';
     const iconBtn = (
       key: string,
       label: string,
       icon: React.ReactNode,
       onPress: () => void,
-      opts: { active?: boolean; disabled?: boolean; accent?: string } = {}
+      opts: { active?: boolean; disabled?: boolean; accent?: string; compact?: boolean } = {}
     ) => (
       <button
         key={key}
@@ -2305,26 +2417,209 @@ export default function App() {
         title={label}
         disabled={opts.disabled}
         data-mobile-menu={key}
+        onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
+          e.stopPropagation();
           vibrate(tuningRef.current.mobileHaptics !== false, 8);
           onPress();
           (e.currentTarget as HTMLButtonElement).blur();
         }}
-        className="h-9 min-w-9 px-1.5 flex flex-col items-center justify-center rounded border transition-colors disabled:opacity-30"
+        className={
+          opts.compact
+            ? 'h-8 w-8 flex items-center justify-center rounded-md border backdrop-blur-xs transition-colors disabled:opacity-30'
+            : 'h-9 min-w-9 px-1.5 flex flex-col items-center justify-center rounded border transition-colors disabled:opacity-30'
+        }
         style={{
-          borderColor: opts.active ? opts.accent ?? '#e5a93c' : '#2a2633',
-          background: opts.active ? '#2a1d1d' : '#13121a',
-          color: opts.active ? '#fde68a' : '#cfc6b6',
+          borderColor: opts.active ? opts.accent ?? '#e5a93c' : opts.compact ? 'rgba(60,64,84,0.6)' : '#2a2633',
+          background: opts.active
+            ? opts.compact
+              ? 'rgba(58,28,32,0.72)'
+              : '#2a1d1d'
+            : opts.compact
+              ? 'rgba(10,12,18,0.52)'
+              : '#13121a',
+          color: opts.active ? '#fde68a' : '#e0d8c8',
         }}
       >
         {icon}
-        <span className="text-[7.5px] leading-none mt-0.5 tracking-wider uppercase text-[#8f8698]">{label}</span>
+        {!opts.compact && (
+          <span className="text-[7.5px] leading-none mt-0.5 tracking-wider uppercase text-[#8f8698]">{label}</span>
+        )}
       </button>
     );
     const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
     const mpPct = Math.max(0, Math.min(100, (hud.mp / Math.max(1, hud.maxMp)) * 100));
     const xpPct = Math.max(0, Math.min(100, (hud.xp / Math.max(1, hud.xpToNext)) * 100));
-    const canMenu = hud.status === 'CAMP' || hud.status === 'PLAYING' || hud.status === 'INVENTORY';
+
+    if (isLandscape) {
+      return (
+        <div
+          className="fixed inset-0 overflow-hidden bg-[#07080d] text-[#e8e4dc]"
+          data-layout="mobile-landscape"
+        >
+          {/* Full-bleed landscape gameplay canvas */}
+          <div
+            ref={stageRef}
+            className="absolute inset-0 overflow-hidden bg-[#07090f] touch-none"
+            data-mobile-stage
+            onPointerDownCapture={handleReleaseFreeze}
+          >
+            <canvas
+              ref={canvasRef}
+              className="block w-full h-full touch-none"
+              onPointerDown={handleCanvasPointerDown}
+              onPointerUp={handleCanvasPointerUp}
+              onPointerCancel={handleCanvasPointerUp}
+            />
+
+            {/* Minimal floating translucent top corners — never squishes the game screen */}
+            <div
+              className="pointer-events-none absolute top-0 left-0 right-0 z-10 flex items-start justify-between gap-2 px-2 pt-1.5"
+              style={{
+                paddingLeft: 'max(8px, env(safe-area-inset-left, 0px))',
+                paddingRight: 'max(8px, env(safe-area-inset-right, 0px))',
+                paddingTop: 'max(6px, env(safe-area-inset-top, 0px))',
+              }}
+            >
+              {/* Top-left compact vitals chip */}
+              <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-[#080a12]/55 border border-[#2d3247]/65 text-[9px] font-mono">
+                <div className="w-[74px]">
+                  <div className="flex justify-between leading-none mb-0.5">
+                    <span className="text-[#f87171] font-bold">HP</span>
+                    <span className="tabular-nums text-[#f3efe6]">{hud.hp}/{hud.maxHp}</span>
+                  </div>
+                  <div className="h-1.5 bg-[#1b1015]/80 border border-[#4a1d26]/80">
+                    <div className="h-full bg-gradient-to-r from-[#7f1d1d] to-[#dc2626]" style={{ width: `${hpPct}%` }} />
+                  </div>
+                </div>
+                <div className="w-[62px]">
+                  <div className="flex justify-between leading-none mb-0.5">
+                    <span className="text-[#93c5fd] font-bold">MP</span>
+                    <span className="tabular-nums text-[#f3efe6]">{hud.mp}/{hud.maxMp}</span>
+                  </div>
+                  <div className="h-1.5 bg-[#0f1424]/80 border border-[#1e3a5f]/80">
+                    <div className="h-full bg-gradient-to-r from-[#1e3a8a] to-[#3b82f6]" style={{ width: `${mpPct}%` }} />
+                  </div>
+                </div>
+                <div className="flex flex-col leading-tight border-l border-white/10 pl-2">
+                  <span className="text-[#38bdf8] font-bold">LV{hud.level} <span className="text-[#facc15] font-normal">{hud.gold}g</span></span>
+                  <span className="text-[#cbb89a] truncate max-w-[118px]">
+                    {hud.inCamp
+                      ? activeChar.name
+                      : `R${hud.roomNumber}/${hud.raidRoomsTotal} · ${hud.enemiesRemaining}/${hud.enemiesTotal}`}
+                  </span>
+                </div>
+                {hud.isHidden && (
+                  <span className="px-1 py-0.5 rounded bg-[#0c1626]/85 border border-[#1e3a5f] text-[#93c5fd] text-[8px]">
+                    HIDDEN
+                  </span>
+                )}
+              </div>
+
+              {/* Top-right compact utility icons */}
+              <div className="pointer-events-auto flex items-center gap-1">
+                {!hud.inCamp &&
+                  iconBtn('camp', 'Camp', <RotateCcw className="w-3.5 h-3.5" />, () => {
+                    if (hud.status !== 'PLAYING' || window.confirm('Leave the raid and return to Base Camp?')) {
+                      handleReturnToCamp();
+                    }
+                  }, { compact: true })}
+                {iconBtn('pause', paused ? 'Play' : 'Pause', paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />, () => setPaused((v) => !v), {
+                  active: paused,
+                  compact: true,
+                })}
+                {iconBtn('mute', muted ? 'Muted' : 'Sound', muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />, handleToggleMute, { compact: true })}
+                {iconBtn('tune', 'Tune', <SlidersHorizontal className="w-3.5 h-3.5" />, () => setShowTuning((v) => !v), {
+                  active: showTuning,
+                  accent: '#c82333',
+                  compact: true,
+                })}
+              </div>
+            </div>
+
+            {hud.bossActive && hud.activeBosses.length > 0 && (
+              <div className="pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 w-[min(360px,54%)] space-y-1 z-10">
+                {hud.activeBosses.map((boss) => (
+                  <div key={boss.id} className="bg-[#0b0d13]/75 px-2 py-0.5 border border-[#4a202c]/80">
+                    <div className="flex justify-between text-[9.5px] mb-0.5">
+                      <span className="truncate" style={{ fontFamily: 'var(--font-display)' }}>
+                        {boss.name}
+                        {boss.enraged ? ' · II' : ''}
+                      </span>
+                      <span className="font-mono text-[#e5a93c]">
+                        {boss.hp}/{boss.maxHp}
+                      </span>
+                    </div>
+                    <div className="h-1.5 bg-[#1b1620]">
+                      <div
+                        className={boss.enraged ? 'h-full bg-[#f97316]' : 'h-full bg-[#c82333]'}
+                        style={{ width: `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {(hud.nearbyInteractableLabel || hud.assassinationReady) && (hud.status === 'PLAYING' || hud.status === 'CAMP') ? (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleReleaseFreeze();
+                  vibrate(tuningRef.current.mobileHaptics !== false, hud.assassinationReady ? 22 : 10);
+                  interactQueuedRef.current = true;
+                }}
+                className="pointer-events-auto absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1.5 rounded-full text-[10.5px] font-semibold bg-[#0b0d13]/80 border border-[#e5a93c]/75 text-[#fde68a] shadow-lg active:scale-95 whitespace-nowrap"
+              >
+                {hud.assassinationReady ? 'Tap to Execute' : `Tap: ${hud.nearbyInteractableLabel}`}
+              </button>
+            ) : null}
+
+            {paused && (
+              <button
+                type="button"
+                onClick={() => setPaused(false)}
+                className="absolute inset-0 z-30 bg-[#07080d]/70 flex flex-col items-center justify-center gap-2"
+              >
+                <span className="text-2xl tracking-[0.3em] text-[#e5a93c]" style={{ fontFamily: 'var(--font-display)' }}>
+                  PAUSED
+                </span>
+                <span className="text-xs text-[#9aa2b8]">Tap to resume</span>
+              </button>
+            )}
+
+            <MobileControls
+              hud={hud}
+              tuning={tuning}
+              layout="landscape"
+              onDirectionChange={handleTouchDirections}
+              onAction={handleMobileAction}
+              onAnyTouch={handleReleaseFreeze}
+            />
+          </div>
+
+          {modalLayer}
+
+          {showTuning && (
+            <div className="absolute inset-0 z-30">
+              <TuningPanel
+                tuning={tuning}
+                onReplace={handleTuningReplace}
+                godMode={godMode}
+                onGodMode={handleSetGodMode}
+                onExportHtml={canExportHtml ? handleExportHtml : undefined}
+                exportingHtml={exportingHtml}
+                onOpenCredits={() => setShowCredits(true)}
+                onClose={() => setShowTuning(false)}
+              />
+            </div>
+          )}
+          {showCredits && <CreditsModal onClose={() => setShowCredits(false)} />}
+        </div>
+      );
+    }
 
     return (
       <div
@@ -2345,17 +2640,6 @@ export default function App() {
             >
               {hud.inCamp ? activeChar.name : `R${hud.roomNumber}/${hud.raidRoomsTotal}`}
             </span>
-            {iconBtn('inventory', 'Bag', <Backpack className="w-4 h-4" />, handleToggleInventory, {
-              active: hud.status === 'INVENTORY',
-              disabled: !canMenu,
-            })}
-            {iconBtn(
-              'element',
-              'Elem',
-              <Sparkles className="w-4 h-4" />,
-              () => setShowElements(true),
-              { active: showElements, accent: '#c084fc' }
-            )}
             {!hud.inCamp &&
               iconBtn('camp', 'Camp', <RotateCcw className="w-4 h-4" />, () => {
                 if (hud.status !== 'PLAYING' || window.confirm('Leave the raid and return to Base Camp?')) {
@@ -2411,7 +2695,13 @@ export default function App() {
             data-mobile-stage
             onPointerDownCapture={handleReleaseFreeze}
           >
-            <canvas ref={canvasRef} className="block w-full h-full touch-none" />
+            <canvas
+              ref={canvasRef}
+              className="block w-full h-full touch-none"
+              onPointerDown={handleCanvasPointerDown}
+              onPointerUp={handleCanvasPointerUp}
+              onPointerCancel={handleCanvasPointerUp}
+            />
             <CastlevaniaFeelToggle />
             {!hud.trashTower && <BgVersionHudButton raidId={hud.activeRaidId} />}
 
@@ -2465,14 +2755,22 @@ export default function App() {
               </div>
             )}
 
-            {(hud.nearbyInteractableLabel || (isMobileLayout && hud.assassinationReady)) && (hud.status === 'PLAYING' || hud.status === 'CAMP') ? (
-              <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-1 text-[10px] bg-[#0b0d13]/85 border border-[#e5a93c]/60 text-[#fde68a] whitespace-nowrap">
-                {isMobileLayout
-                  ? hud.assassinationReady
-                    ? 'Tap stick: Execute'
-                    : `Tap stick: ${hud.nearbyInteractableLabel}`
-                  : `Interact: ${hud.nearbyInteractableLabel}`}
-              </div>
+            {(hud.nearbyInteractableLabel || hud.assassinationReady) && (hud.status === 'PLAYING' || hud.status === 'CAMP') ? (
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleReleaseFreeze();
+                  vibrate(tuningRef.current.mobileHaptics !== false, hud.assassinationReady ? 22 : 10);
+                  interactQueuedRef.current = true;
+                }}
+                className="pointer-events-auto absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 text-[10px] bg-[#0b0d13]/85 border border-[#e5a93c]/65 text-[#fde68a] active:scale-95 whitespace-nowrap"
+              >
+                {hud.assassinationReady
+                  ? 'Tap to Execute'
+                  : `Tap: ${hud.nearbyInteractableLabel}`}
+              </button>
             ) : null}
 
             {paused && (
@@ -2492,6 +2790,7 @@ export default function App() {
           <MobileControls
             hud={hud}
             tuning={tuning}
+            layout="portrait"
             onDirectionChange={handleTouchDirections}
             onAction={handleMobileAction}
             onAnyTouch={handleReleaseFreeze}
@@ -2635,43 +2934,6 @@ export default function App() {
             </span>
           </span>
 
-          {(() => {
-            const activeEl = getActiveElementDef(hud.baseElements, hud.combinedElement);
-            const nextLv = nextElementOfferLevel(hud.level);
-            const label = activeEl
-              ? `${activeEl.name.toUpperCase()} · next Lv ${nextLv}`
-              : `ELEMENT · camp or Lv ${nextLv}`;
-            return (
-              <>
-              <span className="text-[#353c52]" aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setShowElements(true)}
-                className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold hover:opacity-90"
-                style={{ color: activeEl?.primaryColor ?? '#c084fc' }}
-                title={
-                  activeEl
-                    ? `${activeEl.name}: ${activeEl.shortDesc} Next element offer at level ${nextLv}.`
-                    : `No element yet. Choose one in camp, or when you reach level ${nextLv} in a raid.`
-                }
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full inline-block border border-white/75"
-                  style={{
-                    background: activeEl
-                      ? activeEl.isCombined
-                        ? `linear-gradient(135deg, ${activeEl.primaryColor}, ${activeEl.secondaryColor})`
-                        : activeEl.primaryColor
-                      : '#6b21a8',
-                    boxShadow: `0 0 7px ${activeEl?.primaryColor ?? '#c084fc'}`,
-                  }}
-                />
-                {label}
-              </button>
-              </>
-            );
-          })()}
-
           {((hud.coopPartySize ?? 1) > 1 || (!hud.inCamp && activeCoopMode === 'assassination')) && (
             <>
               <span className="text-[#353c52]" aria-hidden="true">·</span>
@@ -2708,23 +2970,6 @@ export default function App() {
 
         {/* Zone 3: Utility Actions */}
         <div className="flex items-center gap-2 shrink-0">
-
-          <button
-            type="button"
-            onClick={(e) => {
-              handleToggleInventory();
-              (e.currentTarget as HTMLButtonElement).blur();
-            }}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
-              hud.status === 'INVENTORY'
-                ? 'bg-[#2a2315] border-[#e5a93c] text-[#fde68a]'
-                : 'bg-[#191d2b] border-[#2a3145] text-[#d4d8e3] hover:text-white hover:bg-[#23293b]'
-            }`}
-            title="Inventory & Base Camp Loadout (I)"
-          >
-            <Backpack className="w-3.5 h-3.5" />
-            <span>I</span>
-          </button>
 
           <button
             type="button"
@@ -2797,7 +3042,13 @@ export default function App() {
             engineRef.current?.releaseKillFreeze();
           }}
         >
-          <canvas ref={canvasRef} className="block w-full h-full" />
+          <canvas
+            ref={canvasRef}
+            className="block w-full h-full cursor-crosshair"
+            onPointerDown={handleCanvasPointerDown}
+            onPointerUp={handleCanvasPointerUp}
+            onPointerCancel={handleCanvasPointerUp}
+          />
           <CastlevaniaFeelToggle />
           {!hud.trashTower && <BgVersionHudButton raidId={hud.activeRaidId} />}
 

@@ -268,9 +268,19 @@ export type EnemyType =
   | 'boss_pelagia_thalassa'
   // Dwarven Mines & Weeping Necropolis — Final 4 Unique Mid-Bosses
   | 'boss_dwarf_foreman'
+  | 'boss_dwarf_demolisher'
   | 'boss_dwarf_quarry_warden'
   | 'boss_dwarf_runesmith'
-  | 'boss_necro_headsman';
+  | 'boss_necro_headsman'
+  // Dwarven Mines — Expanded Bespoke Subterranean Roster
+  | 'dwarf_shieldbearer'
+  | 'dwarf_crossbowman'
+  | 'dwarf_steam_drone'
+  // Frostwarden Citadel — 4 Unique Bespoke Glacial Mid-Bosses (Floors 1-4)
+  | 'boss_frost_gatekeeper'
+  | 'boss_frost_valkyrie'
+  | 'boss_frost_juggernaut'
+  | 'boss_frost_inquisitor';
 
 export type GameStatus =
   | 'CAMP'
@@ -1232,7 +1242,13 @@ export interface Platform extends Rect {
     | 'necro_ossuary_slab'
     | 'necro_coffin_deck'
     | 'necro_iron_fence'
-    | 'necro_lich_altar';
+    | 'necro_lich_altar'
+    | 'brimstone_basalt_column'
+    | 'brimstone_obsidian_slab'
+    | 'brimstone_crucible_deck'
+    | 'brimstone_forge_catwalk'
+    | 'brimstone_magma_canal'
+    | 'brimstone_core_altar';
 }
 
 export interface HangingBrazier {

@@ -1193,6 +1193,10 @@ export function getEnemyElement(
       return 'earth';
     case 'dwarf_miner':
     case 'dwarf_sapper':
+    case 'dwarf_shieldbearer':
+    case 'dwarf_crossbowman':
+    case 'dwarf_steam_drone':
+    case 'boss_dwarf_demolisher':
     case 'knight':
     case 'mech_turret':
     case 'boss_executioner':
@@ -1373,6 +1377,10 @@ export function getEnemyElement(
     case 'frost_reaper':
     case 'ice_lancer':
     case 'crystal_gargoyle':
+    case 'boss_frost_gatekeeper':
+    case 'boss_frost_valkyrie':
+    case 'boss_frost_juggernaut':
+    case 'boss_frost_inquisitor':
     case 'snow_warg':
     case 'abyss_belfry_wraith':
     case 'abyss_glacier_halberdier':

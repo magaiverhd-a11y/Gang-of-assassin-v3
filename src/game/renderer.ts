@@ -313,6 +313,14 @@ export function renderGame(
   // Tuning v2: render with the same per-character tuning the engine simulates with.
   tuning = engine.effectiveTuning ?? tuning;
   setFxRenderContext(tuning.fx, engine.time, engine.fx.mobile);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  if ('filter' in ctx && ctx.filter !== 'none') {
+    ctx.filter = 'none';
+  }
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  ctx.setLineDash([]);
   const stage = engine.currentStage;
   const theme = stage.theme;
 
@@ -1074,7 +1082,16 @@ export function renderGame(
     (engine.moba?.active && engine.moba.playerRespawnTimer > 0) ||
     (engine.enfo?.active && engine.enfo.playerRespawnTimer > 0);
   if (!localRespawning) {
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    if ('filter' in ctx && ctx.filter !== 'none') {
+      ctx.filter = 'none';
+    }
+    ctx.shadowBlur = 0;
+    ctx.setLineDash([]);
     drawPlayerSprite(ctx, engine.player, tuning.playerScale);
+    ctx.restore();
   }
   if (engine.getCoopPartySize() > 1 || engine.moba?.active || engine.enfo?.active) {
     const p = engine.player;

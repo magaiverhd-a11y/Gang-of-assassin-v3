@@ -3676,7 +3676,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'rime_caster', x: 2320, y: 460, facing: -1, patrolRadius: 160 },
       { type: 'snow_warg', x: 2640, y: FLOOR, facing: -1, patrolRadius: 175 },
       { type: 'ice_juggernaut', x: 2960, y: FLOOR, facing: -1, patrolRadius: 160 },
-      { type: 'boss_cinder_warden', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Glacier Halberdier Captain', customHp: 15, isBigBoss: false },
+      { type: 'boss_frost_gatekeeper', x: 3790, y: FLOOR, facing: -1, patrolRadius: 340, customName: 'Glacier Halberdier Captain', customHp: 15, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -3710,7 +3710,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'glacier_valkyrie', x: 2220, y: 470, facing: -1, patrolRadius: 185 },
       { type: 'ice_lancer', x: 2580, y: FLOOR, facing: -1, patrolRadius: 165 },
       { type: 'crystal_gargoyle', x: 2940, y: 475, facing: -1, patrolRadius: 180 },
-      { type: 'boss_pyre_matriarch', x: 3790, y: FLOOR, facing: -1, patrolRadius: 350, customName: 'Cryo-Seer Isolde', customHp: 18, isBigBoss: false },
+      { type: 'boss_frost_valkyrie', x: 3790, y: FLOOR - 115, facing: -1, patrolRadius: 350, customName: 'Cryo-Seer Isolde', customHp: 18, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -3745,7 +3745,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'rime_caster', x: 2290, y: 450, facing: -1, patrolRadius: 165 },
       { type: 'snow_warg', x: 2640, y: FLOOR, facing: -1, patrolRadius: 185 },
       { type: 'glacier_valkyrie', x: 2940, y: 495, facing: -1, patrolRadius: 185 },
-      { type: 'boss_slag_titan', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Rime-Forged Golem', customHp: 22, isBigBoss: false },
+      { type: 'boss_frost_juggernaut', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Rime-Forged Golem', customHp: 22, isBigBoss: false },
     ],
   }),
   makeExpandedRoom({
@@ -3779,7 +3779,7 @@ export const FROST_WARDENS_RAID_ROOMS: StageDef[] = [
       { type: 'ice_juggernaut', x: 2240, y: FLOOR, facing: -1, patrolRadius: 165 },
       { type: 'frost_reaper', x: 2560, y: 465, facing: -1, patrolRadius: 190 },
       { type: 'ice_lancer', x: 2860, y: FLOOR, facing: -1, patrolRadius: 170 },
-      { type: 'boss_infernal_knight', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Frost-Blade Champion', customHp: 25, isBigBoss: false },
+      { type: 'boss_frost_inquisitor', x: 3790, y: FLOOR, facing: -1, patrolRadius: 360, customName: 'Frost-Blade Champion', customHp: 25, isBigBoss: false },
     ],
   }),
   makeFinalBossRoom({

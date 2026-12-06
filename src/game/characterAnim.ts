@@ -1,4 +1,4 @@
-import { affinityFxEnabled, visualElement, visualTier } from './affinityFx';
+import { affinityFxEnabled, isMobileRender, visualElement, visualTier } from './affinityFx';
 import { drawBruteHammerEvo, drawFistEvo, drawHeldWeaponEvo, drawStaffEvo, heldScale, setHeldEvo } from './weaponEvo';
 import { getActiveElementDef, HERO_SKINS } from './defaults';
 import { CharacterId, Facing, Player, WeaponId } from './types';
@@ -2514,14 +2514,28 @@ export function drawAnimatedPlayer(
   player: Player,
   scale: number
 ): void {
-  const w = player.baseW * scale;
-  const h = (player.crouching ? player.crouchBaseH : player.baseH) * scale;
+  const safeScale = Number.isFinite(scale) && scale > 0.1 ? scale : 1;
+  const w = player.baseW * safeScale;
+  const h = (player.crouching ? player.crouchBaseH : player.baseH) * safeScale;
+  const px = Number.isFinite(player.x) ? player.x : 0;
+  const py = Number.isFinite(player.y) ? player.y : 0;
+  const mobile = isMobileRender();
 
   ctx.save();
+  // Guarantee clean Canvas2D state before drawing the main hero (prevents mobile WebKit filter/blend leaks)
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  if ('filter' in ctx && ctx.filter !== 'none') {
+    ctx.filter = 'none';
+  }
+  ctx.shadowBlur = 0;
+  ctx.shadowColor = 'transparent';
+  ctx.setLineDash([]);
   setHeldEvo(player);
 
+  try {
   if (player.isHidden) {
-    ctx.globalAlpha = 0.64;
+    ctx.globalAlpha = 0.74;
   } else if (
     player.invulnTimer > 0 &&
     player.backdashTimer <= 0 &&
@@ -2534,10 +2548,34 @@ export function drawAnimatedPlayer(
     Math.floor(player.invulnTimer * 18) % 2 === 0 &&
     player.flashTimer <= 0
   ) {
-    ctx.globalAlpha = 0.42;
+    ctx.globalAlpha = 0.58;
   }
 
-  ctx.translate(player.x, player.y);
+  ctx.translate(px, py);
+
+  // Subtle ground contact shadow + crisp rim-contrast halo so dark-coated heroes never vanish on mobile screens
+  {
+    ctx.save();
+    const prevAlpha = ctx.globalAlpha;
+    if (player.onGround) {
+      ctx.globalAlpha = prevAlpha * 0.42;
+      ctx.fillStyle = '#04050a';
+      ctx.beginPath();
+      ctx.ellipse(0, 1.5 * safeScale, w * 0.62, 4.2 * safeScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const rimR = Math.max(w, h) * (mobile ? 0.72 : 0.62);
+    const rimGrad = ctx.createRadialGradient(0, -h * 0.52, 2 * safeScale, 0, -h * 0.52, rimR);
+    rimGrad.addColorStop(0, mobile ? 'rgba(226, 232, 240, 0.24)' : 'rgba(226, 232, 240, 0.12)');
+    rimGrad.addColorStop(0.55, mobile ? 'rgba(148, 163, 184, 0.10)' : 'rgba(148, 163, 184, 0.04)');
+    rimGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.globalAlpha = prevAlpha;
+    ctx.fillStyle = rimGrad;
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.52, rimR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   // Minstrel Invulnerable Rose-Gold Ribbon Shimmer while Whip-Zipping or Vaulting!
   if (player.minstrelZipActive || player.minstrelVaultTimer > 0) {
@@ -2706,24 +2744,26 @@ export function drawAnimatedPlayer(
   }
 
   // When wall-clinging, face the wall nicely so braced hand & boots press into the vertical edge
-  const renderFacing = player.wallClingDir !== 0 ? player.wallClingDir : player.facing;
+  const rawFacing = player.wallClingDir !== 0 ? player.wallClingDir : player.facing;
+  const renderFacing = rawFacing < 0 ? -1 : 1;
   ctx.scale(renderFacing, 1);
 
-  const pose = computePose(player, scale);
+  const pose = computePose(player, safeScale);
   const flash = player.flashTimer > 0;
   const isHurt = player.hitStunTimer > 0;
 
   // Apply Hero Skin visual palette filter + subtle aura halo
+  // Note: skip ctx.filter on mobile/touch browsers because mobile WebKit/Safari can drop filtered Canvas2D draws
   const skinDef = HERO_SKINS[player.skin ?? 'default'] ?? HERO_SKINS.default;
   if (skinDef.id !== 'default') {
     ctx.save();
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = mobile ? 0.34 : 0.24;
     ctx.fillStyle = skinDef.accent;
     ctx.beginPath();
     ctx.ellipse(0, -h * 0.52, w * 0.85, h * 0.62, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    if (skinDef.filter && skinDef.filter !== 'none') {
+    if (!mobile && skinDef.filter && skinDef.filter !== 'none') {
       ctx.filter = skinDef.filter;
     }
   }
@@ -2813,8 +2853,13 @@ export function drawAnimatedPlayer(
     ctx.fill();
   }
 
-  setHeldEvo(null);
-  ctx.restore();
+  } finally {
+    if ('filter' in ctx && ctx.filter !== 'none') {
+      ctx.filter = 'none';
+    }
+    setHeldEvo(null);
+    ctx.restore();
+  }
 }
 
 function drawDuskRanger(
@@ -3224,10 +3269,14 @@ export function drawCampHeroFigure(
   };
 
   ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  if ('filter' in ctx && ctx.filter !== 'none') {
+    ctx.filter = 'none';
+  }
   ctx.translate(x, y);
 
   if (!isSelected) {
-    ctx.scale(facing, 1);
+    ctx.scale(facing < 0 ? -1 : 1, 1);
     if (characterId === 'brute') {
       drawIronBrute(ctx, w, h, scale, pose, false, 'hammer', 'idle');
     } else if (characterId === 'ronin') {

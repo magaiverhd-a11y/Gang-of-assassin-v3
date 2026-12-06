@@ -985,12 +985,18 @@ class SoundBank {
     } else if (
       enemyType === 'knight' ||
       enemyType === 'obsidian_guard' ||
+      enemyType === 'dwarf_shieldbearer' ||
+      enemyType === 'dwarf_steam_drone' ||
       enemyType === 'boss_colossus' ||
       enemyType === 'boss_executioner' ||
       enemyType === 'boss_slag_titan' ||
       enemyType === 'boss_cinder_warden' ||
       enemyType === 'boss_infernal_knight' ||
-      enemyType === 'boss_forge_lord'
+      enemyType === 'boss_forge_lord' ||
+      enemyType === 'boss_dwarf_demolisher' ||
+      enemyType === 'boss_frost_gatekeeper' ||
+      enemyType === 'boss_frost_juggernaut' ||
+      enemyType === 'boss_frost_inquisitor'
     ) {
       // Heavy iron armor crash & hollow plate clangs echoing on stone!
       this.playMetallicRing(now + 0.015, 420, 0.28, 0.11, [1, 1.39, 2.18, 3.24], 0.52);
@@ -1002,7 +1008,8 @@ class SoundBank {
       enemyType === 'ember_imp' ||
       enemyType === 'grave_hound' ||
       enemyType === 'boss_gargoyle_king' ||
-      enemyType === 'boss_pyre_matriarch'
+      enemyType === 'boss_pyre_matriarch' ||
+      enemyType === 'boss_frost_valkyrie'
     ) {
       // Organic creature screech (high resonant filtered noise + wing puff)
       const isHound = enemyType === 'grave_hound';

@@ -389,6 +389,9 @@ export const ENEMY_SPECS: Record<
   // Khaz-Vaelor (Corrupted Dwarven Mines) — Bespoke Subterranean Roster
   dwarf_miner: { name: 'Khaz-Vaelor Pick-Miner', baseW: 32, baseH: 44, hp: 4, visionRange: 255, isBoss: false },
   dwarf_sapper: { name: 'Khaz-Vaelor Keg-Sapper', baseW: 30, baseH: 42, hp: 3, visionRange: 295, isBoss: false },
+  dwarf_shieldbearer: { name: 'Khaz-Vaelor Iron-Shield', baseW: 36, baseH: 48, hp: 5, visionRange: 265, isBoss: false },
+  dwarf_crossbowman: { name: 'Khaz-Vaelor Arbalest', baseW: 30, baseH: 44, hp: 3, visionRange: 345, isBoss: false },
+  dwarf_steam_drone: { name: 'Clockwork Gyro-Drone', baseW: 34, baseH: 30, hp: 3, visionRange: 315, isBoss: false },
   runed_golem: { name: 'Runed Vault-Golem', baseW: 44, baseH: 60, hp: 6, visionRange: 270, isBoss: false },
   boss_dwarf_king: {
     name: 'Thane Borin · Heartstone Vessel',
@@ -615,11 +618,18 @@ export const ENEMY_SPECS: Record<
   boss_pelagia_trench_warden: { name: 'Gilded Trench-Warden', baseW: 70, baseH: 108, hp: 24, visionRange: 740, isBoss: true },
   boss_pelagia_thalassa: { name: 'High Arcanist Thalassa', baseW: 60, baseH: 102, hp: 27, visionRange: 760, isBoss: true },
 
-  // Dwarven Mines & Weeping Necropolis — Final 4 Unique Mid-Bosses
+  // Dwarven Mines & Weeping Necropolis — Unique Mid-Bosses
   boss_dwarf_foreman: { name: 'Foreman Grudak · Ore-Fevered', baseW: 64, baseH: 98, hp: 18, visionRange: 740, isBoss: true },
+  boss_dwarf_demolisher: { name: 'Blaster Captain Durn · Blight-Stained', baseW: 64, baseH: 96, hp: 20, visionRange: 740, isBoss: true },
   boss_dwarf_quarry_warden: { name: 'Quarry Warden Halgor · Crystal-Fused', baseW: 72, baseH: 106, hp: 24, visionRange: 740, isBoss: true },
   boss_dwarf_runesmith: { name: 'Arch-Runesmith Korin · Blight-Sworn', baseW: 66, baseH: 104, hp: 27, visionRange: 760, isBoss: true },
   boss_necro_headsman: { name: 'Crypt Executioner · Lich Headsman', baseW: 64, baseH: 104, hp: 26, visionRange: 750, isBoss: true },
+
+  // Frostwarden Citadel — 4 Unique Bespoke Glacial Mid-Bosses (Floors 1-4)
+  boss_frost_gatekeeper: { name: 'Glacier Halberdier Captain', baseW: 64, baseH: 102, hp: 16, visionRange: 740, isBoss: true },
+  boss_frost_valkyrie: { name: 'Cryo-Seer Isolde', baseW: 58, baseH: 96, hp: 19, visionRange: 760, isBoss: true },
+  boss_frost_juggernaut: { name: 'Rime-Forged Golem', baseW: 76, baseH: 110, hp: 23, visionRange: 740, isBoss: true },
+  boss_frost_inquisitor: { name: 'Frost-Blade Champion', baseW: 60, baseH: 102, hp: 26, visionRange: 760, isBoss: true },
 };
 
 export function isFlyingEnemyType(type: EnemyType): boolean {
@@ -693,7 +703,9 @@ export function isFlyingEnemyType(type: EnemyType): boolean {
     type === 'boss_velvet_carmilla' ||
     type === 'boss_velvet_inquisitor' ||
     type === 'boss_pelagia_siren' ||
-    type === 'boss_pelagia_thalassa'
+    type === 'boss_pelagia_thalassa' ||
+    type === 'dwarf_steam_drone' ||
+    type === 'boss_frost_valkyrie'
   );
 }
 

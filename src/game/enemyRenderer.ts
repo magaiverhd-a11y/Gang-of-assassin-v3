@@ -5951,6 +5951,171 @@ export function drawDetailedEnemySprite(
       break;
     }
 
+    case 'dwarf_shieldbearer': {
+      // Khaz-Vaelor Iron-Shield: heavy dwarven vanguard with riveted rune-tower shield & horned helm
+      const tier = Math.max(1, Math.min(4, enemy.corruptionTier ?? 2));
+      const tIdx = tier - 1;
+      const armorCol = pick(['#475569', '#3b3754', '#2e1d4a', '#1c1030'][tIdx]);
+      const trimCol = ['#f59e0b', '#fbbf24', '#c084fc', '#e879f9'][tIdx];
+      drawBipedLegs(ctx, -h * 0.28, w, stridePhase, isMoving, isAirborne, '#1f2937', '#111827', 6 * scale);
+      roundedPoly(ctx, [[-w * 0.36, -h * 0.72 + bob], [w * 0.32, -h * 0.72 + bob], [w * 0.28, -h * 0.24], [-w * 0.32, -h * 0.24]], armorCol, trimCol, 1.8);
+      // Braided beard peeking below visor
+      roundedPoly(ctx, [[-w * 0.14, -h * 0.68 + bob], [w * 0.2, -h * 0.68 + bob], [w * 0.14, -h * 0.44 + bob], [0, -h * 0.38 + bob], [-w * 0.12, -h * 0.46 + bob]], '#92400e');
+      // Horned iron helm
+      roundedPoly(ctx, [[-w * 0.26, -h * 0.94 + bob], [w * 0.26, -h * 0.94 + bob], [w * 0.28, -h * 0.72 + bob], [-w * 0.26, -h * 0.72 + bob]], '#1e293b', trimCol, 1.5);
+      roundedPoly(ctx, [[-w * 0.22, -h * 0.9 + bob], [-w * 0.42, -h * 1.06 + bob], [-w * 0.12, -h * 0.94 + bob]], trimCol);
+      drawEyeGlow(ctx, w * 0.12, -h * 0.82 + bob, 3.2 * scale, tier >= 3 ? '#f0abfc' : '#fde047');
+      // Colossal front Rune Tower-Shield (thrusts forward on shield-bash!)
+      const shX = isLunging ? w * 0.42 : isCharging ? w * 0.18 : w * 0.28;
+      roundedPoly(ctx, [[shX - w * 0.14, -h * 0.84 + bob], [shX + w * 0.22, -h * 0.84 + bob], [shX + w * 0.24, -h * 0.14 + bob], [shX - w * 0.12, -h * 0.14 + bob]], '#334155', trimCol, 2.2);
+      ctx.fillStyle = trimCol;
+      ctx.fillRect(shX, -h * 0.64 + bob, w * 0.1, h * 0.28);
+      break;
+    }
+
+    case 'dwarf_crossbowman': {
+      // Khaz-Vaelor Arbalest: goggled dwarven sharpshooter with brass heavy crossbow
+      const tier = Math.max(1, Math.min(4, enemy.corruptionTier ?? 2));
+      const tIdx = tier - 1;
+      const coat = pick(['#5c3d2e', '#433863', '#311b52', '#1b0e30'][tIdx]);
+      const brass = ['#f59e0b', '#fbbf24', '#c084fc', '#e879f9'][tIdx];
+      drawBipedLegs(ctx, -h * 0.26, w, stridePhase, isMoving, isAirborne, '#1f2937', '#111827', 5 * scale);
+      roundedPoly(ctx, [[-w * 0.34, -h * 0.7 + bob], [w * 0.32, -h * 0.7 + bob], [w * 0.28, -h * 0.24], [-w * 0.3, -h * 0.24]], coat, brass, 1.5);
+      // Hood + glowing brass targeting monocular
+      roundedPoly(ctx, [[-w * 0.26, -h * 0.94 + bob], [w * 0.24, -h * 0.94 + bob], [w * 0.26, -h * 0.7 + bob], [-w * 0.26, -h * 0.7 + bob]], '#1e293b');
+      ctx.fillStyle = brass;
+      ctx.fillRect(w * 0.02, -h * 0.86 + bob, w * 0.26, h * 0.1);
+      drawEyeGlow(ctx, w * 0.16, -h * 0.81 + bob, 3.3 * scale, isCharging ? '#ffffff' : '#fde047');
+      // Heavy Brass Arbalest
+      const aimY = -h * 0.56 + bob;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(w * 0.06, aimY - 3 * scale, w * 0.52, 6 * scale);
+      ctx.strokeStyle = brass;
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.44, aimY - 12 * scale);
+      ctx.quadraticCurveTo(w * 0.62, aimY, w * 0.44, aimY + 12 * scale);
+      ctx.stroke();
+      if (isCharging) {
+        drawEyeGlow(ctx, w * 0.58, aimY, 4.5 * scale, '#fde047');
+      }
+      break;
+    }
+
+    case 'dwarf_steam_drone': {
+      // Clockwork Gyro-Drone: hovering brass dwarven boiler-sphere with spinning top rotor & steam vents
+      const tier = Math.max(1, Math.min(4, enemy.corruptionTier ?? 2));
+      const hover = Math.sin(t * 5.2) * 4 * scale;
+      const hull = pick(tier >= 3 ? '#4c1d95' : '#92400e');
+      const trim = tier >= 3 ? '#e879f9' : '#fbbf24';
+      // Spinning top propeller rotor
+      const bladeW = (0.38 + Math.abs(Math.cos(t * 22)) * 0.48) * w;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-bladeW, -h * 1.05 + hover, bladeW * 2, 3.5 * scale);
+      ctx.fillStyle = trim;
+      ctx.fillRect(-3 * scale, -h * 1.02 + hover, 6 * scale, h * 0.2);
+      // Riveted brass boiler chassis
+      ctx.fillStyle = hull;
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.52 + hover, w * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = 2.2 * scale;
+      ctx.stroke();
+      // Glowing cyclops pressure lens & bottom exhaust nozzle
+      drawEyeGlow(ctx, w * 0.18, -h * 0.54 + hover, (isCharging ? 6.2 : 4.6) * scale, isCharging ? '#ffffff' : tier >= 3 ? '#f0abfc' : '#fde047');
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-w * 0.18, -h * 0.14 + hover, w * 0.36, h * 0.16);
+      drawEyeGlow(ctx, 0, -h * 0.04 + hover, 4 * scale, '#f97316');
+      break;
+    }
+
+    case 'boss_dwarf_demolisher': {
+      // Fallback sprite if Blaster Captain Durn spawns without dwarfBossForm
+      drawBipedLegs(ctx, -h * 0.28, w, stridePhase, isMoving, isAirborne, '#1f2937', '#111827', 8.5 * scale);
+      roundedPoly(ctx, [[-w * 0.44, -h * 0.78 + bob], [w * 0.44, -h * 0.78 + bob], [w * 0.38, -h * 0.26], [-w * 0.38, -h * 0.26]], pick('#4c1d95'), '#fbbf24', 2.2);
+      roundedPoly(ctx, [[-w * 0.56, -h * 0.82 + bob], [-w * 0.28, -h * 0.82 + bob], [-w * 0.28, -h * 0.36 + bob], [-w * 0.56, -h * 0.36 + bob]], '#7c2d12', '#f59e0b', 2);
+      drawEyeGlow(ctx, -w * 0.42, -h * 0.9 + bob, 5.5 * scale, '#e879f9');
+      roundedPoly(ctx, [[-w * 0.26, -h * 1.02 + bob], [w * 0.26, -h * 1.02 + bob], [w * 0.28, -h * 0.76 + bob], [-w * 0.26, -h * 0.76 + bob]], '#1e1b4b', '#fbbf24', 1.8);
+      drawEyeGlow(ctx, w * 0.12, -h * 0.89 + bob, 4.4 * scale, '#fde047');
+      break;
+    }
+
+    case 'boss_frost_gatekeeper': {
+      // GLACIER HALBERDIER CAPTAIN (Frostwarden Citadel Floor 1) — Armored Ice-Knight with Towering Frost Halberd!
+      drawFlowingCape(ctx, -w * 0.08, -h * 0.82 + bob, w * 1.12, h * 0.8, t, pick('#0c4a6e'), '#7dd3fc');
+      drawBipedLegs(ctx, -h * 0.34, w, stridePhase, isMoving, isAirborne, '#1e3a5f', '#0f172a', 7.5 * scale);
+      roundedPoly(ctx, [[-w * 0.44, -h * 0.8 + bob], [w * 0.44, -h * 0.8 + bob], [w * 0.36, -h * 0.3], [-w * 0.36, -h * 0.3]], pick('#1e3a5f'), '#38bdf8', 2.2);
+      // Crystalline glacier pauldrons & horned frost greathelm
+      roundedPoly(ctx, [[-w * 0.54, -h * 0.86 + bob], [-w * 0.26, -h * 0.94 + bob], [-w * 0.22, -h * 0.72 + bob], [-w * 0.5, -h * 0.68 + bob]], '#7dd3fc');
+      roundedPoly(ctx, [[w * 0.26, -h * 0.94 + bob], [w * 0.54, -h * 0.86 + bob], [w * 0.5, -h * 0.68 + bob], [w * 0.22, -h * 0.72 + bob]], '#7dd3fc');
+      roundedPoly(ctx, [[-w * 0.26, -h * 1.04 + bob], [w * 0.26, -h * 1.04 + bob], [w * 0.28, -h * 0.78 + bob], [-w * 0.26, -h * 0.78 + bob]], '#0f2942', '#bae6fd', 1.8);
+      drawEyeGlow(ctx, w * 0.12, -h * 0.91 + bob, 4.2 * scale, '#e0f2fe');
+      // Towering Frost Halberd
+      ctx.save();
+      ctx.translate(w * 0.34, -h * 0.56 + bob + windupLift * 0.6);
+      ctx.rotate(isCharging ? -0.68 : isLunging ? 0.98 : 0.18);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-3 * scale, -h * 0.74, 6 * scale, h * 0.96);
+      roundedPoly(ctx, [[3 * scale, -h * 0.74], [w * 0.38, -h * 0.6], [w * 0.28, -h * 0.38], [3 * scale, -h * 0.46]], '#38bdf8', '#e0f2fe', 1.8);
+      ctx.restore();
+      break;
+    }
+
+    case 'boss_frost_valkyrie': {
+      // CRYO-SEER ISOLDE (Frostwarden Citadel Floor 2) — Winged Glacial Valkyrie with Orbiting Ice Crystals!
+      const hover = Math.sin(t * 3.8) * 6 * scale;
+      const wingFlap = Math.sin(t * 7.5) * 14 * scale;
+      // Translucent crystal ice-wings
+      roundedPoly(ctx, [[-w * 0.2, -h * 0.74 + hover], [-w * 1.05, -h * 1.05 + hover + wingFlap], [-w * 0.86, -h * 0.52 + hover], [-w * 0.22, -h * 0.5 + hover]], 'rgba(56, 189, 248, 0.72)', '#e0f2fe', 1.6);
+      roundedPoly(ctx, [[w * 0.2, -h * 0.74 + hover], [w * 1.05, -h * 1.05 + hover + wingFlap], [w * 0.86, -h * 0.52 + hover], [w * 0.22, -h * 0.5 + hover]], 'rgba(56, 189, 248, 0.72)', '#e0f2fe', 1.6);
+      // 3 Orbiting cryo-halo shards
+      for (let i = 0; i < 3; i++) {
+        const a = t * 3.2 + (i * Math.PI * 2) / 3;
+        drawEyeGlow(ctx, Math.cos(a) * w * 0.72, -h * 0.66 + hover + Math.sin(a) * 14 * scale, 5.2 * scale, '#7dd3fc');
+      }
+      roundedPoly(ctx, [[-w * 0.36, -h * 0.8 + hover], [w * 0.36, -h * 0.8 + hover], [w * 0.52, -h * 0.08 + hover], [0, -h * 0.2 + hover], [-w * 0.52, -h * 0.08 + hover]], pick('#164e63'), '#7dd3fc', 1.8);
+      // Frost Crown & Visor
+      roundedPoly(ctx, [[-w * 0.22, -h * 1.0 + hover], [w * 0.22, -h * 1.0 + hover], [w * 0.24, -h * 0.78 + hover], [-w * 0.22, -h * 0.78 + hover]], '#0c4a6e');
+      roundedPoly(ctx, [[-w * 0.2, -h * 0.98 + hover], [-w * 0.32, -h * 1.2 + hover], [0, -h * 1.02 + hover], [w * 0.32, -h * 1.2 + hover], [w * 0.2, -h * 0.98 + hover]], '#bae6fd');
+      drawEyeGlow(ctx, w * 0.1, -h * 0.89 + hover, 4.2 * scale, '#ffffff');
+      break;
+    }
+
+    case 'boss_frost_juggernaut': {
+      // RIME-FORGED GOLEM (Frostwarden Citadel Floor 3) — Hulking Permafrost Crystal Colossus!
+      const iceStone = pick('#1e3a5f');
+      drawBipedLegs(ctx, -h * 0.28, w, stridePhase * 0.75, isMoving, isAirborne, iceStone, '#0f172a', 11.5 * scale);
+      roundedPoly(ctx, [[-w * 0.58, -h * 0.86 + bob], [-w * 0.32, -h * 0.96 + bob], [w * 0.36, -h * 0.94 + bob], [w * 0.58, -h * 0.82 + bob], [w * 0.48, -h * 0.26], [-w * 0.48, -h * 0.26]], iceStone, '#7dd3fc', 2.4);
+      // Jagged glacier shoulder spires & glowing cryo-heart core
+      roundedPoly(ctx, [[-w * 0.52, -h * 0.86 + bob], [-w * 0.72, -h * 1.18 + bob], [-w * 0.28, -h * 0.92 + bob]], '#38bdf8', '#e0f2fe', 1.6);
+      roundedPoly(ctx, [[w * 0.28, -h * 0.92 + bob], [w * 0.72, -h * 1.18 + bob], [w * 0.52, -h * 0.86 + bob]], '#38bdf8', '#e0f2fe', 1.6);
+      drawEyeGlow(ctx, 0, -h * 0.58 + bob, 10 * scale, enemy.enraged ? '#ffffff' : '#38bdf8');
+      roundedPoly(ctx, [[-w * 0.24, -h * 1.04 + bob], [w * 0.24, -h * 1.04 + bob], [w * 0.28, -h * 0.84 + bob], [-w * 0.24, -h * 0.84 + bob]], '#0f2942', '#bae6fd', 1.6);
+      drawEyeGlow(ctx, w * 0.1, -h * 0.94 + bob, 4.4 * scale, '#e0f2fe');
+      const fistY = -h * 0.42 + bob + windupLift * 0.8;
+      roundedPoly(ctx, [[w * 0.34, fistY - 18 * scale], [w * 0.9, fistY - 22 * scale], [w * 0.92, fistY + 20 * scale], [w * 0.34, fistY + 18 * scale]], '#0c4a6e', '#7dd3fc', 2.6);
+      break;
+    }
+
+    case 'boss_frost_inquisitor': {
+      // FROST-BLADE CHAMPION (Frostwarden Citadel Floor 4) — Sleek Borealis Duelist with Twin-Edged Glacier Greatsword!
+      drawFlowingCape(ctx, -w * 0.08, -h * 0.84 + bob, w * 1.2, h * 0.84, t * 1.25, pick('#0e7490'), '#bae6fd');
+      drawBipedLegs(ctx, -h * 0.36, w, stridePhase, isMoving, isAirborne, '#0f2942', '#082f49', 6.5 * scale);
+      roundedPoly(ctx, [[-w * 0.38, -h * 0.82 + bob], [w * 0.38, -h * 0.82 + bob], [w * 0.3, -h * 0.32], [-w * 0.3, -h * 0.32]], pick('#164e63'), '#38bdf8', 2);
+      // Crowned Glacial Helm
+      roundedPoly(ctx, [[-w * 0.24, -h * 1.04 + bob], [w * 0.24, -h * 1.04 + bob], [w * 0.28, -h * 0.78 + bob], [-w * 0.24, -h * 0.78 + bob]], '#082f49', '#7dd3fc', 1.8);
+      roundedPoly(ctx, [[-w * 0.18, -h * 1.02 + bob], [0, -h * 1.24 + bob], [w * 0.18, -h * 1.02 + bob]], '#bae6fd');
+      drawEyeGlow(ctx, w * 0.12, -h * 0.91 + bob, 4.0 * scale, '#22d3ee');
+      // Crystalline Borealis Greatsword
+      ctx.save();
+      ctx.translate(w * 0.34, -h * 0.56 + bob + windupLift * 0.6);
+      ctx.rotate(isCharging ? -0.7 : isLunging || isSwinging ? 0.98 : 0.16);
+      roundedPoly(ctx, [[-4 * scale, 12 * scale], [4 * scale, 12 * scale], [7 * scale, -h * 0.64], [0, -h * 0.8], [-7 * scale, -h * 0.64]], '#38bdf8', '#ffffff', 2);
+      ctx.restore();
+      break;
+    }
+
     case 'boss_dwarf_king': {
       // KHAZ-VAELOR 5-STAGE PROGRESSIVELY CORRUPTED DWARVEN BOSSES (dwarfBossForm 1 -> 5)!
       const form = enemy.dwarfBossForm ?? 5;

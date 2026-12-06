@@ -7281,7 +7281,7 @@ export function drawPhantomAlly(
 
   // Luminous spectral companion hero figure
   ctx.globalAlpha = alpha * 0.86;
-  drawCampHeroFigure(ctx, ally.characterId, ally.x, ally.y, ally.facing, playerScale * 1.05, time * 2.2, true);
+  drawCampHeroFigure(ctx, ally.characterId, ally.x, ally.y, ally.facing, playerScale * 1.05, time * 2.2, false);
 
   ctx.restore();
 }
