@@ -50,6 +50,7 @@ import {
 } from '../game/espionageContract';
 import type { MultiplayerSnapshot } from '../game/multiplayerClient';
 import { RAIDS_BY_ID } from '../game/raids';
+import { TrashTowerEntry } from './TrashTowerEntry';
 import {
   BaseElementId,
   CharacterId,
@@ -83,6 +84,8 @@ interface RaidSelectModalProps {
   onRemoveBot: (botId: string) => void;
   onQuickBotSquad: (totalPlayers: 2 | 3 | 4) => void;
   onStartRaid: (raidId: RaidId) => void;
+  /** Infinite Trash Tower (solo). */
+  onStartTrashTower?: () => void;
   onLaunchMobaSiege: (teamSize: MobaTeamSize, allyChars: CharacterId[], enemyChars: CharacterId[]) => void;
   onLaunchEnfoSurvival: (teamSize: MobaTeamSize, allyChars: CharacterId[], enemyChars: CharacterId[]) => void;
   onLaunchExpedition: (partySize: ExpeditionPartySize, allyChars: CharacterId[]) => void;
@@ -285,6 +288,7 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
   }
 }
 
+
 export function RaidSelectModal({
   hud,
   mp,
@@ -303,6 +307,7 @@ export function RaidSelectModal({
   onRemoveBot,
   onQuickBotSquad,
   onStartRaid,
+  onStartTrashTower,
   onLaunchMobaSiege,
   onLaunchEnfoSurvival,
   onLaunchExpedition,
@@ -648,7 +653,6 @@ export function RaidSelectModal({
             )}
           </div>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#1e263b] text-[11px]">
           <div className="space-y-1">
             <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#93c5fd]">
@@ -1387,6 +1391,17 @@ export function RaidSelectModal({
                     : selectedRaid.name}
               </span>
             </button>
+
+            {/* INFINITE TRASH TOWER · set apart from the normal maps */}
+            {onStartTrashTower && (
+              <TrashTowerEntry
+                onStart={() => {
+                  if (inParty) onLeaveRoom();
+                  onSelectCoopMode('standard');
+                  onStartTrashTower();
+                }}
+              />
+            )}
           </div>
         )}
 

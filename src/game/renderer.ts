@@ -56,8 +56,11 @@ import {
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawNecroV1Background, drawNecroV1Front, isNecroV1Active, setNecroV1Active } from './necroV1/necroV1Bridge';
 import { drawAlienDockBackground, drawAlienDockFront, drawAlienDockStructure, isAlienDockActive, setAlienDockActive } from './alienShipV2/alienDockBridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
+import { drawMinesV1Background, drawMinesV1Front, drawMinesV1WorldBack, setMinesV1Active } from './minesV1/minesV1Bridge';
+import { drawBrimstoneV1Background, drawBrimstoneV1Front, isBrimstoneV1Active, setBrimstoneV1Active } from './brimstoneV1/brimstoneV1Bridge';
 import { drawNocturneV1Background, drawNocturneV1Front, nocturneV1Applies } from './nocturneV1/nocturneV1Bridge';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
@@ -586,8 +589,14 @@ export function renderGame(
 
   // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
+  // Weeping Necropolis bg v3 (rooms 1-5): 12-layer SotN backdrop behind the existing tiles
+  const necroV1 = setNecroV1Active(stage);
+  // Brimstone Sanctum v1 (Stage 4, room 1): 12-layer code-built backdrop behind the existing tiles.
+  const brimV1 = setBrimstoneV1Active(true, stage);
   // Alien Ship room 1 (DOCK-01): 12-layer baked docking-hangar background (test branch).
   const alienDock = setAlienDockActive(true, stage);
+  // Khaz-Vaelor (Stage 9) background v1: 12 pre-baked layers, room 1 only (?minesBg=0 shows the legacy art).
+  const minesV1 = setMinesV1Active(true, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -595,6 +604,21 @@ export function renderGame(
     drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
   ) {
     // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
+    brimV1 &&
+    drawBrimstoneV1Background(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      tuning.zoom,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time
+    )
+  ) {
+    // Brimstone v1 backdrop drawn (layers 1-9)
   } else if (
     alienDock &&
     drawAlienDockBackground(
@@ -628,6 +652,23 @@ export function renderGame(
   ) {
     // Nocturne Castle bg v1 (room 1): 9 baked backdrop layers; tiles and front layers follow.
   } else if (
+    minesV1 &&
+    drawMinesV1Background(
+      ctx,
+      stage,
+      engine.platforms,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time,
+      tuning.zoom
+    )
+  ) {
+    // Stage 9 room 1: layers 1-9 drawn by the mines v1 art
+  } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
         stage,
@@ -641,7 +682,21 @@ export function renderGame(
         engine.frostBgV11 === true
       ))
   ) {
-    drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
+    if (
+      !(necroV1 && drawNecroV1Background(
+          ctx,
+          stage,
+          engine.camera.x,
+          engine.camera.y,
+          engine.camera.offsetY,
+          viewportW,
+          viewportH,
+          engine.time,
+          tuning.zoom
+        ))
+    ) {
+      drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
+    }
   }
   // Frost Warden layout v12 (TEST): distant foreshadowing landmark (only on v12 rooms)
   drawFrostV12CuesScreen(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, tuning.zoom, engine.time);
@@ -660,7 +715,8 @@ export function renderGame(
     drawCampScenery(ctx, stage.floorY);
   } else {
     if (stage.environment === 'alien') setAlienPodWatcher(engine.player.x, engine.player.y);
-    drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
+    if (minesV1) drawMinesV1WorldBack(ctx, engine.time);
+    else drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
     if (alienDock) drawAlienDockStructure(ctx, tuning.zoom);
     if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
       drawBossGateMarker(ctx, stage.bossZoneStartX, theme, stage.floorY);
@@ -1285,6 +1341,8 @@ export function renderGame(
     noteFrontActorWorld(foe.x - ew / 2, foe.y - eh, ew, eh);
   }
   drawFrostV12WorldFront(ctx, stage, engine.time);
+  // Stage 9 room 1: front layers 11-12, stuck to the world (parallax 1.0), fade via frontOcclusion.
+  if (minesV1) drawMinesV1Front(ctx, engine.camera.x, engine.camera.y, effectiveZoom, engine.time);
   ctx.restore();
 
   // Screen-space front props scroll with the floor (parallax 1). Each pass
@@ -1302,6 +1360,21 @@ export function renderGame(
       engine.camera.y,
       engine.camera.offsetY,
       engine.frostBgV11 === true,
+    );
+  }
+
+  if (brimV1) {
+    drawBrimstoneV1Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      effectiveZoom,
+      viewportW / 2 + engine.camera.offsetX,
+      viewportH / 2 + engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time
     );
   }
 
@@ -1374,7 +1447,21 @@ export function renderGame(
       engine.camera.y
     );
   }
-  if (stage.environment === 'cemetery' && !stage.isCamp) {
+  if (necroV1) {
+    drawNecroV1Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      engine.time,
+      effectiveZoom
+    );
+  }
+  if (stage.environment === 'cemetery' && !stage.isCamp && !necroV1) {
     drawNecropolisForeground(
       ctx,
       stage,
@@ -4694,7 +4781,8 @@ function drawRoomArchitecture(
 
   if (env === 'cemetery' && !stage.isCamp) {
     // Weeping Necropolis: 5 Per-Stage Spectral Landmarks + Cutaway Ossuary Catacombs & River Styx
-    drawNecropolisArchitecture(ctx, stage, time);
+    // bg v1 replaces room 1's above-floor landmarks (the underground catacomb cutaway stays)
+    drawNecropolisArchitecture(ctx, stage, time, isNecroV1Active());
     ctx.restore();
     return;
   }
@@ -5193,6 +5281,11 @@ function drawRoomArchitecture(
     return;
   }
 
+  if (env === 'foundry' && isBrimstoneV1Active()) {
+    // Brimstone v1 room: the 12-layer backdrop replaces the old smelter columns.
+    ctx.restore();
+    return;
+  }
   if (env === 'foundry') {
     // =========================================================================
     // BRIMSTONE SANCTUM WORLD ARCHITECTURE — 5 Distinct Infernal Foundry Wings!

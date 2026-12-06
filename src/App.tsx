@@ -36,6 +36,7 @@ import { ExpeditionHud } from './components/ExpeditionHud';
 import { EspionageHud } from './components/EspionageHud';
 import { RaidSelectModal } from './components/RaidSelectModal';
 import { VentureOfferModal } from './components/VentureOfferModal';
+import { TrashTowerChoiceModal } from './components/TrashTowerChoiceModal';
 import { LeftHud, RightHud } from './components/SideHuds';
 import { TuningPanel } from './components/TuningPanel';
 import { CreditsModal } from './components/CreditsModal';
@@ -469,6 +470,28 @@ export default function App() {
       engineRef.current.startRaid(tuningRef.current, raidId);
       setHud(engineRef.current.getHudSnapshot());
     }
+  }, []);
+
+  const handleStartTrashTower = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.setCoopMode('standard');
+    engine.startTrashTower(tuningRef.current);
+    setHud(engine.getHudSnapshot());
+  }, []);
+
+  const handleTrashKeepClimbing = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.trashKeepClimbing(tuningRef.current);
+    setHud(engine.getHudSnapshot());
+  }, []);
+
+  const handleTrashLeave = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.trashLeave(tuningRef.current);
+    setHud(engine.getHudSnapshot());
   }, []);
 
   const handleConfirmChallenges = useCallback((ids: Parameters<GameEngine['confirmRaidChallenges']>[0]) => {
@@ -1789,6 +1812,15 @@ export default function App() {
             </div>
           )}
 
+          {hud.status === 'TRASH_TOWER_CHOICE' && (
+            <TrashTowerChoiceModal
+              floor={hud.trashTower?.floor ?? 0}
+              best={hud.trashTower?.best ?? 0}
+              onKeepClimbing={handleTrashKeepClimbing}
+              onLeave={handleTrashLeave}
+            />
+          )}
+
           {hud.status === 'VENTURE_OFFER' && (
             <VentureOfferModal
               ventureForthCount={hud.ventureForthCount ?? 0}
@@ -1822,6 +1854,7 @@ export default function App() {
               onRemoveBot={handleRemoveBot}
               onQuickBotSquad={handleQuickBotSquad}
               onStartRaid={handleStartRaid}
+              onStartTrashTower={handleStartTrashTower}
               onLaunchMobaSiege={handleLaunchMobaSiege}
               onLaunchEnfoSurvival={handleLaunchEnfoSurvival}
               onLaunchExpedition={handleLaunchExpedition}
@@ -2380,7 +2413,7 @@ export default function App() {
           >
             <canvas ref={canvasRef} className="block w-full h-full touch-none" />
             <CastlevaniaFeelToggle />
-            <BgVersionHudButton raidId={hud.activeRaidId} />
+            {!hud.trashTower && <BgVersionHudButton raidId={hud.activeRaidId} />}
 
             {/* Small status chips over the top edge of the view */}
             <div className="pointer-events-none absolute top-1.5 left-1.5 right-1.5 flex justify-between items-start gap-2 text-[9px] font-mono">
@@ -2766,7 +2799,7 @@ export default function App() {
         >
           <canvas ref={canvasRef} className="block w-full h-full" />
           <CastlevaniaFeelToggle />
-          <BgVersionHudButton raidId={hud.activeRaidId} />
+          {!hud.trashTower && <BgVersionHudButton raidId={hud.activeRaidId} />}
 
           {/* Boss Health Bar(s) — Supports Single Boss, Enraged Phase II, and Eclipse Duo-Boss Chambers */}
           {hud.bossActive && hud.activeBosses.length > 0 && (

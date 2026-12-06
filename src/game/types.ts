@@ -277,6 +277,7 @@ export type GameStatus =
   | 'RAID_SELECT'
   | 'CHALLENGE_PICK'
   | 'VENTURE_OFFER'
+  | 'TRASH_TOWER_CHOICE'
   | 'PLAYING'
   | 'CHOOSING_UPGRADE'
   | 'CRAFTING'
@@ -1391,6 +1392,8 @@ export interface StageDef {
     | 'barbaric'
     | 'mirror_cathedral';
   isCamp?: boolean;
+  /** Always draw the OLD background version (Infinite Trash Tower floors). */
+  forceOldBg?: boolean;
   isBigBossRoom?: boolean;
   isBossGauntletRoom?: boolean;
   name: string;
@@ -2054,6 +2057,8 @@ export interface BossHudBar {
 export type FrostVisualStyle = 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral';
 
 export interface HudSnapshot {
+  /** Infinite Trash Tower run info (only while inside the tower). */
+  trashTower?: { floor: number; best: number; bossEvery: number };
   /** Mobile: an unaware enemy is lined up for a stealth assassination (Interact button). */
   assassinationReady?: boolean;
   /** Assassin: a foe is marked for death — [3] will shadow-step execute it. */
