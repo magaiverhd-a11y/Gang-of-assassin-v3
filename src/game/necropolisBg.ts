@@ -1,3 +1,4 @@
+import { frontLayerShiftY, frontScroll } from './frontOcclusion';
 import { StageDef } from './types';
 import { getNecroPalette } from './necropolisTiles';
 
@@ -606,10 +607,10 @@ export function drawNecropolisForeground(
   // Floating spectral soul-wisps drifting lazily across the screen
   for (let i = 0; i < 20; i++) {
     const speedX = 14 + (i % 5) * 6;
-    const rawX = ((i * 173) - camX * 0.45 + time * speedX * (i % 2 === 0 ? 1 : -0.6)) % (viewportW + 80);
+    const rawX = ((i * 173) - frontScroll(0.45) + time * speedX * (i % 2 === 0 ? 1 : -0.6)) % (viewportW + 80);
     const wx = rawX < -40 ? rawX + viewportW + 80 : rawX;
     const baseY = ((i * 97 + 40) % viewportH);
-    const wy = baseY + Math.sin(time * (1.2 + (i % 3) * 0.4) + i) * 18;
+    const wy = baseY + Math.sin(time * (1.2 + (i % 3) * 0.4) + i) * 18 + frontLayerShiftY();
     const r = 2 + (i % 3) * 1.2;
 
     const wGlow = ctx.createRadialGradient(wx, wy, 0.5, wx, wy, r * 4.5);

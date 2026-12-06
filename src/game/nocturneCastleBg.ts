@@ -1,3 +1,4 @@
+import { frontLayerShiftY, frontScroll } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -716,8 +717,8 @@ export function drawNocturneForeground(
 
   ctx.fillStyle = moteColor;
   for (let i = 0; i < 22; i++) {
-    const px = ((i * 157 - camX * 1.15 + time * (12 + (i % 4) * 6)) % (viewportW + 40) + viewportW + 40) % (viewportW + 40) - 20;
-    const py = ((i * 97 + time * (16 + (i % 3) * 8)) % (viewportH + 40)) - 20;
+    const px = ((i * 157 - frontScroll(1.15) + time * (12 + (i % 4) * 6)) % (viewportW + 40) + viewportW + 40) % (viewportW + 40) - 20;
+    const py = ((i * 97 + time * (16 + (i % 3) * 8)) % (viewportH + 40)) - 20 + frontLayerShiftY();
     const sz = i % 3 === 0 ? 3.2 : 2;
     ctx.beginPath();
     ctx.arc(px, py, sz, 0, Math.PI * 2);

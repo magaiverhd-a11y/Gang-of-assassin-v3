@@ -54,7 +54,8 @@ import {
   drawNecropolisParallax,
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
-import { drawFrostV9Background, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -1221,8 +1222,48 @@ export function renderGame(
     ctx.restore();
   }
 
+  // Front parallax (maw fangs, v9 front layers, screen-space props) fades where a body is behind it.
+  beginFrontOcclusion(
+    engine.time,
+    engine.camera.x,
+    engine.camera.y,
+    effectiveZoom,
+    viewportW / 2 + engine.camera.offsetX,
+    viewportH / 2 + engine.camera.offsetY,
+    stage.isCamp ? 'camp' : `${stage.raidId}:${stage.index}:${stage.roomNumber ?? 0}`,
+  );
+  if (!localRespawning) {
+    const bodyH = (engine.player.crouching ? engine.player.crouchBaseH : engine.player.baseH) * tuning.playerScale;
+    const bodyW = engine.player.baseW * tuning.playerScale;
+    noteFrontActorWorld(engine.player.x - bodyW / 2, engine.player.y - bodyH, bodyW, bodyH);
+  }
+  for (let ei = 0; ei < engine.enemies.length; ei++) {
+    const foe = engine.enemies[ei];
+    if (foe.dead) continue;
+    const eh = foe.baseH * tuning.enemyScale;
+    const ew = foe.baseW * tuning.enemyScale;
+    noteFrontActorWorld(foe.x - ew / 2, foe.y - eh, ew, eh);
+  }
   drawFrostV12WorldFront(ctx, stage, engine.time);
   ctx.restore();
+
+  // Screen-space front props scroll with the floor (parallax 1). Each pass
+  // anchors itself; do not translate the whole block or the vignettes slide.
+  // Khaz-Vaelor mines v3 draws its own front layers and must stay outside here.
+  if (frostV9) {
+    drawFrostV9Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      viewportW,
+      viewportH,
+      engine.time,
+      tuning.zoom,
+      engine.camera.y,
+      engine.camera.offsetY,
+      engine.frostBgV11 === true,
+    );
+  }
 
   if (stage.environment === 'eclipse' && !stage.isCamp) {
     drawEclipseForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);

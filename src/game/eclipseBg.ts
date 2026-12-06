@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -1199,14 +1200,23 @@ export function drawEclipseForeground(
       : 'rgba(253, 224, 71, 0.5)';
 
   ctx.save();
+  ctx.translate(0, frontLayerShiftY());
 
-  // 1. Overhanging Top Gothic Vault Silhouette Spikes (1.18x Foreground Parallax, top 0..56px only)
+  // Vault spikes and finials are stuck to the world (parallax 1).
   const topSpan = 460;
-  const topOffset = -(((camX * 1.18) % topSpan) + topSpan) % topSpan;
+  const topOffset = -(((frontScroll(1.18) % topSpan) + topSpan) % topSpan);
   ctx.fillStyle = 'rgba(7, 2, 10, 0.76)';
   ctx.strokeStyle = rimCol;
   ctx.lineWidth = 1.6;
   for (let x = topOffset - topSpan; x < viewportW + topSpan; x += topSpan) {
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.eclipse, Math.floor((frontScroll(1.18) - x) / topSpan)),
+      x,
+      0,
+      topSpan,
+      58,
+    );
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x + topSpan, 0);
@@ -1218,13 +1228,22 @@ export function drawEclipseForeground(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
   }
 
   // 2. Bottom Foreground Silhouette Obsidian Finials (1.22x Foreground Parallax, bottom 0..38px only)
   const botSpan = 520;
-  const botOffset = -(((camX * 1.22) % botSpan) + botSpan) % botSpan;
+  const botOffset = -(((frontScroll(1.22) % botSpan) + botSpan) % botSpan);
   ctx.fillStyle = 'rgba(6, 1, 9, 0.72)';
   for (let x = botOffset - botSpan; x < viewportW + botSpan; x += botSpan) {
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.eclipse + 16, Math.floor((frontScroll(1.22) - x) / botSpan)),
+      x,
+      viewportH - 34,
+      128,
+      34,
+    );
     ctx.beginPath();
     ctx.moveTo(x, viewportH);
     ctx.lineTo(x + 36, viewportH - 34);
@@ -1235,11 +1254,12 @@ export function drawEclipseForeground(
     ctx.strokeStyle = rimCol;
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    ctx.restore();
   }
 
-  // 3. Drifting Near-Foreground Glowing Prism Shards (subtle speed-depth sensation)
+  ctx.translate(0, -frontLayerShiftY());
   for (let i = 0; i < 10; i++) {
-    const px = (((i * 239 - camX * 1.28 - time * (26 + (i % 3) * 14)) % viewportW) + viewportW) % viewportW;
+    const px = (((i * 239 - frontScroll(1.28) - time * (26 + (i % 3) * 14)) % viewportW) + viewportW) % viewportW;
     const py =
       i % 2 === 0
         ? 22 + ((i * 41) % 72) + Math.sin(time * 2.1 + i) * 6

@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -821,14 +822,23 @@ export function drawPirateForeground(
 ): void {
   const pal = getPiratePalette(stage);
   ctx.save();
+  ctx.translate(0, frontLayerShiftY());
 
-  // Plane 1 (1.24x): Overhead Catenary Hemp Rigging Cables & Tattered Pennant Flags along top edge
+  // Rigging, ropes, and gunwale posts are stuck to the world (parallax 1).
   const span = 520;
-  const shift1 = -(camX * 1.24) % span;
+  const shift1 = -(frontScroll(1.24)) % span;
   ctx.strokeStyle = 'rgba(26, 14, 7, 0.78)';
   ctx.lineWidth = 4.5;
   for (let x = shift1 - span; x < viewportW + span; x += span) {
     const dip = 44 + Math.sin(time * 1.6 + x * 0.01) * 8;
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.pirate, Math.floor((frontScroll(1.24) - x) / span)),
+      x,
+      -6,
+      span,
+      dip + 46,
+    );
     ctx.beginPath();
     ctx.moveTo(x, -6);
     ctx.quadraticCurveTo(x + span * 0.5, dip, x + span, -6);
@@ -847,37 +857,61 @@ export function drawPirateForeground(
       ctx.closePath();
       ctx.fill();
     }
+    ctx.restore();
   }
 
   // Plane 2 (1.36x): Soft Extreme-Foreground Vertical Rigging Ropes & Hanging Anchor Chains at screen edges
   const ropeSpan = 880;
-  const shift2 = -(camX * 1.36) % ropeSpan;
+  const shift2 = -(frontScroll(1.36)) % ropeSpan;
   ctx.strokeStyle = 'rgba(15, 10, 8, 0.52)';
   ctx.lineWidth = 10;
   for (let x = shift2 - ropeSpan; x < viewportW + ropeSpan; x += ropeSpan) {
     // Only draw near top & bottom vignette zones so combat center remains 100% clear!
     const sway = Math.sin(time * 1.3 + x * 0.008) * 14;
+    ctx.save();
+    ctx.globalAlpha *= frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.pirate + 16, Math.floor((frontScroll(1.36) - x) / ropeSpan)),
+      x + 80,
+      0,
+      70,
+      120,
+    );
     ctx.beginPath();
     ctx.moveTo(x + 120, 0);
     ctx.lineTo(x + 95 + sway, 115);
     ctx.stroke();
+    ctx.restore();
   }
 
   // Plane 3 (1.20x): Bottom Ship Gunwale Posts + Floating Sea-Spray Mist & Lantern Embers
   const postSpan = 340;
-  const shift3 = -(camX * 1.2) % postSpan;
+  const shift3 = -(frontScroll(1.2)) % postSpan;
+  ctx.save();
+  ctx.globalAlpha *= frontOcclusionAlpha(FRONT_SLOT.extra, 0, viewportH - 14, viewportW, 14);
   ctx.fillStyle = 'rgba(18, 9, 5, 0.62)';
   ctx.fillRect(0, viewportH - 12, viewportW, 14);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(18, 9, 5, 0.62)';
   for (let x = shift3 - postSpan; x < viewportW + postSpan; x += postSpan) {
+    const occl = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.pirate + 32, Math.floor((frontScroll(1.2) - x) / postSpan)),
+      x,
+      viewportH - 36,
+      22,
+      36,
+    );
+    ctx.save();
+    ctx.globalAlpha *= occl;
     ctx.fillRect(x, viewportH - 36, 22, 36);
     ctx.fillStyle = pal.accent + '44';
     ctx.fillRect(x + 4, viewportH - 34, 14, 4);
+    ctx.restore();
     ctx.fillStyle = 'rgba(18, 9, 5, 0.62)';
   }
 
-  // Drifting Sea-Spray Droplets & Warm Golden Lantern Embers across viewport
+  ctx.translate(0, -frontLayerShiftY());
   for (let i = 0; i < 24; i++) {
-    const px = ((i * 173.3 - camX * 1.15 - time * (pal.isStorm ? 95 : 34)) % (viewportW + 80) + viewportW + 80) % (viewportW + 80) - 40;
+    const px = ((i * 173.3 - frontScroll(1.15) - time * (pal.isStorm ? 95 : 34)) % (viewportW + 80) + viewportW + 80) % (viewportW + 80) - 40;
     const py = ((i * 97.1 + Math.sin(time * 1.5 + i) * 42 + time * (pal.isStorm ? 36 : -14)) % viewportH + viewportH) % viewportH;
     ctx.fillStyle = i % 3 === 0 ? pal.accent + '66' : pal.foam;
     ctx.beginPath();

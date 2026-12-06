@@ -5,11 +5,25 @@ import { getFrostV9Art } from './frostV9Art.js';
 import type { Platform, StageDef } from '../types';
 import { drawFrostV12Backdrop } from '../frostV12/frostV12Render';
 import { frostV12Meta } from '../frostV12/frostLayoutV12';
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontTileSlot } from '../frontOcclusion';
 
 let active = false;
 let loadedStage = -1;
 let lastTime = -1;
 let failed = false;
+let frontHooked = false;
+let frontReady = false;
+let savedCamUnits = 0;
+let savedDt = 0;
+let savedTime = 0;
+let savedFbg = NaN;
+let savedV11 = false;
+
+function hookFrontFade(art: { setFrontFade?: (alphaFn: typeof frontOcclusionAlpha, slotFn: typeof frontTileSlot, base: number) => void }): void {
+  if (frontHooked || typeof art.setFrontFade !== 'function') return;
+  art.setFrontFade(frontOcclusionAlpha, frontTileSlot, FRONT_SLOT.frostV9);
+  frontHooked = true;
+}
 
 /** v9 stage (0..4) for a Frostwarden room, or -1 if this stage is not part of the Frostwarden map. */
 export function frostV9StageIndex(stage: StageDef): number {
@@ -40,6 +54,7 @@ export function drawFrostV9Background(
   camOffsetY: number = 0,
   bgV11: boolean = false
 ): boolean {
+  frontReady = false;
   if (!active) return false;
   const idx = frostV9StageIndex(stage);
   if (idx < 0) return false;
@@ -54,11 +69,12 @@ export function drawFrostV9Background(
     const s = Math.max(viewportW / art.LW, viewportH / art.LH);
     // mockup camera units: a par-1 layer moves cam*1.5 internal px; match it to world scroll on screen
     const camUnits = (camX * (zoom || 1)) / (1.5 * s);
+    const floorScreenY = viewportH / 2 + camOffsetY + ((stage.floorY ?? camY) - camY) * (zoom || 1);
+    const oy = (viewportH - art.LH * s) / 2;
+    const fbg = (floorScreenY - oy) / s;
     ctx.save();
     const paintV11 = () => {
-      const floorScreenY = viewportH / 2 + camOffsetY + ((stage.floorY ?? camY) - camY) * (zoom || 1);
-      const oy = (viewportH - art.LH * s) / 2;
-      art.renderV11(ctx, camUnits, time, dt, viewportW, viewportH, (floorScreenY - oy) / s);
+      art.renderV11(ctx, camUnits, time, dt, viewportW, viewportH, fbg);
     };
     if (frostV12Meta(stage) && Number.isFinite(camY)) {
       // Layout v12 still extends the backdrop for taller/deeper floors. The painting itself is v11
@@ -83,12 +99,59 @@ export function drawFrostV9Background(
       art.render(ctx, camUnits, time, dt, viewportW, viewportH);
     }
     ctx.restore();
+    savedCamUnits = camUnits;
+    savedDt = dt;
+    savedTime = time;
+    savedFbg = fbg;
+    savedV11 = bgV11 && Number.isFinite(camY);
+    frontReady = true;
+    hookFrontFade(art);
     return true;
   } catch (err) {
     failed = true;
     active = false;
+    frontReady = false;
     console.error('[frostV9] backdrop failed, falling back to the previous Frostwarden art', err);
     return false;
+  }
+}
+
+/**
+ * Front pass for layers marked `front: true`, `par > 1`, or named "Front …".
+ * Drawn after sprites, stuck to the floor (parallax 1). The v11 path already
+ * places layers from the floor. Older v9 art is shifted onto the floor here.
+ * Returns false when the stage has no front layers.
+ */
+export function drawFrostV9Front(
+  ctx: CanvasRenderingContext2D,
+  stage: StageDef,
+  _camX: number,
+  viewportW: number,
+  viewportH: number,
+  _time: number,
+  _zoom: number,
+  _camY: number = NaN,
+  _camOffsetY: number = 0,
+  _bgV11: boolean = false
+): boolean {
+  if (!active || !frontReady || frostV9StageIndex(stage) !== loadedStage) return false;
+  ctx.save();
+  try {
+    const art = getFrostV9Art();
+    hookFrontFade(art);
+    if (!savedV11) ctx.translate(0, frontLayerShiftY());
+    if (savedV11 && typeof art.renderFrontV11 === 'function') {
+      return art.renderFrontV11(ctx, savedCamUnits, savedTime, savedDt, viewportW, viewportH, savedFbg) === true;
+    }
+    if (typeof art.renderFront === 'function') {
+      return art.renderFront(ctx, savedCamUnits, savedTime, savedDt, viewportW, viewportH) === true;
+    }
+    return false;
+  } catch (err) {
+    console.error('[frostV9] front pass failed', err);
+    return false;
+  } finally {
+    ctx.restore();
   }
 }
 

@@ -1,3 +1,4 @@
+import { FRONT_SLOT, frontLayerShiftY, frontOcclusionAlpha, frontScroll, frontTileSlot } from './frontOcclusion';
 import { StageDef } from './types';
 
 // ============================================================================
@@ -635,18 +636,27 @@ export function drawMushroomForeground(
   const pal = getPal(roomNum);
 
   ctx.save();
-  // 1.18x Near-Foreground Framing Silhouettes: Giant curved corner mushroom caps & overhanging spore-lantern vines!
+  ctx.translate(0, frontLayerShiftY());
+  // Caps and vines are stuck to the world (parallax 1).
   const fgSpan = 740;
-  const fgOffset = -((camX * 1.18) % fgSpan);
+  const fgOffset = -((frontScroll(1.18) % fgSpan));
 
   for (let gx = fgOffset - fgSpan; gx < viewportW + fgSpan; gx += fgSpan) {
+    const tile = Math.floor((frontScroll(1.18) - gx) / fgSpan);
+    const capA = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.mushroom, tile),
+      gx + 95 - 122,
+      viewportH + 24 - 60,
+      244,
+      84,
+    );
     ctx.fillStyle = '#03080a';
-    ctx.globalAlpha = 0.66;
+    ctx.globalAlpha = 0.66 * capA;
     ctx.beginPath();
     ctx.ellipse(gx + 95, viewportH + 24, 122, 60, -0.14, Math.PI, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = pal.glowA;
-    ctx.globalAlpha = 0.3;
+    ctx.globalAlpha = 0.3 * capA;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.ellipse(gx + 95, viewportH + 24, 122, 60, -0.14, Math.PI * 1.1, Math.PI * 1.9);
@@ -654,7 +664,14 @@ export function drawMushroomForeground(
 
     // Overhanging canopy tendril lantern along top edge
     const sway = Math.sin(time * 1.8 + gx * 0.01) * 10;
-    ctx.globalAlpha = 0.54;
+    const vineA = frontOcclusionAlpha(
+      frontTileSlot(FRONT_SLOT.mushroom + 16, tile),
+      gx + 400,
+      -10,
+      80,
+      110,
+    );
+    ctx.globalAlpha = 0.54 * vineA;
     ctx.strokeStyle = '#040a0d';
     ctx.lineWidth = 7;
     ctx.beginPath();
@@ -662,15 +679,15 @@ export function drawMushroomForeground(
     ctx.quadraticCurveTo(gx + 430 + sway, 46, gx + 412 + sway * 1.3, 88);
     ctx.stroke();
     ctx.fillStyle = pal.glowB;
-    ctx.globalAlpha = 0.65;
+    ctx.globalAlpha = 0.65 * vineA;
     ctx.beginPath();
     ctx.arc(gx + 412 + sway * 1.3, 88, 4.5, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Floating near-foreground bioluminescent pollen motes (1.22x parallax)
+  ctx.translate(0, -frontLayerShiftY());
   for (let i = 0; i < 16; i++) {
-    const px = (((i * 223 + time * 26 - camX * 1.22) % (viewportW + 80)) + (viewportW + 80)) % (viewportW + 80) - 40;
+    const px = (((i * 223 + time * 26 - frontScroll(1.22)) % (viewportW + 80)) + (viewportW + 80)) % (viewportW + 80) - 40;
     const py = (((i * 131 + Math.sin(time * 1.4 + i) * 35) % viewportH) + viewportH) % viewportH;
     ctx.globalAlpha = 0.32 + 0.25 * Math.sin(time * 3.1 + i);
     ctx.fillStyle = i % 2 === 0 ? pal.glowA : pal.glowB;
