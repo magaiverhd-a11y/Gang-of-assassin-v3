@@ -1,38 +1,65 @@
-import React, { useEffect, useState } from 'react';
-import { BG_VERSION_RAIDS, getBgVersion, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
+import { useEffect, useState } from 'react';
+import {
+  BG_VERSION_RAIDS,
+  getEffectiveBgVersion,
+  setBgVersion,
+  subscribeBgVersion,
+  type BgVersion,
+} from '../game/bgVersionChoice';
 
 /**
- * Always-available in-game "BG: NEW / BG: OLD" button (Magaiver, Dec 6 2026) for raids in BG_VERSION_RAIDS.
- * One tap flips the background live (no reload, no pause, no gameplay change) and saves the choice through
- * setBgVersion, so it stays in sync with the toggle on the raid selection screen.
- * Sits in the game view's bottom-left corner, right of the Camera button.
+ * Always-available in-game "BG: NEW / BG: OLD" button (Magaiver, Dec 6 2026).
+ * Shown during play for raids in BG_VERSION_RAIDS. Tap/click (or B, when it is
+ * not already used by a shop) flips the background live, with no reload.
+ * Sits to the right of the Camera button so it does not cover HUD or touch controls.
  */
-export function BgVersionHudButton({ raidId, inCamp }: { raidId: string; inCamp: boolean }): React.ReactElement | null {
-  const [v, setV] = useState<BgVersion>(() => getBgVersion(raidId));
+export function BgVersionHudButton({ raidId }: { raidId: string }) {
+  const [v, setV] = useState<BgVersion>(() => getEffectiveBgVersion(raidId));
+
   useEffect(() => {
-    setV(getBgVersion(raidId));
-    const on = () => setV(getBgVersion(raidId));
-    window.addEventListener('goa-bg-version', on);
-    return () => window.removeEventListener('goa-bg-version', on);
+    setV(getEffectiveBgVersion(raidId));
+    return subscribeBgVersion((id, next) => {
+      if (id === raidId) setV(next);
+    });
   }, [raidId]);
-  if (inCamp || !BG_VERSION_RAIDS.includes(raidId)) return null;
-  const flip = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.currentTarget.blur(); // keep keyboard focus on the game
+
+  useEffect(() => {
+    if (!BG_VERSION_RAIDS.includes(raidId)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyB' || e.repeat || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) {
+        return;
+      }
+      e.preventDefault();
+      setBgVersion(raidId, getEffectiveBgVersion(raidId) === 'new' ? 'old' : 'new');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [raidId]);
+
+  if (!BG_VERSION_RAIDS.includes(raidId)) return null;
+
+  const flip = () => {
     setBgVersion(raidId, v === 'new' ? 'old' : 'new');
   };
+
   return (
     <div
-      className="pointer-events-auto absolute bottom-2 left-[136px] z-30 bg-[#0b0d13]/92 border border-[#3a2a33] px-1.5 py-1 shadow-lg"
+      className="pointer-events-auto absolute bottom-2 left-[9.75rem] z-30 bg-[#0b0d13]/92 border border-[#2a334d] px-1.5 py-1 text-[#f3efe6] shadow-lg"
       data-snd-skip
+      data-testid="bg-version-hud"
     >
       <button
         type="button"
-        data-testid="bg-version-hud"
+        aria-label={`Background ${v === 'new' ? 'new' : 'old'}, switch version`}
         aria-pressed={v === 'new'}
-        title="Switch between the new and the old background"
         onClick={flip}
-        className={`min-h-[32px] min-w-[72px] px-2 py-1 text-[11px] font-semibold tracking-wide border ${
-          v === 'new' ? 'bg-[#3a2108] border-[#f59e0b] text-[#fde68a]' : 'bg-[#1c2436] border-[#64748b] text-[#cbd5e1]'
+        onPointerDown={(e) => e.stopPropagation()}
+        className={`min-h-[32px] min-w-[72px] px-2.5 font-mono text-[11px] font-bold tracking-wider border ${
+          v === 'new'
+            ? 'bg-[#1c2436] border-[#93c5fd] text-[#e0f2fe]'
+            : 'bg-[#1c2436] border-[#9aa2b8] text-[#cbd5e1]'
         }`}
       >
         BG: {v === 'new' ? 'NEW' : 'OLD'}

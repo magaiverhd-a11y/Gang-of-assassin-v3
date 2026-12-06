@@ -5,7 +5,7 @@
 import { getBrimstoneV1Art } from './brimstoneV1Art.js';
 import type { StageDef } from '../types';
 import { FRONT_SLOT, frontOcclusionAlphaWorld } from '../frontOcclusion';
-import { getBgVersion, getBgVersionStamp } from '../bgVersionChoice';
+import { getEffectiveBgVersion, subscribeBgVersion } from '../bgVersionChoice';
 
 type Art = ReturnType<typeof getBrimstoneV1Art>;
 let active = false;
@@ -18,20 +18,21 @@ export function brimstoneV1RoomIndex(stage: StageDef): number {
   return (stage.roomNumber || 1) === 1 ? 0 : -1;
 }
 
-/** Set once per frame by the renderer. */
-let choiceStage: StageDef | null = null;
+/** 'old' = the game's previous art, exactly as main draws it. Updated live via subscribeBgVersion. */
 let choiceNew = true;
-let choiceStamp = -1;
+function pullChoice(): void {
+  choiceNew = getEffectiveBgVersion('brimstone_sanctum') === 'new';
+  if (typeof window !== 'undefined') (window as unknown as { __brimstoneV1Choice?: string }).__brimstoneV1Choice = choiceNew ? 'new' : 'old';
+}
+if (typeof window !== 'undefined') {
+  pullChoice();
+  subscribeBgVersion((raidId) => {
+    if (raidId === 'brimstone_sanctum') pullChoice();
+  });
+}
+
+/** Set once per frame by the renderer. */
 export function setBrimstoneV1Active(on: boolean, stage: StageDef): boolean {
-  // 'old' (chosen on the raid selection screen) = the game's previous art, exactly as main draws it.
-  // Read once per room load, not every frame.
-  const st = getBgVersionStamp();
-  if (stage !== choiceStage || st !== choiceStamp) { // re-read on room change or when the NEW/OLD button is used (live swap)
-    choiceStage = stage;
-    choiceStamp = st;
-    choiceNew = getBgVersion('brimstone_sanctum') === 'new';
-    if (typeof window !== 'undefined') (window as unknown as { __brimstoneV1Choice?: string }).__brimstoneV1Choice = choiceNew ? 'new' : 'old';
-  }
   active = on && !failed && brimstoneV1RoomIndex(stage) >= 0 && choiceNew;
   if (!active) backReady = false;
   return active;

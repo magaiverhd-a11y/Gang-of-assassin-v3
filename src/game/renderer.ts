@@ -30,7 +30,8 @@ import { drawEclipseArchitecture, drawEclipseForeground, drawEclipseParallax } f
 import { drawEclipsePlatformSupport } from './eclipseTiles';
 import { drawMushroomArchitecture, drawMushroomForeground, drawMushroomParallax } from './mushroomBg';
 import { drawMushroomPlatformSupport } from './mushroomTiles';
-import { drawAlienArchitecture, drawAlienForeground, drawAlienParallax } from './alienShipBg';
+import { drawAlienArchitecture, drawAlienForeground, drawAlienParallax, drawAlienPodFloorDecals } from './alienShipBg';
+import { setAlienPodWatcher } from './alienShipV2/alienPodArt';
 import { drawAlienPlatformSupport } from './alienShipTiles';
 import { drawPirateArchitecture, drawPirateForeground, drawPirateParallax } from './pirateArmadaBg';
 import { drawPiratePlatformSupport } from './pirateArmadaTiles';
@@ -55,8 +56,10 @@ import {
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawAlienDockBackground, drawAlienDockFront, drawAlienDockStructure, isAlienDockActive, setAlienDockActive } from './alienShipV2/alienDockBridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
 import { drawBrimstoneV1Background, drawBrimstoneV1Front, isBrimstoneV1Active, setBrimstoneV1Active } from './brimstoneV1/brimstoneV1Bridge';
+import { drawNocturneV1Background, drawNocturneV1Front, nocturneV1Applies } from './nocturneV1/nocturneV1Bridge';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -586,6 +589,8 @@ export function renderGame(
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
   // Brimstone Sanctum v1 (Stage 4, room 1): 12-layer code-built backdrop behind the existing tiles.
   const brimV1 = setBrimstoneV1Active(true, stage);
+  // Alien Ship room 1 (DOCK-01): 12-layer baked docking-hangar background (test branch).
+  const alienDock = setAlienDockActive(true, stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -608,6 +613,38 @@ export function renderGame(
     )
   ) {
     // Brimstone v1 backdrop drawn (layers 1-9)
+  } else if (
+    alienDock &&
+    drawAlienDockBackground(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      viewportW,
+      viewportH,
+      engine.time,
+      tuning.zoom,
+      engine.camera.offsetX,
+      engine.camera.offsetY
+    )
+  ) {
+    // DOCK-01 layers 1-9 drawn; tiles, front and weather follow in the play plane / front pass
+  } else if (
+    nocturneV1Applies(stage) &&
+    drawNocturneV1Background(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      tuning.zoom,
+      engine.time
+    )
+  ) {
+    // Nocturne Castle bg v1 (room 1): 9 baked backdrop layers; tiles and front layers follow.
   } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
@@ -640,7 +677,9 @@ export function renderGame(
   if (stage.isCamp) {
     drawCampScenery(ctx, stage.floorY);
   } else {
+    if (stage.environment === 'alien') setAlienPodWatcher(engine.player.x, engine.player.y);
     drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
+    if (alienDock) drawAlienDockStructure(ctx, tuning.zoom);
     if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
       drawBossGateMarker(ctx, stage.bossZoneStartX, theme, stage.floorY);
     }
@@ -680,6 +719,7 @@ export function renderGame(
     for (const plat of engine.platforms) if (plat.oneWay) drawPlat(plat);
   }
   drawFrostV12Props(ctx, stage, engine.time);
+  if (stage.environment === 'alien') drawAlienPodFloorDecals(ctx, stage, engine.time);
 
   // Breakable Secret Walls (cracked masonry with subtle golden/violet fracture glint)
   for (const sw of engine.secretWalls) {
@@ -1305,7 +1345,21 @@ export function renderGame(
     drawMushroomForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
   }
   if (stage.environment === 'alien' && !stage.isCamp) {
-    drawAlienForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
+    const dockFront =
+      isAlienDockActive() &&
+      drawAlienDockFront(
+        ctx,
+        stage,
+        engine.camera.x,
+        engine.camera.y,
+        viewportW,
+        viewportH,
+        engine.time,
+        tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1)),
+        engine.camera.offsetX,
+        engine.camera.offsetY
+      );
+    if (!dockFront) drawAlienForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
   }
   if (stage.environment === 'pirate' && !stage.isCamp) {
     drawPirateForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
@@ -1316,7 +1370,22 @@ export function renderGame(
   if (stage.environment === 'frost_abyss' && !stage.isCamp) {
     drawFrostwardenForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
   }
-  if (stage.environment === 'castle' && !stage.isCamp) {
+  const ncV1Front =
+    stage.environment === 'castle' &&
+    !stage.isCamp &&
+    drawNocturneV1Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      effectiveZoom,
+      engine.time
+    );
+  if (stage.environment === 'castle' && !stage.isCamp && !ncV1Front) {
     drawNocturneForeground(
       ctx,
       stage,
@@ -3751,7 +3820,8 @@ function drawRoomArchitecture(
   ctx.save();
 
   // Subterranean Secret Cavern Backdrop whenever room has an Underground Secret Passage!
-  if (worldH > floorY + 110) {
+  // (DOCK-01 v2 paints its own sub-bay hull in the baked back-wall layer.)
+  if (worldH > floorY + 110 && !isAlienDockActive()) {
     const ugGrad = ctx.createLinearGradient(0, floorY, 0, worldH);
     ugGrad.addColorStop(0, '#090b12');
     ugGrad.addColorStop(0.5, '#111626');
@@ -4086,7 +4156,8 @@ function drawRoomArchitecture(
   }
 
   if (env === 'alien') {
-    drawAlienArchitecture(ctx, stage, time);
+    // DOCK-01 v2 replaces the old world-space hangar backdrop (keeps the 12-layer count exact)
+    if (!isAlienDockActive()) drawAlienArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
@@ -4641,7 +4712,8 @@ function drawRoomArchitecture(
 
   if (env === 'castle' && !stage.isCamp) {
     // Nocturne Castle: 5 Per-Stage Gothic Architecture + Cutaway Subterranean Sewers & Crypts
-    drawNocturneArchitecture(ctx, stage, time);
+    // (room 1 with bg v1: the cloister + crypt layer behind the playfield replaces this art)
+    if (!nocturneV1Applies(stage)) drawNocturneArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
