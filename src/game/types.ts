@@ -1392,6 +1392,8 @@ export interface StageDef {
     | 'barbaric'
     | 'mirror_cathedral';
   isCamp?: boolean;
+  /** Always draw the OLD background version (Infinite Trash Tower floors). */
+  forceOldBg?: boolean;
   isBigBossRoom?: boolean;
   isBossGauntletRoom?: boolean;
   name: string;

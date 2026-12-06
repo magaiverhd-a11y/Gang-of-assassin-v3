@@ -1,6 +1,7 @@
 import { Lock, Play } from 'lucide-react';
 import { getTrashBestFloor, isGameBeaten, isTrashTowerTestUnlock, isTrashTowerUnlocked } from '../game/trashTower/trashTowerState';
 import { TRASH_BOSS_EVERY } from '../game/trashTower/trashTowerGen';
+import { getTrashMapPool } from '../game/trashTower/trashPool';
 
 /** Code-built tower emblem: a leaning stack of junk floors. */
 export function TrashTowerEmblem({ className = 'w-14 h-14' }: { className?: string }) {
@@ -30,6 +31,7 @@ export function TrashTowerEntry({ onStart, disabled }: TrashTowerEntryProps) {
   const unlocked = isTrashTowerUnlocked();
   const testUnlock = !isGameBeaten() && isTrashTowerTestUnlock();
   const best = getTrashBestFloor();
+  const maps = getTrashMapPool().map((m) => m.label).join(', ');
   return (
     <div className="mt-4 pt-3 border-t-2 border-dashed border-[#4d7c0f]/70" data-testid="trash-tower-entry">
       <div className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#a3e635] mb-2">
@@ -55,8 +57,11 @@ export function TrashTowerEntry({ onStart, disabled }: TrashTowerEntryProps) {
             {best > 0 && <span className="text-[10px] font-mono text-[#bef264]">Best: Floor {best}</span>}
           </div>
           <p className="text-[11px] text-[#c7d2b4] leading-snug">
-            Endless floors built at random from every old map's tiles and backgrounds, full of old and deleted creatures.
-            A mini boss opens every floor; a big boss every {TRASH_BOSS_EVERY} floors, then climb on or leave.
+            Endless floors built at random from old maps' tiles, full of their creatures plus deleted ones. A mini boss
+            opens every floor; a big boss every {TRASH_BOSS_EVERY} floors, then climb on or leave.
+          </p>
+          <p className="text-[10px] font-mono text-[#a3b18a]">
+            Maps in the tower: {maps}
           </p>
           {!unlocked && (
             <p className="inline-flex items-center gap-1 text-[10px] font-mono text-[#fca5a5]">

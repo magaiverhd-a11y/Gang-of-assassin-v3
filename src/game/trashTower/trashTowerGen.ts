@@ -241,6 +241,7 @@ export function generateTrashFloor(floor: number, runSeed: number): TrashFloorSt
     roomNumber: bg.room.roomNumber,
     raidId: bg.room.raidId ?? bg.map.raidId,
     environment: bg.room.environment,
+    forceOldBg: bg.map.forceOldBg,
     corruptionStage: bg.room.corruptionStage,
     khazExterior: bg.room.khazExterior,
     dragonExterior: bg.room.dragonExterior,
