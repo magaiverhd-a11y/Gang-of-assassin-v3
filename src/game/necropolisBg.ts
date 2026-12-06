@@ -218,7 +218,8 @@ export function drawNecropolisParallax(
 export function drawNecropolisArchitecture(
   ctx: CanvasRenderingContext2D,
   stage: StageDef,
-  time: number
+  time: number,
+  skipSurface = false
 ): void {
   const roomNum = Math.max(1, Math.min(5, stage.roomNumber ?? 1));
   const pal = getNecroPalette(roomNum);
@@ -332,7 +333,11 @@ export function drawNecropolisArchitecture(
   // =========================================================================
   // PART B: ABOVE-FLOOR PER-STAGE BESPOKE NECROPOLIS LANDMARKS
   // =========================================================================
+  // bg v3: when the new 12-layer background is on (any room), it replaces these above-floor landmarks.
+  // OLD background (or the new art off) draws them exactly as before.
+  if (skipSurface) return;
   if (roomNum === 1) {
+    if (!skipSurface) {
     // Stage 1: Giant Weeping Willows, Wrought-Iron Cemetery Gates & Mossy Mausoleums
     for (let x = 220; x < worldW - 220; x += 560) {
       // Colossal ancient willow trunk & drooping spectral curtains behind the playfield
@@ -367,6 +372,7 @@ export function drawNecropolisArchitecture(
       ctx.fillStyle = 'rgba(89, 122, 150, 0.65)';
       ctx.fillRect(gx - 3, floorY - 325, 6, 38);
       ctx.fillRect(gx - 16, floorY - 312, 32, 5);
+    }
     }
   } else if (roomNum === 2) {
     // Stage 2: Wailing Belfry Towering Bell-Shaft Arches & Giant Swaying Funeral Bells
