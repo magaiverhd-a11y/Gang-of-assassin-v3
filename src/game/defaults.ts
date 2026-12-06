@@ -67,8 +67,8 @@ export const STANDARD_RAID_ORDER: RaidId[] = [
   'ghost_paradox',
   'noble_mansion',
   'underwater_city',
+  // Frostwarden Spire · Glacial Abyss ('frostwarden_abyss') is the OLD version of this entry (see raidVersions.ts).
   'frost_wardens',
-  'frostwarden_abyss',
   'barbaric_nation',
 ];
 

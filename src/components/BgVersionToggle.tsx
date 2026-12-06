@@ -6,13 +6,17 @@ import {
   subscribeBgVersion,
   type BgVersion,
 } from '../game/bgVersionChoice';
+import { isVersionedRaid, raidFamilyId } from '../game/raidVersions';
 
 /** @deprecated Use BG_VERSION_RAIDS; kept so existing imports keep working. */
 export const BG_TOGGLE_RAIDS = BG_VERSION_RAIDS;
 export { BG_VERSION_RAIDS };
 
 /** Small "Background: NEW / OLD" switch for the raid selection screen (tappable on phone, clickable on PC). */
-export function BgVersionToggle({ raidId }: { raidId: string }) {
+export function BgVersionToggle({ raidId: rawRaidId }: { raidId: string }) {
+  // Versioned raids (Frostwarden) store one choice for the whole map entry.
+  const raidId = raidFamilyId(rawRaidId);
+  const versioned = isVersionedRaid(raidId);
   const [v, setV] = useState<BgVersion>(() => getEffectiveBgVersion(raidId));
   useEffect(() => {
     setV(getEffectiveBgVersion(raidId));
@@ -40,8 +44,8 @@ export function BgVersionToggle({ raidId }: { raidId: string }) {
   );
   return (
     <div className="inline-flex items-center gap-2" data-testid="bg-version-toggle">
-      <span className="text-[10px] font-mono uppercase tracking-wider text-[#9aa2b8]">Background:</span>
-      <div className="inline-flex" role="group" aria-label="Background version">
+      <span className="text-[10px] font-mono uppercase tracking-wider text-[#9aa2b8]">{versioned ? 'Map version:' : 'Background:'}</span>
+      <div className="inline-flex" role="group" aria-label={versioned ? 'Map version' : 'Background version'}>
         {btn('new', 'NEW')}
         {btn('old', 'OLD')}
       </div>

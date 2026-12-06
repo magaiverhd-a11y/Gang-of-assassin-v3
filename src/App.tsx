@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { CastlevaniaFeelToggle } from './components/CastlevaniaFeelToggle';
 import { BgVersionHudButton } from './components/BgVersionHudButton';
+import { subscribeBgVersion } from './game/bgVersionChoice';
+import { isVersionedRaid } from './game/raidVersions';
 import { ChallengePickModal } from './components/ChallengePickModal';
 import { CraftingModal } from './components/CraftingModal';
 import { ElementPickerModal, nextElementOfferLevel } from './components/ElementPickerModal';
@@ -448,6 +450,19 @@ export default function App() {
       setHud(engineRef.current.getHudSnapshot());
     }
   }, []);
+
+  // Frostwarden Old/New: flipping the shared choice (map select or in-game button) swaps the version live.
+  useEffect(
+    () =>
+      subscribeBgVersion((raidId) => {
+        const engine = engineRef.current;
+        if (!engine || !isVersionedRaid(raidId)) return;
+        const snap = mpClientRef.current?.getSnapshot();
+        if (snap?.connected && snap.room) return; // co-op: the swap applies from the next run, so squads never split versions
+        if (engine.applyRaidVersionChoice(tuningRef.current)) setHud(engine.getHudSnapshot());
+      }),
+    []
+  );
 
   const handleStartRaid = useCallback((raidId?: RaidId) => {
     if (engineRef.current) {

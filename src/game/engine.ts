@@ -11,6 +11,7 @@ import {
   syncCastlevaniaEnemySizes,
 } from './castlevaniaFeel';
 import { frostV12Meta, getFrostV12Rooms } from './frostV12/frostLayoutV12';
+import { raidFamilyId, resolveRaidVersion } from './raidVersions';
 import { applyFrostSkins, frostEnemyFlag } from './frostV17/frostEnemies';
 import { frostSnd } from './frostV17/frostSoundState';
 import {
@@ -946,7 +947,8 @@ export class GameEngine {
       this.offeredRaids = ['eclipse_gauntlet'];
       return;
     }
-    const remaining = STANDARD_RAID_ORDER.filter((r) => !this.raidsClearedInRun.includes(r));
+    const clearedFamilies = new Set(this.raidsClearedInRun.map((r) => raidFamilyId(r)));
+    const remaining = STANDARD_RAID_ORDER.filter((r) => !clearedFamilies.has(r));
     if (remaining.length === 0) {
       this.offeredRaids = ['eclipse_gauntlet'];
       return;
@@ -1784,7 +1786,8 @@ export class GameEngine {
   }
 
   public startRaid(tuning: TuningConfig, raidId?: RaidId): void {
-    const targetRaid = raidId ?? this.offeredRaids[0] ?? this.activeRaidId;
+    // A versioned entry (Frostwarden) starts whichever version the Old/New toggle points at.
+    const targetRaid = resolveRaidVersion(raidId ?? this.offeredRaids[0] ?? this.activeRaidId) as RaidId;
     if (targetRaid === 'eclipse_gauntlet' && !this.isEndRaidUnlocked() && !this.debugIgnoreEndLock) {
       return;
     }
@@ -1843,6 +1846,28 @@ export class GameEngine {
     this.raidsClearedCountInRun = 3;
     this.activeRaidId = 'nocturne_castle';
     this.status = 'VENTURE_OFFER';
+  }
+
+  /**
+   * Live Old/New switch for versioned raids (Frostwarden). Called when the shared Old/New choice changes.
+   * Mid-run, it swaps the raid id to the chosen version and reloads the same room number from it.
+   * If the room's boss is already down it waits for the next door, so the room cannot be farmed twice.
+   * Returns true when the room was reloaded right now.
+   */
+  public applyRaidVersionChoice(tuning: TuningConfig): boolean {
+    if (this.status !== 'PLAYING') return false;
+    if (this.espionage?.active || this.expedition?.active) return false;
+    const target = resolveRaidVersion(this.activeRaidId) as RaidId;
+    if (target === this.activeRaidId || !RAIDS_BY_ID[target]) return false;
+    this.activeRaidId = target;
+    if (this.currentStage.isCamp || this.isCursedChamber || this.bossDefeatedHandled) return false;
+    if (this.transitionPhase !== 'none') {
+      this.transitionMidCallback = null;
+      this.transitionPhase = 'none';
+      this.transitionAlpha = 0;
+    }
+    this.loadStage(this.stageIndex, tuning, true, false, false);
+    return true;
   }
 
   private launchRaid(tuning: TuningConfig, raidId?: RaidId): void {
@@ -12078,8 +12103,9 @@ export class GameEngine {
           this.status = 'VICTORY';
         } else {
           this.raidsClearedCountInRun += 1;
-          if (!this.raidsClearedInRun.includes(this.activeRaidId)) {
-            this.raidsClearedInRun.push(this.activeRaidId);
+          // Either Frostwarden version counts as clearing the one Frostwarden entry.
+          if (!this.raidsClearedInRun.some((r) => raidFamilyId(r) === raidFamilyId(this.activeRaidId))) {
+            this.raidsClearedInRun.push(raidFamilyId(this.activeRaidId) as RaidId);
           }
           const gate =
             !this.ventureDeclined &&
@@ -42571,8 +42597,8 @@ export class GameEngine {
     this.raidsCompleted += 1;
     if (this.activeRaidId !== 'eclipse_gauntlet') {
       this.raidsClearedCountInRun += 1;
-      if (!this.raidsClearedInRun.includes(this.activeRaidId)) {
-        this.raidsClearedInRun.push(this.activeRaidId);
+      if (!this.raidsClearedInRun.some((r) => raidFamilyId(r) === raidFamilyId(this.activeRaidId))) {
+        this.raidsClearedInRun.push(raidFamilyId(this.activeRaidId) as RaidId);
       }
     }
     this.rollOfferedRaids();
