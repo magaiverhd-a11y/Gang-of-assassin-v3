@@ -49,6 +49,7 @@ import {
 } from '../game/espionageContract';
 import type { MultiplayerSnapshot } from '../game/multiplayerClient';
 import { RAIDS_BY_ID } from '../game/raids';
+import { TrashTowerEntry } from './TrashTowerEntry';
 import {
   BaseElementId,
   CharacterId,
@@ -82,6 +83,8 @@ interface RaidSelectModalProps {
   onRemoveBot: (botId: string) => void;
   onQuickBotSquad: (totalPlayers: 2 | 3 | 4) => void;
   onStartRaid: (raidId: RaidId) => void;
+  /** Infinite Trash Tower (solo). */
+  onStartTrashTower?: () => void;
   onLaunchMobaSiege: (teamSize: MobaTeamSize, allyChars: CharacterId[], enemyChars: CharacterId[]) => void;
   onLaunchEnfoSurvival: (teamSize: MobaTeamSize, allyChars: CharacterId[], enemyChars: CharacterId[]) => void;
   onLaunchExpedition: (partySize: ExpeditionPartySize, allyChars: CharacterId[]) => void;
@@ -302,6 +305,7 @@ export function RaidSelectModal({
   onRemoveBot,
   onQuickBotSquad,
   onStartRaid,
+  onStartTrashTower,
   onLaunchMobaSiege,
   onLaunchEnfoSurvival,
   onLaunchExpedition,
@@ -1382,6 +1386,17 @@ export function RaidSelectModal({
                     : selectedRaid.name}
               </span>
             </button>
+
+            {/* INFINITE TRASH TOWER · set apart from the normal maps */}
+            {onStartTrashTower && (
+              <TrashTowerEntry
+                onStart={() => {
+                  if (inParty) onLeaveRoom();
+                  onSelectCoopMode('standard');
+                  onStartTrashTower();
+                }}
+              />
+            )}
           </div>
         )}
 

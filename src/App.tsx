@@ -34,6 +34,7 @@ import { ExpeditionHud } from './components/ExpeditionHud';
 import { EspionageHud } from './components/EspionageHud';
 import { RaidSelectModal } from './components/RaidSelectModal';
 import { VentureOfferModal } from './components/VentureOfferModal';
+import { TrashTowerChoiceModal } from './components/TrashTowerChoiceModal';
 import { LeftHud, RightHud } from './components/SideHuds';
 import { TuningPanel } from './components/TuningPanel';
 import { CreditsModal } from './components/CreditsModal';
@@ -454,6 +455,28 @@ export default function App() {
       engineRef.current.startRaid(tuningRef.current, raidId);
       setHud(engineRef.current.getHudSnapshot());
     }
+  }, []);
+
+  const handleStartTrashTower = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.setCoopMode('standard');
+    engine.startTrashTower(tuningRef.current);
+    setHud(engine.getHudSnapshot());
+  }, []);
+
+  const handleTrashKeepClimbing = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.trashKeepClimbing(tuningRef.current);
+    setHud(engine.getHudSnapshot());
+  }, []);
+
+  const handleTrashLeave = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.trashLeave(tuningRef.current);
+    setHud(engine.getHudSnapshot());
   }, []);
 
   const handleConfirmChallenges = useCallback((ids: Parameters<GameEngine['confirmRaidChallenges']>[0]) => {
@@ -1774,6 +1797,15 @@ export default function App() {
             </div>
           )}
 
+          {hud.status === 'TRASH_TOWER_CHOICE' && (
+            <TrashTowerChoiceModal
+              floor={hud.trashTower?.floor ?? 0}
+              best={hud.trashTower?.best ?? 0}
+              onKeepClimbing={handleTrashKeepClimbing}
+              onLeave={handleTrashLeave}
+            />
+          )}
+
           {hud.status === 'VENTURE_OFFER' && (
             <VentureOfferModal
               ventureForthCount={hud.ventureForthCount ?? 0}
@@ -1807,6 +1839,7 @@ export default function App() {
               onRemoveBot={handleRemoveBot}
               onQuickBotSquad={handleQuickBotSquad}
               onStartRaid={handleStartRaid}
+              onStartTrashTower={handleStartTrashTower}
               onLaunchMobaSiege={handleLaunchMobaSiege}
               onLaunchEnfoSurvival={handleLaunchEnfoSurvival}
               onLaunchExpedition={handleLaunchExpedition}
