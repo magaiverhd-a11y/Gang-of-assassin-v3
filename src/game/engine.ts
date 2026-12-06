@@ -257,6 +257,8 @@ export class GameEngine {
   private doorArrival: { x: number; y: number; facing?: 1 | -1 } | null = null;
   private secretClimbing = false;
   private climbDetachTimer = 0;
+  /** When set, the renderer fits this room to the play view and the camera stays locked. */
+  public roomFitZoom: number | null = null;
   public enemies: Enemy[] = [];
   public interactables: Interactable[] = [];
   public platforms: Platform[] = [];
@@ -43024,6 +43026,20 @@ export class GameEngine {
   ): void {
     const cam = this.camera;
     const p = this.player;
+    if (this.currentStage.environment === 'secret_goblin') {
+      const worldW = this.currentStage.worldWidth;
+      const worldH = this.currentStage.worldHeight;
+      const fit = Math.min(viewportW / worldW, viewportH / worldH);
+      this.roomFitZoom = fit * 0.98;
+      cam.x = worldW / 2;
+      cam.y = worldH / 2;
+      cam.targetX = cam.x;
+      cam.targetY = cam.y;
+      cam.anchorY = cam.y;
+      this.cameraLookOffset = 0;
+      return;
+    }
+    this.roomFitZoom = null;
     const dzX = tuning.cameraDeadzoneX;
     const dzY = tuning.cameraDeadzoneY;
 

@@ -1349,6 +1349,10 @@ export interface Interactable {
   arriveX?: number;
   arriveY?: number;
   arriveFacing?: 1 | -1;
+  /** Wooden doorway drawn to the Blob opening, instead of the gothic raid door. */
+  fortressDoor?: boolean;
+  doorW?: number;
+  doorH?: number;
   relicColor?: string;
   isBigBossRelic?: boolean;
 }

@@ -610,7 +610,8 @@ export function renderGame(
   drawFrostV12CuesScreen(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, tuning.zoom, engine.time);
 
   // 2. World Space Transform (Zoom + Impact Zoom-Punch + Camera + Shake)
-  const effectiveZoom = tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
+  const viewZoom = engine.roomFitZoom ?? tuning.zoom;
+  const effectiveZoom = viewZoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
   ctx.save();
   ctx.translate(
     Math.round(viewportW / 2 + engine.camera.offsetX),

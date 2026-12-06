@@ -3542,6 +3542,30 @@ export function drawInteractable(
 
     case 'exit_door':
     case 'camp_raid_gate': {
+      if (item.fortressDoor) {
+        const doorW = item.doorW ?? 48;
+        const doorH = item.doorH ?? 160;
+        const hatch = doorH < 64;
+        ctx.fillStyle = '#2a1a10';
+        ctx.fillRect(-doorW / 2 - 5, -doorH - (hatch ? 0 : 8), doorW + 10, doorH + (hatch ? 4 : 8));
+        ctx.fillStyle = hatch ? '#6b4a28' : '#7a4b24';
+        ctx.fillRect(-doorW / 2, -doorH, doorW, doorH);
+        ctx.strokeStyle = '#1a100a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-doorW / 2, -doorH, doorW, doorH);
+        if (!hatch) {
+          ctx.strokeStyle = '#3a2416';
+          ctx.beginPath();
+          ctx.moveTo(0, -doorH + 6);
+          ctx.lineTo(0, -6);
+          ctx.stroke();
+          ctx.fillStyle = '#e6c36a';
+          ctx.beginPath();
+          ctx.arc(doorW * 0.22, -doorH * 0.45, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+      }
       const isLocked = Boolean(item.locked);
       const isCampGate = item.kind === 'camp_raid_gate';
       const doorW = isCampGate ? 88 : 74;

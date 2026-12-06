@@ -278,9 +278,9 @@ export const RAIDS: Record<RaidId, RaidDef> = {
     name: 'Secret Goblin Fortress',
     subtitle: '28 Blob rooms · Forest Cabin to the Treasury Vault',
     description:
-      'The goblin fortress mapped in the Blob platformer: twenty-eight linked rooms, from the forest cabin through the yards, cages, and vaults. No enemies. Puzzle locks stay closed as markers, and every door is open.',
-    gimmick: 'Painted rooms · Climbable ladders · World-map doors',
-    enemySummary: 'None',
+      'The goblin fortress mapped in the Blob platformer: twenty-eight still screens, from the forest cabin through the yards, cages, and vaults. Each room fits on one screen. Goblin stand-ins patrol the floors.',
+    gimmick: 'One painted screen per room · Climbable ladders · World-map doors',
+    enemySummary: 'Goblin grunts, archers, skulkers, jailers, and brutes',
     finalBossName: 'None',
     accent: '#65a30d',
   },
