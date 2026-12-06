@@ -56,6 +56,7 @@ import {
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
+import { drawNocturneV1Background, drawNocturneV1Front, nocturneV1Applies } from './nocturneV1/nocturneV1Bridge';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -590,6 +591,22 @@ export function renderGame(
     drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
   ) {
     // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
+    nocturneV1Applies(stage) &&
+    drawNocturneV1Background(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      tuning.zoom,
+      engine.time
+    )
+  ) {
+    // Nocturne Castle bg v1 (room 1): 9 baked backdrop layers; tiles and front layers follow.
   } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
@@ -1283,7 +1300,22 @@ export function renderGame(
   if (stage.environment === 'frost_abyss' && !stage.isCamp) {
     drawFrostwardenForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
   }
-  if (stage.environment === 'castle' && !stage.isCamp) {
+  const ncV1Front =
+    stage.environment === 'castle' &&
+    !stage.isCamp &&
+    drawNocturneV1Front(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      engine.camera.offsetX,
+      engine.camera.offsetY,
+      viewportW,
+      viewportH,
+      effectiveZoom,
+      engine.time
+    );
+  if (stage.environment === 'castle' && !stage.isCamp && !ncV1Front) {
     drawNocturneForeground(
       ctx,
       stage,
@@ -4608,7 +4640,8 @@ function drawRoomArchitecture(
 
   if (env === 'castle' && !stage.isCamp) {
     // Nocturne Castle: 5 Per-Stage Gothic Architecture + Cutaway Subterranean Sewers & Crypts
-    drawNocturneArchitecture(ctx, stage, time);
+    // (room 1 with bg v1: the cloister + crypt layer behind the playfield replaces this art)
+    if (!nocturneV1Applies(stage)) drawNocturneArchitecture(ctx, stage, time);
     ctx.restore();
     return;
   }
