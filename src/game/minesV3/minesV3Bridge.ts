@@ -5,7 +5,6 @@ import { getMinesV3Art } from './minesV3Art.js';
 import type { StageDef } from '../types';
 
 let active = false;
-let failed = false;
 
 export function minesV3Index(stage: StageDef): number {
   if (!stage.minesV3 || stage.raidId !== 'dwarven_mines' || stage.isCamp) return -1;
@@ -14,7 +13,7 @@ export function minesV3Index(stage: StageDef): number {
 }
 
 export function setMinesV3Active(stage: StageDef): boolean {
-  active = !failed && minesV3Index(stage) >= 0;
+  active = minesV3Index(stage) >= 0;
   return active;
 }
 
@@ -22,8 +21,9 @@ export function isMinesV3Active(): boolean {
   return active;
 }
 
-function viewOf(ctx: CanvasRenderingContext2D, vw: number, vh: number, zoom: number) {
-  const dpr = ctx.getTransform().a || 1;
+function viewOf(ctx: CanvasRenderingContext2D, vw: number, vh: number, zoom: number, readDpr: boolean) {
+  const raw = readDpr ? ctx.getTransform().a : 1;
+  const dpr = raw > 0.2 && raw < 8 ? raw : 1;
   const art = getMinesV3Art();
   art.setView(ctx, vw, vh, zoom, dpr);
   return art;
@@ -44,7 +44,7 @@ export function drawMinesV3Background(
   const idx = minesV3Index(stage);
   if (idx < 0) return false;
   try {
-    const art = viewOf(ctx, viewportW, viewportH, zoom);
+    const art = viewOf(ctx, viewportW, viewportH, zoom, true);
     ctx.save();
     try {
       art.renderPass('back', idx, camX, camY, time);
@@ -53,9 +53,7 @@ export function drawMinesV3Background(
     }
     return true;
   } catch (err) {
-    failed = true;
-    active = false;
-    console.error('[minesV3] backdrop failed, falling back to the previous mines art', err);
+    console.error('[minesV3] backdrop failed this frame', err);
     return false;
   }
 }
@@ -75,7 +73,7 @@ export function drawMinesV3Front(
   const idx = minesV3Index(stage);
   if (idx < 0) return;
   try {
-    const art = viewOf(ctx, viewportW, viewportH, zoom);
+    const art = viewOf(ctx, viewportW, viewportH, zoom, true);
     ctx.save();
     try {
       art.renderPass('front', idx, camX, camY, time);
@@ -83,9 +81,7 @@ export function drawMinesV3Front(
       ctx.restore();
     }
   } catch (err) {
-    failed = true;
-    active = false;
-    console.error('[minesV3] front layers failed', err);
+    console.error('[minesV3] front layers failed this frame', err);
   }
 }
 
@@ -104,11 +100,11 @@ export function drawMinesV3Playfield(
   const idx = minesV3Index(stage);
   if (idx < 0) return;
   try {
-    const art = viewOf(ctx, viewportW, viewportH, zoom);
+    // World camera transform is already on the context. Do not read its scale as the
+    // screen pixel ratio, and do not setTransform — that would drop the tiles off the camera.
+    const art = viewOf(ctx, viewportW, viewportH, zoom, false);
     art.drawPlayfield(ctx, idx, camX, camY, time);
   } catch (err) {
-    failed = true;
-    active = false;
-    console.error('[minesV3] tiles failed', err);
+    console.error('[minesV3] tiles failed this frame', err);
   }
 }

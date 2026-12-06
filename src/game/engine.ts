@@ -13178,6 +13178,11 @@ export class GameEngine {
       const pRect: Rect = { x: p.x - halfW, y: p.y - h, w: halfW * 2, h };
       if (rectsOverlap(pRect, plat)) {
         const overlapTop = p.y - plat.y;
+        // Mines stairs are 20px risers. Step onto a lip you can see instead of hitting it as a wall.
+        if (this.currentStage.minesV3 && overlapTop > 10 && overlapTop <= 28 && p.vy >= 0 && plat.h > 24) {
+          p.y = plat.y;
+          continue;
+        }
         if (overlapTop > 10) {
           if (p.vx > 0) {
             p.x = plat.x - halfW;

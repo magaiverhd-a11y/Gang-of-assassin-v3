@@ -1102,10 +1102,15 @@ function prepArea(i){
 function chunkCanvas(lay,ch){
   if(ch.cv)return ch.cv;
   const r=ch.r,w=ch.x1-ch.x0,h=ch.hh,pL=ch.padL,pR=ch.padR,pT=ch.padTop,pB=ch.padBot;
-  const cv2=document.createElement('canvas');cv2.width=Math.ceil((w+pL+pR)*SC);cv2.height=Math.ceil((h+pT+pB)*SC);
-  const c=cv2.getContext('2d');c.setTransform(SC,0,0,SC,-(ch.x0-pL)*SC,-(ch.y0-pT)*SC);
-  c.save();c.beginPath();c.rect(ch.x0-pL,ch.y0-pT,w+pL+pR,h+pT+pB);c.clip();paintChunk(c,r,ch.x0-pL,ch.x1+pR,h,lay.T,lay,ch);c.restore();
-  ch.cv=cv2;return cv2;
+  const Wpx=Math.ceil((w+pL+pR)*SC),Hpx=Math.ceil((h+pT+pB)*SC);
+  if(!(Wpx>0&&Hpx>0&&Wpx<8192&&Hpx<8192))return null;
+  try{
+    const cv2=document.createElement('canvas');cv2.width=Wpx;cv2.height=Hpx;
+    const c=cv2.getContext('2d');if(!c)return null;
+    c.setTransform(SC,0,0,SC,-(ch.x0-pL)*SC,-(ch.y0-pT)*SC);
+    c.save();c.beginPath();c.rect(ch.x0-pL,ch.y0-pT,w+pL+pR,h+pT+pB);c.clip();paintChunk(c,r,ch.x0-pL,ch.x1+pR,h,lay.T,lay,ch);c.restore();
+    ch.cv=cv2;return cv2;
+  }catch(err){return null}
 }
 function deepCol(lay,r){const T=lay.T;return r.st==='ledge'?T.L.deep:tm(T.face,T.dark,0.5)}
 /* ---------- live decorations ---------- */
@@ -1208,13 +1213,14 @@ underLip=function(c,r,x0,x1,T,S,lay){
   return _underLip(c,r,x0,x1,T,S,lay)};
 
 function drawWorld(c,lay,t,camX,camY,hero){
-  const vx0=camX-VW/2/Z-80,vx1=camX+VW/2/Z+80,vy0=camY-VH/2/Z-120,vy1=camY+VH/2/Z+120;
+  const vx0=camX-VW/2/Z-480,vx1=camX+VW/2/Z+480,vy0=camY-VH/2/Z-640,vy1=camY+VH/2/Z+640;
   for(const r of lay.rects){if(!r.ow||r.x+r.w<vx0||r.x>vx1)continue;drawSupports(c,lay,r,t)}
   for(const r of lay.rects){if(r.wall||r.ow||r.kind==='ceil'||r.kind==='shaft'||r.x+r.w<vx0||r.x>vx1||r.h<=300)continue;c.fillStyle=deepCol(lay,r);c.fillRect(r.x,r.y+299,r.w+1,r.h-299)}
   for(const r of lay.rects){if(r.kind!=='ceil'||r.x+r.w<vx0||r.x>vx1)continue;c.fillStyle=tm(lay.T.face,lay.T.dark,0.55);c.fillRect(r.x+2,r.y,r.w-4,r.h-219)}
   drawShaftWalls(c,lay,t,vx0,vx1,vy0,vy1);
   for(const ch of lay.chunks){const r=ch.r;if(ch.x1<vx0||ch.x0>vx1||ch.y0>vy1||ch.y0+ch.hh<vy0)continue;
-    c.drawImage(chunkCanvas(lay,ch),ch.x0-ch.padL,ch.y0-ch.padTop,(ch.x1-ch.x0)+ch.padL+ch.padR+0.6,ch.hh+ch.padTop+ch.padBot)}
+    const tile=chunkCanvas(lay,ch);if(!tile)continue;
+    c.drawImage(tile,ch.x0-ch.padL,ch.y0-ch.padTop,(ch.x1-ch.x0)+ch.padL+ch.padR+0.6,ch.hh+ch.padTop+ch.padBot)}
   c.strokeStyle=lay.T.line;c.lineWidth=1.7;c.lineJoin='round';c.lineCap='round';
   for(const e of lay.edges){if(e[0]<vx0||e[0]>vx1)continue;c.beginPath();c.moveTo(e[0],e[1]);for(let y=e[1];y<=e[3];y+=5){const j=(hh2(e[0]|0,y|0)-0.5)*2.4;c.lineTo(e[0]+j,y)}c.lineTo(e[0],e[3]);c.stroke()}
   drawInter(c,lay,t);drawLiveFx(c,lay,t,vx0,vx1);
@@ -1289,9 +1295,10 @@ function drawSpr(c,s,x,y,k){k=k||1;c.drawImage(s.cv,x-s.ox*k,y-s.oy*k,s.w*k,s.h*
 const HZ={col:'#000000',d:0};const qq=c=>HZ.d?mix(c,HZ.col,HZ.d):c;
 /* camera Y range per map (same clamp as stepCamera) and a static strip cache for slow far layers */
 const CAMYR=[[250,1070],[250,2150]];const STRIP={};
-function stripCached(key,c,area,sx,sy,paint){let s=STRIP[key];if(!s||s.dpr!==DPR){const A=AREAS[area],yr=CAMYR[area];const x0=444*sx-490,x1=(A.L-444)*sx+490,y0=(yr[0]-Y0)*sy-290,y1=(yr[1]-Y0)*sy+290;
-  const sc=DPR*Z,cv2=document.createElement('canvas');cv2.width=Math.ceil((x1-x0)*sc);cv2.height=Math.ceil((y1-y0)*sc);const g=cv2.getContext('2d');g.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);paint(g,{x0,x1,y0,y1});s=STRIP[key]={cv:cv2,x0,y0,x1,y1,dpr:DPR}}
-  c.drawImage(s.cv,s.x0,s.y0,s.x1-s.x0,s.y1-s.y0)}
+function stripCached(key,c,area,sx,sy,paint){let s=STRIP[key];if(!s||s.dpr!==DPR){const A=AREAS[area],yr=CAMYR[area];if(!A||!yr)return;const x0=444*sx-490,x1=(A.L-444)*sx+490,y0=(yr[0]-Y0)*sy-290,y1=(yr[1]-Y0)*sy+290;
+  const sc=Math.max(0.5,Math.min(3,DPR*Z)),bw=Math.ceil((x1-x0)*sc),bh=Math.ceil((y1-y0)*sc);if(!(bw>0&&bh>0&&bw<8192&&bh<8192))return;
+  const cv2=document.createElement('canvas');cv2.width=bw;cv2.height=bh;const g=cv2.getContext('2d');if(!g)return;g.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);paint(g,{x0,x1,y0,y1});s=STRIP[key]={cv:cv2,x0,y0,x1,y1,dpr:DPR}}
+  if(s)c.drawImage(s.cv,s.x0,s.y0,s.x1-s.x0,s.y1-s.y0)}
 function pine(c,x,y,h,col,snow){const w=h*0.42;for(let i=0;i<4;i++){const ty=y-h*(0.18+i*0.22),bw=w*(1-i*0.2);
   c.fillStyle=col;c.beginPath();c.moveTo(x-bw/2,ty+h*0.26);c.lineTo(x,ty-h*0.12);c.lineTo(x+bw/2,ty+h*0.26);c.closePath();c.fill();
   if(snow){c.fillStyle=snow;c.beginPath();c.moveTo(x-bw*0.3,ty+h*0.08);c.lineTo(x,ty-h*0.12);c.lineTo(x+bw*0.32,ty+h*0.1);c.lineTo(x,ty+h*0.02);c.closePath();c.fill()}}
@@ -1870,19 +1877,44 @@ installMinesExtra();
 LAY.length=0;
 for(let i=0;i<NMAP;i++){AREAS[i].built=false;LAY.push(prepArea(i));}
 
-function setView(c,vw,vh,zoom,dpr){ctx=c;VW=vw;VH=vh;Z=zoom||1.08;DPR=dpr||1;}
+function setView(c,vw,vh,zoom,dpr){ctx=c;VW=Math.max(2,vw||2);VH=Math.max(2,vh||2);Z=zoom>0.2&&zoom<8?zoom:1.08;DPR=dpr>0.2&&dpr<8?dpr:1;}
+/* Front layers only: camera-Y parallax is 25% of the raw offset, and the Y used for that
+   offset eases toward the real camera so a jump or landing does not snap. X is untouched.
+   Weather and the backdrop keep the raw camera. Standing still settles exactly (no drift). */
+let frontCamY=null,frontArea=-1,frontStamp=-1;
+function easedFrontCamY(area,camY,t){
+  if(!Number.isFinite(camY))return frontCamY==null?0:frontCamY;
+  const dt=frontStamp<0?1/60:Math.max(0,Math.min(0.05,t-frontStamp));
+  frontStamp=t;
+  if(frontCamY==null||area!==frontArea||Math.abs(camY-frontCamY)>640){frontArea=area;frontCamY=camY;return frontCamY}
+  const k=1-Math.exp(-dt/0.16);
+  frontCamY+=(camY-frontCamY)*k;
+  if(Math.abs(camY-frontCamY)<0.45)frontCamY=camY;
+  return frontCamY;
+}
 function renderPass(pass,area,camX,camY,t){
-  const LS=LAYERSETS[area],c=ctx,D=camY-Y0;
+  const LS=LAYERSETS[area],c=ctx;
+  if(!Number.isFinite(camX)||!Number.isFinite(camY))return;
+  const D=camY-Y0;
   GM.area=area;GM.camX=camX;GM.camY=camY;GM.t=t;
+  c.save();
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';
   if(pass==='back'){c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle=LS.base;c.fillRect(0,0,VW,VH);}
-  HZ.col=LS.haze;let seen=false;
+  HZ.col=LS.haze;let seen=false,frontD=null;
   for(const L of LS.list){if(L.play){seen=true;continue}const front=seen;if(pass==='back'&&front)continue;if(pass==='front'&&!front)continue;if(!L.on)continue;
     HZ.d=LS.hz[L.id]||0;
-    if(L.screen){c.setTransform(DPR,0,0,DPR,0,0);L.draw(c,{D,camX,camY},t);continue}
-    const ox=camX*L.sx,oy=D*L.sy;c.setTransform(DPR*Z,0,0,DPR*Z,DPR*(VW/2-ox*Z),DPR*(VH/2-oy*Z));
+    const yFront=L.id==='front1'||L.id==='front2';
+    let Duse=D;
+    if(yFront){if(frontD==null)frontD=easedFrontCamY(area,camY,t)-Y0;Duse=frontD*0.25}
+    try{
+    if(L.screen){c.setTransform(DPR,0,0,DPR,0,0);L.draw(c,{D:Duse,camX,camY},t);continue}
+    const ox=camX*L.sx,oy=Duse*L.sy;if(!Number.isFinite(ox)||!Number.isFinite(oy))continue;
+    c.setTransform(DPR*Z,0,0,DPR*Z,DPR*(VW/2-ox*Z),DPR*(VH/2-oy*Z));
     const hx=VW/2/Z+80,hy=VH/2/Z+80;
-    L.draw(c,{x0:ox-hx,x1:ox+hx,y0:oy-hy,y1:oy+hy,ox,oy,D,camX,camY},t)}
+    L.draw(c,{x0:ox-hx,x1:ox+hx,y0:oy-hy,y1:oy+hy,ox,oy,D:Duse,camX,camY},t)
+    }catch(err){/* one layer must not blank the frame or disable the tiles */}}
   HZ.d=0;
+  c.restore();
 }
 function drawPlayfield(c,area,camX,camY,t){
   const prev=ctx;ctx=c;GM.area=area;GM.camX=camX;GM.camY=camY;GM.t=t;HZ.d=0;
