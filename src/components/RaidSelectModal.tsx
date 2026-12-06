@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getBgVersion, setBgVersion, type BgVersion } from '../game/bgVersionChoice';
 import {
   Bot,
   Check,
@@ -281,6 +282,41 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
         </svg>
       );
   }
+}
+
+
+/** Raids whose new background can be compared against the old art (Background: NEW / OLD toggle). */
+const BG_TOGGLE_RAIDS: string[] = ['brimstone_sanctum'];
+
+function BgVersionToggle({ raidId }: { raidId: string }) {
+  const [v, setV] = useState<BgVersion>(() => getBgVersion(raidId));
+  useEffect(() => setV(getBgVersion(raidId)), [raidId]);
+  const pick = (next: BgVersion) => {
+    setBgVersion(raidId, next);
+    setV(next);
+  };
+  const btn = (val: BgVersion, label: string) => (
+    <button
+      type="button"
+      data-bg-version={val}
+      aria-pressed={v === val}
+      onClick={() => pick(val)}
+      className={`px-2.5 py-1 min-h-[28px] font-mono text-[10px] font-bold tracking-wider ${
+        v === val ? 'bg-[#f59e0b] text-[#1a1206]' : 'bg-[#141a29] text-[#9aa2b8] hover:text-[#f3efe6]'
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <span className="inline-flex items-center gap-1.5" data-testid="bg-version-toggle">
+      <span className="font-mono text-[10px] text-[#9aa2b8]">Background:</span>
+      <span className="inline-flex border border-[#2a334d]">
+        {btn('new', 'NEW')}
+        {btn('old', 'OLD')}
+      </span>
+    </span>
+  );
 }
 
 export function RaidSelectModal({
@@ -627,6 +663,7 @@ export function RaidSelectModal({
               <span className="font-mono text-[10px] text-[#9aa2b8] tabular-nums">
                 {selectedRooms.length} Rooms · Final Boss: {selectedRaid.finalBossName}
               </span>
+              {BG_TOGGLE_RAIDS.includes(activeRaidId) && <BgVersionToggle raidId={activeRaidId} />}
             </div>
             <p className="text-[11px] text-[#b4bfd6] leading-snug">{selectedRaid.description}</p>
           </div>

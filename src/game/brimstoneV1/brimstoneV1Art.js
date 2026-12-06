@@ -78,6 +78,54 @@ function obsidianSpire(c, x, y, h, w, col, colL, crack) { c.fillStyle = col; c.b
 function steamVent(c, x, y, t, k, col, a, s) { for (let i = 0; i < 5; i++) { const u = posmod(t * 0.45 + i / 5 + k * 0.29, 1); c.fillStyle = rgba(col, a * (1 - u) * Math.min(1, u * 5)); c.beginPath(); c.arc(x + Math.sin(u * 5 + k) * s * 0.4, y - u * s * 5, s * (0.4 + u * 1.2), 0, 7); c.fill(); } }
 function plume(c, x, y, t, col, a, s, seed) { for (let i = 0; i < 9; i++) { const u = posmod(t * 0.05 + i / 9 + seed, 1); c.fillStyle = rgba(col, a * Math.min(1, u * 4) * (1 - u * 0.85)); c.beginPath(); c.arc(x + Math.sin(u * 3 + i) * s * 0.3 + u * s * 1.4, y - u * s * 5.5, s * (0.35 + u * 1.1), 0, 7); c.fill(); } }
 
+
+/* ---------- NEXT-AREA CUE (room 1 -> room 2 "Magma Cataracts & Crucible Descent"), approved by Magaiver Dec 6 ----------
+   The crater's inner throat seen across the rim, near the end of the room: a basalt wall split by a straight, stepped
+   glowing shaft that drops into the mountain, lava cataracts pouring over its lip, a giant smelter crucible on a gantry
+   tipping molten steel down the descent, and chain-lift cages sinking into the glow. Drawn inside layer 6 (cascades),
+   so there are still exactly 12 layers; the static part is pre-baked, only falls/cages/sparks/glow move per frame. */
+const CUE_K = 0.55;
+function cueStat(c, x, P) { c.save(); c.translate(x, 110); c.scale(CUE_K, CUE_K); c.translate(-x, -110); cueStatBody(c, x, P); c.restore(); }
+function cueAnim(c, x, t, P) { c.save(); c.translate(x, 110); c.scale(CUE_K, CUE_K); c.translate(-x, -110); cueAnimBody(c, x, t, P); c.restore(); }
+function cueStatBody(c, x, P) {
+  const wall = qq(mix(P.nearD, P.mid, 0.25)), wallL = qq(mix(P.nearL, P.mid, 0.3)), wallD = qq(mix(P.nearD, '#000000', 0.35)); // darker than the cliffs around it so the wall reads as one mass
+  const top = [[-330, -120], [-290, -210], [-250, -190], [-215, -300], [-170, -280], [-130, -360], [-95, -330], [-60, -400], [-40, -390], [40, -395], [70, -410], [115, -350], [160, -370], [205, -290], [250, -300], [300, -190], [340, -130]];
+  c.fillStyle = wall; c.beginPath(); c.moveTo(x - 330, 110); for (const [dx, y] of top) c.lineTo(x + dx, y); c.lineTo(x + 340, 110); c.closePath(); c.fill();
+  basaltCols(c, { x0: x - 320, x1: x - 90 }, 70, 913, -250, 110, wall, wallL, wallD, 80);
+  basaltCols(c, { x0: x + 100, x1: x + 330 }, 70, 917, -260, 110, wall, wallL, wallD, 80);
+  // the throat: a straight-sided shaft, widening slightly toward the bottom, lit from below
+  const sh = [[-40, -330], [-52, -200], [-58, -60], [-70, 110]], shR = [[44, -330], [56, -200], [62, -60], [74, 110]];
+  const g = c.createLinearGradient(0, -330, 0, 110); g.addColorStop(0, qq(P.lavaD)); g.addColorStop(0.55, qq(P.lava)); g.addColorStop(1, qq(P.lavaL));
+  c.fillStyle = g; c.beginPath(); for (const [dx, y] of sh) c.lineTo(x + dx, y); for (let i = shR.length - 1; i >= 0; i--) c.lineTo(x + shR[i][0], shR[i][1]); c.closePath(); c.fill();
+  // stepped dark shaft walls (reads as a deep slot, not a flame)
+  c.fillStyle = wallD; for (let i = 0; i < 6; i++) { const y = -300 + i * 70; c.fillRect(x - 60 + i * 2, y, 18, 46); c.fillRect(x + 46 - i * 2, y + 30, 18, 46); }
+  // switchback walkway inside the shaft (the Crucible Descent)
+  c.fillStyle = qq(P.iron); for (let i = 0; i < 6; i++) { const y = -260 + i * 60, l = i % 2 ? x - 46 : x - 4; c.fillRect(l, y, 54, 4); }
+  // lava-lit edges: shaft rims + the wall's skyline
+  c.lineJoin = 'round'; c.strokeStyle = qq(P.lava); c.lineWidth = 4; c.beginPath(); for (const [dx, y] of sh) c.lineTo(x + dx, y); c.stroke(); c.beginPath(); for (const [dx, y] of shR) c.lineTo(x + dx, y); c.stroke();
+  c.globalAlpha = 0.7; c.strokeStyle = qq(mix(P.nearL, P.lava, 0.35)); c.lineWidth = 2; c.beginPath(); for (const [dx, y] of top) c.lineTo(x + dx, y); c.stroke(); c.globalAlpha = 1;
+  // gantry + crane arm over the lip
+  c.fillStyle = qq(P.iron); c.fillRect(x - 210, -450, 12, 70); c.fillRect(x - 214, -458, 290, 12); c.fillRect(x + 66, -458, 10, 30);
+  c.beginPath(); c.moveTo(x - 198, -446); c.lineTo(x - 140, -458); c.lineTo(x - 198, -410); c.fill();
+  c.strokeStyle = qq(P.ironL); c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + 10, -446); c.lineTo(x - 14, -398); c.moveTo(x + 10, -446); c.lineTo(x + 40, -398); c.stroke();
+  // the crucible, tipped toward the throat
+  c.save(); c.translate(x + 12, -384); c.rotate(-0.45); c.fillStyle = qq(P.iron); c.beginPath(); c.moveTo(-40, -16); c.lineTo(40, -16); c.lineTo(30, 32); c.lineTo(-30, 32); c.closePath(); c.fill();
+  c.fillStyle = qq(P.ironL); c.fillRect(-44, -20, 88, 6); c.fillStyle = qq(P.lavaL); c.fillRect(-36, -14, 72, 5); c.restore();
+  // cataract cores over the lip + the pour from the crucible
+  lavaFallStatic(c, x - 190, -205, 110, 22, P); lavaFallStatic(c, x + 215, -215, 110, 26, P); lavaFallStatic(c, x - 20, -372, -320, 12, P);
+  c.fillStyle = qq(P.lavaD); c.beginPath(); c.ellipse(x, 108, 330, 10, 0, 0, 7); c.fill(); c.fillStyle = qq(P.lava); c.beginPath(); c.ellipse(x, 108, 270, 6, 0, 0, 7); c.fill();
+}
+function cueAnimBody(c, x, t, P) {
+  const pu = 0.8 + 0.2 * Math.sin(t * 1.3);
+  glow(c, x + 4, 40, 220 * pu, 0.45, qq(P.glow)); glow(c, x + 4, -150, 120, 0.4 * pu, qq(P.lava));
+  glow(c, x - 18, -330, 120, 0.75, qq(P.lavaL)); glow(c, x + 10, -388, 80, 0.6 * pu, qq(P.glow)); // brighter crucible pour
+  lavaFall(c, x - 190, -205, 110, 22, t, P, 11); lavaFall(c, x + 215, -215, 110, 26, t, P, 12); lavaFall(c, x - 20, -372, -320, 12, t * 1.3, P, 13);
+  for (let i = 0; i < 2; i++) { const u = posmod(t * 0.07 + i * 0.5, 1), cx = x - 26 + i * 56, y = -300 + u * 380; // chain-lift cages sinking into the glow
+    c.strokeStyle = rgba(qq(P.ironL), 0.9); c.lineWidth = 1.8; c.beginPath(); c.moveTo(cx, -330); c.lineTo(cx, y - 14); c.stroke();
+    c.fillStyle = rgba(qq(P.iron), 1 - u * 0.6); c.fillRect(cx - 10, y - 14, 20, 18); c.fillStyle = rgba(qq(P.lavaL), 0.6 * (1 - u)); c.fillRect(cx - 7, y - 10, 14, 4); }
+  for (let i = 0; i < 10; i++) { const u = posmod(t * 0.25 + i / 10, 1); c.fillStyle = rgba(qq(P.ember), (1 - u) * 0.9); c.fillRect(x - 50 + ((i * 37) % 100) + Math.sin(t * 2 + i) * 6, 90 - u * 420, 3, 3); }
+}
+
 /* ---------- ROOM 1 · Crater Rim & Basalt Fissure (heat 0) ---------- */
 function room1() {
   const P = heatPal(0), haze = mix(P.haze, P.skyL, 0.45);
@@ -109,10 +157,10 @@ function room1() {
     anim: (c, V, t) => each(V, 900, 200, 242, (x, k) => { const by = fCliff(x) - 4; for (let i = 0; i < 3; i++) { const f = 0.7 + 0.3 * Math.sin(t * 4 + i + k); c.fillStyle = rgba(qq(P.glow), 0.7 * f); c.fillRect(x - 50 + i * 38, by - 50, 16, 22); glow(c, x - 42 + i * 38, by - 40, 22, 0.4 * f, qq(P.glow)); }
       smoke(c, x + 43, by - 152, t, k, qq(P.smoke), 0.5, 14, 120, 40); smoke(c, x - 43, by - 132, t + 3, k + 1, qq(P.smoke), 0.4, 10, 90, 30); const u = posmod(t * 0.08 + k * 0.3, 1); c.fillStyle = qq(P.iron); c.fillRect(lerp(x + 70, x + 430, u) - 6, by - 60 + Math.sin(u * Math.PI) * 28 - u * 20, 12, 9); }, 0.2) });
   // 6 MIDDLE · ground plain / props into the distance
-  add({ id: 'cascades', name: 'Basalt cliff faces with lava cascades spilling into fissure pools', grp: 'middle', sx: 0.32, sy: 0.32, hz: 0.28, yr: [-170, 210], fillBelow: mix(mix(P.mid, P.near, 0.5), haze, 0.28),
-    stat: (c, V) => { fillDown(c, V, 100, qq(mix(P.mid, P.near, 0.5))); each(V, 620, 160, 322, (x, k, R) => { const cy = -100 + R(1) * 40, col = qq(mix(P.mid, P.near, 0.5)); basaltCols(c, { x0: x - 100, x1: x - 20 }, 60, k * 5 + 330, cy - 10, 170, col, qq(P.midL), qq(P.midD), 60); basaltCols(c, { x0: x + 20, x1: x + 100 }, 60, k * 5 + 331, cy + 10, 170, col, qq(P.midL), qq(P.midD), 60);
+  add({ id: 'cascades', name: 'Basalt cliff faces with lava cascades spilling into fissure pools + NEXT-AREA CUE near the exit: the Crucible Descent (lava shaft, cataracts, tipping crucible, chain lifts)', grp: 'middle', sx: 0.32, sy: 0.32, hz: 0.28, yr: [-230, 210], fillBelow: mix(mix(P.mid, P.near, 0.5), haze, 0.28),
+    stat: (c, V) => { fillDown(c, V, 100, qq(mix(P.mid, P.near, 0.5))); if (V.x1 > V.cue - 200 && V.x0 < V.cue + 200) cueStat(c, V.cue, P); each(V, 620, 160, 322, (x, k, R) => { if (Math.abs(x - V.cue) < 260) return; const cy = -100 + R(1) * 40, col = qq(mix(P.mid, P.near, 0.5)); basaltCols(c, { x0: x - 100, x1: x - 20 }, 60, k * 5 + 330, cy - 10, 170, col, qq(P.midL), qq(P.midD), 60); basaltCols(c, { x0: x + 20, x1: x + 100 }, 60, k * 5 + 331, cy + 10, 170, col, qq(P.midL), qq(P.midD), 60);
       c.fillStyle = col; c.fillRect(x - 40, cy - 6, 80, 40); lavaFallStatic(c, x, cy, 100, 22 + R(2) * 14, P); c.fillStyle = qq(P.lavaD); c.beginPath(); c.ellipse(x, 104, 70, 9, 0, 0, 7); c.fill(); c.fillStyle = qq(P.lava); c.beginPath(); c.ellipse(x, 104, 58, 6, 0, 0, 7); c.fill(); }, 0.3); },
-    anim: (c, V, t) => each(V, 620, 160, 322, (x, k, R) => lavaFall(c, x, -100 + R(1) * 40, 100, 22 + R(2) * 14, t, P, k), 0.3) });
+    anim: (c, V, t) => { each(V, 620, 160, 322, (x, k, R) => { if (Math.abs(x - V.cue) >= 260) lavaFall(c, x, -100 + R(1) * 40, 100, 22 + R(2) * 14, t, P, k); }, 0.3); if (V.x1 > V.cue - 200 && V.x0 < V.cue + 200) cueAnim(c, V.cue, t, P); } });
   // 7 MIDDLE · near relics: smelter shelf
   add({ id: 'shelf', name: 'Smelter shelf: Forge-Smiths hammering at anvils, braziers, ore carts, glowing fissures + steam', grp: 'middle', sx: 0.5, sy: 0.5, hz: 0.1, yr: [-120, 210], fillBelow: mix(P.near, haze, 0.1),
     stat: (c, V) => { ridgeFill(c, V, fShelf, qq(P.near), 8);
@@ -164,17 +212,17 @@ export function createBrimstoneV1Art() {
   function bakeLayer(Ly, stage, Zs, vw, zoom) {
     if (Ly.screen || Ly.game || Ly.world || Ly.particles || !Ly.stat) return null;
     const halfW = vw / 2 / Zs, span = (stage.worldWidth * zoom * Ly.sx) / Zs;
-    const x0 = Math.floor(-halfW - 40), x1 = Math.ceil(span + halfW + 40), cx = span / 2;
+    const x0 = Math.floor(-halfW - 40), x1 = Math.ceil(span + halfW + 40), cx = span / 2, cue = span - halfW * 0.07; // cue sits a bit right of centre when the camera reaches the exit
     const yr = Ly.yr, hpx = Math.ceil((yr[1] - yr[0]) * Zs), cwU = CHUNK / Zs;
     const chunks = [];
     for (let cx0 = x0; cx0 < x1; cx0 += cwU) {
       const cw = Math.min(cwU, x1 - cx0), wpx = Math.ceil(cw * Zs);
       const cv = document.createElement('canvas'); cv.width = Math.max(1, wpx); cv.height = Math.max(1, hpx);
       const g = cv.getContext('2d'); g.setTransform(Zs, 0, 0, Zs, -cx0 * Zs, -yr[0] * Zs); g.beginPath(); g.rect(cx0, yr[0], cw, yr[1] - yr[0]); g.clip();
-      HZ.col = room.haze; HZ.d = Ly.hz || 0; Ly.stat(g, { x0: cx0, x1: cx0 + cw, y0: yr[0], y1: yr[1], cx }); HZ.d = 0;
+      HZ.col = room.haze; HZ.d = Ly.hz || 0; Ly.stat(g, { x0: cx0, x1: cx0 + cw, y0: yr[0], y1: yr[1], cx, cue }); HZ.d = 0;
       chunks.push({ cv, lx: cx0, lw: cw });
     }
-    return { chunks, Zs, cx };
+    return { chunks, Zs, cx, cue };
   }
   function ensure(stage, vw, vh, zoom) {
     const key = stage.raidId + ':' + (stage.roomNumber || 1) + ':' + stage.worldWidth + ':' + zoom.toFixed(3);
@@ -188,7 +236,7 @@ export function createBrimstoneV1Art() {
   }
   function layerView(Ly, b, Zs, camX, zoom, D, vw, vh) {
     const ox = (camX * zoom * Ly.sx) / Zs, oy = D * Ly.sy, halfW = vw / 2 / Zs, halfH = vh / 2 / Zs;
-    return { ox, oy, V: { x0: ox - halfW - 4, x1: ox + halfW + 4, y0: oy - halfH - 4, y1: oy + halfH + 4, cx: b ? b.cx : ox } };
+    return { ox, oy, V: { x0: ox - halfW - 4, x1: ox + halfW + 4, y0: oy - halfH - 4, y1: oy + halfH + 4, cx: b ? b.cx : ox, cue: b ? b.cue : 1e9 } };
   }
   return {
     LW, LH,
