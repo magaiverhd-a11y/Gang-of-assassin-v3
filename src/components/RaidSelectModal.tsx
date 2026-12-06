@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BgVersionToggle, BG_TOGGLE_RAIDS } from './BgVersionToggle';
+import { subscribeBgVersion } from '../game/bgVersionChoice';
+import { raidFamilyId, resolveRaidVersion } from '../game/raidVersions';
 import {
   Bot,
   Check,
@@ -32,7 +34,6 @@ import {
   getRaidOrderScaling,
   PVE_HEIRLOOMS,
   RAID_BOSS_CHARM,
-  RAID_ORDER,
   RAIDS,
   STANDARD_RAID_ORDER,
 } from '../game/defaults';
@@ -380,9 +381,9 @@ export function RaidSelectModal({
   };
 
   const scaling = getRaidOrderScaling(hud.raidOrderTier);
-  const standardClearedCount = hud.raidsClearedInRun.filter((id) =>
-    STANDARD_RAID_ORDER.includes(id)
-  ).length;
+  const standardClearedCount = new Set(
+    hud.raidsClearedInRun.map((id) => raidFamilyId(id) as RaidId).filter((id) => STANDARD_RAID_ORDER.includes(id))
+  ).size;
   const offeredList: RaidId[] = hud.endRaidUnlocked
     ? ['eclipse_gauntlet']
     : hud.offeredRaids.length > 0
@@ -403,17 +404,21 @@ export function RaidSelectModal({
   const activeRaidId = displayedRaids.includes(selectedRaidId)
     ? selectedRaidId
     : displayedRaids[0];
-  const selectedRaid = RAIDS[activeRaidId];
+  // Versioned entries (Frostwarden) play the raid the Old/New toggle points at; details below follow it live.
+  const [, setVersionTick] = useState(0);
+  useEffect(() => subscribeBgVersion(() => setVersionTick((t) => t + 1)), []);
+  const playRaidId = resolveRaidVersion(activeRaidId) as RaidId;
+  const selectedRaid = RAIDS[playRaidId];
   const selectedIsLocked = Boolean(selectedRaid.isEndRaid) && !hud.endRaidUnlocked;
   const canLaunchSelected = !selectedIsLocked && (!inParty || isHost);
-  const selectedCharmId = RAID_BOSS_CHARM[activeRaidId];
+  const selectedCharmId = RAID_BOSS_CHARM[playRaidId];
   const selectedCharm = selectedCharmId ? BOSS_CHARMS[selectedCharmId] : null;
   const selectedCharmOwned = selectedCharmId ? hud.bossCharms.includes(selectedCharmId) : false;
   const selectedSynergies = selectedCharmId
     ? CHARM_SYNERGIES.filter((s) => s.charms.includes(selectedCharmId))
     : [];
-  const selectedRooms = RAIDS_BY_ID[activeRaidId];
-  const selectedLoreAll = LORE_BY_RAID[activeRaidId] ?? [];
+  const selectedRooms = RAIDS_BY_ID[playRaidId];
+  const selectedLoreAll = LORE_BY_RAID[playRaidId] ?? [];
   const selectedLoreFound = selectedLoreAll.filter((l) =>
     hud.collectedLoreIds.includes(l.id)
   ).length;
@@ -452,7 +457,7 @@ export function RaidSelectModal({
     }
     onSelectCoopMode(soloSub === 'assassination' ? 'assassination' : 'standard');
     if (canLaunchSelected) {
-      onStartRaid(activeRaidId);
+      onStartRaid(playRaidId);
     }
   };
 
@@ -473,7 +478,7 @@ export function RaidSelectModal({
       onQuickBotSquad(coopRaidSquadSize);
     }
     if (canLaunchSelected) {
-      onStartRaid(activeRaidId);
+      onStartRaid(playRaidId);
     }
   };
 
@@ -572,7 +577,7 @@ export function RaidSelectModal({
               viewAll ? 'bg-[#21283d] text-[#f3efe6]' : 'text-[#8c95ad] hover:text-white'
             }`}
           >
-            All {RAID_ORDER.length}
+            All {STANDARD_RAID_ORDER.length + 1}
           </button>
         </div>
       </div>
@@ -585,7 +590,7 @@ export function RaidSelectModal({
         {displayedRaids.map((raidId, i) => {
           const raid = RAIDS[raidId];
           const isSelected = raidId === activeRaidId;
-          const isCleared = hud.raidsClearedInRun.includes(raidId);
+          const isCleared = hud.raidsClearedInRun.some((r) => raidFamilyId(r) === raidId);
           const isLocked = Boolean(raid.isEndRaid) && !hud.endRaidUnlocked;
           return (
             <button
@@ -622,7 +627,7 @@ export function RaidSelectModal({
       {/* Selected Raid Detail Bar — What to Expect & Rewards */}
       <div className="p-3 bg-[#0e121d] border border-[#2a334d] space-y-2.5">
         <div className="flex items-start gap-3 min-w-0">
-          <RaidEmblem id={activeRaidId} className="w-11 h-11 shrink-0 mt-0.5" />
+          <RaidEmblem id={playRaidId} className="w-11 h-11 shrink-0 mt-0.5" />
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <span
@@ -656,7 +661,7 @@ export function RaidSelectModal({
             <p className="text-[#cbd5e1] leading-snug">
               <strong className="text-[#f3efe6]">Stage Hazard:</strong> {selectedRaid.gimmick}
             </p>
-            <p className="text-[#a5b0c7] leading-snug">{raidElementText(activeRaidId)}</p>
+            <p className="text-[#a5b0c7] leading-snug">{raidElementText(playRaidId)}</p>
             {(category === 'solo' && soloSub === 'assassination') ||
             (category === 'coop' && coopSub === 'coop_assassination') ? (
               <p className="text-[#fda4af] leading-snug">
@@ -1373,7 +1378,7 @@ export function RaidSelectModal({
               type="button"
               disabled={showRaidPicker && selectedIsLocked}
               onClick={handleLaunchSolo}
-              style={showRaidPicker ? { backgroundColor: RAID_BTN_BG[activeRaidId] } : undefined}
+              style={showRaidPicker ? { backgroundColor: RAID_BTN_BG[playRaidId] } : undefined}
               className="w-full py-3 px-4 bg-[#9f1239] hover:brightness-115 disabled:opacity-45 border border-[#fde68a]/35 text-white text-sm font-mono font-bold uppercase tracking-widest flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />

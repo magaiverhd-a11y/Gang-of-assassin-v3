@@ -6,6 +6,7 @@ import {
   subscribeBgVersion,
   type BgVersion,
 } from '../game/bgVersionChoice';
+import { isVersionedRaid, raidFamilyId } from '../game/raidVersions';
 
 /**
  * Always-available in-game "BG: NEW / BG: OLD" button (Magaiver, Dec 6 2026).
@@ -13,7 +14,10 @@ import {
  * not already used by a shop) flips the background live, with no reload.
  * Sits to the right of the Camera button so it does not cover HUD or touch controls.
  */
-export function BgVersionHudButton({ raidId }: { raidId: string }) {
+export function BgVersionHudButton({ raidId: rawRaidId }: { raidId: string }) {
+  // Versioned raids (Frostwarden): both ids share one choice, so the button shows in either version.
+  const raidId = raidFamilyId(rawRaidId);
+  const label = isVersionedRaid(raidId) ? 'MAP' : 'BG';
   const [v, setV] = useState<BgVersion>(() => getEffectiveBgVersion(raidId));
 
   useEffect(() => {
@@ -52,7 +56,7 @@ export function BgVersionHudButton({ raidId }: { raidId: string }) {
     >
       <button
         type="button"
-        aria-label={`Background ${v === 'new' ? 'new' : 'old'}, switch version`}
+        aria-label={`${label === 'MAP' ? 'Map version' : 'Background'} ${v === 'new' ? 'new' : 'old'}, switch version`}
         aria-pressed={v === 'new'}
         onClick={flip}
         onPointerDown={(e) => e.stopPropagation()}
@@ -62,7 +66,7 @@ export function BgVersionHudButton({ raidId }: { raidId: string }) {
             : 'bg-[#1c2436] border-[#9aa2b8] text-[#cbd5e1]'
         }`}
       >
-        BG: {v === 'new' ? 'NEW' : 'OLD'}
+        {label}: {v === 'new' ? 'NEW' : 'OLD'}
       </button>
     </div>
   );
