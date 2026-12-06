@@ -1,6 +1,15 @@
 import { sound } from './audio';
 import { necroTestRoomRedirect } from './necroV1/necroTestRoom';
 import {
+  createTrashRun,
+  ensureTrashFloors,
+  getTrashStartFloor,
+  markGameBeaten,
+  noteTrashFloorReached,
+  type TrashTowerRun,
+} from './trashTower/trashTowerState';
+import { TRASH_BOSS_EVERY } from './trashTower/trashTowerGen';
+import {
   CV_KATANA_ACTIVE_SEC,
   CV_KATANA_ATTACK_RANGE,
   CV_KATANA_RECOVERY_SEC,
@@ -1097,6 +1106,8 @@ export class GameEngine {
   public oneLifeFailed = false;
   public raidChallenges: RaidChallengeId[] = [];
   public pendingRaidId: RaidId | null = null;
+  /** Infinite Trash Tower run (null outside the tower). */
+  public trashTower: TrashTowerRun | null = null;
   public roomTimeLeft = 0;
   public roomTimeMax = 0;
   public failNote = '';
@@ -1165,6 +1176,7 @@ export class GameEngine {
   }
 
   public getCurrentRaidRooms(): StageDef[] {
+    if (this.trashTower) return this.trashTower.floors;
     if (this.espionage?.active && this.espionageStage) {
       return [this.espionageStage];
     }
@@ -1614,6 +1626,7 @@ export class GameEngine {
 
   public enterCamp(tuning: TuningConfig, withFade = true, preserveRaidUpgrades = true): void {
     const doLoad = () => {
+      this.trashTower = null;
       this.stageIndex = -1;
       this.currentStage = CAMP_STAGE;
       this.platforms = CAMP_STAGE.platforms;
@@ -1785,6 +1798,7 @@ export class GameEngine {
   }
 
   public startRaid(tuning: TuningConfig, raidId?: RaidId): void {
+    this.trashTower = null;
     const targetRaid = raidId ?? this.offeredRaids[0] ?? this.activeRaidId;
     if (targetRaid === 'eclipse_gauntlet' && !this.isEndRaidUnlocked() && !this.debugIgnoreEndLock) {
       return;
@@ -1813,7 +1827,45 @@ export class GameEngine {
     this.raidChallenges = [...chosen];
     this.failNote = '';
     this.pendingRaidId = raidId;
+    this.trashTower = null;
     this.launchRaid(tuning, raidId);
+  }
+
+  /** Infinite Trash Tower: solo, endless, procedurally built floors (see src/game/trashTower). */
+  public startTrashTower(tuning: TuningConfig, startFloor = getTrashStartFloor()): void {
+    this.trashTower = createTrashRun(startFloor);
+    const first = this.trashTower.floors[startFloor - 1];
+    this.pendingRaidId = first.raidId ?? 'nocturne_castle';
+    this.confirmRaidChallenges([], tuning);
+  }
+
+  private trashGoToFloor(nextIdx: number, tuning: TuningConfig): void {
+    if (!this.trashTower) return;
+    ensureTrashFloors(this.trashTower, nextIdx + 2);
+    const next = this.trashTower.floors[nextIdx];
+    const p = this.player;
+    const regen =
+      p.hpRegenLevel > 0 || p.mpRegenLevel > 0
+        ? `Room Regen: ${p.hpRegenLevel > 0 ? `+${p.hpRegenLevel} HP ` : ''}${p.mpRegenLevel > 0 ? `+${p.mpRegenLevel} MP` : ''}`.trim()
+        : 'Random old maps, random old creatures';
+    this.startRoomTransition(next.name, regen, () => {
+      this.loadStage(nextIdx, tuning, true, true, false);
+    });
+  }
+
+  /** Every 5th floor: after the big boss, climb on. */
+  public trashKeepClimbing(tuning: TuningConfig): void {
+    if (!this.trashTower || this.status !== 'TRASH_TOWER_CHOICE') return;
+    this.status = 'PLAYING';
+    this.trashGoToFloor(this.stageIndex + 1, tuning);
+  }
+
+  /** Every 5th floor: leave the tower and go back to map selection. */
+  public trashLeave(tuning: TuningConfig): void {
+    if (!this.trashTower || this.status !== 'TRASH_TOWER_CHOICE') return;
+    this.enterCamp(tuning, false, true);
+    this.trashTower = null;
+    this.status = 'RAID_SELECT';
   }
 
   public cancelChallengePick(): void {
@@ -1860,7 +1912,8 @@ export class GameEngine {
       this.runHeroLocked = this.selectedCharacter;
     }
     const rooms = this.getCurrentRaidRooms();
-    const room1 = rooms[0];
+    const startIdx = this.trashTower ? Math.max(0, this.trashTower.startFloor - 1) : 0;
+    const room1 = rooms[startIdx];
     const raidDef = RAIDS[this.activeRaidId];
     const scaling = getRaidOrderScaling(this.getRaidOrderTier());
     this.roomsCleared = [];
@@ -1878,6 +1931,7 @@ export class GameEngine {
       cursedCandidates.length > 0
         ? cursedCandidates[Math.floor(Math.random() * cursedCandidates.length)]
         : Math.floor(Math.random() * Math.max(1, rooms.length - 1));
+    if (this.trashTower) this.cursedDoorRoomIndex = -1;
     this.itemAltarPlaced = false;
     if (this.raidsSinceItemAltar >= 1 && (this.raidsSinceItemAltar >= 2 || Math.random() < 0.5)) {
       this.itemAltarArmed = true;
@@ -1901,14 +1955,15 @@ export class GameEngine {
       this.activeRaidLorePlan = null;
     }
 
-    const subtitle =
-      targetRaid === 'eclipse_gauntlet'
+    const subtitle = this.trashTower
+      ? `Endless · Random old maps & creatures · Big boss every ${TRASH_BOSS_EVERY} floors · ${this.cdef(this.selectedCharacter).name}`
+      : targetRaid === 'eclipse_gauntlet'
         ? `END BOSS GAUNTLET · 4 Duo-Boss Chambers + Final Overlord · ${this.cdef(this.selectedCharacter).name}`
         : `${scaling.label} · 4 Rooms + Big Boss · ${this.cdef(this.selectedCharacter).name}`;
 
-    this.startRoomTransition(`${raidDef.name} · ${room1.name}`, subtitle, () => {
+    this.startRoomTransition(this.trashTower ? room1.name : `${raidDef.name} · ${room1.name}`, subtitle, () => {
       // Preserve the hero's full Camp loadout & carried upgrades when marching into Room 1!
-      this.loadStage(0, tuning, true, false, false);
+      this.loadStage(startIdx, tuning, true, false, false);
       this.assassinations = 0;
       this.crits = 0;
       this.parries = 0;
@@ -2767,6 +2822,12 @@ export class GameEngine {
   ): void {
     this.lakeBoss = null;
     this.lakeBossHost = null;
+    if (this.trashTower) {
+      ensureTrashFloors(this.trashTower, index + 2);
+      const floorStage = this.trashTower.floors[index];
+      if (floorStage?.raidId) this.activeRaidId = floorStage.raidId;
+      this.trashTower.best = noteTrashFloorReached(index + 1);
+    }
     const rooms = this.getCurrentRaidRooms();
     index = necroTestRoomRedirect(this.activeRaidId, index, rooms[0]?.raidId); // test flag ?necroRoom=N only
     const clamped = Math.max(0, Math.min(rooms.length - 1, index));
@@ -12055,6 +12116,12 @@ export class GameEngine {
         return;
       }
       sound.playInteract();
+      if (this.trashTower) {
+        // Trash Tower: every 5th floor offers Keep climbing / Leave; other floors climb straight on.
+        if ((this.stageIndex + 1) % TRASH_BOSS_EVERY === 0) this.status = 'TRASH_TOWER_CHOICE';
+        else this.trashGoToFloor(this.stageIndex + 1, tuning);
+        return;
+      }
       const rooms = this.getCurrentRaidRooms();
       if (this.currentStage.isBigBossRoom) {
         if (this.expedition?.active) {
@@ -12070,6 +12137,7 @@ export class GameEngine {
         this.grantPveHeirloom('pilgrim_lantern');
         if (this.activeRaidId === 'eclipse_gauntlet') {
           // Conquering the End Boss Gauntlet completes the campaign cycle & unlocks all raids anew!
+          markGameBeaten(); // unlocks the Infinite Trash Tower on map selection
           this.raidsClearedInRun = [];
           this.raidsClearedCountInRun = 0;
           this.ventureForthCount = 0;
@@ -43684,6 +43752,9 @@ export class GameEngine {
       raidsRequiredForEnd: this.raidsBeforeEclipse(),
       oneLifeLocked: this.oneLifeRun,
       pendingRaidName: this.pendingRaidId ? RAIDS[this.pendingRaidId].name : undefined,
+      trashTower: this.trashTower
+        ? { floor: this.stageIndex + 1, best: this.trashTower.best, bossEvery: TRASH_BOSS_EVERY }
+        : undefined,
       roomTimeLeft: this.roomTimeMax > 0 ? Math.ceil(this.roomTimeLeft) : undefined,
       roomTimeMax: this.roomTimeMax > 0 ? this.roomTimeMax : undefined,
       ventureForthCount: this.ventureForthCount,

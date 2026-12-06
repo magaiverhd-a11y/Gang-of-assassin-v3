@@ -96,6 +96,7 @@ export function nocturneV1Applies(stage: StageDef): boolean {
     !disabled &&
     !failed &&
     !choseOld() &&
+    !stage.forceOldBg &&
     stage.raidId === 'nocturne_castle' &&
     stage.environment === 'castle' &&
     !stage.isCamp &&
