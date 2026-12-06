@@ -119,7 +119,7 @@ export function drawFrostV9Background(
 /**
  * Front pass for layers marked `front: true`, `par > 1`, or named "Front …".
  * Drawn after sprites. The renderer has already translated by `frontLayerShiftY()`
- * so this pass only follows 25% of a jump. Returns false when the stage has no front layers.
+ * (25% of vertical travel, 0.16s ease). Returns false when the stage has no front layers.
  */
 export function drawFrostV9Front(
   ctx: CanvasRenderingContext2D,

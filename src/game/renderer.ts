@@ -1230,6 +1230,7 @@ export function renderGame(
     effectiveZoom,
     viewportW / 2 + engine.camera.offsetX,
     viewportH / 2 + engine.camera.offsetY,
+    stage.isCamp ? 'camp' : `${stage.raidId}:${stage.index}:${stage.roomNumber ?? 0}`,
   );
   if (!localRespawning) {
     const bodyH = (engine.player.crouching ? engine.player.crouchBaseH : engine.player.baseH) * tuning.playerScale;
@@ -1246,7 +1247,10 @@ export function renderGame(
   drawFrostV12WorldFront(ctx, stage, engine.time);
   ctx.restore();
 
-  // One vertical camera for every screen-space front pass: 25% of the jump, eased.
+  // Screen-space front passes share one vertical camera: 25% of the travel, eased
+  // over 0.16s. Khaz-Vaelor mines v3 (the other open PR) draws its own front
+  // layers with that same rule inside its art, and must stay outside this
+  // translate so the cut is not applied twice.
   ctx.save();
   ctx.translate(0, frontLayerShiftY());
   if (frostV9) {

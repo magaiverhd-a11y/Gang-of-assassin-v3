@@ -62,31 +62,36 @@
  * fades on its own from the layer image's opaque box.
  *
  * Vertical parallax: front layers used to stick to the screen, so a jump or
- * landing carried them up with the hero. `beginFrontOcclusion` keeps a second
- * camera Y. It follows only 25% of the real camera's vertical travel (the
- * other 75% stays with the world) and eases there frame-rate independently,
- * so the offset never snaps. After the camera settles, the offset eases back
- * to zero and the framing sits where it was drawn.
+ * landing carried them up with the hero. Same rule as the Khaz-Vaelor mines
+ * front1/front2 pass: keep 25% of the vertical travel (a 75% cut) and ease the
+ * camera Y that feeds it. Horizontal parallax is untouched.
+ *
+ * The eased camera uses `1 - exp(-dt / 0.16)` so it is frame-rate independent
+ * and never snaps on a hop. A room change, or a one-frame jump bigger than
+ * 640px, snaps. When the hero stands still the eased Y locks onto the real
+ * camera (within 0.45px) so the layer does not drift. It does not catch the
+ * other 75% back up afterwards — that slide was the strange part.
  *
  * The renderer translates every screen-space front pass by `frontLayerShiftY()`.
  * `frontOcclusionAlpha` expects the prop's pre-shift box and adds that shift
  * itself. A stage that places front art from the camera Y directly should use
  * `frontLayerCamY()` instead of the raw camera Y — same 25% gain, same ease.
+ *
+ * Mines v3 (the other open PR) applies this inside its own art bundle, with
+ * the same gain, 0.16s ease, 0.45px settle, and 640px snap. Draw that pass
+ * outside this translate so the two do not stack.
  */
 
 export const FRONT_OCCLUDED_ALPHA = 0.5;
 export const FRONT_FADE_SEC = 0.15;
-/** Fraction of the camera's vertical travel front layers still follow. */
+/** Fraction of vertical camera travel front layers still follow. 0.25 = a 75% cut. */
 export const FRONT_Y_GAIN = 0.25;
-/** Ease time for the front-layer Y offset (seconds). Reaches the 25% pose without a snap. */
-export const FRONT_Y_EASE_SEC = 0.1;
-/** How fast framing catches up once the camera is no longer jumping. */
-export const FRONT_Y_ANCHOR_SEC = 0.4;
-/** While the camera is moving this fast (world px/s), the anchor holds so a jump stays at 25%. */
-const FRONT_Y_MOVE_SPEED = 240;
-const FRONT_Y_MOVE_ANCHOR_SEC = 8;
+/** Ease time for the camera Y fed to front layers. Matches the mines front pass. */
+export const FRONT_Y_EASE_SEC = 0.16;
+/** Standing still: lock onto the real camera so the 25% pose does not drift. */
+const FRONT_Y_SETTLE = 0.45;
 /** One-frame camera jump bigger than this (world px) is a room change, not a hop. */
-const FRONT_Y_TELEPORT = 480;
+const FRONT_Y_TELEPORT = 640;
 
 export const FRONT_SLOT = {
   frostMaw: 0,
@@ -126,10 +131,10 @@ let camY = 0;
 let camZoom = 1;
 let camOriginX = 0;
 let camOriginY = 0;
-let frontAnchorY = 0;
-let frontRawY = 0;
+let frontEasedY = 0;
+let frontRefY = 0;
+let frontRoomKey = '';
 let frontShiftY = 0;
-let frontPrevCamY = 0;
 let frontYReady = false;
 
 const BOX_N = 12;
@@ -148,32 +153,32 @@ function alphaFromT(t: number): number {
   return 1 - smoothstep(t) * (1 - FRONT_OCCLUDED_ALPHA);
 }
 
-function stepFrontCameraY(y: number, zoom: number, dt: number): void {
-  if (!frontYReady || Math.abs(y - frontPrevCamY) > FRONT_Y_TELEPORT) {
-    frontAnchorY = y;
-    frontRawY = y;
-    frontPrevCamY = y;
+function stepFrontCameraY(y: number, zoom: number, dt: number, roomKey: string): void {
+  // New room: the authored screen pose is shift 0. Do not drag the previous room's Y across the fade.
+  if (!frontYReady || roomKey !== frontRoomKey) {
+    frontRoomKey = roomKey;
+    frontEasedY = y;
+    frontRefY = y;
     frontShiftY = 0;
     frontYReady = true;
     return;
   }
-  const speed = dt > 0 ? Math.abs(y - frontPrevCamY) / dt : 0;
-  frontPrevCamY = y;
-  // Smooth the camera sample first so a jump or landing never snaps the layer.
-  const easeK = 1 - Math.exp(-dt / FRONT_Y_EASE_SEC);
-  frontRawY += (y - frontRawY) * easeK;
-  // Hold the anchor while the camera is traveling; catch up once it rests.
-  const anchorTau = speed > FRONT_Y_MOVE_SPEED ? FRONT_Y_MOVE_ANCHOR_SEC : FRONT_Y_ANCHOR_SEC;
-  const anchorK = 1 - Math.exp(-dt / anchorTau);
-  frontAnchorY += (y - frontAnchorY) * anchorK;
-  // Only 25% of that smoothed travel moves the front layer. The rest stays with the world.
-  const frontCam = frontAnchorY + (frontRawY - frontAnchorY) * FRONT_Y_GAIN;
-  frontShiftY = (frontCam - y) * zoom;
+  if (Math.abs(y - frontEasedY) > FRONT_Y_TELEPORT) {
+    frontEasedY = y;
+  } else {
+    const easeK = 1 - Math.exp(-dt / FRONT_Y_EASE_SEC);
+    frontEasedY += (y - frontEasedY) * easeK;
+    if (Math.abs(y - frontEasedY) < FRONT_Y_SETTLE) frontEasedY = y;
+  }
+  // Screen-locked front art follows the camera 1:1. Keep 25% of the travel
+  // from this room's reference height. The other 75% stays with the world.
+  const followed = frontRefY + (frontEasedY - frontRefY) * FRONT_Y_GAIN;
+  frontShiftY = (followed - y) * zoom;
 }
 
 /**
  * Screen pixels to add to a front pass. Positive moves the layer down.
- * Zero once the camera has settled. Updated by `beginFrontOcclusion`.
+ * Zero at the room's reference camera. Updated by `beginFrontOcclusion`.
  */
 export function frontLayerShiftY(): number {
   return frontShiftY;
@@ -181,7 +186,7 @@ export function frontLayerShiftY(): number {
 
 /**
  * Camera Y a front layer should sample instead of the raw camera.
- * Same 25% vertical gain and the same ease as `frontLayerShiftY`.
+ * 25% of the vertical travel from the room reference, on the 0.16s ease.
  */
 export function frontLayerCamY(): number {
   return camZoom !== 0 ? camY + frontShiftY / camZoom : camY;
@@ -206,6 +211,7 @@ export function beginFrontOcclusion(
   zoom: number,
   originX: number,
   originY: number,
+  roomKey = '',
 ): void {
   const dt = lastTime < 0 ? 1 / 60 : timeSec - lastTime;
   frameDt = dt > 0 ? (dt < 0.05 ? dt : 0.05) : 0;
@@ -215,7 +221,7 @@ export function beginFrontOcclusion(
   camZoom = zoom > 0 ? zoom : 1;
   camOriginX = originX;
   camOriginY = originY;
-  stepFrontCameraY(cameraY, camZoom, frameDt);
+  stepFrontCameraY(cameraY, camZoom, frameDt, roomKey);
   actorCount = 0;
   frameId = (frameId + 1) | 0;
   if (frameId === 0) {
