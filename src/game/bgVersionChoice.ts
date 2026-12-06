@@ -1,6 +1,6 @@
 // Shared "Background: NEW / OLD" choice per raid (Magaiver, Dec 6 2026).
 // Stored in localStorage under goa.bgVersion.<raidId>; default 'new'.
-// Stage bridges read getEffectiveBgVersion(raidId). URL flags (?ncbgOld / ?ncbgNew)
+// Stage bridges read getEffectiveBgVersion(raidId). URL flags (?ncbgOld / ?ncbgNew, or ?bg=old|new)
 // override the stored choice for the session until the player picks a version
 // (selection-screen toggle or in-game button).
 export type BgVersion = 'new' | 'old';
@@ -8,7 +8,7 @@ export type BgVersion = 'new' | 'old';
 const KEY = (raidId: string) => `goa.bgVersion.${raidId}`;
 
 /** Raids that have a new background to compare against the old one. Add a raid here when its NEW art ships. */
-export const BG_VERSION_RAIDS: readonly string[] = ['nocturne_castle', 'alien_ship'];
+export const BG_VERSION_RAIDS: readonly string[] = ['nocturne_castle', 'alien_ship', 'brimstone_sanctum'];
 
 type Listener = (raidId: string, v: BgVersion) => void;
 const listeners = new Set<Listener>();
@@ -19,7 +19,9 @@ let urlForceActive = false;
 if (typeof window !== 'undefined') {
   try {
     const q = new URLSearchParams(window.location.search);
-    urlForce = q.has('ncbgOld') ? 'old' : q.has('ncbgNew') ? 'new' : null;
+    // ?ncbgOld / ?ncbgNew (shared) and ?bg=old|new (same session override, all listed raids)
+    const bg = q.get('bg');
+    urlForce = q.has('ncbgOld') ? 'old' : q.has('ncbgNew') ? 'new' : bg === 'old' || bg === 'new' ? bg : null;
     urlForceActive = urlForce !== null;
   } catch {
     urlForce = null;

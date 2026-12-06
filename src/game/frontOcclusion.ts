@@ -55,6 +55,7 @@
  *   mines          432..463     Stage 9
  *   neoTokyo       464..495
  *   extra          496..511     single props that don't fit a tile pool (gunwale, gears)
+ *   brimstone      512..543     Stage 4 Brimstone v1 front props (32 slots)
  *
  * Frost Warden v9 art opts a layer into the front pass with `front: true`,
  * `par > 1`, or a name starting with "Front". Those layers leave the backdrop
@@ -95,9 +96,10 @@ export const FRONT_SLOT = {
   mines: 432,
   neoTokyo: 464,
   extra: 496,
+  brimstone: 512,
 } as const;
 
-const MAX_SLOTS = 512;
+const MAX_SLOTS = 544;
 const TILE_POOL = 16;
 const MAX_ACTORS = 64;
 
