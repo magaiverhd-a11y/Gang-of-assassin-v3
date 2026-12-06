@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BgVersionToggle, BG_TOGGLE_RAIDS } from './BgVersionToggle';
 import {
   Bot,
   Check,
@@ -48,7 +49,6 @@ import {
 } from '../game/espionageContract';
 import type { MultiplayerSnapshot } from '../game/multiplayerClient';
 import { RAIDS_BY_ID } from '../game/raids';
-import { BgVersionToggle, BG_TOGGLE_RAIDS } from './BgVersionToggle';
 import {
   BaseElementId,
   CharacterId,
