@@ -55,6 +55,7 @@ import {
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawMinesV3Background, drawMinesV3Front, drawMinesV3Playfield, isMinesV3Active, setMinesV3Active } from './minesV3/minesV3Bridge';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
   drawAfterimage,
@@ -582,6 +583,8 @@ export function renderGame(
 
   // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
+  const minesV3 = setMinesV3Active(stage);
+  const minesZoom = tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -589,6 +592,11 @@ export function renderGame(
     drawLakeBossBackground(ctx, engine.lakeBoss, engine.camera.x, viewportW, viewportH, engine.time, tuning.zoom)
   ) {
     // v13 boss arena: the v10 lake backdrop (the boss herself is drawn in the play plane below)
+  } else if (
+    minesV3 &&
+    drawMinesV3Background(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, minesZoom, engine.time)
+  ) {
+    // Khaz-Vaelor v3 layered backdrop (screen space, camX + camY)
   } else if (
     !(frostV9 && drawFrostV9Background(
         ctx,
@@ -620,7 +628,7 @@ export function renderGame(
 
   if (stage.isCamp) {
     drawCampScenery(ctx, stage.floorY);
-  } else {
+  } else if (!isMinesV3Active()) {
     drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
     if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
       drawBossGateMarker(ctx, stage.bossZoneStartX, theme, stage.floorY);
@@ -633,11 +641,19 @@ export function renderGame(
     drawTorch(ctx, torch, engine.time);
   }
 
-  drawSoftPlatformSupports(ctx, engine.platforms, stage, frostStyle);
+  if (!isMinesV3Active()) drawSoftPlatformSupports(ctx, engine.platforms, stage, frostStyle);
 
   // v13 boss arena: floor first, then HER (hole, body, claws on the rim, attacks), then the floes in front
   const lakeBoss = engine.lakeBoss;
+  let minesPlayDrawn = false;
   const drawPlat = (plat: (typeof engine.platforms)[number]) => {
+    if (isMinesV3Active()) {
+      if (!minesPlayDrawn) {
+        minesPlayDrawn = true;
+        drawMinesV3Playfield(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, effectiveZoom, engine.time);
+      }
+      return;
+    }
     if (frostV9 && drawFrostV9Platform(ctx, plat, stage)) return;
     drawPlatformTile(
       ctx,
@@ -1224,6 +1240,10 @@ export function renderGame(
   drawFrostV12WorldFront(ctx, stage, engine.time);
   ctx.restore();
 
+  if (isMinesV3Active()) {
+    drawMinesV3Front(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, minesZoom, engine.time);
+  }
+
   if (stage.environment === 'eclipse' && !stage.isCamp) {
     drawEclipseForeground(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time);
   }
@@ -1277,7 +1297,7 @@ export function renderGame(
   }
 
   // 2A-00. Khaz-Vaelor Corrupted Mines: Progressive Subterranean Darkness & Humid Cavern Mist (Depths 1 -> 5; skipped outdoors)
-  if (stage.environment === 'dwarven_mines' && !stage.isCamp && !stage.khazExterior) {
+  if (stage.environment === 'dwarven_mines' && !stage.isCamp && !stage.khazExterior && !stage.minesV3) {
     const depth = Math.max(1, Math.min(5, stage.corruptionStage ?? stage.roomNumber ?? 1));
     ctx.save();
 

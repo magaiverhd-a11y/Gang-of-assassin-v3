@@ -1,4 +1,5 @@
 import { buildEnemies, EnemySpawn, withUndergroundPassage } from './level';
+import { DWARVEN_MINES_V3_ROOMS } from './minesV3/minesV3Rooms';
 import { Platform, StageDef } from './types';
 
 const FLOOR = 860;
@@ -4061,7 +4062,8 @@ const DM5_STAGE: StageDef = {
     ),
 };
 
-export const DWARVEN_MINES_RAID_ROOMS: StageDef[] = [
+/** Pre-v3 Khaz-Vaelor rooms. Kept for Magaiver's planned Infinite Trash Tower. Do not delete. */
+export const DWARVEN_MINES_RAID_ROOMS_LEGACY: StageDef[] = [
   buildKhazStage1Exterior(),
   buildKhazStage2Smeltery(),
   buildKhazStage3Aqueducts(),
@@ -4071,5 +4073,15 @@ export const DWARVEN_MINES_RAID_ROOMS: StageDef[] = [
   buildKhazStage7Sanctum(),
   DM5_STAGE,
 ];
+
+/**
+ * Flip to false to play the old eight rooms (DWARVEN_MINES_RAID_ROOMS_LEGACY) instead of the
+ * v3 mockup maps. The legacy art stays in the renderer because those rooms do not set minesV3.
+ */
+export const USE_DWARVEN_MINES_V3 = true;
+
+export const DWARVEN_MINES_RAID_ROOMS: StageDef[] = USE_DWARVEN_MINES_V3
+  ? DWARVEN_MINES_V3_ROOMS
+  : DWARVEN_MINES_RAID_ROOMS_LEGACY;
 
 

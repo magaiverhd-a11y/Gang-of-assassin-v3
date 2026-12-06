@@ -277,6 +277,8 @@ export class GameEngine {
   private affinityTrailAcc = 0;
   public hangingBraziers: HangingBrazier[] = [];
   public secretWalls: SecretWall[] = [];
+  private minesPortalCd = 0;
+  private minesSpawnOverride: { x: number; y: number } | null = null;
   public glassWalls: GlassWall[] = [];
   private nextGlassWallId = 1;
   public trashTraps: TrashTrap[] = [];
@@ -1115,6 +1117,26 @@ export class GameEngine {
     this.raidsClearedCountInRun = n;
     this.raidsClearedInRun = STANDARD_RAID_ORDER.filter((id) => id !== raidId).slice(0, n);
     this.launchRaid(tuning, raidId);
+  }
+
+  /** TEST control: jump straight into a Khaz-Vaelor v3 room (0-7 campaign, 8 Forgotten Deep). */
+  public debugJumpMinesRoom(roomIndex: number, tuning: TuningConfig): void {
+    const idx = Math.max(0, Math.min(8, Math.floor(roomIndex)));
+    const already = this.activeRaidId === 'dwarven_mines' && !this.currentStage.isCamp;
+    if (!already) {
+      this.debugBalanceRun('dwarven_mines', 0, 0, tuning);
+      if (this.transitionPhase !== 'none') {
+        this.transitionMidCallback = () => {
+          this.loadStage(idx, tuning, true, false, false);
+        };
+        return;
+      }
+    } else if (this.transitionPhase !== 'none') {
+      this.transitionMidCallback = null;
+      this.transitionPhase = 'none';
+      this.transitionAlpha = 0;
+    }
+    this.loadStage(idx, tuning, true, false, false);
   }
 
   /** TEST control: jump straight into a Frostwarden room (0-3 = floors 1-4, 4 = final boss). */
@@ -3132,8 +3154,11 @@ export class GameEngine {
       });
     }
 
-    const startX = this.currentStage.spawnX ?? 120;
-    const startY = this.currentStage.spawnY ?? this.currentStage.floorY;
+    const portalSpawn = this.minesSpawnOverride;
+    this.minesSpawnOverride = null;
+    const startX = portalSpawn?.x ?? this.currentStage.spawnX ?? 120;
+    const startY = portalSpawn?.y ?? this.currentStage.spawnY ?? this.currentStage.floorY;
+    if (portalSpawn) this.minesPortalCd = 1.15;
 
     if (!preservePlayer) {
       this.player = this.createFreshPlayer(startY, this.selectedCharacter);
@@ -7233,6 +7258,31 @@ export class GameEngine {
       p.ambushTimer = 0.45;
     } else if (p.ambushTimer > 0) {
       p.ambushTimer = Math.max(0, p.ambushTimer - dt);
+    }
+
+    // Khaz-Vaelor v3: false wall into the Forgotten Deep, and the fissure / cave-mouth back.
+    const portals = this.currentStage.minesPortals;
+    if (this.minesPortalCd > 0) this.minesPortalCd = Math.max(0, this.minesPortalCd - dt);
+    if (
+      portals &&
+      portals.length > 0 &&
+      this.minesPortalCd <= 0 &&
+      this.status === 'PLAYING' &&
+      this.transitionPhase === 'none'
+    ) {
+      for (const portal of portals) {
+        if (p.x >= portal.x && p.x <= portal.x + portal.w && p.y >= portal.y && p.y <= portal.y + portal.h) {
+          const rooms = this.getCurrentRaidRooms();
+          const next = rooms[portal.toRoom];
+          if (!next) break;
+          this.minesPortalCd = 1.15;
+          this.startRoomTransition(next.name, portal.label, () => {
+            this.minesSpawnOverride = { x: portal.spawnX, y: portal.spawnY };
+            this.loadStage(portal.toRoom, tuning, true, true, false);
+          });
+          break;
+        }
+      }
     }
 
     // Pitfall safety
@@ -13128,6 +13178,11 @@ export class GameEngine {
       const pRect: Rect = { x: p.x - halfW, y: p.y - h, w: halfW * 2, h };
       if (rectsOverlap(pRect, plat)) {
         const overlapTop = p.y - plat.y;
+        // Mines stairs are 20px risers. Step onto a lip you can see instead of hitting it as a wall.
+        if (this.currentStage.minesV3 && overlapTop > 10 && overlapTop <= 28 && p.vy >= 0 && plat.h > 24) {
+          p.y = plat.y;
+          continue;
+        }
         if (overlapTop > 10) {
           if (p.vx > 0) {
             p.x = plat.x - halfW;

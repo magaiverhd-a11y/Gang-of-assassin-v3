@@ -1456,7 +1456,8 @@ export default function App() {
           params.has('fusionAura') ||
           params.has('perkPreview') ||
           params.has('levelUp') ||
-          params.has('bossRelic')
+          params.has('bossRelic') ||
+          params.has('room')
         ) {
           (window as unknown as { __nocturneEngine?: GameEngine }).__nocturneEngine = engineRef.current;
           (window as unknown as { __nocturneSound?: unknown }).__nocturneSound = { sound, director: soundDirector, frost: frostSound };
@@ -1486,7 +1487,10 @@ export default function App() {
           window.setTimeout(() => engineRef.current?.previewVentureOffer(), 400);
         }
         const raid = params.get('raid');
-        if (raid && raid in RAIDS && !params.has('challengePick') && !params.has('ventureOffer')) {
+        if (raid === 'dwarven_mines' && params.has('room')) {
+          const room = Number(params.get('room') ?? '0');
+          window.setTimeout(() => engineRef.current?.debugJumpMinesRoom(room, tuningRef.current), 400);
+        } else if (raid && raid in RAIDS && !params.has('challengePick') && !params.has('ventureOffer')) {
           const cleared = Number(params.get('cleared') ?? '0');
           const venture = Number(params.get('venture') ?? '0');
           window.setTimeout(() => engineRef.current?.debugBalanceRun(raid as RaidId, cleared, venture, tuningRef.current), 400);
