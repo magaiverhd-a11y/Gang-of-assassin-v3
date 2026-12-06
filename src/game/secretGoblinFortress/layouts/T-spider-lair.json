@@ -1,0 +1,288 @@
+{
+  "id": "T",
+  "name": "Spider Lair",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/T-spider-lair.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_T inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/fortress-bg-v3-T-spider-queen-lair/fortress-bg-v3-T-spider-queen-lair-3840x2160.png",
+    "kind": "fortress-bg-v3 spider queen lair (Art2 test art, not approved)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 5,
+    "row": 4,
+    "rowName": "deep"
+  },
+  "area": "B",
+  "areaName": "Under the Fortress",
+  "theme": "fcave",
+  "style": "cave",
+  "ambient": 0.3,
+  "dark": true,
+  "bossArena": "qspider",
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "T",
+      "to": "R",
+      "x": 400,
+      "opening": {
+        "x": 272,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 400
+      },
+      "kind": "ceiling_hatch"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 272,
+        "h": 64,
+        "kind": "ceiling"
+      },
+      {
+        "x": 528,
+        "y": 0,
+        "w": 2032,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "T",
+        "to": "R",
+        "x": 272,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 400,
+        "kind": "ceiling_hatch"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 64,
+      "y": 858,
+      "w": 544,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1937,
+      "y": 882,
+      "w": 559,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1255,
+      "y": 739,
+      "w": 698,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 620,
+      "y": 1260,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 380,
+      "y": 1120,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 120,
+      "y": 990,
+      "w": 220,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1750,
+      "y": 1260,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2000,
+      "y": 1120,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2250,
+      "y": 1000,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 400,
+      "yTop": 0,
+      "yBottom": 730,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 320,
+          "y": 730,
+          "w": 160
+        },
+        {
+          "x": 320,
+          "y": 602,
+          "w": 160
+        },
+        {
+          "x": 320,
+          "y": 474,
+          "w": 160
+        },
+        {
+          "x": 320,
+          "y": 346,
+          "w": 160
+        },
+        {
+          "x": 320,
+          "y": 218,
+          "w": 160
+        },
+        {
+          "x": 320,
+          "y": 90,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 930,
+      "y": 560,
+      "why": "Spider Lair: from the left ledge to the feeding platform",
+      "tutorial": false
+    },
+    {
+      "x": 1950,
+      "y": 560,
+      "why": "Spider Lair: over the right ledge (food offerings)",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [],
+    "alcoves": [],
+    "grass": []
+  },
+  "traps": [],
+  "chests": [
+    {
+      "x": 2380,
+      "y": 882,
+      "appears": "always",
+      "loot": [
+        0,
+        0,
+        "STONE_I"
+      ]
+    }
+  ],
+  "campfires": [],
+  "secrets": [
+    {
+      "name": "Spider Lair: food offerings",
+      "how": "right ledge of the lair",
+      "x": 2380,
+      "y": 882
+    }
+  ],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 1400,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "light",
+      "radius": 700
+    },
+    {
+      "x": 500,
+      "y": 734,
+      "baseY": 858,
+      "kind": "light",
+      "radius": 520
+    },
+    {
+      "x": 2200,
+      "y": 758,
+      "baseY": 882,
+      "kind": "light",
+      "radius": 520
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "T \u00b7 SPIDER LAIR (Art2 v3 test art; ledges from its NOTES: left 858, right 882, feeding platform 739). Boss: White Cave Spider. Optional side area on the right ledge (goblin food offerings + chest)"
+  ]
+}

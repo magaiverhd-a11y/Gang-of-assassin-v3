@@ -1420,6 +1420,8 @@ export function getEnemyElement(
     case 'alien_ship':
     case 'eclipse_gauntlet':
       return 'arcane';
+    case 'secret_goblin_fortress':
+      return 'venom';
     default:
       return 'shadow';
   }

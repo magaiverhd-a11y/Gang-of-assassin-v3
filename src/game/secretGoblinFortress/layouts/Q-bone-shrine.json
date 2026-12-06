@@ -1,0 +1,403 @@
+{
+  "id": "Q",
+  "name": "Bone Shrine",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/Q-bone-shrine.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_Q inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/Q-bone-shrine.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 6,
+    "row": 3,
+    "rowName": "underground"
+  },
+  "area": "B",
+  "areaName": "Under the Fortress",
+  "theme": "fcave",
+  "style": "cave",
+  "ambient": 0.25,
+  "dark": true,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "R",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "C",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "B",
+      "to": "L",
+      "x": 600,
+      "opening": {
+        "x": 472,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 600
+      },
+      "kind": "floor_hatch"
+    }
+  ],
+  "passages": [],
+  "locks": [
+    {
+      "exit": {
+        "side": "B",
+        "to": "L"
+      },
+      "until": "Use the Armory key (KEY9) on the iron grate GATE9."
+    }
+  ],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 472,
+        "h": 192,
+        "kind": "floor"
+      },
+      {
+        "x": 728,
+        "y": 1408,
+        "w": 1832,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "R",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "C",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "B",
+        "to": "L",
+        "x": 472,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 600,
+        "kind": "floor_hatch"
+      }
+    ],
+    "hatchPlatforms": [
+      {
+        "x": 472,
+        "y": 1408,
+        "w": 256,
+        "kind": "floor_hatch_platform",
+        "oneWay": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "x": 472,
+      "y": 1536,
+      "w": 256,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 150,
+      "y": 1150,
+      "w": 220,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 330,
+      "y": 980,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1000,
+      "y": 1300,
+      "w": 150,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1150,
+      "y": 1200,
+      "w": 640,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1250,
+      "y": 1060,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1370,
+      "y": 900,
+      "w": 280,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1600,
+      "y": 900,
+      "w": 250,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2140,
+      "y": 760,
+      "w": 300,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2200,
+      "y": 1250,
+      "w": 230,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 2240,
+      "yTop": 760,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 2160,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 2160,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 2160,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 2160,
+          "y": 896,
+          "w": 160
+        },
+        {
+          "x": 2160,
+          "y": 768,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [
+    {
+      "xBottom": 950,
+      "yBottom": 1408,
+      "xTop": 1160,
+      "yTop": 1200,
+      "material": "stone"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 1900,
+      "y": 560,
+      "why": "Bone Shrine: over the spikes to the ladder ledge",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 2140,
+        "y": 670,
+        "w": 300,
+        "h": 90,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 300,
+        "y": 1408,
+        "w": 170,
+        "h": 230,
+        "kind": "dark_alcove"
+      },
+      {
+        "x": 1800,
+        "y": 1408,
+        "w": 160,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": [
+      {
+        "x": 1450,
+        "y": 1200,
+        "w": 140,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "spikes",
+      "x": 1850,
+      "w": 140,
+      "y": 1408,
+      "phase": 0
+    },
+    {
+      "kind": "key_grate",
+      "id": "GATE9",
+      "x": 472,
+      "y": 1408,
+      "w": 256,
+      "h": 192,
+      "locksExit": {
+        "side": "B",
+        "to": "L"
+      },
+      "opensWith": "KEY9"
+    }
+  ],
+  "chests": [
+    {
+      "x": 2330,
+      "y": 1250,
+      "appears": "always"
+    }
+  ],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [
+    {
+      "kind": "sign",
+      "x": 820,
+      "y": 1408,
+      "text": "An iron grate over a shaft down to the Great Hall. Locked \u2014 the key is kept in the Armory."
+    },
+    {
+      "kind": "skill_book",
+      "id": "whirl",
+      "x": 1700,
+      "y": 1408,
+      "note": "Hidden skill book moved into the fortress in v7."
+    }
+  ],
+  "lights": [
+    {
+      "x": 1100,
+      "y": 1338,
+      "baseY": 1408,
+      "kind": "brazier",
+      "radius": 520
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": []
+}

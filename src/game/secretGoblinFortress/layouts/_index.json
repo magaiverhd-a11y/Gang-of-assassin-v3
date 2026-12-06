@@ -1,0 +1,666 @@
+{
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "roomCount": 28,
+  "order": [
+    "S",
+    "D",
+    "A",
+    "B",
+    "F",
+    "G",
+    "H",
+    "I",
+    "K",
+    "U",
+    "J",
+    "W",
+    "E",
+    "X",
+    "Y",
+    "M",
+    "N",
+    "CQ",
+    "RT",
+    "R",
+    "Q",
+    "C",
+    "O",
+    "P",
+    "Z",
+    "T",
+    "L",
+    "V"
+  ],
+  "rooms": [
+    {
+      "id": "S",
+      "slug": "S-forest-cabin",
+      "name": "Forest Cabin",
+      "file": "layouts/S-forest-cabin.json",
+      "background": "backgrounds/S-forest-cabin.webp",
+      "grid": {
+        "col": 0,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 5,
+        "ladders": 1,
+        "stairs": 1,
+        "exits": 1,
+        "rings": 1,
+        "hides": 1,
+        "traps": 1,
+        "chests": 1
+      }
+    },
+    {
+      "id": "D",
+      "slug": "D-forest-approach",
+      "name": "Forest Approach",
+      "file": "layouts/D-forest-approach.json",
+      "background": "backgrounds/D-forest-approach.webp",
+      "grid": {
+        "col": 1,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 7,
+        "ladders": 0,
+        "stairs": 1,
+        "exits": 3,
+        "rings": 2,
+        "hides": 7,
+        "traps": 1,
+        "chests": 1
+      }
+    },
+    {
+      "id": "A",
+      "slug": "A-outer-camp",
+      "name": "Outer Camp",
+      "file": "layouts/A-outer-camp.json",
+      "background": "backgrounds/A-outer-camp.webp",
+      "grid": {
+        "col": 2,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 7,
+        "ladders": 2,
+        "stairs": 1,
+        "exits": 4,
+        "rings": 2,
+        "hides": 8,
+        "traps": 1,
+        "chests": 0
+      }
+    },
+    {
+      "id": "B",
+      "slug": "B-inner-yard",
+      "name": "Inner Yard",
+      "file": "layouts/B-inner-yard.json",
+      "background": "backgrounds/B-inner-yard.webp",
+      "grid": {
+        "col": 3,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 14,
+        "ladders": 2,
+        "stairs": 1,
+        "exits": 5,
+        "rings": 1,
+        "hides": 6,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "F",
+      "slug": "F-market",
+      "name": "Market",
+      "file": "layouts/F-market.json",
+      "background": "backgrounds/F-market.webp",
+      "grid": {
+        "col": 4,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 6,
+        "ladders": 1,
+        "stairs": 0,
+        "exits": 4,
+        "rings": 1,
+        "hides": 5,
+        "traps": 0,
+        "chests": 0
+      }
+    },
+    {
+      "id": "G",
+      "slug": "G-slave-pens",
+      "name": "Slave Pens",
+      "file": "layouts/G-slave-pens.json",
+      "background": "backgrounds/G-slave-pens.webp",
+      "grid": {
+        "col": 5,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 8,
+        "ladders": 2,
+        "stairs": 1,
+        "exits": 4,
+        "rings": 1,
+        "hides": 6,
+        "traps": 2,
+        "chests": 0
+      }
+    },
+    {
+      "id": "H",
+      "slug": "H-forge",
+      "name": "Forge",
+      "file": "layouts/H-forge.json",
+      "background": "backgrounds/H-forge.webp",
+      "grid": {
+        "col": 6,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 10,
+        "ladders": 0,
+        "stairs": 1,
+        "exits": 2,
+        "rings": 1,
+        "hides": 4,
+        "traps": 1,
+        "chests": 0
+      }
+    },
+    {
+      "id": "I",
+      "slug": "I-kennels",
+      "name": "Kennels",
+      "file": "layouts/I-kennels.json",
+      "background": "backgrounds/I-kennels.webp",
+      "grid": {
+        "col": 7,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 14,
+        "ladders": 1,
+        "stairs": 1,
+        "exits": 4,
+        "rings": 1,
+        "hides": 6,
+        "traps": 2,
+        "chests": 1
+      }
+    },
+    {
+      "id": "K",
+      "slug": "K-barracks",
+      "name": "Barracks",
+      "file": "layouts/K-barracks.json",
+      "background": "backgrounds/K-barracks.webp",
+      "grid": {
+        "col": 8,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 4,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 1,
+        "hides": 3,
+        "traps": 0,
+        "chests": 2
+      }
+    },
+    {
+      "id": "U",
+      "slug": "U-armory",
+      "name": "Armory",
+      "file": "layouts/U-armory.json",
+      "background": "backgrounds/U-armory.webp",
+      "grid": {
+        "col": 9,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 6,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 1,
+        "hides": 4,
+        "traps": 0,
+        "chests": 0
+      }
+    },
+    {
+      "id": "J",
+      "slug": "J-ritual-grove",
+      "name": "Ritual Grove",
+      "file": "layouts/J-ritual-grove.json",
+      "background": "backgrounds/J-ritual-grove.webp",
+      "grid": {
+        "col": 10,
+        "row": 2,
+        "rowName": "ground"
+      },
+      "counts": {
+        "platforms": 16,
+        "ladders": 1,
+        "stairs": 1,
+        "exits": 2,
+        "rings": 1,
+        "hides": 6,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "W",
+      "slug": "W-gate-tower",
+      "name": "Gate Tower",
+      "file": "layouts/W-gate-tower.json",
+      "background": "backgrounds/W-gate-tower.webp",
+      "grid": {
+        "col": 3,
+        "row": 1,
+        "rowName": "upper fortress"
+      },
+      "counts": {
+        "platforms": 6,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 2,
+        "hides": 4,
+        "traps": 1,
+        "chests": 1
+      }
+    },
+    {
+      "id": "E",
+      "slug": "E-wall-walk",
+      "name": "Wall Walk",
+      "file": "layouts/E-wall-walk.json",
+      "background": "backgrounds/E-wall-walk.webp",
+      "grid": {
+        "col": 4,
+        "row": 1,
+        "rowName": "upper fortress"
+      },
+      "counts": {
+        "platforms": 5,
+        "ladders": 2,
+        "stairs": 1,
+        "exits": 4,
+        "rings": 1,
+        "hides": 5,
+        "traps": 1,
+        "chests": 0
+      }
+    },
+    {
+      "id": "X",
+      "slug": "X-mess-hall",
+      "name": "Mess Hall",
+      "file": "layouts/X-mess-hall.json",
+      "background": "backgrounds/X-mess-hall.webp",
+      "grid": {
+        "col": 5,
+        "row": 1,
+        "rowName": "upper fortress"
+      },
+      "counts": {
+        "platforms": 9,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 1,
+        "hides": 3,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "Y",
+      "slug": "Y-watchtower",
+      "name": "Watchtower",
+      "file": "layouts/Y-watchtower.json",
+      "background": "backgrounds/Y-watchtower.webp",
+      "grid": {
+        "col": 7,
+        "row": 1,
+        "rowName": "upper fortress"
+      },
+      "counts": {
+        "platforms": 9,
+        "ladders": 4,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 2,
+        "hides": 3,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "M",
+      "slug": "M-cage-hall",
+      "name": "Cage Hall",
+      "file": "layouts/M-cage-hall.json",
+      "background": "backgrounds/M-cage-hall.webp",
+      "grid": {
+        "col": 8,
+        "row": 1,
+        "rowName": "upper fortress"
+      },
+      "counts": {
+        "platforms": 4,
+        "ladders": 2,
+        "stairs": 1,
+        "exits": 5,
+        "rings": 2,
+        "hides": 4,
+        "traps": 0,
+        "chests": 0
+      }
+    },
+    {
+      "id": "N",
+      "slug": "N-cage-upper",
+      "name": "Cage Upper",
+      "file": "layouts/N-cage-upper.json",
+      "background": "backgrounds/N-cage-upper.webp",
+      "grid": {
+        "col": 9,
+        "row": 1,
+        "rowName": "upper fortress"
+      },
+      "counts": {
+        "platforms": 8,
+        "ladders": 1,
+        "stairs": 1,
+        "exits": 3,
+        "rings": 1,
+        "hides": 4,
+        "traps": 0,
+        "chests": 0
+      }
+    },
+    {
+      "id": "CQ",
+      "slug": "CQ-chieftain-quarters",
+      "name": "Chieftain Quarters",
+      "file": "layouts/CQ-chieftain-quarters.json",
+      "background": "backgrounds/CQ-chieftain-quarters.webp",
+      "grid": {
+        "col": 10,
+        "row": 1,
+        "rowName": "upper fortress"
+      },
+      "counts": {
+        "platforms": 4,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 2,
+        "hides": 4,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "RT",
+      "slug": "RT-rooftops",
+      "name": "Rooftops",
+      "file": "layouts/RT-rooftops.json",
+      "background": "backgrounds/RT-rooftops.webp",
+      "grid": {
+        "col": 4,
+        "row": 0,
+        "rowName": "rooftops"
+      },
+      "counts": {
+        "platforms": 11,
+        "ladders": 0,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 4,
+        "hides": 3,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "R",
+      "slug": "R-mine-tunnels",
+      "name": "Mine Tunnels",
+      "file": "layouts/R-mine-tunnels.json",
+      "background": "backgrounds/R-mine-tunnels.webp",
+      "grid": {
+        "col": 5,
+        "row": 3,
+        "rowName": "underground"
+      },
+      "counts": {
+        "platforms": 6,
+        "ladders": 3,
+        "stairs": 1,
+        "exits": 3,
+        "rings": 1,
+        "hides": 3,
+        "traps": 1,
+        "chests": 1
+      }
+    },
+    {
+      "id": "Q",
+      "slug": "Q-bone-shrine",
+      "name": "Bone Shrine",
+      "file": "layouts/Q-bone-shrine.json",
+      "background": "backgrounds/Q-bone-shrine.webp",
+      "grid": {
+        "col": 6,
+        "row": 3,
+        "rowName": "underground"
+      },
+      "counts": {
+        "platforms": 10,
+        "ladders": 1,
+        "stairs": 1,
+        "exits": 3,
+        "rings": 1,
+        "hides": 4,
+        "traps": 2,
+        "chests": 1
+      }
+    },
+    {
+      "id": "C",
+      "slug": "C-warrens",
+      "name": "Warrens",
+      "file": "layouts/C-warrens.json",
+      "background": "backgrounds/C-warrens.webp",
+      "grid": {
+        "col": 7,
+        "row": 3,
+        "rowName": "underground"
+      },
+      "counts": {
+        "platforms": 6,
+        "ladders": 1,
+        "stairs": 1,
+        "exits": 3,
+        "rings": 1,
+        "hides": 5,
+        "traps": 1,
+        "chests": 0
+      }
+    },
+    {
+      "id": "O",
+      "slug": "O-root-tunnel",
+      "name": "Root Tunnel",
+      "file": "layouts/O-root-tunnel.json",
+      "background": "backgrounds/O-root-tunnel.webp",
+      "grid": {
+        "col": 8,
+        "row": 3,
+        "rowName": "underground"
+      },
+      "counts": {
+        "platforms": 10,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 3,
+        "rings": 1,
+        "hides": 4,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "P",
+      "slug": "P-cistern",
+      "name": "Cistern",
+      "file": "layouts/P-cistern.json",
+      "background": "backgrounds/P-cistern.webp",
+      "grid": {
+        "col": 9,
+        "row": 3,
+        "rowName": "underground"
+      },
+      "counts": {
+        "platforms": 10,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 2,
+        "hides": 4,
+        "traps": 1,
+        "chests": 0
+      }
+    },
+    {
+      "id": "Z",
+      "slug": "Z-flooded-sewer",
+      "name": "Flooded Sewer",
+      "file": "layouts/Z-flooded-sewer.json",
+      "background": "backgrounds/Z-flooded-sewer.webp",
+      "grid": {
+        "col": 10,
+        "row": 3,
+        "rowName": "underground"
+      },
+      "counts": {
+        "platforms": 9,
+        "ladders": 0,
+        "stairs": 1,
+        "exits": 1,
+        "rings": 1,
+        "hides": 3,
+        "traps": 2,
+        "chests": 2
+      }
+    },
+    {
+      "id": "T",
+      "slug": "T-spider-lair",
+      "name": "Spider Lair",
+      "file": "layouts/T-spider-lair.json",
+      "background": "backgrounds/T-spider-lair.webp",
+      "grid": {
+        "col": 5,
+        "row": 4,
+        "rowName": "deep"
+      },
+      "counts": {
+        "platforms": 9,
+        "ladders": 1,
+        "stairs": 0,
+        "exits": 1,
+        "rings": 2,
+        "hides": 0,
+        "traps": 0,
+        "chests": 1
+      }
+    },
+    {
+      "id": "L",
+      "slug": "L-great-hall",
+      "name": "Great Hall",
+      "file": "layouts/L-great-hall.json",
+      "background": "backgrounds/L-great-hall.webp",
+      "grid": {
+        "col": 6,
+        "row": 4,
+        "rowName": "deep"
+      },
+      "counts": {
+        "platforms": 11,
+        "ladders": 1,
+        "stairs": 0,
+        "exits": 2,
+        "rings": 0,
+        "hides": 0,
+        "traps": 0,
+        "chests": 0
+      }
+    },
+    {
+      "id": "V",
+      "slug": "V-treasury-vault",
+      "name": "Treasury Vault",
+      "file": "layouts/V-treasury-vault.json",
+      "background": "backgrounds/V-treasury-vault.webp",
+      "grid": {
+        "col": 7,
+        "row": 4,
+        "rowName": "deep"
+      },
+      "counts": {
+        "platforms": 5,
+        "ladders": 2,
+        "stairs": 0,
+        "exits": 1,
+        "rings": 1,
+        "hides": 1,
+        "traps": 3,
+        "chests": 5
+      }
+    }
+  ],
+  "constants": {
+    "CELLW": 2560,
+    "CELLH": 1600,
+    "FLOOR": 1408,
+    "CEILING": 64,
+    "TILE": 64,
+    "WALLT": 64,
+    "FLOORT": 192,
+    "CEILT": 64,
+    "DOORH": 256,
+    "HATCH": 256,
+    "HD7": 704
+  }
+}

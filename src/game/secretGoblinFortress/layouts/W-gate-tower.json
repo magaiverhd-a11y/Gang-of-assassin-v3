@@ -1,0 +1,434 @@
+{
+  "id": "W",
+  "name": "Gate Tower",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/W-gate-tower.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_W inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/fortress-bg-v4-W-gate-tower/fortress-bg-v4-W-gate-tower-3840x2160.png",
+    "kind": "fortress-bg-v4 (Art2 test art, not approved)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 3,
+    "row": 1,
+    "rowName": "upper fortress"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fstone",
+  "style": "stone",
+  "ambient": 0.6,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "B",
+      "to": "B",
+      "x": 300,
+      "opening": {
+        "x": 172,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 300
+      },
+      "kind": "floor_hatch"
+    },
+    {
+      "side": "R",
+      "to": "E",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [
+    {
+      "exit": {
+        "side": "B",
+        "to": "B"
+      },
+      "until": "Turn the winch on the left walkway (y=684); PORT9 rises."
+    }
+  ],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 172,
+        "h": 192,
+        "kind": "floor"
+      },
+      {
+        "x": 428,
+        "y": 1408,
+        "w": 2132,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "R",
+        "to": "E",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "B",
+        "to": "B",
+        "x": 172,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 300,
+        "kind": "floor_hatch"
+      }
+    ],
+    "hatchPlatforms": [
+      {
+        "x": 172,
+        "y": 1408,
+        "w": 256,
+        "kind": "floor_hatch_platform",
+        "oneWay": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "x": 172,
+      "y": 1536,
+      "w": 256,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 584,
+      "w": 215,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 346,
+      "y": 684,
+      "w": 734,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1513,
+      "y": 684,
+      "w": 751,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2281,
+      "y": 584,
+      "w": 215,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 930,
+      "y": 1234,
+      "w": 130,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [
+    {
+      "x": 513,
+      "y": 711,
+      "w": 417,
+      "h": 40,
+      "kind": "block"
+    },
+    {
+      "x": 513,
+      "y": 751,
+      "w": 40,
+      "h": 483,
+      "kind": "block"
+    },
+    {
+      "x": 513,
+      "y": 1234,
+      "w": 417,
+      "h": 40,
+      "kind": "block"
+    },
+    {
+      "x": 890,
+      "y": 751,
+      "w": 40,
+      "h": 483,
+      "kind": "cracked_panel",
+      "hitsToBreak": 3
+    }
+  ],
+  "ladders": [
+    {
+      "xCenter": 1150,
+      "yTop": 684,
+      "yBottom": 1324,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1070,
+          "y": 1324,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 1196,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 1068,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 940,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 812,
+          "w": 160
+        },
+        {
+          "x": 1070,
+          "y": 684,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 2200,
+      "yTop": 684,
+      "yBottom": 1324,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 2120,
+          "y": 1324,
+          "w": 160
+        },
+        {
+          "x": 2120,
+          "y": 1196,
+          "w": 160
+        },
+        {
+          "x": 2120,
+          "y": 1068,
+          "w": 160
+        },
+        {
+          "x": 2120,
+          "y": 940,
+          "w": 160
+        },
+        {
+          "x": 2120,
+          "y": 812,
+          "w": 160
+        },
+        {
+          "x": 2120,
+          "y": 684,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 1300,
+      "y": 470,
+      "why": "Gate Tower: across from the winch walkway to the right gear shelf",
+      "tutorial": false
+    },
+    {
+      "x": 2380,
+      "y": 380,
+      "why": "Gate Tower: up to the right gallery",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 64,
+        "y": 594,
+        "w": 215,
+        "h": 120,
+        "kind": "shadow"
+      },
+      {
+        "x": 2281,
+        "y": 594,
+        "w": 215,
+        "h": 120,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 1300,
+        "y": 1408,
+        "w": 150,
+        "h": 230,
+        "kind": "dark_alcove"
+      },
+      {
+        "x": 2350,
+        "y": 1408,
+        "w": 150,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": []
+  },
+  "traps": [
+    {
+      "kind": "portcullis",
+      "id": "PORT9",
+      "x": 172,
+      "y": 1408,
+      "w": 256,
+      "h": 192,
+      "locksExit": {
+        "side": "B",
+        "to": "B"
+      },
+      "opensWith": "winch"
+    }
+  ],
+  "chests": [
+    {
+      "x": 720,
+      "y": 1234,
+      "appears": "always",
+      "loot": [
+        0,
+        "STONE_I",
+        "STONE_I"
+      ]
+    }
+  ],
+  "campfires": [],
+  "secrets": [
+    {
+      "name": "Gate Tower: cracked panel left of the portcullis",
+      "how": "climb the pillar ladder, step onto the ledge, break the cracked panel (3 hits)",
+      "x": 720,
+      "y": 1234
+    }
+  ],
+  "interactables": [
+    {
+      "kind": "sign",
+      "x": 1250,
+      "y": 1408,
+      "text": "WINCH \u2014 up on the left walkway (ladder by the pillar). It raises the portcullis over the hatch to the Inner Yard below. A way back down."
+    },
+    {
+      "kind": "lever",
+      "id": "winch",
+      "x": 600,
+      "y": 684,
+      "leverKind": "winch",
+      "label": "W / 0  turn the winch (raise the portcullis)"
+    }
+  ],
+  "lights": [
+    {
+      "x": 1050,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 2450,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "W \u00b7 GATE TOWER (placeholder bg). Puzzle 3: the WINCH lever on the platform raises the portcullis over the hatch -> shortcut down to the Inner Yard (B)"
+  ]
+}

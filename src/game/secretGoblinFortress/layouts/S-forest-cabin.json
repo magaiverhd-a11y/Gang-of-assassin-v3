@@ -1,0 +1,242 @@
+{
+  "id": "S",
+  "name": "Forest Cabin",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/S-forest-cabin.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_S inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/forest-cabin-v1/S_forest-cabin-v1.png",
+    "kind": "forest-cabin-v1 (opening scene)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 0,
+    "row": 2,
+    "rowName": "ground"
+  },
+  "area": "A",
+  "areaName": "Forest Road",
+  "theme": "fforest",
+  "style": "forest",
+  "ambient": 0.85,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "R",
+      "to": "D",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [
+    {
+      "exit": {
+        "side": "R",
+        "to": "D"
+      },
+      "until": "Talk to the father; GATE7 at x=2400 lifts."
+    }
+  ],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "R",
+        "to": "D",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 372,
+      "y": 1285,
+      "w": 780,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 130,
+      "y": 945,
+      "w": 870,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1860,
+      "y": 1300,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1980,
+      "y": 1210,
+      "w": 230,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2240,
+      "y": 1060,
+      "w": 210,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 1100,
+      "yTop": 945,
+      "yBottom": 1150,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1020,
+          "y": 1150,
+          "w": 160
+        },
+        {
+          "x": 1020,
+          "y": 1022,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [
+    {
+      "xBottom": 1300,
+      "yBottom": 1408,
+      "xTop": 1160,
+      "yTop": 1285,
+      "material": "wood"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 1640,
+      "y": 900,
+      "why": "TUTORIAL: swing off the cabin clearing toward the high branches (chest at 2350)",
+      "tutorial": true
+    }
+  ],
+  "hideSpots": {
+    "shadows": [],
+    "alcoves": [],
+    "grass": [
+      {
+        "x": 1450,
+        "y": 1408,
+        "w": 180,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "cabin_gate",
+      "id": "GATE7",
+      "x": 2400,
+      "y": 64,
+      "w": 96,
+      "h": 1344,
+      "locksExit": {
+        "side": "R",
+        "to": "D"
+      },
+      "opensWith": "Talk to the father in this room."
+    }
+  ],
+  "chests": [
+    {
+      "x": 2350,
+      "y": 1060,
+      "appears": "always"
+    }
+  ],
+  "campfires": [
+    {
+      "x": 1750,
+      "y": 1408,
+      "kind": "checkpoint"
+    }
+  ],
+  "secrets": [],
+  "interactables": [],
+  "lights": [],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "through the patrols and a SNEAKY route higher up (or a crawlspace / shadows / tall grass / alcoves), all using the v6.4 stealth system as it is."
+  ]
+}

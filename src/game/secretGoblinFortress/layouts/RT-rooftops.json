@@ -1,0 +1,337 @@
+{
+  "id": "RT",
+  "name": "Rooftops",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/RT-rooftops.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_RT inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/fortress-bg-v4-RT-rooftops/fortress-bg-v4-RT-rooftops-3840x2160.png",
+    "kind": "fortress-bg-v4 (Art2 test art, not approved)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 4,
+    "row": 0,
+    "rowName": "rooftops"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fwood",
+  "style": "wood",
+  "ambient": 0.7,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "B",
+      "to": "E",
+      "x": 1280,
+      "opening": {
+        "x": 1152,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 1280
+      },
+      "kind": "floor_hatch"
+    }
+  ],
+  "passages": [
+    {
+      "x": 1300,
+      "y": 440,
+      "to": "M",
+      "toX": 200,
+      "toY": 372,
+      "label": "W / 0  climb down into the Cage Hall (roof door)",
+      "kind": "passage_door"
+    }
+  ],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 1152,
+        "h": 192,
+        "kind": "floor"
+      },
+      {
+        "x": 1408,
+        "y": 1408,
+        "w": 1152,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "B",
+        "to": "E",
+        "x": 1152,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 1280,
+        "kind": "floor_hatch"
+      }
+    ],
+    "hatchPlatforms": [
+      {
+        "x": 1152,
+        "y": 1408,
+        "w": 256,
+        "kind": "floor_hatch_platform",
+        "oneWay": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "x": 1180,
+      "y": 440,
+      "w": 500,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1850,
+      "y": 1260,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2050,
+      "y": 1120,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1850,
+      "y": 980,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2000,
+      "y": 880,
+      "w": 160,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1637,
+      "y": 784,
+      "w": 170,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1840,
+      "y": 660,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1700,
+      "y": 550,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 400,
+      "y": 1250,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 600,
+      "y": 1120,
+      "w": 180,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 380,
+      "y": 980,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [
+    {
+      "x": 1307,
+      "y": 620,
+      "w": 330,
+      "h": 40,
+      "kind": "block"
+    },
+    {
+      "x": 1307,
+      "y": 660,
+      "w": 40,
+      "h": 154,
+      "kind": "block"
+    },
+    {
+      "x": 1347,
+      "y": 784,
+      "w": 290,
+      "h": 30,
+      "kind": "block"
+    },
+    {
+      "x": 1597,
+      "y": 660,
+      "w": 40,
+      "h": 124,
+      "kind": "cracked_panel",
+      "hitsToBreak": 3
+    }
+  ],
+  "ladders": [],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 1000,
+      "y": 790,
+      "why": "Rooftops: the lower rope line",
+      "tutorial": false
+    },
+    {
+      "x": 1430,
+      "y": 250,
+      "why": "Rooftops: up to the chimney deck (roof door)",
+      "tutorial": false
+    },
+    {
+      "x": 700,
+      "y": 590,
+      "why": "Rooftops: the upper rope line",
+      "tutorial": false
+    },
+    {
+      "x": 2200,
+      "y": 780,
+      "why": "Rooftops: the lower rope line (right)",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 1180,
+        "y": 450,
+        "w": 500,
+        "h": 120,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 1000,
+        "y": 1408,
+        "w": 140,
+        "h": 230,
+        "kind": "dark_alcove"
+      },
+      {
+        "x": 2350,
+        "y": 1408,
+        "w": 140,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": []
+  },
+  "traps": [],
+  "chests": [
+    {
+      "x": 1470,
+      "y": 784,
+      "appears": "always",
+      "loot": [
+        0,
+        1,
+        "STONE_I"
+      ]
+    }
+  ],
+  "campfires": [],
+  "secrets": [
+    {
+      "name": "Rooftops: skull relief cubby",
+      "how": "climb the right roof steps, break the cracked skull relief on the chimney (3 hits)",
+      "x": 1470,
+      "y": 784
+    }
+  ],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 1150,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 2200,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "RT \u00b7 ROOFTOPS (placeholder bg). Street = loud; roofs = sneaky; the GRAPPLE ROUTE from the high roof ring to the roof door down into the Cage Hall (M). SECRET: cracked chimney stash"
+  ]
+}

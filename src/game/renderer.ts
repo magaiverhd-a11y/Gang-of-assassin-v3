@@ -48,6 +48,7 @@ import {
   drawGoblinParallax,
 } from './goblinFortressBg';
 import { drawGoblinPlatformSupport } from './goblinFortressTiles';
+import { drawSecretGoblinRoom } from './secretGoblinFortressBg';
 import {
   drawNecropolisArchitecture,
   drawNecropolisForeground,
@@ -565,7 +566,7 @@ export function renderGame(
     ctx.lineTo(moonX + moonR * 0.85, moonY - moonR * 0.25);
     ctx.stroke();
     ctx.restore();
-  } else if (env !== 'frost' && env !== 'frost_abyss' && env !== 'mansion') {
+  } else if (env !== 'frost' && env !== 'frost_abyss' && env !== 'mansion' && env !== 'secret_goblin') {
     const moonGlow = ctx.createRadialGradient(moonX, moonY, 14, moonX, moonY, moonR * 4.2);
     moonGlow.addColorStop(0, `${theme.moonColor}4a`);
     moonGlow.addColorStop(1, `${theme.moonColor}00`);
@@ -609,7 +610,8 @@ export function renderGame(
   drawFrostV12CuesScreen(ctx, stage, engine.camera.x, engine.camera.y, viewportW, viewportH, tuning.zoom, engine.time);
 
   // 2. World Space Transform (Zoom + Impact Zoom-Punch + Camera + Shake)
-  const effectiveZoom = tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
+  const viewZoom = engine.roomFitZoom ?? tuning.zoom;
+  const effectiveZoom = viewZoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
   ctx.save();
   ctx.translate(
     Math.round(viewportW / 2 + engine.camera.offsetX),
@@ -633,7 +635,9 @@ export function renderGame(
     drawTorch(ctx, torch, engine.time);
   }
 
-  drawSoftPlatformSupports(ctx, engine.platforms, stage, frostStyle);
+  if (stage.environment !== 'secret_goblin') {
+    drawSoftPlatformSupports(ctx, engine.platforms, stage, frostStyle);
+  }
 
   // v13 boss arena: floor first, then HER (hole, body, claws on the rim, attacks), then the floes in front
   const lakeBoss = engine.lakeBoss;
@@ -651,9 +655,11 @@ export function renderGame(
       Boolean(stage.isCamp)
     );
   };
-  for (const plat of engine.platforms) {
-    if (lakeBoss && plat.oneWay) continue;
-    drawPlat(plat);
+  if (stage.environment !== 'secret_goblin') {
+    for (const plat of engine.platforms) {
+      if (lakeBoss && plat.oneWay) continue;
+      drawPlat(plat);
+    }
   }
   if (lakeBoss) {
     setLakeBossPlatforms(engine.platforms);
@@ -1602,6 +1608,12 @@ function drawRoomParallax(
   const rn = stage.roomNumber;
   const env = stage.environment ?? 'castle';
   const isGoblin = env === 'goblin_camp';
+
+  if (env === 'secret_goblin') {
+    ctx.fillStyle = '#140e0a';
+    ctx.fillRect(0, 0, viewportW, viewportH);
+    return;
+  }
 
   ctx.save();
 
@@ -3673,6 +3685,11 @@ function drawRoomArchitecture(
   const { worldWidth: worldW, worldHeight: worldH, floorY, theme, roomNumber: rn } = stage;
   const env = stage.environment ?? 'castle';
   const isGoblin = env === 'goblin_camp';
+
+  if (env === 'secret_goblin') {
+    drawSecretGoblinRoom(ctx, stage);
+    return;
+  }
 
   ctx.save();
 
@@ -6494,6 +6511,7 @@ function drawSoftPlatformSupports(
   frostStyle: 'moonlit_gothic' | 'crimson_eclipse' | 'astral_cathedral' = 'moonlit_gothic'
 ): void {
   const env = stage.environment ?? 'castle';
+  if (env === 'secret_goblin') return;
   const isGoblin = env === 'goblin_camp';
   const isCemetery = env === 'cemetery';
   const isOpenAir =

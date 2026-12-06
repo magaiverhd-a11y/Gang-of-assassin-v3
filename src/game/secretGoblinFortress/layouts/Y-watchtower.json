@@ -1,0 +1,421 @@
+{
+  "id": "Y",
+  "name": "Watchtower",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/Y-watchtower.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_Y inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/fortress-bg-v4-Y-watchtower/fortress-bg-v4-Y-watchtower-3840x2160.png",
+    "kind": "fortress-bg-v4 (Art2 test art, not approved)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 7,
+    "row": 1,
+    "rowName": "upper fortress"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fstone",
+  "style": "stone",
+  "ambient": 0.6,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "B",
+      "to": "I",
+      "x": 2300,
+      "opening": {
+        "x": 2172,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 2300
+      },
+      "kind": "floor_hatch"
+    },
+    {
+      "side": "R",
+      "to": "M",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2172,
+        "h": 192,
+        "kind": "floor"
+      },
+      {
+        "x": 2428,
+        "y": 1408,
+        "w": 132,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "R",
+        "to": "M",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "B",
+        "to": "I",
+        "x": 2172,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 2300,
+        "kind": "floor_hatch"
+      }
+    ],
+    "hatchPlatforms": [
+      {
+        "x": 2172,
+        "y": 1408,
+        "w": 256,
+        "kind": "floor_hatch_platform",
+        "oneWay": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "x": 2172,
+      "y": 1536,
+      "w": 256,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 917,
+      "w": 215,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 559,
+      "w": 215,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2280,
+      "y": 917,
+      "w": 216,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2280,
+      "y": 559,
+      "w": 216,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 829,
+      "y": 901,
+      "w": 240,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 860,
+      "y": 1010,
+      "w": 180,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 950,
+      "y": 1130,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1080,
+      "y": 1260,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [
+    {
+      "x": 512,
+      "y": 434,
+      "w": 317,
+      "h": 40,
+      "kind": "block"
+    },
+    {
+      "x": 512,
+      "y": 474,
+      "w": 40,
+      "h": 427,
+      "kind": "block"
+    },
+    {
+      "x": 512,
+      "y": 901,
+      "w": 317,
+      "h": 40,
+      "kind": "block"
+    },
+    {
+      "x": 789,
+      "y": 474,
+      "w": 40,
+      "h": 427,
+      "kind": "cracked_panel",
+      "hitsToBreak": 3
+    }
+  ],
+  "ladders": [
+    {
+      "xCenter": 200,
+      "yTop": 917,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 120,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 120,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 120,
+          "y": 1024,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 150,
+      "yTop": 559,
+      "yBottom": 789,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 70,
+          "y": 789,
+          "w": 160
+        },
+        {
+          "x": 70,
+          "y": 661,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 2400,
+      "yTop": 917,
+      "yBottom": 1280,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 2320,
+          "y": 1280,
+          "w": 160
+        },
+        {
+          "x": 2320,
+          "y": 1152,
+          "w": 160
+        },
+        {
+          "x": 2320,
+          "y": 1024,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 2420,
+      "yTop": 559,
+      "yBottom": 789,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 2340,
+          "y": 789,
+          "w": 160
+        },
+        {
+          "x": 2340,
+          "y": 661,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 1280,
+      "y": 400,
+      "why": "Watchtower: across from the left upper platform to the right one",
+      "tutorial": false
+    },
+    {
+      "x": 1900,
+      "y": 650,
+      "why": "Watchtower: drop-in over the door guards",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 64,
+        "y": 927,
+        "w": 215,
+        "h": 481,
+        "kind": "shadow"
+      },
+      {
+        "x": 2280,
+        "y": 927,
+        "w": 216,
+        "h": 481,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 1800,
+        "y": 1408,
+        "w": 150,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": []
+  },
+  "traps": [],
+  "chests": [
+    {
+      "x": 650,
+      "y": 901,
+      "appears": "always",
+      "loot": [
+        0,
+        "STONE_I",
+        "STONE_I"
+      ]
+    }
+  ],
+  "campfires": [],
+  "secrets": [
+    {
+      "name": "Watchtower: cracked panel nook",
+      "how": "steps right of the panel -> break it (3 hits)",
+      "x": 650,
+      "y": 901
+    }
+  ],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 1200,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 2000,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "Y \u00b7 WATCHTOWER (Art2 v4 test art). Archer platforms both sides (559 / 917). LOUD: the ground to the Cage Hall door. SNEAK: left platforms -> ring -> right platforms. SECRET: cracked panel left of the left arrow slit"
+  ]
+}

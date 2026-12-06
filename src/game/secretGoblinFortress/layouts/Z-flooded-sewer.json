@@ -1,0 +1,314 @@
+{
+  "id": "Z",
+  "name": "Flooded Sewer",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/Z-flooded-sewer.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_Z inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/blobplatformer/assets/backgrounds/fortress-bg-v4-Z-flooded-sewer/fortress-bg-v4-Z-flooded-sewer-3840x2160.png",
+    "kind": "fortress-bg-v4 (Art2 test art, not approved)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 10,
+    "row": 3,
+    "rowName": "underground"
+  },
+  "area": "B",
+  "areaName": "Under the Fortress",
+  "theme": "fcave",
+  "style": "cave",
+  "ambient": 0.5,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "P",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "P",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 64,
+      "y": 623,
+      "w": 921,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 700,
+      "y": 1150,
+      "w": 250,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 500,
+      "y": 1000,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 750,
+      "y": 860,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 520,
+      "y": 740,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1000,
+      "y": 1120,
+      "w": 220,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1300,
+      "y": 1100,
+      "w": 250,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1591,
+      "y": 1091,
+      "w": 905,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1765,
+      "y": 675,
+      "w": 731,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [],
+  "stairs": [
+    {
+      "xBottom": 300,
+      "yBottom": 1408,
+      "xTop": 700,
+      "yTop": 1150,
+      "material": "stone"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 2172,
+      "y": 470,
+      "why": "Sewer: the hanging hook over the pipe ledge (secret stash)",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 64,
+        "y": 630,
+        "w": 921,
+        "h": 90,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 80,
+        "y": 1408,
+        "w": 150,
+        "h": 230,
+        "kind": "dark_alcove"
+      },
+      {
+        "x": 300,
+        "y": 1408,
+        "w": 140,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": []
+  },
+  "traps": [
+    {
+      "kind": "flooded_channel",
+      "id": "WATER9",
+      "x0": 1000,
+      "x1": 2496,
+      "top": 1150,
+      "low": 1400,
+      "effect": "drowns the hero until the sluice valve is turned"
+    },
+    {
+      "kind": "sluice_gate",
+      "id": "SLUICE9",
+      "x": 1640,
+      "y": 1107,
+      "w": 64,
+      "h": 301,
+      "opensWith": "valve"
+    }
+  ],
+  "chests": [
+    {
+      "x": 2300,
+      "y": 1408,
+      "appears": "always",
+      "loot": [
+        0,
+        0,
+        "STONE_I"
+      ]
+    },
+    {
+      "x": 2400,
+      "y": 675,
+      "appears": "always",
+      "loot": [
+        0,
+        "STONE_I",
+        "STONE_I"
+      ]
+    }
+  ],
+  "campfires": [],
+  "secrets": [
+    {
+      "name": "Sewer: drained sluice stash",
+      "how": "turn the valve on the plinth -> under the plinth",
+      "x": 2300,
+      "y": 1408
+    },
+    {
+      "name": "Sewer: pipe ledge",
+      "how": "grapple the hanging hook from the plinth",
+      "x": 2400,
+      "y": 675
+    }
+  ],
+  "interactables": [
+    {
+      "kind": "sign",
+      "x": 220,
+      "y": 1408,
+      "text": "FLOODED CHANNEL \u2014 too deep to wade (you will drown). The sluice valve on the back plinth drains it."
+    },
+    {
+      "kind": "lever",
+      "id": "valve",
+      "x": 1900,
+      "y": 1091,
+      "leverKind": "valve",
+      "label": "W / 0  turn the sluice valve (drain the channel)"
+    }
+  ],
+  "lights": [
+    {
+      "x": 150,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 1450,
+      "y": 976,
+      "baseY": 1100,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "Z \u00b7 FLOODED SEWER (Art2 v4 test art). Puzzle 2: the sluice VALVE on the back plinth drains the east channel (opens the sluice gate -> secret stash). Grapple hook over the right pipe ledge (secret)"
+  ]
+}

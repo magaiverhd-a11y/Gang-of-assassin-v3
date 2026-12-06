@@ -1,0 +1,306 @@
+{
+  "id": "L",
+  "name": "Great Hall",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/L-great-hall.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_L inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/L-great-hall.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 6,
+    "row": 4,
+    "rowName": "deep"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fstone",
+  "style": "stone",
+  "ambient": 0.7,
+  "dark": false,
+  "bossArena": "chief",
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "T",
+      "to": "Q",
+      "x": 600,
+      "opening": {
+        "x": 472,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 600
+      },
+      "kind": "ceiling_hatch"
+    },
+    {
+      "side": "R",
+      "to": "V",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1600,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 472,
+        "h": 64,
+        "kind": "ceiling"
+      },
+      {
+        "x": 728,
+        "y": 0,
+        "w": 1832,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "R",
+        "to": "V",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "T",
+        "to": "Q",
+        "x": 472,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 600,
+        "kind": "ceiling_hatch"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 300,
+      "y": 1150,
+      "w": 300,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1960,
+      "y": 1150,
+      "w": 300,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1050,
+      "y": 920,
+      "w": 460,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 420,
+      "y": 1290,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2020,
+      "y": 1290,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 700,
+      "y": 1290,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 880,
+      "y": 1160,
+      "w": 150,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 950,
+      "y": 1040,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1720,
+      "y": 1290,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1530,
+      "y": 1160,
+      "w": 150,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1490,
+      "y": 1040,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 600,
+      "yTop": 0,
+      "yBottom": 1024,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 520,
+          "y": 1024,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 896,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 768,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 640,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 512,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 384,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 256,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 128,
+          "w": 160
+        },
+        {
+          "x": 520,
+          "y": 0,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [],
+  "hideSpots": {
+    "shadows": [],
+    "alcoves": [],
+    "grass": []
+  },
+  "traps": [],
+  "chests": [],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 450,
+      "y": 1022,
+      "baseY": 1146,
+      "kind": "light",
+      "radius": 600
+    },
+    {
+      "x": 2110,
+      "y": 1022,
+      "baseY": 1146,
+      "kind": "light",
+      "radius": 600
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": []
+}

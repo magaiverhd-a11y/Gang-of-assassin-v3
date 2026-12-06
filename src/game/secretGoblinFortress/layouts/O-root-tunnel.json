@@ -1,0 +1,377 @@
+{
+  "id": "O",
+  "name": "Root Tunnel",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/O-root-tunnel.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_O inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/O-root-tunnel.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 8,
+    "row": 3,
+    "rowName": "underground"
+  },
+  "area": "B",
+  "areaName": "Under the Fortress",
+  "theme": "fcave",
+  "style": "cave",
+  "ambient": 0.3,
+  "dark": true,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "C",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "P",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    }
+  ],
+  "passages": [
+    {
+      "x": 2000,
+      "y": 420,
+      "to": "M",
+      "toX": 2000,
+      "toY": 1408,
+      "label": "W / 0  up the shaft to the Cage Hall",
+      "kind": "passage_door"
+    }
+  ],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 2560,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2560,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "C",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "P",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      }
+    ],
+    "hatchPlatforms": []
+  },
+  "platforms": [
+    {
+      "x": 300,
+      "y": 1290,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2200,
+      "y": 1290,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 1160,
+      "w": 736,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1500,
+      "y": 1160,
+      "w": 996,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 64,
+      "y": 620,
+      "w": 560,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 900,
+      "y": 1030,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 980,
+      "y": 900,
+      "w": 320,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1650,
+      "y": 880,
+      "w": 400,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2090,
+      "y": 1030,
+      "w": 250,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1880,
+      "y": 420,
+      "w": 240,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [
+    {
+      "x": 800,
+      "y": 1160,
+      "w": 700,
+      "h": 176,
+      "kind": "mass",
+      "crawlGapUnder": 72
+    }
+  ],
+  "ladders": [
+    {
+      "xCenter": 510,
+      "yTop": 500,
+      "yBottom": 1032,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 430,
+          "y": 1032,
+          "w": 160
+        },
+        {
+          "x": 430,
+          "y": 904,
+          "w": 160
+        },
+        {
+          "x": 430,
+          "y": 776,
+          "w": 160
+        },
+        {
+          "x": 430,
+          "y": 648,
+          "w": 160
+        },
+        {
+          "x": 430,
+          "y": 520,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    },
+    {
+      "xCenter": 2000,
+      "yTop": 420,
+      "yBottom": 1032,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 1920,
+          "y": 1032,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 904,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 776,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 648,
+          "w": 160
+        },
+        {
+          "x": 1920,
+          "y": 520,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [],
+  "hookRings": [
+    {
+      "x": 1300,
+      "y": 700,
+      "why": "Root Tunnel: over the stone shelf",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 800,
+        "y": 1336,
+        "w": 700,
+        "h": 72,
+        "kind": "shadow"
+      },
+      {
+        "x": 64,
+        "y": 530,
+        "w": 560,
+        "h": 90,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 2300,
+        "y": 1408,
+        "w": 160,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": [
+      {
+        "x": 1000,
+        "y": 900,
+        "w": 140,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [],
+  "chests": [
+    {
+      "x": 1240,
+      "y": 900,
+      "appears": "always"
+    }
+  ],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 650,
+      "y": 1036,
+      "baseY": 1160,
+      "kind": "torch",
+      "radius": 440
+    },
+    {
+      "x": 2050,
+      "y": 1036,
+      "baseY": 1160,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": [
+    "O <-> M ladder shaft (world map v2: \"O has a ladder up to M\"; M is not directly above O on the grid, so the shaft is a passage door at each end)"
+  ]
+}

@@ -122,6 +122,7 @@ const RAID_BTN_BG: Record<RaidId, string> = {
   frostwarden_abyss: '#0369a1',
   barbaric_nation: '#991b1b',
   eclipse_gauntlet: '#9f1239',
+  secret_goblin_fortress: '#3f6212',
 };
 
 function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: string }) {
@@ -280,6 +281,14 @@ function RaidEmblem({ id, className = 'w-12 h-12' }: { id: RaidId; className?: s
           <path d="M21 15L26 21L32 12L38 21L43 15L41 24H23L21 15Z" fill="#f59e0b" />
         </svg>
       );
+    case 'secret_goblin_fortress':
+      return (
+        <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
+          <path d="M10 50V28H18V18H26V28H38V18H46V28H54V50H10Z" fill="#3f6212" stroke="#bef264" strokeWidth="1.6" />
+          <path d="M28 50V38H36V50" stroke="#ecfccb" strokeWidth="1.8" />
+          <path d="M14 24H22M42 24H50" stroke="#a16207" strokeWidth="2" />
+        </svg>
+      );
   }
 }
 
@@ -382,9 +391,7 @@ export function RaidSelectModal({
     : hud.offeredRaids.length > 0
       ? hud.offeredRaids
       : STANDARD_RAID_ORDER.slice(0, 3);
-  const displayedRaids: RaidId[] = viewAll
-    ? [...STANDARD_RAID_ORDER, 'eclipse_gauntlet']
-    : offeredList;
+  const displayedRaids: RaidId[] = viewAll ? RAID_ORDER : offeredList;
 
   const [selectedRaidId, setSelectedRaidId] = useState<RaidId>(displayedRaids[0]);
 

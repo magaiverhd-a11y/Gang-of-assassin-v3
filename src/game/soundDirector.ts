@@ -408,6 +408,7 @@ export function terrainFor(env: string | undefined, plat: Platform | null, isFlo
   const style = plat?.style ?? 'stone';
   switch (env ?? 'castle') {
     case 'goblin_camp':
+    case 'secret_goblin':
       if (style === 'palisade' || style === 'timber' || style === 'rafter' || style === 'bridge') return 'wood';
       if (style === 'boss_floor') return 'mud';
       if (style === 'pillar') return 'stone';

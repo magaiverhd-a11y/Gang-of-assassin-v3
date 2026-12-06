@@ -1,0 +1,447 @@
+{
+  "id": "I",
+  "name": "Kennels",
+  "stage": "Secret Goblin Fortress",
+  "sourceBuild": "blob-platformer-v7-test3",
+  "background": "backgrounds/I-kennels.webp",
+  "backgroundSource": {
+    "inGameExtract": "BP_ART7.bg7_I inside blob-platformer-v7-test3.html (1600\u00d71000 webp crop used by the game)",
+    "master": "/workspace/fortress-bgs/I-kennels.png",
+    "kind": "fortress-bgs v1/v3 painted room (code-used crop in v7-test3)",
+    "inGameSize": [
+      1600,
+      1000
+    ]
+  },
+  "grid": {
+    "col": 7,
+    "row": 2,
+    "rowName": "ground"
+  },
+  "area": "D",
+  "areaName": "Goblin Fortress",
+  "theme": "fwood",
+  "style": "wood",
+  "ambient": 0.7,
+  "dark": false,
+  "bossArena": null,
+  "size": {
+    "w": 2560,
+    "h": 1600
+  },
+  "floorY": 1408,
+  "ceilingY": 64,
+  "tile": 64,
+  "highDoorY": 704,
+  "exits": [
+    {
+      "side": "L",
+      "to": "H",
+      "opening": {
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "R",
+      "to": "K",
+      "opening": {
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408
+      },
+      "kind": "side_door"
+    },
+    {
+      "side": "B",
+      "to": "C",
+      "x": 1900,
+      "opening": {
+        "x": 1772,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 1900
+      },
+      "kind": "floor_hatch"
+    },
+    {
+      "side": "T",
+      "to": "Y",
+      "x": 2300,
+      "opening": {
+        "x": 2172,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 2300
+      },
+      "kind": "ceiling_hatch"
+    }
+  ],
+  "passages": [],
+  "locks": [],
+  "shell": {
+    "walls": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "L"
+      },
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "L"
+      },
+      {
+        "x": 2496,
+        "y": 0,
+        "w": 64,
+        "h": 1152,
+        "side": "R"
+      },
+      {
+        "x": 2496,
+        "y": 1408,
+        "w": 64,
+        "h": 192,
+        "side": "R"
+      }
+    ],
+    "floor": [
+      {
+        "x": 0,
+        "y": 1408,
+        "w": 1772,
+        "h": 192,
+        "kind": "floor"
+      },
+      {
+        "x": 2028,
+        "y": 1408,
+        "w": 532,
+        "h": 192,
+        "kind": "floor"
+      }
+    ],
+    "ceiling": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 2172,
+        "h": 64,
+        "kind": "ceiling"
+      },
+      {
+        "x": 2428,
+        "y": 0,
+        "w": 132,
+        "h": 64,
+        "kind": "ceiling"
+      }
+    ],
+    "openings": [
+      {
+        "side": "L",
+        "to": "H",
+        "x": 0,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "R",
+        "to": "K",
+        "x": 2496,
+        "y": 1152,
+        "w": 64,
+        "h": 256,
+        "floorY": 1408,
+        "kind": "side_door"
+      },
+      {
+        "side": "T",
+        "to": "Y",
+        "x": 2172,
+        "y": 0,
+        "w": 256,
+        "h": 64,
+        "centerX": 2300,
+        "kind": "ceiling_hatch"
+      },
+      {
+        "side": "B",
+        "to": "C",
+        "x": 1772,
+        "y": 1408,
+        "w": 256,
+        "h": 192,
+        "centerX": 1900,
+        "kind": "floor_hatch"
+      }
+    ],
+    "hatchPlatforms": [
+      {
+        "x": 1772,
+        "y": 1408,
+        "w": 256,
+        "kind": "floor_hatch_platform",
+        "oneWay": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "x": 1772,
+      "y": 1536,
+      "w": 256,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 150,
+      "y": 1290,
+      "w": 150,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2370,
+      "y": 1290,
+      "w": 126,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 300,
+      "y": 1150,
+      "w": 240,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 560,
+      "y": 990,
+      "w": 240,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 440,
+      "y": 900,
+      "w": 130,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1900,
+      "y": 900,
+      "w": 140,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 100,
+      "y": 800,
+      "w": 780,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 880,
+      "y": 560,
+      "w": 760,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 780,
+      "y": 680,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1640,
+      "y": 680,
+      "w": 120,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 1640,
+      "y": 800,
+      "w": 860,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2050,
+      "y": 990,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    },
+    {
+      "x": 2240,
+      "y": 1150,
+      "w": 200,
+      "kind": "deck",
+      "oneWay": true
+    }
+  ],
+  "solids": [],
+  "ladders": [
+    {
+      "xCenter": 2300,
+      "yTop": 0,
+      "yBottom": 672,
+      "width": 160,
+      "rungSpacing": 128,
+      "rungs": [
+        {
+          "x": 2220,
+          "y": 672,
+          "w": 160
+        },
+        {
+          "x": 2220,
+          "y": 544,
+          "w": 160
+        },
+        {
+          "x": 2220,
+          "y": 416,
+          "w": 160
+        },
+        {
+          "x": 2220,
+          "y": 288,
+          "w": 160
+        },
+        {
+          "x": 2220,
+          "y": 160,
+          "w": 160
+        },
+        {
+          "x": 2220,
+          "y": 32,
+          "w": 160
+        }
+      ],
+      "note": "Jump up through rungs (Space). S+Space drops down."
+    }
+  ],
+  "stairs": [
+    {
+      "xBottom": 1020,
+      "yBottom": 1408,
+      "xTop": 600,
+      "yTop": 990,
+      "material": "wood"
+    }
+  ],
+  "hookRings": [
+    {
+      "x": 1260,
+      "y": 330,
+      "why": "from the left fence top onto the gate beam (chest at 1260) over the wolves",
+      "tutorial": false
+    }
+  ],
+  "hideSpots": {
+    "shadows": [
+      {
+        "x": 100,
+        "y": 820,
+        "w": 780,
+        "h": 588,
+        "kind": "shadow"
+      },
+      {
+        "x": 880,
+        "y": 470,
+        "w": 760,
+        "h": 90,
+        "kind": "shadow"
+      }
+    ],
+    "alcoves": [
+      {
+        "x": 2380,
+        "y": 1408,
+        "w": 150,
+        "h": 230,
+        "kind": "dark_alcove"
+      },
+      {
+        "x": 1300,
+        "y": 1408,
+        "w": 160,
+        "h": 230,
+        "kind": "dark_alcove"
+      }
+    ],
+    "grass": [
+      {
+        "x": 480,
+        "y": 1408,
+        "w": 150,
+        "kind": "tall_grass"
+      },
+      {
+        "x": 1880,
+        "y": 800,
+        "w": 140,
+        "kind": "tall_grass"
+      }
+    ]
+  },
+  "traps": [
+    {
+      "kind": "bear_trap",
+      "x": 1100,
+      "y": 1408
+    },
+    {
+      "kind": "bear_trap",
+      "x": 1650,
+      "y": 1408
+    }
+  ],
+  "chests": [
+    {
+      "x": 1260,
+      "y": 560,
+      "appears": "always"
+    }
+  ],
+  "campfires": [],
+  "secrets": [],
+  "interactables": [],
+  "lights": [
+    {
+      "x": 300,
+      "y": 1284,
+      "baseY": 1408,
+      "kind": "torch",
+      "radius": 440
+    }
+  ],
+  "barrels": [],
+  "decor": [],
+  "notes": []
+}
