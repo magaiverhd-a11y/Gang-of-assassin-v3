@@ -26,9 +26,10 @@ export function BgVersionToggle({ raidId }: { raidId: string }) {
   const btn = (id: BgVersion, label: string) => (
     <button
       type="button"
+      data-testid={`bg-version-${id}`}
       onClick={() => pick(id)}
       aria-pressed={v === id}
-      className={`min-h-[30px] min-w-[52px] px-2.5 font-mono text-[11px] font-bold tracking-wider border ${
+      className={`min-h-[32px] min-w-[56px] px-2.5 font-mono text-[11px] font-bold tracking-wider border ${
         v === id
           ? 'bg-[#93c5fd] text-[#0b1020] border-[#93c5fd]'
           : 'bg-transparent text-[#9aa2b8] border-[#2a334d] hover:text-[#f3efe6]'

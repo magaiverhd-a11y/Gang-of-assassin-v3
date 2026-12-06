@@ -528,6 +528,12 @@ export function RaidSelectModal({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [activeRaidId, category, coopSub, displayedRaids, onClose, soloSub, viewAll]);
 
+  useEffect(() => {
+    if (!BG_TOGGLE_RAIDS.includes(activeRaidId)) return;
+    const el = document.querySelector('[data-testid="bg-version-toggle-launch"]');
+    el?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }, [activeRaidId]);
+
   const showRaidPicker =
     (category === 'solo' && soloSub !== 'espionage') ||
     (category === 'coop' && (coopSub === 'coop_raid' || coopSub === 'coop_assassination'));
@@ -1349,6 +1355,12 @@ export function RaidSelectModal({
                     </p>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {showRaidPicker && BG_TOGGLE_RAIDS.includes(activeRaidId) && (
+              <div data-testid="bg-version-toggle-launch" className="flex justify-center">
+                <BgVersionToggle raidId={activeRaidId} />
               </div>
             )}
 

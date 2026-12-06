@@ -8,7 +8,7 @@ export type BgVersion = 'new' | 'old';
 const KEY = (raidId: string) => `goa.bgVersion.${raidId}`;
 
 /** Raids that have a new background to compare against the old one. Add a raid here when its NEW art ships. */
-export const BG_VERSION_RAIDS: readonly string[] = ['nocturne_castle'];
+export const BG_VERSION_RAIDS: readonly string[] = ['nocturne_castle', 'alien_ship'];
 
 type Listener = (raidId: string, v: BgVersion) => void;
 const listeners = new Set<Listener>();
