@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* Weeping Necropolis bg v1 (room 1). Code-built art only: no images, no ctx.filter. Source: art-src in the bg-v1 workdir (ported from the 2026-12-05 mockup). */
+/* Weeping Necropolis bg v2 (room 1). Code-built art only: no images, no ctx.filter. Source: art-src in the bg-v1 workdir (ported from the 2026-12-05 mockup). v2: next-area cue (room 2's Wailing Belfry) in layer 7; layer 3 horizon landmark toned down to a ruined cathedral. */
 let _inst = null;
 export function getNecroV1Art() { if (!_inst) _inst = createNecroV1Art(); return _inst; }
 // ===== Weeping Necropolis BG mockup v1 — core utils =====
@@ -304,16 +304,17 @@ const DEFS = [
         gothicTower(g, ax + 95, ab, 34, 150, fc, haze(p.rim, p, 0.6), darken(fc, 0.2), p.soul, { belfry: true, rows: 1 }); }
       for (let i = 0; i < 14; i++) deadTree(g, 60 + L.rng() * (L.W - 120), 450 + L.rng() * 20, 40 + L.rng() * 40, fc, haze(p.rim, p, 0.7), L.rng);
       hills(g, L.W, 520, 40, haze(p.far, p, 0.22), L.rng, L.bot, 0.6); shadeLayer(g, L, 380, 560, p.near, 0.3); } },
-  { id: 3, name: 'Colossal Wailing Belfry (horizon landmark)', group: 'back', par: 0.06, py: 0.09, padTop: 260, padBot: 160, seed: 31,
-    build(g, L) { const p = L.pal; const col = haze(p.far, p, 0.12), rim = haze(p.rim, p, 0.45), dk = darken(col, 0.3); const cx = 1150;
-      // the player feels small: a cathedral-belfry far bigger than anything on the playfield
-      g.fillStyle = col; g.beginPath(); g.moveTo(cx - 520, 540); g.lineTo(cx - 460, 330); g.lineTo(cx + 460, 330); g.lineTo(cx + 520, 540); g.fill();
-      gothicTower(g, cx - 330, 540, 70, 330, col, rim, dk, p.soul, { rows: 3, spire: 150, buttress: true });
-      gothicTower(g, cx + 330, 540, 70, 300, col, rim, dk, p.soul, { rows: 3, spire: 140, buttress: true });
-      rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(cx - 90, -60, 180, 600); g.beginPath(); g.moveTo(cx - 104, -60); g.lineTo(cx, -250); g.lineTo(cx + 104, -60); g.fill(); for (const s of [-1, 1]) { g.fillRect(cx + s * 100 - 8, -80, 16, 620); g.beginPath(); g.moveTo(cx + s * 100 - 10, -80); g.lineTo(cx + s * 100, -140); g.lineTo(cx + s * 100 + 10, -80); g.fill(); } }, -3, -2);
-      for (const [by, r] of [[0, 56], [150, 50], [290, 44]]) { g.fillStyle = darken(dk, 0.45); g.beginPath(); g.moveTo(cx - r, by + 110); g.lineTo(cx - r, by + 20); g.arc(cx, by + 20, r, Math.PI, 0); g.lineTo(cx + r, by + 110); g.fill(); bell(g, cx, by + 26, r * 0.55, darken(col, 0.05), rim); softBlob(g, cx, by + 70, r * 1.2, r * 1.2, p.soul, 0.12); }
-      g.fillStyle = darken(dk, 0.3); g.beginPath(); g.arc(cx, 390, 46, 0, Math.PI * 2); g.fill(); g.strokeStyle = rgba(p.soul, 0.5); g.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(cx, 390); g.lineTo(cx + Math.cos(a) * 44, 390 + Math.sin(a) * 44); g.stroke(); }
-      for (let i = 0; i < 12; i++) { const wx = cx - 420 + i * 72; if (Math.abs(wx - cx) < 120) continue; g.fillStyle = dk; g.fillRect(wx, 430, 12, 46); g.fillStyle = rgba(p.soul, 0.4); g.fillRect(wx + 2, 436, 8, 36); }
+  { id: 3, name: 'Colossal ruined cathedral (horizon landmark, toned down in v2)', group: 'back', par: 0.06, py: 0.09, padTop: 260, padBot: 160, seed: 31,
+    build(g, L) { const p = L.pal; const col = haze(p.far, p, 0.26), rim = haze(p.rim, p, 0.62), dk = darken(col, 0.22); const cx = 1150;
+      // v2: the bell tower moved out of the sky. Room 2's Wailing Belfry is now the next-area cue near the exit (layer 7),
+      // so the far landmark is a hazier, lower, ruined cathedral with no belfry or bells (no second belfry on screen).
+      g.fillStyle = col; g.beginPath(); g.moveTo(cx - 520, 540); g.lineTo(cx - 470, 380); g.lineTo(cx - 120, 380); g.lineTo(cx - 60, 300); g.lineTo(cx + 20, 360); g.lineTo(cx + 90, 330); g.lineTo(cx + 140, 380); g.lineTo(cx + 470, 380); g.lineTo(cx + 520, 540); g.fill();
+      gothicTower(g, cx - 330, 540, 64, 220, col, rim, dk, p.soul, { rows: 2, spire: 0, buttress: true });
+      gothicTower(g, cx + 330, 540, 64, 190, col, rim, dk, p.soul, { rows: 2, spire: 0, buttress: true });
+      // broken spire stumps and open ribs against the sky
+      g.fillStyle = col; for (const [x, h] of [[-330, 250], [330, 220]]) { g.beginPath(); g.moveTo(cx + x - 34, 540 - h + 30); g.lineTo(cx + x - 10, 540 - h - 30); g.lineTo(cx + x + 6, 540 - h + 4); g.lineTo(cx + x + 34, 540 - h + 30); g.fill(); }
+      g.strokeStyle = col; g.lineWidth = 7; for (let k = 0; k < 4; k++) { const x = cx - 100 + k * 60; g.beginPath(); g.moveTo(x, 380); g.quadraticCurveTo(x + 30, 330 - (k % 2) * 20, x + 60, 380); g.stroke(); }
+      for (let i = 0; i < 12; i++) { const wx = cx - 420 + i * 72; if (Math.abs(wx - cx) < 120) continue; g.fillStyle = dk; g.fillRect(wx, 440, 12, 40); if (i % 3 === 0) { g.fillStyle = rgba(p.soul, 0.3); g.fillRect(wx + 2, 446, 8, 30); } }
       shadeLayer(g, L, 100, 560, p.near, 0.25); } },
   { id: 4, name: 'Necropolis skyline & horizon mist', group: 'back', par: 0.1, py: 0.13, padTop: 80, padBot: 160, seed: 41, botFill: null,
     build(g, L) { const p = L.pal; const col = haze(p.mid, p, 0.3), rim = haze(p.rim, p, 0.5), dk = darken(col, 0.25);
@@ -341,7 +342,7 @@ const DEFS = [
       for (const c of CANDLES) { g.fillStyle = '#e8e4d8'; g.fillRect(c[0] - 1.5, c[1], 3, 7); }
       fillL(g, L, 594, darken(col, 0.25)); shadeLayer(g, L, 500, 610, p.near, 0.45); },
     anim(ctx, X, Y, s, t) { for (const c of CANDLES) { const sx = X(c[0]); if (sx < -30 || sx > ctx.canvas.width + 30) continue; flame(ctx, sx, Y(c[1]), c[3] * s, PAL.candle, t, c[2]); } } },
-  { id: 7, name: 'Drifting mist band', group: 'middle', par: 0.42, py: 0.45, padTop: 40, padBot: 120, seed: 71, speed: 16,
+  { id: 7, name: 'Drifting mist band + next-area cue: the Wailing Belfry rising ahead', group: 'middle', par: 0.42, py: 0.45, padTop: 40, padBot: 120, seed: 71, speed: 16, cue: true,
     build(g, L) { for (let i = 0; i < 90; i++) { const x = L.rng() * L.W, y = 520 + L.rng() * 90; softBlob(g, x, y, 140 + L.rng() * 220, 18 + L.rng() * 30, L.pal.fog, 0.12 + L.rng() * 0.12); } } },
   { id: 8, name: 'Back bank: dead trees, headstones & crypt earth', group: 'behind', par: 0.85, py: 0.88, padTop: 260, padBot: 220, seed: 81, botFill: '#070b12',
     build(g, L) { const p = L.pal; const col = p.near, rim = mix(p.rim, col, 0.55);
@@ -350,6 +351,46 @@ const DEFS = [
       fillL(g, L, 610, col); const gr = g.createLinearGradient(0, 610, 0, L.bot); gr.addColorStop(0, col); gr.addColorStop(1, '#070b12'); g.fillStyle = gr; g.fillRect(0, 610, L.W, L.bot - 610); } },
   { id: 9, name: 'Depth veil', group: 'behind', veil: true },
 ];
+// ---- next-area cue (v2): room 2 is "Slumbering Tombs & Wailing Belfry". Room 1 is an open moonlit graveyard,
+// so the belfry really can be seen from here: it rises ahead in the last stretch, drawn inside layer 7 (par 0.42),
+// world-anchored near the exit instead of tiled. Pre-baked once per bake scale; only a cheap glow pulse is live.
+const CUE = { K: 0.72, W: 780, H: 760, TOP: -100, OX: 390, bells: [[-44, 236, 30], [44, 236, 30], [0, 124, 24]] };
+function buildCue(g) { const p = PAL; const col = mix(p.near, p.mid, 0.3), rim = mix(p.rim, col, 0.4), dk = darken(col, 0.5), stone = mix(col, p.stone, 0.18), b = 604;
+  const r = R(707);
+  // earth mound + lantern causeway climbing to the belfry
+  g.fillStyle = darken(col, 0.25); g.beginPath(); g.moveTo(-380, b + 30); g.quadraticCurveTo(-200, b - 26, 0, b - 30); g.quadraticCurveTo(220, b - 26, 380, b + 30); g.fill();
+  // nave / chapel wings
+  rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(-270, b - 150, 190, 150); g.beginPath(); g.moveTo(-282, b - 150); g.lineTo(-175, b - 215); g.lineTo(-68, b - 150); g.fill();
+    g.fillRect(80, b - 120, 170, 120); g.beginPath(); g.moveTo(70, b - 120); g.lineTo(165, b - 172); g.lineTo(260, b - 120); g.fill(); }, -3, -2);
+  gothicTower(g, -292, b, 34, 210, col, rim, dk, p.soul, { rows: 2, spire: 90 });
+  gothicTower(g, 262, b, 30, 170, col, rim, dk, p.soul, { rows: 2, spire: 80 });
+  for (let i = 0; i < 4; i++) { const wx = -250 + i * 44; g.fillStyle = dk; g.fillRect(wx, b - 118, 14, 52); g.fillStyle = rgba(p.soul, 0.55); g.fillRect(wx + 2, b - 112, 10, 44); }
+  // main tower with stepped buttresses
+  rimmed(g, rim, col, c => { g.fillStyle = c; g.fillRect(-92, b - 340, 184, 340);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 92, b - 260); g.lineTo(s * 150, b); g.lineTo(s * 92, b); g.fill(); g.beginPath(); g.moveTo(s * 92, b - 140); g.lineTo(s * 175, b); g.lineTo(s * 150, b); g.fill(); }
+    g.fillRect(-104, b - 452, 208, 112);              // belfry stage
+    g.fillRect(-70, b - 548, 140, 96);                // upper lantern
+    g.beginPath(); g.moveTo(-80, b - 548); g.lineTo(0, b - 690); g.lineTo(80, b - 548); g.fill();   // spire
+    for (const s of [-1, 1]) for (const [px, py, ph] of [[104, 452, 70], [70, 548, 46]]) { g.fillRect(s * px - 6, b - py - 8, 12, 40); g.beginPath(); g.moveTo(s * px - 8, b - py - 8); g.lineTo(s * px, b - py - 8 - ph); g.lineTo(s * px + 8, b - py - 8); g.fill(); }
+  }, -3, -2);
+  // stone coursing
+  g.strokeStyle = rgba(stone, 0.5); g.lineWidth = 1.2; for (let y = b - 330; y < b; y += 26) { g.beginPath(); g.moveTo(-90, y); g.lineTo(90, y); g.stroke(); }
+  for (let i = 0; i < 3; i++) { const wy = b - 300 + i * 90; g.fillStyle = dk; g.beginPath(); g.moveTo(-12, wy + 52); g.lineTo(-12, wy + 12); g.lineTo(0, wy); g.lineTo(12, wy + 12); g.lineTo(12, wy + 52); g.fill(); if (i !== 1) { g.fillStyle = rgba(p.soul, 0.6); g.fillRect(-8, wy + 14, 16, 34); } }
+  // open belfry arches with the great bells, lit from inside by the banshee's soul-light
+  for (const [x, y, r0] of CUE.bells) { const top = b - 640 + y; g.fillStyle = darken(dk, 0.5); g.beginPath(); g.moveTo(x - r0, top + 2.6 * r0); g.lineTo(x - r0, top + r0); g.arc(x, top + r0, r0, Math.PI, 0); g.lineTo(x + r0, top + 2.6 * r0); g.fill();
+    softBlob(g, x, top + 1.5 * r0, r0 * 1.9, r0 * 2.1, p.soul, 0.75); bell(g, x, top + r0 * 0.75, r0 * 1.05, darken(col, 0.1), rim); }
+  // rose window
+  g.fillStyle = darken(dk, 0.3); g.beginPath(); g.arc(0, b - 372, 26, 0, Math.PI * 2); g.fill(); g.strokeStyle = rgba(p.soul, 0.6); g.lineWidth = 2; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(0, b - 372); g.lineTo(Math.cos(a) * 24, b - 372 + Math.sin(a) * 24); g.stroke(); }
+  // the wail: faint sound rings rolling out of the belfry
+  g.strokeStyle = rgba(p.soul, 0.16); for (let k = 1; k <= 4; k++) { g.lineWidth = 3 - k * 0.5; for (const s of [-1, 1]) { g.beginPath(); g.arc(0, b - 400, 120 + k * 46, s < 0 ? Math.PI * 0.82 : -Math.PI * 0.18, s < 0 ? Math.PI * 1.18 : Math.PI * 0.18); g.stroke(); } }
+  // lantern posts along the causeway, leading the eye to the tower
+  for (let i = 0; i < 6; i++) { const x = -360 + i * 56, y = b + 22 - Math.min(i, 5) * 9; g.fillStyle = dk; g.fillRect(x - 1.5, y - 34, 3, 34); g.fillStyle = rgba(p.candle, 0.9); g.fillRect(x - 3, y - 40, 6, 7); softBlob(g, x, y - 37, 16, 16, p.candle, 0.45); }
+  // dead trees + a few graves around the base so it sits in the graveyard
+  deadTree(g, -330, b + 10, 150, col, rim, r); deadTree(g, 320, b + 10, 130, col, rim, r);
+  for (let x = -200; x < 220; x += 34 + r() * 30) tombstone(g, x, b + 14, 14 + r() * 8, 22 + r() * 14, Math.floor(r() * 4), darken(col, 0.15), rim, (r() - 0.5) * 0.3);
+  // depth: mist pooling at the foot
+  for (let i = 0; i < 10; i++) softBlob(g, -340 + r() * 680, b + 10 + r() * 16, 120 + r() * 120, 18 + r() * 14, p.fog, 0.22);
+}
 // ---- front layer 11: world-anchored props (parallax 1.0 on X and Y), a few shared bitmaps so the fade's opaque-box cache stays warm
 function buildFrontProps(stage) {
   const r = R(911), p = PAL, f = stage.floorY, W = stage.worldWidth;
@@ -367,7 +408,7 @@ const WX = []; { const r = R(1212); for (let i = 0; i < 46; i++) WX.push({ x: r(
 const LEAF_A = lighten(PAL.leaf, 0.25), LEAF_B = PAL.leaf, BAT = darken(PAL.near, 0.45);
 
 function createNecroV1Art() {
-  let S = 0, VW = 0, VH = 0, baked = [], veil = null;
+  let S = 0, VW = 0, VH = 0, baked = [], veil = null, cueC = null;
   function bake(d, s) {
     const H = LH + d.padTop + d.padBot; const { c, g } = mk(TW * s, H * s);
     for (const off of [-TW, 0, TW]) { g.save(); g.scale(s, s); g.translate(off, d.padTop); d.build(g, { W: TW, top: -d.padTop, bot: LH + d.padBot, pal: PAL, rng: R(d.seed) }); g.restore(); }
@@ -378,6 +419,7 @@ function createNecroV1Art() {
     if (!(Math.abs(s - S) > S * 0.02) && baked.length) { if (!veil || veil.width !== Math.ceil(vw) || veil.height !== Math.ceil(vh)) bakeVeil(); return; }
     S = s; for (const b of baked) { if (b.c) b.c.width = 0; if (b.x) b.x.width = 0; }
     baked = DEFS.map(d => d.veil ? { d } : { d, c: bake(d, s), x: d.extra ? bake(d.extra, s) : null });
+    if (cueC) cueC.width = 0; { const m = mk(CUE.W * s * CUE.K, CUE.H * s * CUE.K); m.g.scale(s * CUE.K, s * CUE.K); m.g.translate(CUE.OX, -CUE.TOP); buildCue(m.g); cueC = m.c; }
     bakeVeil();
   }
   function bakeVeil() { const { c, g } = mk(VW, VH); const gr = g.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, 'rgba(4,8,16,0.10)'); gr.addColorStop(0.6, 'rgba(4,8,16,0.22)'); gr.addColorStop(1, 'rgba(3,5,10,0.55)'); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
@@ -391,12 +433,24 @@ function createNecroV1Art() {
       if (d.veil) { ctx.drawImage(veil, 0, 0); continue; }
       const y = dyF * d.py - d.padTop * s; const ox = v.camX * v.zoom * d.par + v.time * (d.speed || 0) * s;
       if (d.topFill && y > 0) { ctx.fillStyle = d.topFill; ctx.fillRect(0, 0, v.vw, Math.ceil(y) + 1); }
+      if (d.cue && cueC && v.worldW) drawCue(ctx, v, d, y, s);
       tile(ctx, b.c, ox, y, v.vw);
       const yb = y + b.c.height; if (d.botFill && yb < v.vh) { ctx.fillStyle = d.botFill; ctx.fillRect(0, Math.floor(yb) - 1, v.vw, v.vh - yb + 2); }
       if (b.x) tile(ctx, b.x, v.camX * v.zoom * d.par + v.time * d.extra.speed * s, dyF * d.py - d.extra.padTop * s, v.vw);
       if (d.anim) { const tws = b.c.width, o = ((ox % tws) + tws) % tws, y0 = y + d.padTop * s; d.anim(ctx, X => { let sx = X * s - o; if (sx < -40) sx += tws; return sx; }, Y => y0 + Y * s, s, v.time); }
     }
   }
+  // cue anchor: at the room's end camera the belfry stands ~68% across the screen; it slides in during the last third
+  function drawCue(ctx, v, d, y, s) { const z = v.zoom, camEnd = v.worldW - v.vw / (2 * z), A = camEnd + 0.1 * v.vw / (z * d.par);
+    const cx = v.vw / 2 + (A - v.camX) * z * d.par, x0 = cx - CUE.OX * s * CUE.K; if (x0 > v.vw || x0 + cueC.width < 0) return;
+    const Ys = Y => y + (Y + d.padTop) * s;   // design y -> screen y for this layer
+    const Yk = Y => Ys(604 + (Y - 604) * CUE.K);
+    ctx.drawImage(cueC, x0 | 0, Yk(CUE.TOP) | 0);
+    // live: the bells' soul-light pulses (one glow sprite, 3 draws)
+    const gs = glowSpr(PAL.soul, 32, 1);
+    for (let i = 0; i < CUE.bells.length; i++) { const [bx, by, r0] = CUE.bells[i]; const R0 = r0 * 2.4 * s * CUE.K;
+      ctx.globalAlpha = 0.18 + 0.16 * Math.sin(v.time * 2.2 + i * 1.7); ctx.drawImage(gs, cx + bx * s * CUE.K - R0, Yk(604 - 640 + by + 1.5 * r0) - R0, R0 * 2, R0 * 2); }
+    ctx.globalAlpha = 1; }
   let props = null, propsFor = '';
   /** Front pass: layer 11 (props over the player, fade via frontOcclusion) + layer 12 weather. v adds originX/originY/camY/stage/fadeFn/slotFn/slotBase */
   function renderFront(ctx, v) {

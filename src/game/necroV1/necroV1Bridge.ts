@@ -5,13 +5,15 @@
 import { getNecroV1Art } from './necroV1Art.js';
 import type { StageDef } from '../types';
 import { FRONT_SLOT, frontOcclusionAlphaWorldCanvas, frontTileSlot } from '../frontOcclusion';
+import { getBgVersion } from '../bgVersionChoice';
 
 let active = false;
 let failed = false;
 let frontReady = false;
 
 export function necroV1Applies(stage: StageDef): boolean {
-  return stage.raidId === 'weeping_necropolis' && !stage.isCamp && (stage.roomNumber ?? 1) === 1 && !stage.isBigBossRoom;
+  // 'old' (Background: OLD on the raid selection screen, or ?bg=old) = the game's old art, exactly as main draws it.
+  return stage.raidId === 'weeping_necropolis' && getBgVersion('weeping_necropolis') === 'new' && !stage.isCamp && (stage.roomNumber ?? 1) === 1 && !stage.isBigBossRoom;
 }
 
 /** Set once per frame by the renderer. */
@@ -46,7 +48,7 @@ export function drawNecroV1Background(
   if (!active) return false;
   try {
     ctx.save();
-    getNecroV1Art().render(ctx, { camX, zoom: zoom || 1, floorScreenY: floorScreenY(stage, viewportH, zoom, camY, camOffsetY), vw: viewportW, vh: viewportH, time });
+    getNecroV1Art().render(ctx, { camX, zoom: zoom || 1, floorScreenY: floorScreenY(stage, viewportH, zoom, camY, camOffsetY), vw: viewportW, vh: viewportH, time, worldW: stage.worldWidth });
     ctx.restore();
     frontReady = true;
     return true;
