@@ -55,6 +55,7 @@ import {
 } from './necropolisBg';
 import { drawNecropolisPlatformSupport } from './necropolisTiles';
 import { drawFrostV9Background, drawFrostV9Front, drawFrostV9Platform, isFrostV9Active, setFrostV9Active } from './frostV9/frostV9Bridge';
+import { drawNeoTokyoBackground, drawNeoTokyoFront, drawNeoTokyoPlayfield, isNeoTokyoStage } from './neoTokyo/neoTokyoBridge';
 import { beginFrontOcclusion, noteFrontActorWorld } from './frontOcclusion';
 import { drawLakeBossBackground, drawLakeBossScreen, drawLakeBossWorld, setLakeBossPlatforms } from './frostV13/lakeBoss';
 import {
@@ -566,7 +567,7 @@ export function renderGame(
     ctx.lineTo(moonX + moonR * 0.85, moonY - moonR * 0.25);
     ctx.stroke();
     ctx.restore();
-  } else if (env !== 'frost' && env !== 'frost_abyss' && env !== 'mansion') {
+  } else if (env !== 'frost' && env !== 'frost_abyss' && env !== 'mansion' && env !== 'cyberpunk') {
     const moonGlow = ctx.createRadialGradient(moonX, moonY, 14, moonX, moonY, moonR * 4.2);
     moonGlow.addColorStop(0, `${theme.moonColor}4a`);
     moonGlow.addColorStop(1, `${theme.moonColor}00`);
@@ -583,6 +584,7 @@ export function renderGame(
 
   // Frostwarden backdrop is locked to v11 (v9 art, raised, snow banks). Layout v12 extends tall floors.
   const frostV9 = setFrostV9Active(engine.frostV9Art !== false, stage);
+  const neoTokyo = isNeoTokyoStage(stage);
   if (stage.isCamp) {
     drawCampCastleSilhouette(ctx, engine.camera.x, viewportW, viewportH);
   } else if (
@@ -602,6 +604,18 @@ export function renderGame(
         engine.camera.y,
         engine.camera.offsetY,
         engine.frostBgV11 === true
+      )) &&
+    !(neoTokyo && drawNeoTokyoBackground(
+        ctx,
+        stage,
+        engine.camera.x,
+        engine.camera.y,
+        viewportW,
+        viewportH,
+        engine.time,
+        tuning.zoom,
+        viewportW / 2 + engine.camera.offsetX,
+        viewportH / 2 + engine.camera.offsetY
       ))
   ) {
     drawRoomParallax(ctx, stage, engine.camera.x, viewportW, viewportH, engine.time, frostStyle);
@@ -623,7 +637,7 @@ export function renderGame(
     drawCampScenery(ctx, stage.floorY);
   } else {
     drawRoomArchitecture(ctx, stage, engine.time, frostStyle);
-    if (!stage.isBigBossRoom && !stage.isTraversalRoom) {
+    if (!stage.isBigBossRoom && !stage.isTraversalRoom && !neoTokyo) {
       drawBossGateMarker(ctx, stage.bossZoneStartX, theme, stage.floorY);
     }
   }
@@ -638,7 +652,26 @@ export function renderGame(
 
   // v13 boss arena: floor first, then HER (hole, body, claws on the rim, attacks), then the floes in front
   const lakeBoss = engine.lakeBoss;
+  let neoPlayfieldDrawn = false;
   const drawPlat = (plat: (typeof engine.platforms)[number]) => {
+    if (neoTokyo) {
+      if (!neoPlayfieldDrawn) {
+        neoPlayfieldDrawn = true;
+        drawNeoTokyoPlayfield(
+          ctx,
+          stage,
+          engine.time,
+          engine.camera.x,
+          engine.camera.y,
+          viewportW,
+          viewportH,
+          effectiveZoom,
+          viewportW / 2 + engine.camera.offsetX,
+          viewportH / 2 + engine.camera.offsetY
+        );
+      }
+      return;
+    }
     if (frostV9 && drawFrostV9Platform(ctx, plat, stage)) return;
     drawPlatformTile(
       ctx,
@@ -1245,6 +1278,21 @@ export function renderGame(
     noteFrontActorWorld(foe.x - ew / 2, foe.y - eh, ew, eh);
   }
   drawFrostV12WorldFront(ctx, stage, engine.time);
+  if (neoTokyo) {
+    const frontZoom = tuning.zoom * (1 + engine.cameraZoomPunch * (tuning.zoomPunchMult ?? 1));
+    drawNeoTokyoFront(
+      ctx,
+      stage,
+      engine.camera.x,
+      engine.camera.y,
+      viewportW,
+      viewportH,
+      engine.time,
+      frontZoom,
+      viewportW / 2 + engine.camera.offsetX,
+      viewportH / 2 + engine.camera.offsetY
+    );
+  }
   ctx.restore();
 
   // Screen-space front props scroll with the floor (parallax 1). Each pass
@@ -3714,6 +3762,8 @@ function drawRoomArchitecture(
   const { worldWidth: worldW, worldHeight: worldH, floorY, theme, roomNumber: rn } = stage;
   const env = stage.environment ?? 'castle';
   const isGoblin = env === 'goblin_camp';
+  // Neo-Tokyo draws its own baked playfield. The old facade pass would paint a second city on top.
+  if (env === 'cyberpunk' && !stage.isCamp) return;
 
   ctx.save();
 
@@ -6537,6 +6587,7 @@ function drawSoftPlatformSupports(
   const env = stage.environment ?? 'castle';
   const isGoblin = env === 'goblin_camp';
   const isCemetery = env === 'cemetery';
+  if (env === 'cyberpunk' && !stage.isCamp) return;
   const isOpenAir =
     stage.isCamp ||
     env === 'sand' ||
