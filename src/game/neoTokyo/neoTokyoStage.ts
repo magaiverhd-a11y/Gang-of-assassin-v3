@@ -133,22 +133,36 @@ function nearest(list: Platform[], x: number, y: number): Platform {
   return best;
 }
 
+/** The floor the approved point actually stands on, not the platform whose center is closest. */
+function surfaceAt(list: Platform[], x: number, y: number): Platform {
+  const hits = list.filter((s) => x >= s.x - 16 && x <= s.x + s.w + 16 && Math.abs(s.y - y) <= 30);
+  if (!hits.length) return nearest(list, x, y);
+  hits.sort((a, b) => {
+    const af = a.style === 'boss_floor' ? 0 : 1;
+    const bf = b.style === 'boss_floor' ? 0 : 1;
+    if (af !== bf) return af - bf;
+    return Math.abs(a.y - y) - Math.abs(b.y - y) || b.w - a.w;
+  });
+  return hits[0];
+}
+
 function score(map: NeoMap, s: Platform): number {
   return map.tall ? -s.y * 2 + s.x * 0.15 : s.x - s.y * 0.15;
 }
 
 function placeRoster(map: NeoMap, roster: EnemySpawn[]): EnemySpawn[] {
   const surfaces = standables(map);
-  const bossSurf = nearest(surfaces, map.boss.x, map.boss.y);
+  const bossSurf = surfaceAt(surfaces, map.boss.x, map.boss.y);
   const rest = surfaces.filter((s) => s !== bossSurf).sort((a, b) => score(map, a) - score(map, b));
   const normals = roster.filter((s) => !String(s.type).startsWith('boss_'));
   let ni = 0;
   return roster.map((s) => {
     if (String(s.type).startsWith('boss_')) {
       const span = Math.max(40, bossSurf.w * 0.35);
+      const bx = Math.min(bossSurf.x + bossSurf.w - 48, Math.max(bossSurf.x + 48, map.boss.x));
       return {
         ...s,
-        x: bossSurf.x + bossSurf.w * 0.55,
+        x: bx,
         y: bossSurf.y,
         patrolRadius: Math.min(s.patrolRadius, span),
       };
@@ -170,7 +184,7 @@ function build(index: number): StageDef {
   const map = NEO_MAPS[index];
   const [name, bossName, exitLabel] = NAMES[index];
   const floors = standables(map);
-  const exitSurf = nearest(floors, map.exit.x, map.exit.y);
+  const exitSurf = surfaceAt(floors, map.exit.x, map.exit.y);
   const early = floors.slice().sort((a, b) => score(map, a) - score(map, b));
   const a = early[Math.min(2, early.length - 1)];
   const mid = early[Math.floor(early.length / 2)];
